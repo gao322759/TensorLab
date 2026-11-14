@@ -12,6 +12,9 @@
 # Generated Tauri ACL/schema files
 /apps/tl-desktop/src-tauri/gen/
 
+# Multi-agent runtime state (queues, board, worker worktrees)
+/.agents/
+
 # Editor / OS noise
 .vscode/
 .idea/
