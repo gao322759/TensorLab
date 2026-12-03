@@ -1,0 +1,15385 @@
+use crate::*;
+use futures::executor::block_on;
+use std::path::{Path, PathBuf};
+
+const DEEP_SEMANTIC_TEST_STACK_BYTES: usize = 32 * 1024 * 1024;
+static TIMER_CORE_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+struct CwdGuard {
+    original: PathBuf,
+}
+
+struct PathStateGuard {
+    previous: String,
+}
+
+fn cwd_lock() -> std::sync::MutexGuard<'static, ()> {
+    runmat_filesystem::provider_override_lock()
+}
+
+impl Drop for CwdGuard {
+    fn drop(&mut self) {
+        let _ = std::env::set_current_dir(&self.original);
+    }
+}
+
+impl Drop for PathStateGuard {
+    fn drop(&mut self) {
+        runmat_runtime::builtins::common::path_state::set_path_string(&self.previous);
+    }
+}
+
+fn push_cwd(path: &Path) -> CwdGuard {
+    let original = std::env::current_dir().expect("read cwd");
+    std::env::set_current_dir(path).expect("set cwd");
+    CwdGuard { original }
+}
+
+fn push_path_state(path: &str) -> PathStateGuard {
+    let previous = runmat_runtime::builtins::common::path_state::current_path_string();
+    runmat_runtime::builtins::common::path_state::set_path_string(path);
+    PathStateGuard { previous }
+}
+
+fn run_deep_semantic_test(f: impl FnOnce() + Send + 'static) {
+    let handle = std::thread::Builder::new()
+        .name("runmat-core-deep-semantic-test".to_string())
+        .stack_size(DEEP_SEMANTIC_TEST_STACK_BYTES)
+        .spawn(f)
+        .expect("spawn deep semantic test thread");
+    if let Err(panic) = handle.join() {
+        std::panic::resume_unwind(panic);
+    }
+}
+
+fn end_expr_contains_display_name(expr: &runmat_runtime::indexing::EndExpr, name: &str) -> bool {
+    use runmat_runtime::indexing::EndExpr;
+    match expr {
+        EndExpr::ResolvedCall { identity, args, .. } => {
+            identity.display_name().as_deref() == Some(name)
+                || args
+                    .iter()
+                    .any(|arg| end_expr_contains_display_name(arg, name))
+        }
+        EndExpr::Add(lhs, rhs)
+        | EndExpr::Sub(lhs, rhs)
+        | EndExpr::Mul(lhs, rhs)
+        | EndExpr::Div(lhs, rhs)
+        | EndExpr::LeftDiv(lhs, rhs)
+        | EndExpr::Pow(lhs, rhs) => {
+            end_expr_contains_display_name(lhs, name) || end_expr_contains_display_name(rhs, name)
+        }
+        EndExpr::Neg(inner)
+        | EndExpr::Pos(inner)
+        | EndExpr::Floor(inner)
+        | EndExpr::Ceil(inner)
+        | EndExpr::Round(inner)
+        | EndExpr::Fix(inner) => end_expr_contains_display_name(inner, name),
+        EndExpr::End | EndExpr::Const(_) | EndExpr::Var(_) => false,
+    }
+}
+
+fn end_expr_contains_external_function(expr: &runmat_runtime::indexing::EndExpr) -> bool {
+    use runmat_runtime::indexing::EndExpr;
+    match expr {
+        EndExpr::ResolvedCall { identity, args, .. } => {
+            matches!(
+                identity,
+                runmat_hir::CallableIdentity::ExternalFunction { .. }
+            ) || args.iter().any(end_expr_contains_external_function)
+        }
+        EndExpr::Add(lhs, rhs)
+        | EndExpr::Sub(lhs, rhs)
+        | EndExpr::Mul(lhs, rhs)
+        | EndExpr::Div(lhs, rhs)
+        | EndExpr::LeftDiv(lhs, rhs)
+        | EndExpr::Pow(lhs, rhs) => {
+            end_expr_contains_external_function(lhs) || end_expr_contains_external_function(rhs)
+        }
+        EndExpr::Neg(inner)
+        | EndExpr::Pos(inner)
+        | EndExpr::Floor(inner)
+        | EndExpr::Ceil(inner)
+        | EndExpr::Round(inner)
+        | EndExpr::Fix(inner) => end_expr_contains_external_function(inner),
+        EndExpr::End | EndExpr::Const(_) | EndExpr::Var(_) => false,
+    }
+}
+
+fn execute_text_request(
+    session: &mut RunMatSession,
+    source_text: &str,
+) -> Result<abi::ExecutionOutcome, RunError> {
+    execute_text_request_named_source(session, "<test>", source_text)
+}
+
+fn execute_text_request_named_source(
+    session: &mut RunMatSession,
+    source_name: &str,
+    source_text: &str,
+) -> Result<abi::ExecutionOutcome, RunError> {
+    let request = abi::ExecutionRequest::for_source(
+        abi::SourceInput::Text {
+            name: source_name.to_string(),
+            text: source_text.to_string(),
+        },
+        session.compat_mode(),
+        abi::HostExecutionPolicy::default(),
+        session.workspace_handle(),
+    );
+    block_on(session.execute_request(request)).result
+}
+
+fn execute_path_request(
+    session: &mut RunMatSession,
+    source_path: &str,
+) -> Result<abi::ExecutionOutcome, RunError> {
+    let request = abi::ExecutionRequest::for_source(
+        abi::SourceInput::Path(source_path.to_string()),
+        session.compat_mode(),
+        abi::HostExecutionPolicy::default(),
+        session.workspace_handle(),
+    );
+    block_on(session.execute_request(request)).result
+}
+
+fn outcome_has_named_upsert(
+    outcome: &abi::ExecutionOutcome,
+    name: &str,
+    expected: &runmat_value::Value,
+) -> bool {
+    outcome.workspace_delta.upserts.iter().any(|upsert| {
+        let matches_name = match &upsert.key {
+            abi::WorkspaceBindingKey::Interactive {
+                name: binding_name, ..
+            } => binding_name.0 == name,
+            abi::WorkspaceBindingKey::SourceBinding { binding, .. } => binding.0 == name,
+            abi::WorkspaceBindingKey::Global { .. }
+            | abi::WorkspaceBindingKey::Persistent { .. } => false,
+        };
+        matches_name && upsert.value == *expected
+    })
+}
+
+fn stdout_text(outcome: &abi::ExecutionOutcome) -> String {
+    outcome
+        .streams
+        .iter()
+        .filter(|entry| entry.stream == ExecutionStreamKind::Stdout)
+        .map(|entry| entry.text.as_str())
+        .collect::<String>()
+}
+
+fn is_external_function_call_multi(
+    instr: &runmat_vm::Instr,
+    expected_arg_count: usize,
+    expected_output_count: usize,
+) -> bool {
+    matches!(
+        instr,
+        runmat_vm::Instr::CallFunctionMulti {
+            identity: runmat_hir::CallableIdentity::ExternalFunction { .. },
+            arg_count,
+            out_count,
+            ..
+        } if *arg_count == expected_arg_count && *out_count == expected_output_count
+    )
+}
+
+fn is_external_function_expand_multi(
+    instr: &runmat_vm::Instr,
+    expected_output_count: usize,
+) -> bool {
+    matches!(
+        instr,
+        runmat_vm::Instr::CallFunctionExpandMultiOutput {
+            identity: runmat_hir::CallableIdentity::ExternalFunction { .. },
+            out_count,
+            ..
+        } if *out_count == expected_output_count
+    )
+}
+
+fn outcome_named_upsert_value<'a>(
+    outcome: &'a abi::ExecutionOutcome,
+    name: &str,
+) -> Option<&'a runmat_value::Value> {
+    outcome.workspace_delta.upserts.iter().find_map(|upsert| {
+        let matches_name = match &upsert.key {
+            abi::WorkspaceBindingKey::Interactive {
+                name: binding_name, ..
+            } => binding_name.0 == name,
+            abi::WorkspaceBindingKey::SourceBinding { binding, .. } => binding.0 == name,
+            abi::WorkspaceBindingKey::Global { .. }
+            | abi::WorkspaceBindingKey::Persistent { .. } => false,
+        };
+        matches_name.then_some(&upsert.value)
+    })
+}
+
+fn comparable_path_text(path: &str) -> String {
+    let path = Path::new(path);
+    let canonical = std::fs::canonicalize(path).ok().or_else(|| {
+        let parent = std::fs::canonicalize(path.parent()?).ok()?;
+        Some(parent.join(path.file_name()?))
+    });
+    let comparable = canonical.as_deref().unwrap_or(path);
+    let mut text = comparable.to_string_lossy().replace('\\', "/");
+    if let Some(stripped) = text.strip_prefix("//?/UNC/") {
+        text = format!("//{stripped}");
+    } else if let Some(stripped) = text.strip_prefix("//?/") {
+        text = stripped.to_string();
+    }
+    while text.contains("/./") {
+        text = text.replace("/./", "/");
+    }
+    #[cfg(windows)]
+    {
+        text.to_ascii_lowercase()
+    }
+    #[cfg(not(windows))]
+    {
+        text
+    }
+}
+
+fn outcome_has_upsert_name(outcome: &abi::ExecutionOutcome, name: &str) -> bool {
+    outcome
+        .workspace_delta
+        .upserts
+        .iter()
+        .any(|upsert| match &upsert.key {
+            abi::WorkspaceBindingKey::Interactive {
+                name: binding_name, ..
+            } => binding_name.0 == name,
+            abi::WorkspaceBindingKey::SourceBinding { binding, .. } => binding.0 == name,
+            abi::WorkspaceBindingKey::Global { .. }
+            | abi::WorkspaceBindingKey::Persistent { .. } => false,
+        })
+}
+
+#[test]
+fn captures_basic_workspace_assignments() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let result = execute_text_request(&mut session, "x = 42;").expect("exec succeeds");
+    assert!(
+        result.workspace_delta.upserts.iter().any(|upsert| {
+            matches!(
+                &upsert.key,
+                abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "x"
+            )
+        }),
+        "workspace snapshot should include assigned variable"
+    );
+}
+
+#[test]
+fn execute_outcome_exposes_runtime_flow() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(&mut session, "1 + 1").expect("exec succeeds");
+    assert!(
+        matches!(outcome.flow, abi::RuntimeFlow::Single(_)),
+        "unsuppressed expression should adapt to a single-value ABI flow"
+    );
+    assert_eq!(outcome.display_events.len(), 1);
+    assert!(outcome.diagnostics.is_empty());
+}
+
+#[test]
+fn execute_outcome_exposes_workspace_upserts() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(&mut session, "x = 42;").expect("exec succeeds");
+    let upsert = outcome
+        .workspace_delta
+        .upserts
+        .iter()
+        .find(|upsert| {
+            matches!(
+                &upsert.key,
+                abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "x"
+            )
+        })
+        .expect("ABI workspace delta should expose assigned x");
+    assert_eq!(upsert.value, runmat_value::Value::Num(42.0));
+}
+
+#[test]
+fn execute_text_request_accepts_function_arguments_block_syntax() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x (1,1) double
+            end
+            y = x * 2;
+        end
+        r = typed(3);
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(
+        outcome_has_named_upsert(&outcome, "r", &runmat_value::Value::Num(6.0)),
+        "arguments block syntax should parse and execute function body"
+    );
+}
+
+#[test]
+fn execute_text_request_accepts_function_arguments_input_block_attribute() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments (Input)
+                x (1,1) double
+            end
+            y = x * 2;
+        end
+        r = typed(3);
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(
+        outcome_has_named_upsert(&outcome, "r", &runmat_value::Value::Num(6.0)),
+        "arguments (Input) block syntax should parse and execute function body"
+    );
+}
+
+#[test]
+fn execute_text_request_enforces_function_arguments_size_and_class() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x (1,1) double
+            end
+            y = x * 2;
+        end
+        a = typed(3);
+        try, b = typed([1 2]); sid = 'BAD'; catch e, sid = e.identifier; end
+        try, c = typed("x"); tid = 'BAD'; catch e, tid = e.identifier; end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(6.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "sid",
+        &runmat_value::Value::String("RunMat:ArgumentValidationSize".to_string())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "tid",
+        &runmat_value::Value::String("RunMat:ArgumentValidationClass".to_string())
+    ));
+}
+
+#[test]
+fn execute_text_request_rejects_arguments_block_unknown_parameter_declaration() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                z (1,1) double
+            end
+            y = x * 2;
+        end
+        r = typed(3);
+    "#;
+    let err = execute_text_request(&mut session, source).expect_err("expected semantic failure");
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic error for invalid arguments declaration");
+    };
+    assert_eq!(
+        err.identifier.as_deref(),
+        Some("RunMat:FunctionArgumentValidationUnknown")
+    );
+}
+
+#[test]
+fn execute_text_request_enforces_arguments_must_be_finite_validator() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x (1,1) double mustBeFinite
+            end
+            y = x * 2;
+        end
+        a = typed(3);
+        try, b = typed(0/0); fid = 'BAD'; catch e, fid = e.identifier; end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(6.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "fid",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+}
+
+#[test]
+fn execute_text_request_treats_single_token_arguments_constraint_as_class_name() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x mustBeNope
+            end
+            y = 1;
+        end
+        try, typed(3); cid = 'BAD'; catch e, cid = e.identifier; end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "cid",
+        &runmat_value::Value::String("RunMat:ArgumentValidationClass".to_string())
+    ));
+}
+
+#[test]
+fn execute_text_request_must_be_finite_accepts_char_and_logical() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x mustBeFinite
+            end
+            y = 1;
+        end
+        a = typed('hello');
+        b = typed(true);
+        try, typed(0/0); zid = 'BAD'; catch e, zid = e.identifier; end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "zid",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+}
+
+#[test]
+fn execute_text_request_enforces_arguments_must_be_text_validator() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x mustBeText
+            end
+            y = 1;
+        end
+        a = typed("hello");
+        b = typed('world');
+        c = typed({'a', "b"});
+        try, typed(3); tid = 'BAD'; catch e, tid = e.identifier; end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "c",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "tid",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+}
+
+#[test]
+fn execute_text_request_enforces_arguments_must_be_nonempty_validator() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x mustBeNonempty
+            end
+            y = 1;
+        end
+        a = typed(3);
+        b = typed("");
+        try, typed([]); eid1 = 'BAD'; catch e, eid1 = e.identifier; end
+        try, typed(''); eid2 = 'BAD'; catch e, eid2 = e.identifier; end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "eid1",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "eid2",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+}
+
+#[test]
+fn execute_text_request_enforces_arguments_must_be_scalar_or_empty_validator() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x mustBeScalarOrEmpty
+            end
+            y = 1;
+        end
+        a = typed(3);
+        b = typed([]);
+        try, typed([1 2]); eid = 'BAD'; catch e, eid = e.identifier; end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "eid",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+}
+
+#[test]
+fn execute_text_request_enforces_arguments_must_be_real_validator() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x mustBeReal
+            end
+            y = 1;
+        end
+        a = typed(3);
+        b = typed(complex(1,0));
+        try, typed(complex(1,2)); eid = 'BAD'; catch e, eid = e.identifier; end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "eid",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+}
+
+#[test]
+fn execute_text_request_enforces_arguments_must_be_integer_validator() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x mustBeInteger
+            end
+            y = 1;
+        end
+        a = typed(3);
+        b = typed(3.0);
+        try, typed(3.5); eid = 'BAD'; catch e, eid = e.identifier; end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "eid",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+}
+
+#[test]
+fn execute_text_request_enforces_arguments_must_be_positive_validator() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x mustBePositive
+            end
+            y = 1;
+        end
+        a = typed(1);
+        try, typed(0); eid0 = 'BAD'; catch e, eid0 = e.identifier; end
+        try, typed(-2); eidn = 'BAD'; catch e, eidn = e.identifier; end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "eid0",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "eidn",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+}
+
+#[test]
+fn execute_text_request_enforces_arguments_must_be_nonnegative_validator() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x mustBeNonnegative
+            end
+            y = 1;
+        end
+        a = typed(0);
+        b = typed(2);
+        try, typed(-1); eidn = 'BAD'; catch e, eidn = e.identifier; end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "eidn",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+}
+
+#[test]
+fn execute_text_request_enforces_arguments_must_be_nonzero_validator() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x mustBeNonzero
+            end
+            y = 1;
+        end
+        a = typed(2);
+        try, typed(0); eid0 = 'BAD'; catch e, eid0 = e.identifier; end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "eid0",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+}
+
+#[test]
+fn execute_text_request_enforces_arguments_must_be_nonpositive_validator() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x mustBeNonpositive
+            end
+            y = 1;
+        end
+        a = typed(0);
+        b = typed(-2);
+        try, typed(1); eidp = 'BAD'; catch e, eidp = e.identifier; end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "eidp",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+}
+
+#[test]
+fn execute_text_request_enforces_arguments_must_be_negative_validator() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x mustBeNegative
+            end
+            y = 1;
+        end
+        a = typed(-1);
+        try, typed(0); eid0 = 'BAD'; catch e, eid0 = e.identifier; end
+        try, typed(2); eidp = 'BAD'; catch e, eidp = e.identifier; end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "eid0",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "eidp",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+}
+
+#[test]
+fn execute_text_request_enforces_arguments_must_be_greater_than_or_equal_validator() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x mustBeGreaterThanOrEqual(x, 0)
+            end
+            y = 1;
+        end
+        a = typed(0);
+        b = typed(2);
+        try, typed(-1); eidn = 'BAD'; catch e, eidn = e.identifier; end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "eidn",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+}
+
+#[test]
+fn execute_text_request_enforces_arguments_must_be_less_than_or_equal_validator() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x mustBeLessThanOrEqual(x, 3)
+            end
+            y = x;
+        end
+        a = typed(3);
+        try, typed(4); eid = 'BAD'; catch e, eid = e.identifier; end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(3.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "eid",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+}
+
+#[test]
+fn execute_text_request_arguments_validator_threshold_supports_unary_minus_literal() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x mustBeGreaterThanOrEqual(x, -2)
+            end
+            y = x;
+        end
+        a = typed(-2);
+        try, typed(-3); eid = 'BAD'; catch e, eid = e.identifier; end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(-2.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "eid",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+}
+
+#[test]
+fn execute_text_request_enforces_arguments_must_be_greater_than_and_less_than_validators() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = gtcheck(x)
+            arguments
+                x mustBeGreaterThan(x, 1)
+            end
+            y = x;
+        end
+        function y = ltcheck(x)
+            arguments
+                x mustBeLessThan(x, 5)
+            end
+            y = x;
+        end
+        a = gtcheck(2);
+        b = ltcheck(4);
+        try, gtcheck(1); e1 = 'BAD'; catch e, e1 = e.identifier; end
+        try, ltcheck(5); e2 = 'BAD'; catch e, e2 = e.identifier; end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(2.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(4.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "e1",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "e2",
+        &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+    ));
+}
+
+#[test]
+fn execute_text_request_rejects_arguments_block_unknown_validator() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x (1,1) double mustBeNope
+            end
+            y = x * 2;
+        end
+        r = typed(3);
+    "#;
+    let err = execute_text_request(&mut session, source).expect_err("expected semantic failure");
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic error for unknown arguments validator");
+    };
+    assert_eq!(
+        err.identifier.as_deref(),
+        Some("RunMat:FunctionArgumentValidationUnknownValidator")
+    );
+}
+
+#[test]
+fn execute_text_request_rejects_arguments_block_unsupported_trailing_syntax() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x (1,1) double < 10
+            end
+            y = x;
+        end
+        r = typed(3);
+    "#;
+    let err = execute_text_request(&mut session, source).expect_err("expected semantic failure");
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic error for unsupported arguments syntax");
+    };
+    assert_eq!(
+        err.identifier.as_deref(),
+        Some("RunMat:FunctionArgumentValidationUnsupported")
+    );
+}
+
+#[test]
+fn execute_text_request_rejects_advanced_arguments_block_kinds() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let repeating_source = r#"
+        function y = typed(x, varargin)
+            arguments (Repeating)
+                varargin double
+            end
+            y = x;
+        end
+        r = typed(3, 4);
+    "#;
+    let err = execute_text_request(&mut session, repeating_source)
+        .expect_err("expected semantic failure for repeating arguments block");
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic error for repeating arguments block");
+    };
+    assert_eq!(
+        err.identifier.as_deref(),
+        Some("RunMat:FunctionArgumentValidationUnsupported")
+    );
+
+    let output_source = r#"
+        function y = typed(x)
+            arguments (Output)
+                y double
+            end
+            y = x;
+        end
+        r = typed(3);
+    "#;
+    let err = execute_text_request(&mut session, output_source)
+        .expect_err("expected semantic failure for output arguments block");
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic error for output arguments block");
+    };
+    assert_eq!(
+        err.identifier.as_deref(),
+        Some("RunMat:FunctionArgumentValidationUnsupported")
+    );
+}
+
+#[test]
+fn execute_text_request_rejects_arguments_block_name_value_declaration() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(opts)
+            arguments
+                opts.Name (1,1) double = 1
+            end
+            y = opts.Name;
+        end
+        r = typed(struct('Name', 3));
+    "#;
+    let err = execute_text_request(&mut session, source)
+        .expect_err("expected semantic failure for unsupported name-value declaration");
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic error for unsupported name-value declaration");
+    };
+    assert_eq!(
+        err.identifier.as_deref(),
+        Some("RunMat:FunctionArgumentValidationUnsupported")
+    );
+}
+
+#[test]
+fn execute_text_request_rejects_arguments_block_duplicate_declarations() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x (1,1) double
+                x (1,1) double
+            end
+            y = x * 2;
+        end
+        r = typed(3);
+    "#;
+    let err = execute_text_request(&mut session, source).expect_err("expected semantic failure");
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic error for duplicate arguments declarations");
+    };
+    assert_eq!(
+        err.identifier.as_deref(),
+        Some("RunMat:FunctionArgumentValidationDuplicate")
+    );
+}
+
+#[test]
+fn execute_text_request_supports_arguments_default_for_omitted_input() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x (1,1) double = 3
+            end
+            y = x * 2;
+        end
+        a = typed();
+        b = typed(4);
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(6.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(8.0)
+    ));
+}
+
+#[test]
+fn execute_text_request_supports_arguments_signed_numeric_default_for_omitted_input() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x (1,1) double = -3
+            end
+            y = x * 2;
+        end
+        a = typed();
+        b = typed(4);
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(-6.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(8.0)
+    ));
+}
+
+#[test]
+fn execute_text_request_rejects_arguments_default_non_literal_expression() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x (1,1) double = sqrt(9)
+            end
+            y = x * 2;
+        end
+        r = typed();
+    "#;
+    let err = execute_text_request(&mut session, source).expect_err("expected semantic failure");
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic error for non-literal arguments default");
+    };
+    assert_eq!(
+        err.identifier.as_deref(),
+        Some("RunMat:FunctionArgumentDefaultUnsupported")
+    );
+}
+
+#[test]
+fn execute_text_request_supports_arguments_empty_array_default_for_omitted_input() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function y = typed(x)
+            arguments
+                x = []
+            end
+            y = isempty(x);
+        end
+        a = typed();
+        b = typed(4);
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Bool(true)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Bool(false)
+    ));
+}
+
+#[test]
+fn execute_text_request_supports_multi_assign_index_cell_targets() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function varargout = pair(x)
+            varargout{1} = x + 1;
+            varargout{2} = x + 2;
+        end
+        [a, b] = pair(5);
+        c = {0, 0};
+        [c{1}, c{2}] = pair(10);
+        d = c{1};
+        e = c{2};
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(6.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(7.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "d",
+        &runmat_value::Value::Num(11.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "e",
+        &runmat_value::Value::Num(12.0)
+    ));
+}
+
+#[test]
+fn execute_text_request_supports_cell_brace_range_assignment_from_multi_output_call() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        c = {0, 0};
+        c{1:2} = pair(10);
+        a = c{1};
+        b = c{2};
+        function varargout = pair(x)
+            varargout{1} = x + 1;
+            varargout{2} = x + 2;
+        end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(11.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(12.0)
+    ));
+}
+
+#[test]
+fn execute_text_request_supports_nested_varargout_forwarding_with_nargout_slice() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        [a,b] = outer(5);
+        function varargout = outer(x)
+            [varargout{1:nargout}] = inner(x);
+            function varargout = inner(v)
+                varargout{1} = v + 1;
+                varargout{2} = v + 2;
+            end
+        end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(6.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(7.0)
+    ));
+}
+
+#[test]
+fn execute_text_request_supports_nested_varargout_forwarding_with_nargout_slice_via_feval() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        [a,b] = outer(5);
+        function varargout = outer(x)
+            [varargout{1:nargout}] = feval('pair', x);
+        end
+        function varargout = pair(v)
+            varargout{1} = v + 10;
+            varargout{2} = v + 20;
+        end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(15.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(25.0)
+    ));
+}
+
+#[test]
+fn execute_text_request_supports_nested_varargout_forwarding_with_nargout_slice_via_nested_feval() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        [a,b] = outer(5);
+        function varargout = outer(x)
+            [varargout{1:nargout}] = feval('inner', x);
+            function varargout = inner(v)
+                varargout{1} = v + 10;
+                varargout{2} = v + 20;
+            end
+        end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(15.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(25.0)
+    ));
+}
+
+#[test]
+fn execute_text_request_supports_direct_recursive_function() {
+    run_deep_semantic_test(|| {
+        let mut session = RunMatSession::with_options(false, false).expect("session init");
+        let source = r#"
+            y = fact(5);
+            function out = fact(n)
+                if n <= 1
+                    out = 1;
+                else
+                    out = n * fact(n - 1);
+                end
+            end
+        "#;
+        let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+        assert!(outcome_has_named_upsert(
+            &outcome,
+            "y",
+            &runmat_value::Value::Num(120.0)
+        ));
+    });
+}
+
+#[test]
+fn execute_text_request_supports_dynamic_recursive_function_routes() {
+    run_deep_semantic_test(|| {
+        let mut session = RunMatSession::with_options(false, false).expect("session init");
+        let source = r#"
+            h = @fact_handle;
+            a = h(5);
+            b = feval('fact_feval', 5);
+            function out = fact_handle(n)
+                if n <= 1
+                    out = 1;
+                else
+                    out = n * fact_handle(n - 1);
+                end
+            end
+            function out = fact_feval(n)
+                if n <= 1
+                    out = 1;
+                else
+                    out = n * feval('fact_feval', n - 1);
+                end
+            end
+        "#;
+        let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+        assert!(outcome_has_named_upsert(
+            &outcome,
+            "a",
+            &runmat_value::Value::Num(120.0)
+        ));
+        assert!(outcome_has_named_upsert(
+            &outcome,
+            "b",
+            &runmat_value::Value::Num(120.0)
+        ));
+    });
+}
+
+#[test]
+fn execute_text_request_supports_arity_check_helpers() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        ok = guarded(1, 2, 3);
+        try
+            too_many_input(1, 2);
+            id_in = "NOERR";
+        catch e
+            id_in = e.identifier;
+        end
+        try
+            one = needs_two_outputs();
+            id_out_low = "NOERR";
+        catch e
+            id_out_low = e.identifier;
+        end
+        try
+            [a, b] = one_output_only();
+            id_out_high = "NOERR";
+        catch e
+            id_out_high = e.identifier;
+        end
+
+        function y = guarded(a, b, varargin)
+            narginchk(2, Inf);
+            nargoutchk(1, 1);
+            y = a + b + length(varargin);
+        end
+
+        function y = too_many_input(a, varargin)
+            narginchk(1, 1);
+            y = a;
+        end
+
+        function [a, b] = needs_two_outputs()
+            nargoutchk(2, 2);
+            a = 1;
+            b = 2;
+        end
+
+        function varargout = one_output_only()
+            nargoutchk(0, 1);
+            varargout{1} = 1;
+        end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "ok",
+        &runmat_value::Value::Num(4.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "id_in",
+        &runmat_value::Value::String("RunMat:TooManyInputs".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "id_out_low",
+        &runmat_value::Value::String("RunMat:NotEnoughOutputs".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "id_out_high",
+        &runmat_value::Value::String("RunMat:TooManyOutputs".into())
+    ));
+}
+
+#[test]
+fn execute_text_request_supports_dynamic_arity_check_helpers() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        ok = guarded_inputs(1, 2);
+        one = guarded_outputs(1);
+        try
+            guarded_inputs(1, 2, 3);
+            in_eid = "BAD";
+        catch e
+            in_eid = e.identifier;
+        end
+        try
+            [a, b] = guarded_outputs(1);
+            out_eid = "BAD";
+        catch e
+            out_eid = e.identifier;
+        end
+
+        function y = guarded_inputs(a, varargin)
+            checker = @narginchk;
+            feval(checker, 1, 2);
+            y = a;
+        end
+
+        function [a, b] = guarded_outputs(x)
+            checker = @nargoutchk;
+            feval(checker, 1, 1);
+            a = x;
+            b = x;
+        end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "ok",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "one",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "in_eid",
+        &runmat_value::Value::String("RunMat:TooManyInputs".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "out_eid",
+        &runmat_value::Value::String("RunMat:TooManyOutputs".into())
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_mfilename_name_and_fullpath() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let source_path = tmp.path().join("named_source.m");
+    std::fs::write(
+        &source_path,
+        r#"
+        name = mfilename();
+        full = mfilename("fullpath");
+        fallback = mfilename("not-a-mode");
+    "#,
+    )
+    .expect("write source");
+    let mut expected_full = source_path.clone();
+    expected_full.set_extension("");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute path source");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "name",
+        &runmat_value::Value::String("named_source".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "fallback",
+        &runmat_value::Value::String("named_source".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "full",
+        &runmat_value::Value::String(expected_full.to_string_lossy().to_string())
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_mfilename_class_option_for_static_method() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("C.m"),
+        r#"
+classdef C
+  methods(Static)
+    function cls = who()
+      cls = mfilename("class");
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    let source_path = tmp.path().join("main.m");
+    std::fs::write(
+        &source_path,
+        r#"
+        cls = C.who();
+        outside = mfilename("class");
+    "#,
+    )
+    .expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute path source");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "cls",
+        &runmat_value::Value::String("C".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "outside",
+        &runmat_value::Value::String(String::new())
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_mfilename_for_private_package_and_class_folder_helpers() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("private")).expect("create private dir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::create_dir_all(tmp.path().join("@C")).expect("create class-folder dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        tmp.path().join("private/private_where.m"),
+        r#"
+        function [name, full] = private_where()
+            name = mfilename();
+            full = mfilename("fullpath");
+        end
+        "#,
+    )
+    .expect("write private helper");
+    std::fs::write(
+        tmp.path().join("+pkg/whereami.m"),
+        r#"
+        function [name, full] = whereami()
+            name = mfilename();
+            full = mfilename("fullpath");
+        end
+        "#,
+    )
+    .expect("write package helper");
+    std::fs::write(
+        tmp.path().join("@C/whereami.m"),
+        r#"
+        function [name, full] = whereami()
+            name = mfilename();
+            full = mfilename("fullpath");
+        end
+        "#,
+    )
+    .expect("write class-folder helper");
+    let main_path = tmp.path().join("main.m");
+    std::fs::write(
+        &main_path,
+        r#"
+        [private_name, private_full] = private_where();
+        [package_name, package_full] = pkg.whereami();
+        [class_name, class_full] = C.whereami();
+        "#,
+    )
+    .expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let source_root = std::env::current_dir().expect("read temp cwd");
+    let outcome = execute_path_request(&mut session, "main.m").expect("exec");
+    let assert_named = |name: &str, expected: runmat_value::Value| {
+        assert!(
+            outcome_has_named_upsert(&outcome, name, &expected),
+            "expected {name}={expected:?}; upserts={:?}; diagnostics={:?}",
+            outcome.workspace_delta.upserts,
+            outcome.diagnostics
+        );
+    };
+    let assert_named_path = |name: &str, expected: PathBuf| {
+        let actual = outcome_named_upsert_value(&outcome, name)
+            .and_then(|value| {
+                if let runmat_value::Value::String(text) = value {
+                    Some(text.as_str())
+                } else {
+                    None
+                }
+            })
+            .unwrap_or_else(|| {
+                panic!(
+                    "expected {name} to contain a string path; upserts={:?}; diagnostics={:?}",
+                    outcome.workspace_delta.upserts, outcome.diagnostics
+                )
+            });
+        let expected = expected.to_string_lossy().to_string();
+        assert_eq!(
+            comparable_path_text(actual),
+            comparable_path_text(&expected),
+            "expected {name} path {expected:?}, got {actual:?}; upserts={:?}; diagnostics={:?}",
+            outcome.workspace_delta.upserts,
+            outcome.diagnostics
+        );
+    };
+
+    assert_named(
+        "private_name",
+        runmat_value::Value::String("private_where".into()),
+    );
+    assert_named_path("private_full", source_root.join("./private/private_where"));
+    assert_named(
+        "package_name",
+        runmat_value::Value::String("whereami".into()),
+    );
+    assert_named_path("package_full", source_root.join("./+pkg/whereami"));
+    assert_named("class_name", runmat_value::Value::String("whereami".into()));
+    assert_named_path("class_full", source_root.join("./@C/whereami"));
+}
+
+#[test]
+fn execute_text_request_supports_functions_metadata_builtin() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        from_text = functions(str2func("sin"));
+        text_name = getfield(from_text, "function");
+        text_type = from_text.type;
+        local_handle = @local_id;
+        local_info = functions(local_handle);
+        local_name = getfield(local_info, "function");
+        anon_info = functions(@(x) x + 1);
+        anon_type = anon_info.type;
+
+        function y = local_id(x)
+            y = x;
+        end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "text_name",
+        &runmat_value::Value::String("sin".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "text_type",
+        &runmat_value::Value::String("simple".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "local_name",
+        &runmat_value::Value::String("local_id".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "anon_type",
+        &runmat_value::Value::String("anonymous".into())
+    ));
+}
+
+#[test]
+fn execute_text_request_supports_inputname_builtin() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        alpha = 10;
+        beta = 20;
+        n1 = probe(alpha, alpha + 1, 7, beta);
+        [f1, f2] = feval(@probe2, beta, beta + 1);
+
+        function a = probe(x, y, z, w)
+            a = inputname(1);
+        end
+
+        function [a, b] = probe2(x, y)
+            a = inputname(1);
+            b = inputname(2);
+        end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "n1",
+        &runmat_value::Value::CharArray(runmat_value::CharArray::new_row("alpha"))
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "f1",
+        &runmat_value::Value::CharArray(runmat_value::CharArray::new_row("beta"))
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "f2",
+        &runmat_value::Value::CharArray(runmat_value::CharArray::new(Vec::new(), 0, 0).unwrap())
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_inputname_for_sibling_package_and_class_methods() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("probe.m"),
+        r#"
+        function a = probe(x, y, z, w)
+            a = inputname(1);
+        end
+        "#,
+    )
+    .expect("write sibling probe");
+    std::fs::write(
+        tmp.path().join("+pkg/probe.m"),
+        r#"
+        function a = probe(x, y)
+            a = inputname(1);
+        end
+        "#,
+    )
+    .expect("write package probe");
+    std::fs::write(
+        tmp.path().join("C.m"),
+        r#"
+classdef C
+  methods(Static)
+    function a = probe(cls, x, y)
+      a = inputname(1);
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    let main_path = tmp.path().join("main.m");
+    std::fs::write(
+        &main_path,
+        r#"
+        alpha = 10;
+        beta = 20;
+        s1 = probe(alpha, alpha + 1, 7, beta);
+        p1 = pkg.probe(beta, beta + 1);
+        c1 = C.probe(alpha, beta + 1);
+        "#,
+    )
+    .expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome =
+        execute_path_request(&mut session, main_path.to_string_lossy().as_ref()).expect("exec");
+    let assert_named = |name: &str, expected: runmat_value::Value| {
+        assert!(
+            outcome_has_named_upsert(&outcome, name, &expected),
+            "expected {name}={expected:?}; upserts={:?}; diagnostics={:?}",
+            outcome.workspace_delta.upserts,
+            outcome.diagnostics
+        );
+    };
+    let chars = |text: &str| runmat_value::Value::CharArray(runmat_value::CharArray::new_row(text));
+    assert_named("s1", chars("alpha"));
+    assert_named("p1", chars("beta"));
+    assert_named("c1", chars("C"));
+}
+
+#[test]
+fn execute_text_request_inputname_handles_nested_and_expanded_arguments() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        alpha = 10;
+        beta = 20;
+        nested_name = outer(alpha);
+        cells = {beta};
+        expanded_name = probe(cells{:});
+        expanded_feval_name = feval(@probe, cells{:});
+
+        function name = outer(x)
+            name = inner(x);
+            function out = inner(y)
+                out = inputname(1);
+            end
+        end
+
+        function out = probe(x)
+            out = inputname(1);
+        end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "nested_name",
+        &runmat_value::Value::CharArray(runmat_value::CharArray::new_row("x"))
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "expanded_name",
+        &runmat_value::Value::CharArray(runmat_value::CharArray::new(Vec::new(), 0, 0).unwrap())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "expanded_feval_name",
+        &runmat_value::Value::CharArray(runmat_value::CharArray::new(Vec::new(), 0, 0).unwrap())
+    ));
+}
+
+#[test]
+fn execute_text_request_supports_localfunctions_builtin() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        handles = localfunctions();
+        h1 = handles{1};
+        h2 = handles{2};
+        total = feval(h1, 5) + feval(h2, 5);
+
+        function y = helper_one(x)
+            y = x + 1;
+        end
+
+        function y = helper_two(x)
+            y = x + 2;
+        end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "total",
+        &runmat_value::Value::Num(13.0)
+    ));
+}
+
+#[test]
+fn execute_request_supports_command_syntax_rewrites_through_semantic_pipeline() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = block_on(session.execute_request(abi::ExecutionRequest {
+        source: abi::SourceInput::Text {
+            name: "command-syntax-semantic.m".to_string(),
+            text: "hold on; h = true; axis off;".to_string(),
+        },
+        compatibility: CompatMode::Matlab,
+        host_policy: abi::HostExecutionPolicy::default(),
+        requested_outputs: runmat_hir::RequestedOutputCount::Zero,
+        workspace: abi::WorkspaceHandle(uuid::Uuid::from_u128(17)),
+    }))
+    .result
+    .expect("command syntax should execute");
+    let h_is_logical_scalar = outcome.workspace_delta.upserts.iter().any(|upsert| {
+        let is_h = match &upsert.key {
+            abi::WorkspaceBindingKey::Interactive { name, .. } => name.0 == "h",
+            abi::WorkspaceBindingKey::SourceBinding { binding, .. } => binding.0 == "h",
+            abi::WorkspaceBindingKey::Global { .. }
+            | abi::WorkspaceBindingKey::Persistent { .. } => false,
+        };
+        if !is_h {
+            return false;
+        }
+        match &upsert.value {
+            runmat_value::Value::Bool(_) => true,
+            runmat_value::Value::LogicalArray(array) => array.shape == vec![1, 1],
+            _ => false,
+        }
+    });
+    assert!(
+        h_is_logical_scalar,
+        "semantic command rewriting should preserve adjacent logical assignment; outcome={outcome:?}"
+    );
+}
+
+#[test]
+fn execute_text_request_resolves_bare_tic_toc_as_zero_arg_builtins() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        tic;
+        pause(0.001);
+        toc;
+
+        tic();
+        elapsedParen = toc();
+
+        tic
+        elapsedBare = toc;
+
+        timerVal = tic();
+        elapsedHandle = toc(timerVal);
+        elapsedDrain = toc();
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    for name in [
+        "elapsedParen",
+        "elapsedBare",
+        "elapsedHandle",
+        "elapsedDrain",
+    ] {
+        let elapsed = outcome.workspace_delta.upserts.iter().find_map(|upsert| {
+            let matches_name = match &upsert.key {
+                abi::WorkspaceBindingKey::Interactive {
+                    name: binding_name, ..
+                } => binding_name.0 == name,
+                abi::WorkspaceBindingKey::SourceBinding { binding, .. } => binding.0 == name,
+                abi::WorkspaceBindingKey::Global { .. }
+                | abi::WorkspaceBindingKey::Persistent { .. } => false,
+            };
+            if !matches_name {
+                return None;
+            }
+            match upsert.value {
+                runmat_value::Value::Num(value) => Some(value),
+                _ => None,
+            }
+        });
+        let elapsed = elapsed.unwrap_or_else(|| panic!("{name} should be a numeric binding"));
+        assert!(
+            elapsed >= 0.0,
+            "{name} should be a nonnegative elapsed time, got {elapsed}"
+        );
+    }
+}
+
+#[test]
+fn execute_request_rejects_command_syntax_in_strict_mode() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let err = block_on(session.execute_request(abi::ExecutionRequest {
+        source: abi::SourceInput::Text {
+            name: "command-syntax-strict.m".to_string(),
+            text: "hold on".to_string(),
+        },
+        compatibility: CompatMode::Strict,
+        host_policy: abi::HostExecutionPolicy::default(),
+        requested_outputs: runmat_hir::RequestedOutputCount::Zero,
+        workspace: abi::WorkspaceHandle(uuid::Uuid::from_u128(18)),
+    }))
+    .result
+    .expect_err("strict compatibility should reject command syntax");
+    let RunError::Syntax(syntax) = err else {
+        panic!("expected syntax error for strict command syntax rejection");
+    };
+    assert!(
+        syntax
+            .message
+            .contains("Command syntax is disabled in strict compatibility mode"),
+        "unexpected strict-mode command syntax error: {}",
+        syntax.message
+    );
+}
+
+#[test]
+fn execute_request_supports_warning_off_all_command_rewrite() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = block_on(session.execute_request(abi::ExecutionRequest {
+        source: abi::SourceInput::Text {
+            name: "command-warning-off-all.m".to_string(),
+            text: "warning off all; warning('hello from test'); ok = 1;".to_string(),
+        },
+        compatibility: CompatMode::Matlab,
+        host_policy: abi::HostExecutionPolicy::default(),
+        requested_outputs: runmat_hir::RequestedOutputCount::Zero,
+        workspace: abi::WorkspaceHandle(uuid::Uuid::from_u128(19)),
+    }))
+    .result
+    .expect("warning command syntax should execute");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "ok",
+        &runmat_value::Value::Num(1.0)
+    ));
+}
+
+#[test]
+fn execute_request_supports_clearvars_name_command_rewrite() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = block_on(
+        session.execute_request(abi::ExecutionRequest {
+            source: abi::SourceInput::Text {
+                name: "command-clearvars-name.m".to_string(),
+                text: "x = 1; y = 2; clearvars x; ex = exist('x', 'var'); ey = exist('y', 'var');"
+                    .to_string(),
+            },
+            compatibility: CompatMode::Matlab,
+            host_policy: abi::HostExecutionPolicy::default(),
+            requested_outputs: runmat_hir::RequestedOutputCount::Zero,
+            workspace: abi::WorkspaceHandle(uuid::Uuid::from_u128(20)),
+        }),
+    )
+    .result
+    .expect("clearvars command syntax should execute");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "ex",
+        &runmat_value::Value::Num(0.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "ey",
+        &runmat_value::Value::Num(1.0)
+    ));
+}
+
+#[test]
+fn execute_request_supports_close_all_command_rewrite() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = block_on(session.execute_request(abi::ExecutionRequest {
+        source: abi::SourceInput::Text {
+            name: "command-close-all.m".to_string(),
+            text: "close all; ok = 1;".to_string(),
+        },
+        compatibility: CompatMode::Matlab,
+        host_policy: abi::HostExecutionPolicy::default(),
+        requested_outputs: runmat_hir::RequestedOutputCount::Zero,
+        workspace: abi::WorkspaceHandle(uuid::Uuid::from_u128(21)),
+    }))
+    .result
+    .expect("close all command syntax should execute");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "ok",
+        &runmat_value::Value::Num(1.0)
+    ));
+}
+
+#[test]
+fn execute_request_supports_bare_close_without_current_figure() {
+    let _guard = runmat_runtime::builtins::plotting::lock_plot_test_context();
+    runmat_runtime::builtins::plotting::reset_plot_state();
+    assert!(runmat_runtime::builtins::plotting::figure_handles().is_empty());
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(&mut session, "clc; clear; close; ok = 1;")
+        .expect("bare close should be safe when no figures exist");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "ok",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(runmat_runtime::builtins::plotting::figure_handles().is_empty());
+}
+
+#[test]
+fn execute_request_supports_clearvars_except_command_rewrite() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = block_on(session.execute_request(abi::ExecutionRequest {
+        source: abi::SourceInput::Text {
+            name: "command-clearvars-except.m".to_string(),
+            text:
+                "x = 1; y = 2; z = 3; clearvars -except y; ex = exist('x', 'var'); ey = exist('y', 'var'); ez = exist('z', 'var');"
+                    .to_string(),
+        },
+        compatibility: CompatMode::Matlab,
+        host_policy: abi::HostExecutionPolicy::default(),
+        requested_outputs: runmat_hir::RequestedOutputCount::Zero,
+        workspace: abi::WorkspaceHandle(uuid::Uuid::from_u128(22)),
+    }))
+    .result
+    .expect("clearvars -except command syntax should execute");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "ex",
+        &runmat_value::Value::Num(0.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "ey",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "ez",
+        &runmat_value::Value::Num(0.0)
+    ));
+}
+
+#[test]
+fn execute_request_rejects_clearvars_except_without_names_command_rewrite() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = block_on(session.execute_request(abi::ExecutionRequest {
+        source: abi::SourceInput::Text {
+            name: "command-clearvars-except-missing.m".to_string(),
+            text: "clearvars -except".to_string(),
+        },
+        compatibility: CompatMode::Matlab,
+        host_policy: abi::HostExecutionPolicy::default(),
+        requested_outputs: runmat_hir::RequestedOutputCount::Zero,
+        workspace: abi::WorkspaceHandle(uuid::Uuid::from_u128(23)),
+    }))
+    .result
+    .expect("request should complete with runtime diagnostic");
+    assert!(
+        outcome.diagnostics.iter().any(|diag| diag
+            .message
+            .contains("clearvars: -except requires at least one variable name"),),
+        "missing clearvars -except diagnostic: {:?}",
+        outcome.diagnostics
+    );
+}
+
+#[test]
+fn compile_input_lowers_print_command_dash_and_dotted_args_to_semantic_builtin_call() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let prepared = session
+        .compile_input("print -dpng out.v1;")
+        .expect("print command syntax should compile");
+
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "print command syntax should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::LoadString(s) if s == "-dpng")),
+        "print command should carry '-dpng' as a semantic string argument"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::LoadString(s) if s == "out.v1")),
+        "print command should carry dotted filename token as a semantic string argument"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(
+            |instr| matches!(instr, runmat_vm::Instr::CallBuiltinMulti(name, 2, _) if name == "print")
+        ),
+        "print command should lower to builtin dispatch with two normalized arguments"
+    );
+}
+
+#[test]
+fn compile_input_lowers_format_command_keyword_to_semantic_builtin_call() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let prepared = session
+        .compile_input("format long;")
+        .expect("format command syntax should compile");
+
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "format command syntax should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::LoadString(s) if s == "long")),
+        "format command should carry normalized keyword as semantic string argument"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(
+            |instr| matches!(instr, runmat_vm::Instr::CallBuiltinMulti(name, 1, _) if name == "format")
+        ),
+        "format command should lower to builtin dispatch with one normalized argument"
+    );
+}
+
+#[test]
+fn execute_request_supports_format_command_rewrite_through_semantic_pipeline() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = block_on(session.execute_request(abi::ExecutionRequest {
+        source: abi::SourceInput::Text {
+            name: "command-format-long.m".to_string(),
+            text: "format long; x = 1;".to_string(),
+        },
+        compatibility: CompatMode::Matlab,
+        host_policy: abi::HostExecutionPolicy::default(),
+        requested_outputs: runmat_hir::RequestedOutputCount::Zero,
+        workspace: abi::WorkspaceHandle(uuid::Uuid::from_u128(24)),
+    }))
+    .result
+    .expect("format command syntax should execute");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "x",
+        &runmat_value::Value::Num(1.0)
+    ));
+}
+
+#[test]
+fn compile_input_lowers_grid_command_keyword_to_semantic_builtin_call() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let prepared = session
+        .compile_input("grid on;")
+        .expect("grid command syntax should compile");
+
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "grid command syntax should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::LoadString(s) if s == "on")),
+        "grid command should carry normalized keyword as semantic string argument"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(
+            |instr| matches!(instr, runmat_vm::Instr::CallBuiltinMulti(name, 1, _) if name == "grid")
+        ),
+        "grid command should lower to builtin dispatch with one normalized argument"
+    );
+}
+
+#[test]
+fn compile_input_lowers_box_command_keyword_to_semantic_builtin_call() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let prepared = session
+        .compile_input("box off;")
+        .expect("box command syntax should compile");
+
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "box command syntax should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::LoadString(s) if s == "off")),
+        "box command should carry normalized keyword as semantic string argument"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(
+            |instr| matches!(instr, runmat_vm::Instr::CallBuiltinMulti(name, 1, _) if name == "box")
+        ),
+        "box command should lower to builtin dispatch with one normalized argument"
+    );
+}
+
+#[test]
+fn compile_input_lowers_axis_command_keyword_to_semantic_builtin_call() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let prepared = session
+        .compile_input("axis tight;")
+        .expect("axis command syntax should compile");
+
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "axis command syntax should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::LoadString(s) if s == "tight")),
+        "axis command should carry normalized keyword as semantic string argument"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(
+            |instr| matches!(instr, runmat_vm::Instr::CallBuiltinMulti(name, 1, _) if name == "axis")
+        ),
+        "axis command should lower to builtin dispatch with one normalized argument"
+    );
+}
+
+#[test]
+fn compile_input_lowers_colormap_command_keyword_to_semantic_builtin_call() {
+    for colormap_name in [
+        "parula", "viridis", "plasma", "inferno", "magma", "turbo", "jet", "hot", "cool", "spring",
+        "summer", "autumn", "winter", "gray", "grey", "bone", "copper", "pink", "lines",
+    ] {
+        let mut session = RunMatSession::with_options(false, false).expect("session init");
+        let source = format!("colormap {colormap_name};");
+        let prepared = session
+            .compile_input(&source)
+            .unwrap_or_else(|err| panic!("{source}: colormap command syntax failed: {err:?}"));
+
+        assert!(
+            prepared.bytecode.layout.is_some(),
+            "{source}: colormap command syntax should compile through semantic HIR/MIR/VM"
+        );
+        assert!(
+            prepared
+                .bytecode
+                .instructions
+                .iter()
+                .any(|instr| matches!(instr, runmat_vm::Instr::LoadString(s) if s == colormap_name)),
+            "{source}: colormap command should carry normalized keyword as semantic string argument"
+        );
+        assert!(
+            prepared.bytecode.instructions.iter().any(
+                |instr| matches!(instr, runmat_vm::Instr::CallBuiltinMulti(name, 1, _) if name == "colormap")
+            ),
+            "{source}: colormap command should lower to builtin dispatch with one normalized argument"
+        );
+    }
+}
+
+#[test]
+fn compile_input_rejects_unsupported_hsv_colormap_command_keyword() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let err = match session.compile_input("colormap hsv;") {
+        Ok(_) => panic!("unsupported hsv colormap command syntax should fail"),
+        Err(err) => err,
+    };
+    let RunError::Syntax(syntax) = err else {
+        panic!("expected syntax error for unsupported colormap command keyword");
+    };
+    assert!(
+        syntax
+            .message
+            .contains("'colormap' command syntax does not support 'hsv'"),
+        "unexpected colormap hsv syntax error: {}",
+        syntax.message
+    );
+}
+
+#[test]
+fn compile_input_lowers_shading_command_keyword_to_semantic_builtin_call() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let prepared = session
+        .compile_input("shading interp;")
+        .expect("shading command syntax should compile");
+
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "shading command syntax should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::LoadString(s) if s == "interp")),
+        "shading command should carry normalized keyword as semantic string argument"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(
+            |instr| matches!(instr, runmat_vm::Instr::CallBuiltinMulti(name, 1, _) if name == "shading")
+        ),
+        "shading command should lower to builtin dispatch with one normalized argument"
+    );
+}
+
+#[test]
+fn compile_input_lowers_colorbar_command_without_args_to_semantic_builtin_call() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let prepared = session
+        .compile_input("colorbar;")
+        .expect("colorbar command syntax should compile");
+
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "colorbar command syntax should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(
+            |instr| matches!(instr, runmat_vm::Instr::CallBuiltinMulti(name, 0, _) if name == "colorbar")
+        ),
+        "colorbar command without args should lower to builtin dispatch with zero arguments"
+    );
+}
+
+#[test]
+fn compile_input_lowers_colorbar_command_keyword_to_semantic_builtin_call() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let prepared = session
+        .compile_input("colorbar off;")
+        .expect("colorbar command syntax should compile");
+
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "colorbar command syntax should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::LoadString(s) if s == "off")),
+        "colorbar command should carry normalized keyword as semantic string argument"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(
+            |instr| matches!(instr, runmat_vm::Instr::CallBuiltinMulti(name, 1, _) if name == "colorbar")
+        ),
+        "colorbar command with keyword should lower to builtin dispatch with one argument"
+    );
+}
+
+#[test]
+fn compile_input_rewrites_ident_paren_call_to_index_when_binding_shadows_callable() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "foo = [10, 20, 30]; y = foo(2);";
+    let prepared = session
+        .compile_input(source)
+        .expect("binding-shadowed paren call should compile");
+
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "binding-shadowed paren call should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::Index(1))),
+        "binding-shadowed paren call should lower to index bytecode"
+    );
+    assert!(
+        !prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CallBuiltinMulti(name, _, _) if name == "foo"
+        )),
+        "binding-shadowed paren call must not lower as callable dispatch"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "20"
+    }));
+}
+
+#[test]
+fn execute_outcome_exposes_workspace_removals_and_effects() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(&mut session, "x = 1; y = 2;").expect("seed workspace");
+    let outcome = execute_text_request(&mut session, "clear x;").expect("clear succeeds");
+
+    assert!(outcome.workspace_delta.removals.iter().any(|key| {
+        matches!(key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "x")
+    }));
+    assert!(!outcome.workspace_delta.removals.iter().any(|key| {
+        matches!(key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+    }));
+    assert!(outcome.effects.iter().any(|effect| {
+        matches!(
+            effect,
+            abi::ObservedEffect::Workspace(abi::WorkspaceEffectKind::Clear)
+        )
+    }));
+}
+
+#[test]
+fn execute_request_uses_request_workspace_handle() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let workspace = abi::WorkspaceHandle(uuid::Uuid::from_u128(7));
+    let outcome = block_on(session.execute_request(abi::ExecutionRequest {
+        source: abi::SourceInput::Text {
+            name: "request-test.m".to_string(),
+            text: "requested = 7;".to_string(),
+        },
+        compatibility: CompatMode::Matlab,
+        host_policy: abi::HostExecutionPolicy::default(),
+        requested_outputs: runmat_hir::RequestedOutputCount::Zero,
+        workspace,
+    }))
+    .result
+    .expect("exec succeeds");
+
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(
+            &upsert.key,
+            abi::WorkspaceBindingKey::SourceBinding { binding, .. }
+                if binding.0 == "requested"
+        )
+    }));
+}
+
+#[test]
+fn execute_request_honors_zero_requested_outputs() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = block_on(session.execute_request(abi::ExecutionRequest {
+        source: abi::SourceInput::Text {
+            name: "request-zero-output.m".to_string(),
+            text: "1 + 1".to_string(),
+        },
+        compatibility: CompatMode::Matlab,
+        host_policy: abi::HostExecutionPolicy::default(),
+        requested_outputs: runmat_hir::RequestedOutputCount::Zero,
+        workspace: abi::WorkspaceHandle(uuid::Uuid::from_u128(9)),
+    }))
+    .result
+    .expect("exec succeeds");
+
+    assert!(outcome.flow.is_no_value());
+    assert_eq!(outcome.display_events.len(), 1);
+}
+
+#[test]
+fn execute_request_path_error_returns_resolved_source_context() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let dir = tempfile::tempdir().expect("tempdir");
+    let source_path = dir.path().join("source-context-error.m");
+    let source_text = "missing_name_for_source_context\nx = 1;\n";
+    std::fs::write(&source_path, source_text).expect("write test source");
+    let source_path = source_path.to_string_lossy().to_string();
+
+    let response = block_on(session.execute_request(abi::ExecutionRequest {
+        source: abi::SourceInput::Path(source_path.clone()),
+        compatibility: CompatMode::Matlab,
+        host_policy: abi::HostExecutionPolicy::default(),
+        requested_outputs: runmat_hir::RequestedOutputCount::Zero,
+        workspace: abi::WorkspaceHandle(uuid::Uuid::from_u128(25)),
+    }));
+
+    assert_eq!(response.source_context.source_name(), source_path);
+    assert_eq!(response.source_context.source_text(), Some(source_text));
+    assert!(matches!(
+        response.source_context.identity,
+        Some(abi::SourceIdentity::PathAndContentHash { .. })
+    ));
+    let err = response.result.expect_err("undefined name should fail");
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic error for undefined path source name");
+    };
+    assert_eq!(err.identifier.as_deref(), Some("RunMat:UndefinedVariable"));
+    assert!(err.span.is_some(), "semantic error should carry a span");
+}
+
+#[test]
+fn execute_request_path_source_context_is_relative_to_cwd() {
+    let _guard = cwd_lock();
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let dir = tempfile::tempdir().expect("tempdir");
+    std::fs::create_dir_all(dir.path().join("nested")).expect("create nested dir");
+    let source_path = dir.path().join("nested/runtime-relative.m");
+    let source_text = "x = [1];\ny = x(2);\n";
+    std::fs::write(&source_path, source_text).expect("write test source");
+    let _cwd = push_cwd(dir.path());
+
+    let response = block_on(session.execute_request(abi::ExecutionRequest {
+        source: abi::SourceInput::Path("nested/runtime-relative".to_string()),
+        compatibility: CompatMode::Matlab,
+        host_policy: abi::HostExecutionPolicy::default(),
+        requested_outputs: runmat_hir::RequestedOutputCount::Zero,
+        workspace: abi::WorkspaceHandle(uuid::Uuid::from_u128(125)),
+    }));
+
+    assert_eq!(
+        response.source_context.source_name(),
+        "nested/runtime-relative.m"
+    );
+    let outcome = response
+        .result
+        .expect("runtime failures are returned as outcome diagnostics");
+    let diagnostic = outcome
+        .diagnostics
+        .iter()
+        .find(|diagnostic| diagnostic.severity == abi::DiagnosticSeverity::Error)
+        .expect("runtime error diagnostic");
+    assert!(
+        diagnostic
+            .callstack
+            .iter()
+            .any(|frame| frame.contains("nested/runtime-relative.m")),
+        "runtime callstack should include cwd-relative source name: {:?}",
+        diagnostic.callstack
+    );
+    assert!(
+        diagnostic
+            .callstack
+            .iter()
+            .all(|frame| !frame.contains(&dir.path().to_string_lossy().to_string())),
+        "runtime callstack should not include tempdir absolute path: {:?}",
+        diagnostic.callstack
+    );
+}
+
+#[test]
+fn execute_request_runtime_diagnostic_preserves_span_and_callstack() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "x = [1];\ny = x(2);\n";
+    let outcome = block_on(session.execute_request(abi::ExecutionRequest {
+        source: abi::SourceInput::Text {
+            name: "runtime-span.m".to_string(),
+            text: source.to_string(),
+        },
+        compatibility: CompatMode::Matlab,
+        host_policy: abi::HostExecutionPolicy::default(),
+        requested_outputs: runmat_hir::RequestedOutputCount::Zero,
+        workspace: abi::WorkspaceHandle(uuid::Uuid::from_u128(26)),
+    }))
+    .result
+    .expect("runtime failures are returned as outcome diagnostics");
+
+    let diagnostic = outcome
+        .diagnostics
+        .iter()
+        .find(|diagnostic| diagnostic.severity == abi::DiagnosticSeverity::Error)
+        .expect("runtime error diagnostic");
+    assert!(
+        diagnostic.span.is_some(),
+        "runtime diagnostic should preserve VM source span"
+    );
+    assert!(
+        !diagnostic.callstack.is_empty(),
+        "runtime diagnostic should preserve VM callstack"
+    );
+}
+
+#[test]
+fn execute_request_honors_top_level_await_host_policy() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let err = block_on(session.execute_request(abi::ExecutionRequest {
+        source: abi::SourceInput::Text {
+            name: "request-await-policy.m".to_string(),
+            text: "y = await(1);".to_string(),
+        },
+        compatibility: CompatMode::RunMat,
+        host_policy: abi::HostExecutionPolicy {
+            top_level_await: false,
+            dynamic_eval: true,
+        },
+        requested_outputs: runmat_hir::RequestedOutputCount::Zero,
+        workspace: abi::WorkspaceHandle(uuid::Uuid::from_u128(11)),
+    }))
+    .result
+    .expect_err("request should reject top-level await when host policy disables it");
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic top-level-await policy error");
+    };
+    assert_eq!(
+        err.identifier.as_deref(),
+        Some("RunMat:AwaitContextInvalid")
+    );
+}
+
+#[test]
+fn compile_input_uses_semantic_vm_when_supported() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let prepared = session
+        .compile_input("x = [1 2; 3 4]; y = x(:, 2);")
+        .expect("compile");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "supported straight-line scripts should compile through semantic HIR/MIR/VM"
+    );
+}
+
+#[test]
+fn compile_input_records_mir_analysis_facts() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let prepared = session
+        .compile_input("x = [1 2; 3 4]; y = x(:, 2);")
+        .expect("compile");
+    assert!(
+        prepared.analysis().diagnostics.is_empty(),
+        "valid semantic compile should not emit MIR diagnostics"
+    );
+    assert!(
+        prepared.analysis().local_value_count(None) > 0,
+        "semantic compile should carry program-point local analysis facts for entrypoint execution"
+    );
+}
+
+#[test]
+fn compile_input_resolves_wildcard_import_from_project_source_index() {
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+stats")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        tmp.path().join("+stats/summarize.m"),
+        "function y = summarize(x); y = x; end",
+    )
+    .expect("write dependency symbol");
+    std::fs::write(tmp.path().join("main.m"), "import pkg.*; foo()").expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_name = tmp.path().join("main.m").to_string_lossy().to_string();
+    let prepared = session
+        .compile_input_for_source_name(&source_name, "import stats.*; y = summarize(1);")
+        .expect("compile");
+
+    let calls = &prepared.lowering().hir_index.calls;
+    assert!(
+        calls.iter().any(|call| {
+            matches!(
+                call.kind,
+                runmat_hir::CallKind::PackageFunction(_) | runmat_hir::CallKind::DirectFunction(_)
+            )
+        }),
+        "wildcard import call should resolve to package function when source index symbols are available; calls={calls:#?}"
+    );
+}
+
+#[test]
+fn execute_path_request_loads_sibling_classdef_sources_without_manifest() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("Vec2.m"),
+        r#"
+classdef Vec2
+  properties
+    x
+    y
+  end
+  methods
+    function obj = Vec2(x, y)
+      obj.x = x;
+      obj.y = y;
+    end
+    function m = magnitude(obj)
+      m = sqrt(obj.x*obj.x + obj.y*obj.y);
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "p = Vec2(3,4); cls = class(p); m = p.magnitude();",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(
+        outcome_has_named_upsert(&outcome, "cls", &runmat_value::Value::String("Vec2".into())),
+        "expected class() result to be Vec2"
+    );
+    assert!(
+        outcome_has_named_upsert(&outcome, "m", &runmat_value::Value::Num(5.0)),
+        "expected method call result to be 5"
+    );
+}
+
+#[test]
+fn execute_path_request_loads_package_classdef_sources_without_manifest() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+geom")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("+geom").join("Point.m"),
+        r#"
+classdef Point
+  properties
+    x
+  end
+  methods
+    function obj = Point(v)
+      obj.x = v;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "p = geom.Point(42); c = class(p); x = p.x;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "c",
+        &runmat_value::Value::String("geom.Point".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "x",
+        &runmat_value::Value::Num(42.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_loads_dependency_package_classdef_sources_via_project_composition() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let dep_root = tmp.path().join("deps/geombase");
+    std::fs::create_dir_all(dep_root.join("+geom")).expect("create dependency package dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+
+[dependencies]
+geombase = { path = "deps/geombase" }
+"#,
+    )
+    .expect("write root manifest");
+    std::fs::write(
+        dep_root.join("runmat.toml"),
+        r#"
+[package]
+name = "geombase"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write dependency manifest");
+    std::fs::write(
+        dep_root.join("+geom").join("Point.m"),
+        r#"
+classdef Point
+  properties
+    x
+  end
+  methods
+    function obj = Point(v)
+      obj.x = v;
+    end
+  end
+end
+"#,
+    )
+    .expect("write dependency class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "p = geom.Point(42); c = class(p); x = p.x;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "c",
+        &runmat_value::Value::String("geom.Point".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "x",
+        &runmat_value::Value::Num(42.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_source_authoring_oop_smoke() {
+    let handle = std::thread::Builder::new()
+        .stack_size(32 * 1024 * 1024)
+        .spawn(move || {
+            let _guard = cwd_lock();
+            let tmp = tempfile::TempDir::new().expect("tempdir");
+            std::fs::write(
+                tmp.path().join("Vec2.m"),
+                r#"
+classdef Vec2
+  properties
+    x
+    y
+  end
+  methods
+    function obj = Vec2(x, y)
+      obj.x = x;
+      obj.y = y;
+    end
+    function m = magnitude(obj)
+      m = sqrt(obj.x*obj.x + obj.y*obj.y);
+    end
+  end
+  methods(Static)
+    function u = unitX()
+      u = Vec2(1, 0);
+    end
+  end
+end
+"#,
+            )
+            .expect("write Vec2 source");
+            std::fs::write(
+                tmp.path().join("Money.m"),
+                r#"
+classdef Money
+  properties
+    amount
+  end
+  methods
+    function obj = Money(v)
+      obj.amount = v;
+    end
+    function out = plus(a, b)
+      out = Money(a.amount + b.amount);
+    end
+  end
+end
+"#,
+            )
+            .expect("write Money source");
+            std::fs::write(
+                tmp.path().join("main.m"),
+                r#"
+v = Vec2(3, 4);
+cls = class(v);
+isVec = isa(v, 'Vec2');
+mag = v.magnitude();
+ux = Vec2.unitX();
+uxx = ux.x;
+a = Money(10);
+b = Money(5);
+c = a + b;
+isMoney = isa(c, 'Money');
+amt = c.amount;
+"#,
+            )
+            .expect("write main source");
+
+            let mut session = RunMatSession::with_options(false, false).expect("session init");
+            let source_path = tmp.path().join("main.m");
+            let outcome =
+                execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+                    .expect("execute script");
+
+            assert!(outcome_has_named_upsert(
+                &outcome,
+                "cls",
+                &runmat_value::Value::String("Vec2".into())
+            ));
+            assert!(outcome_has_named_upsert(
+                &outcome,
+                "isVec",
+                &runmat_value::Value::Bool(true)
+            ));
+            assert!(outcome_has_named_upsert(
+                &outcome,
+                "mag",
+                &runmat_value::Value::Num(5.0)
+            ));
+            assert!(outcome_has_named_upsert(
+                &outcome,
+                "uxx",
+                &runmat_value::Value::Num(1.0)
+            ));
+            assert!(outcome_has_named_upsert(
+                &outcome,
+                "isMoney",
+                &runmat_value::Value::Bool(true)
+            ));
+            assert!(outcome_has_named_upsert(
+                &outcome,
+                "amt",
+                &runmat_value::Value::Num(15.0)
+            ));
+        })
+        .expect("spawn source authoring oop smoke thread");
+    handle
+        .join()
+        .expect("source authoring oop smoke thread failed");
+}
+
+#[test]
+fn execute_path_request_source_authoring_one_file_oop_smoke() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let source = tmp.path().join("main.m");
+    std::fs::write(
+        &source,
+        r#"
+classdef Vec2
+  properties
+    x
+    y
+  end
+  methods
+    function obj = Vec2(x, y)
+      obj.x = x;
+      obj.y = y;
+    end
+    function m = magnitude(obj)
+      m = sqrt(obj.x*obj.x + obj.y*obj.y);
+    end
+  end
+  methods(Static)
+    function u = unitX()
+      u = Vec2(1, 0);
+    end
+  end
+end
+
+p = Vec2(3,4);
+cls = class(p);
+isv = isa(p,'Vec2');
+m = p.magnitude();
+u = Vec2.unitX();
+ux = u.x;
+"#,
+    )
+    .expect("write single-file source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_path_request(&mut session, source.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "cls",
+        &runmat_value::Value::String("Vec2".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "isv",
+        &runmat_value::Value::Bool(true)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "m",
+        &runmat_value::Value::Num(5.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "ux",
+        &runmat_value::Value::Num(1.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_source_authoring_one_file_operator_overload_plus() {
+    let handle = std::thread::Builder::new()
+        .stack_size(32 * 1024 * 1024)
+        .spawn(move || {
+            let _guard = cwd_lock();
+            let tmp = tempfile::TempDir::new().expect("tempdir");
+            let source = tmp.path().join("main.m");
+            std::fs::write(
+                &source,
+                r#"
+classdef Money
+  properties
+    amount
+  end
+  methods
+    function obj = Money(v)
+      obj.amount = v;
+    end
+    function out = plus(a, b)
+      out = Money(a.amount + b.amount);
+    end
+  end
+end
+
+a = Money(10);
+b = Money(5);
+c = a + b;
+cls = class(c);
+ism = isa(c, 'Money');
+v = c.amount;
+"#,
+            )
+            .expect("write single-file source");
+
+            let mut session = RunMatSession::with_options(false, false).expect("session init");
+            let outcome = execute_path_request(&mut session, source.to_string_lossy().as_ref())
+                .expect("execute script");
+
+            assert!(outcome_has_named_upsert(
+                &outcome,
+                "cls",
+                &runmat_value::Value::String("Money".into())
+            ));
+            assert!(outcome_has_named_upsert(
+                &outcome,
+                "ism",
+                &runmat_value::Value::Bool(true)
+            ));
+            assert!(outcome_has_named_upsert(
+                &outcome,
+                "v",
+                &runmat_value::Value::Num(15.0)
+            ));
+        })
+        .expect("spawn one-file operator overload plus thread");
+    handle
+        .join()
+        .expect("one-file operator overload plus thread failed");
+}
+
+#[test]
+fn execute_path_request_preserves_handle_alias_semantics_for_sibling_classdef() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("H.m"),
+        r#"
+classdef H < handle
+  properties
+    x
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "a = H(); a.x = 1; b = a; a.x = 9; y = b.x;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(
+        outcome_has_named_upsert(&outcome, "y", &runmat_value::Value::Num(9.0)),
+        "expected handle alias update to be visible through b.x"
+    );
+}
+
+#[test]
+fn execute_path_request_delete_invalidates_all_handle_aliases() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("H.m"),
+        r#"
+classdef H < handle
+  properties
+    x
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "a = H(); b = a; a.x = 5; delete(a); va = isvalid(a); vb = isvalid(b); try, y = b.x; id = 'BAD'; catch e, id = e.identifier; end;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "va",
+        &runmat_value::Value::Bool(false)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "vb",
+        &runmat_value::Value::Bool(false)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "id",
+        &runmat_value::Value::String("RunMat:getfield:InvalidHandle".into())
+    ));
+}
+
+#[test]
+fn execute_path_request_calls_handle_delete_method_before_invalidation() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("H.m"),
+        r#"
+classdef H < handle
+  properties(Static)
+    DeletedCount = 0;
+  end
+  methods
+    function delete(obj)
+      H.DeletedCount = H.DeletedCount + 1;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "h = H(); delete(h); g = H.DeletedCount; v = isvalid(h);",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "g",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(
+        outcome_has_named_upsert(&outcome, "v", &runmat_value::Value::Bool(false)),
+        "delete should invalidate the original handle; outcome={outcome:?}"
+    );
+}
+
+#[test]
+fn execute_path_request_delete_listener_disables_future_notifications() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("H.m"),
+        r#"
+classdef H < handle
+  events
+    Tick
+  end
+  methods
+    function fire(obj)
+      notify(obj, 'Tick');
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("CB.m"),
+        r#"
+classdef CB
+  properties(Static)
+    Count = 0;
+  end
+  methods(Static)
+    function on_tick(src)
+      CB.Count = CB.Count + 1;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "h = H(); l = addlistener(h, 'Tick', @CB.on_tick); delete(l); h.fire(); c = CB.Count;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "c",
+        &runmat_value::Value::Num(0.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_listener_member_access_via_dot_syntax() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("H.m"),
+        r#"
+classdef H < handle
+  events
+    Tick
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("CB.m"),
+        r#"
+classdef CB
+  methods(Static)
+    function on_tick(src)
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "h = H(); l = addlistener(h, 'Tick', @CB.on_tick); enabled = l.Enabled; valid = l.Valid;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "enabled",
+        &runmat_value::Value::Bool(true)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "valid",
+        &runmat_value::Value::Bool(true)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_addlistener_char_callback_name_without_at_prefix() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("H.m"),
+        r#"
+classdef H < handle
+  events
+    Tick
+  end
+  methods
+    function fire(obj)
+      notify(obj, 'Tick');
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("CB.m"),
+        r#"
+classdef CB
+  properties(Static)
+    Count = 0;
+  end
+  methods(Static)
+    function on_tick(src)
+      CB.Count = CB.Count + 1;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "h = H(); addlistener(h, 'Tick', 'CB.on_tick'); h.fire(); g = CB.Count;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "g",
+        &runmat_value::Value::Num(1.0)
+    ));
+}
+
+#[test]
+fn compile_local_function_global_decl_emits_named_global_workspace_effect() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "global G; G = 0; y = on_tick(1,2);\nfunction out = on_tick(a,b)\n  global G; G = G + 1; out = 77;\nend";
+    let prepared = session.compile_input(source).expect("compile");
+    let fid = prepared
+        .bytecode
+        .function_registry
+        .resolve_name("on_tick")
+        .expect("local function should resolve");
+    let function = prepared
+        .bytecode
+        .function_registry
+        .get(fid)
+        .expect("local function bytecode should exist");
+    assert!(
+        function
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::DeclareGlobalNamed(_, _))),
+        "local function global declaration should lower to DeclareGlobalNamed"
+    );
+    let declared_slots: std::collections::HashSet<usize> = function
+        .instructions
+        .iter()
+        .filter_map(|instr| match instr {
+            runmat_vm::Instr::DeclareGlobalNamed(indices, names)
+                if names.iter().any(|name| name == "G") =>
+            {
+                Some(indices.to_vec())
+            }
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    let stores_global_slot = function.instructions.iter().any(|instr| match instr {
+        runmat_vm::Instr::StoreVar(index) | runmat_vm::Instr::StoreLocal(index) => {
+            declared_slots.contains(index)
+        }
+        _ => false,
+    });
+    assert!(
+        stores_global_slot,
+        "global binding slot should be the same slot being stored for assignment"
+    );
+}
+
+#[test]
+fn execute_path_request_reports_undefined_function_for_missing_event_callback() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("H.m"),
+        r#"
+classdef H < handle
+  events
+    Tick
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "h = H(); addlistener(h, 'Tick', @definitely_missing_callback); try, notify(h, 'Tick'); id = 'BAD'; catch e, id = e.identifier; end;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "id",
+        &runmat_value::Value::String("RunMat:UndefinedFunction".into())
+    ));
+}
+
+#[test]
+fn execute_path_request_reports_undefined_function_for_uncaught_missing_event_callback() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("H.m"),
+        r#"
+classdef H < handle
+  events
+    Tick
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "h = H(); addlistener(h, 'Tick', @definitely_missing_callback); notify(h, 'Tick');",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execution should complete with diagnostic");
+
+    assert!(
+        outcome
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code == "RunMat:UndefinedFunction"),
+        "uncaught missing event callback should surface RunMat:UndefinedFunction diagnostic"
+    );
+}
+
+#[test]
+fn execute_path_request_supports_enumeration_member_static_access() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("Color.m"),
+        r#"
+classdef Color
+  enumeration
+    Red
+    Blue
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(tmp.path().join("main.m"), "c = Color.Red; cls = class(c);")
+        .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "cls",
+        &runmat_value::Value::String("Color".into())
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_call_method_subsasgn_dot_without_custom_subsasgn() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("H.m"),
+        r#"
+classdef H < handle
+  properties
+    x
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "a = H(); a.x = 1; b = a; a = call_method(a, 'subsasgn', '.', 'x', 9); y = b.x;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(9.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_call_method_subsref_dot_without_custom_subsref() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("H.m"),
+        r#"
+classdef H < handle
+  properties
+    x
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "a = H(); a.x = 11; y = call_method(a, 'subsref', '.', 'x');",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(11.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_rejects_subclassing_sealed_class() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("A.m"),
+        r#"
+classdef (Sealed) A
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("B.m"),
+        r#"
+classdef B < A
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "try, b = B(); id = 'BAD'; catch e, id = e.identifier; msg = e.message; end;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(
+        !outcome_has_named_upsert(&outcome, "id", &runmat_value::Value::String("BAD".into())),
+        "sealed class inheritance should fail"
+    );
+    assert!(
+        outcome_has_named_upsert(
+            &outcome,
+            "id",
+            &runmat_value::Value::String("RunMat:ClassSealed".into())
+        ) || outcome
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code == "RunMat:ClassSealed"),
+        "sealed class failure should surface RunMat:ClassSealed"
+    );
+}
+
+#[test]
+fn execute_path_request_reports_class_sealed_for_uncaught_subclassing() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("A.m"),
+        r#"
+classdef (Sealed) A
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("B.m"),
+        r#"
+classdef B < A
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(tmp.path().join("main.m"), "b = B();").expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execution should complete with diagnostic");
+
+    assert!(
+        outcome
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code == "RunMat:ClassSealed"),
+        "uncaught sealed-class subclassing should surface RunMat:ClassSealed diagnostic"
+    );
+}
+
+#[test]
+fn execute_path_request_rejects_instantiating_abstract_class() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("A.m"),
+        r#"
+classdef (Abstract) A
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "try, a = A(); id = 'BAD'; catch e, id = e.identifier; msg = e.message; end;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(
+        !outcome_has_named_upsert(&outcome, "id", &runmat_value::Value::String("BAD".into())),
+        "abstract class instantiation should fail"
+    );
+}
+
+#[test]
+fn execute_path_request_reports_abstract_method_missing_for_uncaught_abstract_instantiation() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("A.m"),
+        r#"
+classdef (Abstract) A
+  methods (Abstract)
+    y = f(obj);
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(tmp.path().join("main.m"), "a = A();").expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(
+        outcome.diagnostics.iter().any(|diagnostic| {
+            diagnostic.code == "RunMat:AbstractMethodMissing"
+                && diagnostic
+                    .message
+                    .contains("Cannot instantiate abstract class")
+        }),
+        "uncaught abstract instantiation should surface RunMat:AbstractMethodMissing diagnostics; got {:?}",
+        outcome.diagnostics
+    );
+}
+
+#[test]
+fn execute_path_request_rejects_concrete_subclass_missing_abstract_method() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("A.m"),
+        r#"
+classdef (Abstract) A
+  methods (Abstract)
+    y = f(obj)
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("B.m"),
+        r#"
+classdef B < A
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "try, b = B(); id = 'BAD'; catch e, id = e.identifier; msg = e.message; end;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(
+        !outcome_has_named_upsert(&outcome, "id", &runmat_value::Value::String("BAD".into())),
+        "concrete subclass missing abstract method should fail"
+    );
+    assert!(
+        outcome_has_named_upsert(
+            &outcome,
+            "id",
+            &runmat_value::Value::String("RunMat:AbstractMethodMissing".into())
+        ) || outcome
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code == "RunMat:AbstractMethodMissing"),
+        "abstract contract failure should surface RunMat:AbstractMethodMissing"
+    );
+}
+
+#[test]
+fn execute_path_request_reports_abstract_method_missing_for_uncaught_partial_implementation() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("A.m"),
+        r#"
+classdef (Abstract) A
+  methods (Abstract)
+    y = f(obj);
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("B.m"),
+        r#"
+classdef B < A
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(tmp.path().join("main.m"), "b = B();").expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(
+        outcome
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code == "RunMat:AbstractMethodMissing"),
+        "uncaught concrete subclass missing abstract method should surface RunMat:AbstractMethodMissing diagnostics"
+    );
+}
+
+#[test]
+fn execute_path_request_rejects_overriding_sealed_method() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("A.m"),
+        r#"
+classdef A
+  methods(Sealed)
+    function y = f(obj)
+      y = 1;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("B.m"),
+        r#"
+classdef B < A
+  methods
+    function y = f(obj)
+      y = 2;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "try, b = B(); y = b.f(); id = 'BAD'; catch e, id = e.identifier; msg = e.message; end;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(
+        !outcome_has_named_upsert(&outcome, "id", &runmat_value::Value::String("BAD".into())),
+        "overriding sealed method should fail"
+    );
+    assert!(
+        outcome_has_named_upsert(
+            &outcome,
+            "id",
+            &runmat_value::Value::String("RunMat:MethodSealed".into())
+        ) || outcome
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code == "RunMat:MethodSealed"),
+        "sealed override failure should surface RunMat:MethodSealed"
+    );
+}
+
+#[test]
+fn execute_path_request_reports_method_sealed_for_uncaught_override() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("A.m"),
+        r#"
+classdef A
+  methods(Sealed)
+    function y = f(obj)
+      y = 1;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("B.m"),
+        r#"
+classdef B < A
+  methods
+    function y = f(obj)
+      y = 2;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(tmp.path().join("main.m"), "b = B(); y = b.f();").expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(
+        outcome
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code == "RunMat:MethodSealed"),
+        "uncaught sealed override should surface RunMat:MethodSealed diagnostics"
+    );
+}
+
+#[test]
+fn execute_path_request_enforces_private_constructor_access() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("A.m"),
+        r#"
+classdef A
+  methods(Access=private)
+    function obj = A()
+    end
+  end
+  methods(Static)
+    function obj = make()
+      obj = A();
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "try, a = A(); id = 'BAD'; catch e, id = e.identifier; end; b = A.make(); cb = class(b);",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "id",
+        &runmat_value::Value::String("RunMat:MethodPrivate".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "cb",
+        &runmat_value::Value::String("A".into())
+    ));
+}
+
+#[test]
+fn execute_path_request_enforces_protected_constructor_access() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("A.m"),
+        r#"
+classdef A
+  methods(Access=protected)
+    function obj = A(v)
+      if nargin < 1, v = 1; end
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("B.m"),
+        r#"
+classdef B < A
+  methods
+    function obj = B()
+      obj@A(2);
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "try, a = A(); id = 'BAD'; catch e, id = e.identifier; end; b = B(); cb = class(b);",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "id",
+        &runmat_value::Value::String("RunMat:MethodPrivate".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "cb",
+        &runmat_value::Value::String("B".into())
+    ));
+}
+
+#[test]
+fn execute_path_request_treats_constant_property_as_static_readonly() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("C.m"),
+        r#"
+classdef C
+  properties(Constant)
+    K
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "a = C.K; try, C.K = 9; id = 'BAD'; catch e, id = e.identifier; end; b = C.K;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    let empty = runmat_value::Value::Tensor(
+        runmat_value::Tensor::new(vec![], vec![0, 0]).expect("empty tensor"),
+    );
+    assert!(outcome_has_named_upsert(&outcome, "a", &empty));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "id",
+        &runmat_value::Value::String("RunMat:PropertyReadOnly".into())
+    ));
+    assert!(outcome_has_named_upsert(&outcome, "b", &empty));
+}
+
+#[test]
+fn execute_path_request_supports_dependent_getter_setter_methods() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("D.m"),
+        r#"
+classdef D
+  properties(Dependent)
+    p
+  end
+  properties(Access=private)
+    p_backing
+  end
+  methods
+    function obj = D()
+      obj.p_backing = 2;
+    end
+    function val = get.p(obj)
+      val = obj.p_backing;
+    end
+    function obj = set.p(obj, val)
+      obj.p_backing = val;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "d = D(); a = d.p; d.p = 9; b = d.p;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(2.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(9.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_applies_property_default_initializers() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("S.m"),
+        r#"
+classdef S
+  properties
+    x = 4
+  end
+  properties(Static)
+    y = 6
+  end
+  properties(Constant)
+    k = 8
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "s = S(); a = s.x; b = S.y; c = S.k;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(4.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(6.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "c",
+        &runmat_value::Value::Num(8.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_applies_constant_expression_property_defaults_and_empty_fallback() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("E.m"),
+        r#"
+classdef E
+  properties
+    x = 2 + 3
+    z
+  end
+  properties(Static)
+    s
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "e = E(); a = e.x; b = e.z; c = E.s;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(5.0)
+    ));
+    let empty = runmat_value::Value::Tensor(
+        runmat_value::Tensor::new(vec![], vec![0, 0]).expect("empty tensor"),
+    );
+    assert!(outcome_has_named_upsert(&outcome, "b", &empty));
+    assert!(outcome_has_named_upsert(&outcome, "c", &empty));
+}
+
+#[test]
+fn execute_path_request_allows_private_property_access_within_class_method() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("C.m"),
+        r#"
+classdef C
+  properties(Access=private)
+    p
+  end
+  methods
+    function obj = C()
+      obj.p = 7;
+    end
+    function y = getP(obj)
+      y = obj.p;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "c = C(); try, x = c.p; id = 'BAD'; catch e, id = e.identifier; end; y = c.getP();",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "id",
+        &runmat_value::Value::String("RunMat:PropertyPrivateAccess".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(7.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_superclass_constructor_syntax() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("A.m"),
+        r#"
+classdef A < handle
+  properties
+    x
+  end
+  methods
+    function obj = A(v)
+      obj.x = v;
+    end
+    function obj = setX(obj, v)
+      obj.x = v;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("B.m"),
+        r#"
+classdef B < A
+  methods
+    function obj = B(v)
+      obj@A(v);
+    end
+  end
+end
+"#,
+    )
+    .expect("write subclass source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "b = B(1); cls = class(b); isaA = isa(b,'A'); b2 = b; b = b.setX(9); y = b2.x;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "cls",
+        &runmat_value::Value::String("B".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "isaA",
+        &runmat_value::Value::Bool(true)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(9.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_qualified_superclass_constructor_syntax() {
+    let _cwd_lock = cwd_lock();
+    let project = tempfile::tempdir().expect("tempdir");
+    let root = project.path();
+    std::fs::create_dir_all(root.join("+pkg1")).expect("create package");
+
+    std::fs::write(
+        root.join("+pkg1").join("A.m"),
+        r#"
+classdef A < handle
+  properties
+    x
+  end
+  methods
+    function obj = A(v)
+      obj.x = v;
+    end
+  end
+end
+"#,
+    )
+    .expect("write A.m");
+
+    std::fs::write(
+        root.join("B.m"),
+        r#"
+classdef B < pkg1.A
+  methods
+    function obj = B(v)
+      obj@pkg1.A(v + 1);
+    end
+  end
+end
+"#,
+    )
+    .expect("write B.m");
+
+    std::fs::write(
+        root.join("main.m"),
+        r#"
+b = B(8);
+y = b.x;
+"#,
+    )
+    .expect("write main.m");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd_guard = push_cwd(root);
+    let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+    assert!(
+        outcome_has_named_upsert(&outcome, "y", &runmat_value::Value::Num(9.0)),
+        "qualified super constructor should initialize inherited state"
+    );
+}
+
+#[test]
+fn compile_input_lowers_super_constructor_to_semantic_super_instruction() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+classdef A < handle
+  methods
+    function obj = A(v)
+      obj.v = v;
+    end
+  end
+end
+classdef B < A
+  methods
+    function obj = B(v)
+      obj@A(v);
+    end
+  end
+end
+b = B(3);
+"#;
+    let prepared = session
+        .compile_input(source)
+        .expect("compile super constructor syntax");
+    let function_registry = prepared.bytecode.function_registry();
+    assert!(
+        function_registry
+            .functions
+            .values()
+            .flat_map(|f| f.instructions.iter())
+            .any(|instr| matches!(
+                instr,
+                runmat_vm::Instr::CallSuperConstructorMulti { .. }
+                    | runmat_vm::Instr::CallSuperConstructorExpandMultiOutput { .. }
+            )),
+        "super constructor syntax should lower to dedicated semantic super-constructor bytecode"
+    );
+    assert!(
+        !function_registry
+            .functions
+            .values()
+            .flat_map(|f| f.instructions.iter())
+            .any(|instr| matches!(
+                instr,
+                runmat_vm::Instr::CallBuiltinMulti(name, _, _)
+                    if name == "__runmat_super_ctor__"
+            )),
+        "super constructor syntax must not lower through builtin-name dispatch"
+    );
+}
+
+#[test]
+fn execute_path_request_supports_superclass_method_syntax() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("A.m"),
+        r#"
+classdef A
+  methods
+    function v = f(obj)
+      v = 3;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("B.m"),
+        r#"
+classdef B < A
+  methods
+    function v = f(obj)
+      v = f@A(obj) + 4;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(tmp.path().join("main.m"), "b = B(); v = b.f();").expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "v",
+        &runmat_value::Value::Num(7.0)
+    ));
+}
+
+#[test]
+fn compile_input_lowers_super_method_to_semantic_super_instruction() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+classdef A
+  methods
+    function y = f(obj, x)
+      y = x + 1;
+    end
+  end
+end
+classdef B < A
+  methods
+    function y = f(obj, x)
+      y = f@A(obj, x) + 2;
+    end
+  end
+end
+y = B().f(4);
+"#;
+    let prepared = session
+        .compile_input(source)
+        .expect("compile super method syntax");
+    let function_registry = prepared.bytecode.function_registry();
+    assert!(
+        function_registry
+            .functions
+            .values()
+            .flat_map(|f| f.instructions.iter())
+            .any(|instr| matches!(
+                instr,
+                runmat_vm::Instr::CallSuperMethodMulti { .. }
+                    | runmat_vm::Instr::CallSuperMethodExpandMultiOutput { .. }
+            )),
+        "super method syntax should lower to dedicated semantic super-method bytecode"
+    );
+    assert!(
+        !function_registry
+            .functions
+            .values()
+            .flat_map(|f| f.instructions.iter())
+            .any(|instr| matches!(
+                instr,
+                runmat_vm::Instr::CallBuiltinMulti(name, _, _)
+                    if name == "__runmat_super_method__"
+            )),
+        "super method syntax must not lower through builtin-name dispatch"
+    );
+}
+
+#[test]
+fn execute_path_request_supports_qualified_superclass_method_syntax() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg1")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("+pkg1").join("A.m"),
+        r#"
+classdef A
+  methods
+    function v = f(obj)
+      v = 8;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("B.m"),
+        r#"
+classdef B < pkg1.A
+  methods
+    function v = f(obj)
+      v = f@pkg1.A(obj) + 1;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(tmp.path().join("main.m"), "b = B(); v = f(b);").expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "v",
+        &runmat_value::Value::Num(9.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_nested_package_qualified_superclass_syntax() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg").join("+sub")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("+pkg").join("+sub").join("A.m"),
+        r#"
+classdef A
+  properties
+    x
+  end
+  methods
+    function obj = A(v)
+      obj.x = v;
+    end
+    function y = f(obj, n)
+      y = obj.x + n;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("B.m"),
+        r#"
+classdef B < pkg.sub.A
+  methods
+    function obj = B(v)
+      obj@pkg.sub.A(v + 1);
+    end
+    function y = f(obj, n)
+      y = f@pkg.sub.A(obj, n + 2);
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "b = B(4); x = b.x; y = b.f(3); cls = class(b); isaA = isa(b,'pkg.sub.A');",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "x",
+        &runmat_value::Value::Num(5.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(10.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "cls",
+        &runmat_value::Value::String("B".to_string())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "isaA",
+        &runmat_value::Value::Bool(true)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_function_style_instance_method_dispatch() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("P.m"),
+        r#"
+classdef P
+  properties
+    x
+  end
+  methods
+    function obj = P(v)
+      obj.x = v;
+    end
+    function y = twice(obj)
+      y = obj.x * 2;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "p = P(6); a = p.twice(); b = twice(p);",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(12.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(12.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_function_style_protected_method_inside_subclass() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("A.m"),
+        r#"
+classdef A
+  methods(Access=protected)
+    function v = secret(obj)
+      v = 9;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("B.m"),
+        r#"
+classdef B < A
+  methods
+    function v = callsecret(obj)
+      v = secret(obj);
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "b = B(); a = callsecret(b); try, c = secret(b); id = 'BAD'; catch e, id = e.identifier; end;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(9.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "id",
+        &runmat_value::Value::String("RunMat:MethodPrivate".into())
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_function_style_private_method_inside_class_only() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("C.m"),
+        r#"
+classdef C
+  methods
+    function v = callpvt(obj)
+      v = pvt(obj);
+    end
+  end
+  methods(Access=private)
+    function v = pvt(obj)
+      v = 1;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "c = C(); a = callpvt(c); try, b = pvt(c); id = 'BAD'; catch e, id = e.identifier; end;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "id",
+        &runmat_value::Value::String("RunMat:MethodPrivate".into())
+    ));
+}
+
+#[test]
+fn execute_path_request_reports_method_private_for_uncaught_function_style_private_call() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("C.m"),
+        r#"
+classdef C
+  methods(Access=private)
+    function v = pvt(obj)
+      v = 1;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(tmp.path().join("main.m"), "c = C(); b = pvt(c);").expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execution should complete with diagnostic");
+
+    assert!(
+        outcome
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code == "RunMat:MethodPrivate"),
+        "uncaught function-style private method call should surface RunMat:MethodPrivate diagnostic"
+    );
+}
+
+#[test]
+fn execute_path_request_allows_private_method_calls_within_class() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("C.m"),
+        r#"
+classdef C
+  methods(Access=private)
+    function y = hidden(obj)
+      y = 42;
+    end
+  end
+  methods
+    function y = callHidden(obj)
+      y = obj.hidden();
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "c = C(); try, x = c.hidden(); id = 'BAD'; catch e, id = e.identifier; end; y = c.callHidden();",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "id",
+        &runmat_value::Value::String("RunMat:MethodPrivate".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(42.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_static_method_calls() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("C.m"),
+        r#"
+classdef C
+  methods(Static)
+    function y = secret()
+      y = 7;
+    end
+    function y = reveal()
+      y = C.secret();
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(tmp.path().join("main.m"), "y = C.reveal();").expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(7.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_source_class_operator_overload_plus() {
+    let handle = std::thread::Builder::new()
+        .stack_size(32 * 1024 * 1024)
+        .spawn(move || {
+            let _guard = cwd_lock();
+            let tmp = tempfile::TempDir::new().expect("tempdir");
+            std::fs::write(
+                tmp.path().join("Money.m"),
+                r#"
+classdef Money
+  properties
+    amount
+  end
+  methods
+    function obj = Money(v)
+      obj.amount = v;
+    end
+    function out = plus(a, b)
+      out = Money(a.amount + b.amount);
+    end
+  end
+end
+"#,
+            )
+            .expect("write class source");
+            std::fs::write(
+                tmp.path().join("main.m"),
+                "a = Money(10); b = Money(5); c = a + b; cls = class(c); isaMoney = isa(c, 'Money'); v = c.amount;",
+            )
+            .expect("write script source");
+
+            let mut session =
+                RunMatSession::with_options(false, false).expect("session init");
+            let source_path = tmp.path().join("main.m");
+            let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+                .expect("execute script");
+
+            assert!(outcome_has_named_upsert(
+                &outcome,
+                "cls",
+                &runmat_value::Value::String("Money".into())
+            ));
+            assert!(outcome_has_named_upsert(
+                &outcome,
+                "isaMoney",
+                &runmat_value::Value::Bool(true)
+            ));
+            assert!(outcome_has_named_upsert(
+                &outcome,
+                "v",
+                &runmat_value::Value::Num(15.0)
+            ));
+        })
+        .expect("spawn operator overload plus e2e thread");
+    handle
+        .join()
+        .expect("operator overload plus e2e thread failed");
+}
+
+#[test]
+fn execute_path_request_rejects_unqualified_static_method_name_in_script_scope() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("S.m"),
+        r#"
+classdef S
+  methods(Static)
+    function v = f(x)
+      v = x + 2;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "a = S.f(3); try, b = f(3); id='BAD'; catch e, id = e.identifier; end;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(5.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "id",
+        &runmat_value::Value::String("RunMat:UndefinedFunction".into())
+    ));
+}
+
+#[test]
+fn execute_path_request_reports_undefined_function_for_uncaught_unqualified_static_method_name() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("S.m"),
+        r#"
+classdef S
+  methods(Static)
+    function v = f(x)
+      v = x + 2;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(tmp.path().join("main.m"), "a = S.f(3); b = f(3);")
+        .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execution should complete with diagnostic");
+
+    assert!(
+        outcome
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code == "RunMat:UndefinedFunction"),
+        "uncaught unqualified static method should surface RunMat:UndefinedFunction diagnostic"
+    );
+}
+
+#[test]
+fn execute_path_request_supports_unqualified_static_method_name_via_wildcard_import() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("S.m"),
+        r#"
+classdef S
+  methods(Static)
+    function v = f(x)
+      v = x + 2;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(tmp.path().join("main.m"), "import S.*; a = f(3);")
+        .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(5.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_unqualified_static_property_via_wildcard_import() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("S.m"),
+        r#"
+classdef S
+  properties(Static)
+    K = 9;
+  end
+  methods(Static)
+    function setk(v)
+      S.K = v;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "import S.*; a = K; setk(13); b = K;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(9.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(13.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_local_variable_shadows_imported_static_property() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("S.m"),
+        r#"
+classdef S
+  properties(Static)
+    K = 9;
+  end
+  methods(Static)
+    function y = readk()
+      y = S.K;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "import S.*; K = 42; a = K; b = readk();",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(42.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(9.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_unqualified_static_method_handle_via_wildcard_import() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("S.m"),
+        r#"
+classdef S
+  methods(Static)
+    function v = f(x)
+      v = x + 2;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(tmp.path().join("main.m"), "import S.*; h = @f; a = h(3);")
+        .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(5.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_unqualified_static_method_handle_via_specific_import() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("S.m"),
+        r#"
+classdef S
+  methods(Static)
+    function v = f(x)
+      v = x + 2;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(tmp.path().join("main.m"), "import S.f; h = @f; a = h(3);")
+        .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(5.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_rejects_ambiguous_unqualified_static_method_handle_via_wildcard_imports() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("A.m"),
+        r#"
+classdef A
+  methods(Static)
+    function y = f(x)
+      y = x + 1;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("B.m"),
+        r#"
+classdef B
+  methods(Static)
+    function y = f(x)
+      y = x + 2;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(tmp.path().join("main.m"), "import A.*; import B.*; h = @f;")
+        .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let err = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect_err("ambiguous static handle import should fail");
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic error for ambiguous static handle import");
+    };
+    assert_eq!(err.identifier.as_deref(), Some("RunMat:ImportAmbiguous"));
+}
+
+#[test]
+fn execute_path_request_rejects_ambiguous_unqualified_static_method_via_wildcard_imports() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("A.m"),
+        r#"
+classdef A
+  methods(Static)
+    function y = f(x)
+      y = x + 1;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("B.m"),
+        r#"
+classdef B
+  methods(Static)
+    function y = f(x)
+      y = x + 2;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "import A.*; import B.*; try, z = f(3); id='BAD'; catch e, id = e.identifier; end;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let err = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect_err("ambiguous wildcard static method should fail semantic resolution");
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic error, got {err:?}");
+    };
+    assert_eq!(err.identifier.as_deref(), Some("RunMat:ImportAmbiguous"));
+}
+
+#[test]
+fn execute_path_request_enforces_private_static_property_access_identifier() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("P.m"),
+        r#"
+classdef P
+  properties(Static, Access=private)
+    v
+  end
+  methods(Static)
+    function y = readv()
+      y = P.v;
+    end
+    function setv(x)
+      P.v = x;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "try, a = P.v; id='BAD'; catch e, id=e.identifier; end; P.setv(8); b = P.readv();",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "id",
+        &runmat_value::Value::String("RunMat:PropertyPrivateAccess".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(8.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_allows_private_static_calls_within_class_only() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("C.m"),
+        r#"
+classdef C
+  methods(Static, Access=private)
+    function y = secret()
+      y = 7;
+    end
+  end
+  methods(Static)
+    function y = reveal()
+      y = C.secret();
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "try, x = C.secret(); id = 'BAD'; catch e, id = e.identifier; end; y = C.reveal();",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "id",
+        &runmat_value::Value::String("RunMat:MethodPrivate".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(7.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_enforces_protected_property_and_method_access() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("A.m"),
+        r#"
+classdef A
+  properties(Access=protected)
+    x
+  end
+  methods
+    function obj = A(v)
+      obj.x = v;
+    end
+  end
+  methods(Access=protected)
+    function y = hidden(obj)
+      y = obj.x + 1;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("B.m"),
+        r#"
+classdef B < A
+  methods
+    function obj = B(v)
+      obj@A(v);
+    end
+    function y = getX(obj)
+      y = obj.x;
+    end
+    function y = callHidden(obj)
+      y = obj.hidden();
+    end
+  end
+end
+"#,
+    )
+    .expect("write subclass source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "b = B(5); try, a = b.x; p = 'BAD'; catch e, p = e.identifier; end; try, c = b.hidden(); m = 'BAD'; catch e2, m = e2.identifier; end; y = b.getX(); z = b.callHidden();",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "p",
+        &runmat_value::Value::String("RunMat:PropertyPrivateAccess".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "m",
+        &runmat_value::Value::String("RunMat:MethodPrivate".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(5.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "z",
+        &runmat_value::Value::Num(6.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_multilevel_super_constructor_chain_for_handle_classes() {
+    let handle = std::thread::Builder::new()
+        .stack_size(32 * 1024 * 1024)
+        .spawn(move || {
+            runmat_gc::gc_test_context(|| {
+                let _guard = cwd_lock();
+                let tmp = tempfile::TempDir::new().expect("tempdir");
+                std::fs::write(
+                    tmp.path().join("A.m"),
+                    r#"
+classdef A < handle
+  properties
+    x
+  end
+  methods
+    function obj = A(v)
+      obj.x = v;
+    end
+  end
+end
+"#,
+                )
+                .expect("write class source");
+                std::fs::write(
+                    tmp.path().join("B.m"),
+                    r#"
+classdef B < A
+  methods
+    function obj = B(v)
+      obj@A(v + 1);
+    end
+  end
+end
+"#,
+                )
+                .expect("write class source");
+                std::fs::write(
+                    tmp.path().join("C.m"),
+                    r#"
+classdef C < B
+  methods
+    function obj = C(v)
+      obj@B(v + 2);
+    end
+  end
+end
+"#,
+                )
+                .expect("write class source");
+                std::fs::write(
+                    tmp.path().join("main.m"),
+                    "c = C(1); cls = class(c); isaA = isa(c,'A'); y = c.x;",
+                )
+                .expect("write script source");
+
+                let mut session = RunMatSession::with_options(false, false).expect("session init");
+                let source_path = tmp.path().join("main.m");
+                let outcome =
+                    execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+                        .expect("execute script");
+
+                assert!(outcome_has_named_upsert(
+                    &outcome,
+                    "cls",
+                    &runmat_value::Value::String("C".into())
+                ));
+                assert!(outcome_has_named_upsert(
+                    &outcome,
+                    "isaA",
+                    &runmat_value::Value::Bool(true)
+                ));
+                assert!(outcome_has_named_upsert(
+                    &outcome,
+                    "y",
+                    &runmat_value::Value::Num(4.0)
+                ));
+            });
+        })
+        .expect("spawn multilevel super ctor e2e thread");
+    handle
+        .join()
+        .expect("multilevel super ctor e2e thread failed");
+}
+
+#[test]
+fn execute_path_request_supports_static_property_read_write_via_class_name() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("S.m"),
+        r#"
+classdef S
+  properties(Static)
+    v
+  end
+  methods(Static)
+    function y = setv(x)
+      S.v = x;
+      y = S.v;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "a = S.v; b = S.setv(9); c = S.v; S.v = 12; d = S.v;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    let empty = runmat_value::Value::Tensor(
+        runmat_value::Tensor::new(vec![], vec![0, 0]).expect("empty tensor"),
+    );
+    assert!(outcome_has_named_upsert(&outcome, "a", &empty));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(9.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "c",
+        &runmat_value::Value::Num(9.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "d",
+        &runmat_value::Value::Num(12.0)
+    ));
+}
+
+#[test]
+fn execute_manifest_project_resolves_class_folder_constructor_as_class_identity() {
+    let _guard = cwd_lock();
+    let project = tempfile::TempDir::new().expect("tempdir");
+    let root = project.path();
+    std::fs::create_dir_all(root.join("src/@Report")).expect("create class folder");
+    std::fs::write(
+        root.join("runmat.toml"),
+        r#"
+[package]
+name = "sales_report"
+
+[sources]
+roots = ["src"]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        root.join("src/@Report/Report.m"),
+        r#"
+classdef Report
+  properties
+    Name
+    Total
+  end
+  methods
+    function obj = Report(name, total)
+      obj.Name = name;
+      obj.Total = total;
+    end
+    function value = title(obj)
+      value = obj.Name;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class constructor");
+    let main = root.join("src/analyze_sales.m");
+    std::fs::write(
+        &main,
+        "report = Report(\"sales\", 42); label = report.title(); total = report.Total;",
+    )
+    .expect("write entry source");
+
+    let _cwd = push_cwd(root);
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_path_request(&mut session, "src/analyze_sales.m")
+        .expect("class-folder constructor should execute");
+    assert!(
+        outcome_has_named_upsert(
+            &outcome,
+            "label",
+            &runmat_value::Value::String("sales".into())
+        ),
+        "class-folder method should return the constructed property; outcome={outcome:?}"
+    );
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "total",
+        &runmat_value::Value::Num(42.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_source_class_subsref_signature() {
+    let _cwd_lock = cwd_lock();
+    let project = tempfile::tempdir().expect("tempdir");
+    let root = project.path();
+
+    std::fs::write(
+        root.join("Ov.m"),
+        r#"
+classdef Ov
+  properties
+    data
+  end
+  methods
+    function obj = Ov(v)
+      obj.data = v;
+    end
+    function out = subsref(obj, S)
+      if strcmp(S(1).type, '()')
+        idx = S(1).subs{1};
+        out = obj.data(idx) * 10;
+      else
+        out = builtin('subsref', obj, S);
+      end
+    end
+  end
+end
+"#,
+    )
+    .expect("write Ov.m");
+
+    std::fs::write(
+        root.join("main.m"),
+        r#"
+o = Ov([2 3 4]);
+y = o(2);
+"#,
+    )
+    .expect("write main.m");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd_guard = push_cwd(root);
+    let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+    assert!(
+        outcome_has_named_upsert(&outcome, "y", &runmat_value::Value::Num(30.0)),
+        "source-authored subsref(obj, S) should drive () overload dispatch"
+    );
+}
+
+#[test]
+fn execute_path_request_supports_source_class_subsasgn_signature() {
+    let _cwd_lock = cwd_lock();
+    let project = tempfile::tempdir().expect("tempdir");
+    let root = project.path();
+
+    std::fs::write(
+        root.join("Ov.m"),
+        r#"
+classdef Ov
+  properties
+    data
+  end
+  methods
+    function obj = Ov(v)
+      obj.data = v;
+    end
+    function out = subsref(obj, S)
+      if strcmp(S(1).type, '()')
+        idx = S(1).subs{1};
+        out = obj.data(idx);
+      else
+        out = builtin('subsref', obj, S);
+      end
+    end
+    function obj = subsasgn(obj, S, rhs)
+      if strcmp(S(1).type, '()')
+        idx = S(1).subs{1};
+        obj.data(idx) = rhs;
+      else
+        obj = builtin('subsasgn', obj, S, rhs);
+      end
+    end
+  end
+end
+"#,
+    )
+    .expect("write Ov.m");
+
+    std::fs::write(
+        root.join("main.m"),
+        r#"
+o = Ov([1 2 3]);
+o(2) = 9;
+y = o(2);
+"#,
+    )
+    .expect("write main.m");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd_guard = push_cwd(root);
+    let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+    assert!(
+        outcome_has_named_upsert(&outcome, "y", &runmat_value::Value::Num(9.0)),
+        "source-authored subsasgn(obj, S, rhs) should drive () assignment overload dispatch"
+    );
+}
+
+#[test]
+fn execute_path_request_supports_source_class_subsref_and_member_index_chains() {
+    let _cwd_lock = cwd_lock();
+    let project = tempfile::tempdir().expect("tempdir");
+    let root = project.path();
+
+    std::fs::write(
+        root.join("C.m"),
+        r#"
+classdef C
+  properties
+    data
+  end
+  methods
+    function obj = C(v)
+      obj.data = v;
+    end
+    function out = getdata(obj)
+      out = obj.data;
+    end
+    function out = subsref(obj, S)
+      if strcmp(S(1).type, '()')
+        idx = S(1).subs{1};
+        out = obj.data(idx);
+      else
+        out = builtin('subsref', obj, S);
+      end
+    end
+  end
+end
+"#,
+    )
+    .expect("write C.m");
+
+    std::fs::write(
+        root.join("main.m"),
+        r#"
+c = C([10 20 30]);
+a = c(2);
+b = c.getdata();
+d = c.data(3);
+"#,
+    )
+    .expect("write main.m");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd_guard = push_cwd(root);
+    let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(20.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "d",
+        &runmat_value::Value::Num(30.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_idiomatic_classdef_source_layout_end_to_end() {
+    let handle = std::thread::Builder::new()
+        .stack_size(32 * 1024 * 1024)
+        .spawn(move || {
+            let _guard = cwd_lock();
+            let tmp = tempfile::TempDir::new().expect("tempdir");
+            std::fs::write(
+                tmp.path().join("Vec2.m"),
+                r#"
+classdef Vec2
+  properties
+    x
+    y
+  end
+  methods
+    function obj = Vec2(x, y)
+      obj.x = x;
+      obj.y = y;
+    end
+    function out = magnitude(obj)
+      out = sqrt(obj.x^2 + obj.y^2);
+    end
+  end
+  methods (Static)
+    function u = unit()
+      u = Vec2(1, 0);
+    end
+  end
+end
+"#,
+            )
+            .expect("write Vec2 class source");
+            std::fs::write(
+                tmp.path().join("Money.m"),
+                r#"
+classdef Money
+  properties
+    amount
+  end
+  methods
+    function obj = Money(a)
+      obj.amount = a;
+    end
+    function out = plus(a, b)
+      out = Money(a.amount + b.amount);
+    end
+  end
+end
+"#,
+            )
+            .expect("write Money class source");
+            std::fs::write(
+                tmp.path().join("main.m"),
+                r#"
+p = Vec2(3,4);
+m = p.magnitude();
+u = Vec2.unit();
+a = Money(10); b = Money(5); c = a + b;
+t = class(p);
+ok = isa(p,'Vec2');
+ux = u.x;
+total = c.amount;
+"#,
+            )
+            .expect("write main source");
+
+            let mut session = RunMatSession::with_options(false, false).expect("session init");
+            let source_path = tmp.path().join("main.m");
+            let outcome =
+                execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+                    .expect("execute script");
+
+            assert!(
+                outcome_has_named_upsert(
+                    &outcome,
+                    "t",
+                    &runmat_value::Value::String("Vec2".to_string())
+                ),
+                "class() should preserve source class identity"
+            );
+            assert!(
+                outcome_has_named_upsert(&outcome, "ok", &runmat_value::Value::Bool(true)),
+                "isa() should report source class membership"
+            );
+            assert!(
+                outcome_has_named_upsert(&outcome, "m", &runmat_value::Value::Num(5.0)),
+                "dot-method dispatch should resolve source-authored instance methods"
+            );
+            assert!(
+                outcome_has_named_upsert(&outcome, "ux", &runmat_value::Value::Num(1.0)),
+                "static method dispatch should resolve Class.method() calls"
+            );
+            assert!(
+                outcome_has_named_upsert(&outcome, "total", &runmat_value::Value::Num(15.0)),
+                "operator overload dispatch should resolve source-authored plus"
+            );
+        })
+        .expect("spawn idiomatic classdef e2e thread");
+    handle.join().expect("idiomatic classdef e2e thread failed");
+}
+
+#[test]
+fn execute_path_request_supports_package_qualified_classdef_source_layout_end_to_end() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("+pkg").join("Vec2.m"),
+        r#"
+classdef Vec2
+  properties
+    x
+    y
+  end
+  methods
+    function obj = Vec2(x, y)
+      obj.x = x;
+      obj.y = y;
+    end
+    function out = magnitude(obj)
+      out = sqrt(obj.x^2 + obj.y^2);
+    end
+  end
+  methods (Static)
+    function u = unit()
+      u = pkg.Vec2(1, 0);
+    end
+  end
+end
+"#,
+    )
+    .expect("write pkg.Vec2 class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        r#"
+p = pkg.Vec2(3,4);
+m = p.magnitude();
+u = pkg.Vec2.unit();
+t = class(p);
+ok = isa(p,'pkg.Vec2');
+ux = u.x;
+"#,
+    )
+    .expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(
+        outcome_has_named_upsert(
+            &outcome,
+            "t",
+            &runmat_value::Value::String("pkg.Vec2".to_string())
+        ),
+        "class() should preserve qualified source class identity"
+    );
+    assert!(
+        outcome_has_named_upsert(&outcome, "ok", &runmat_value::Value::Bool(true)),
+        "isa() should report qualified source class membership"
+    );
+    assert!(
+        outcome_has_named_upsert(&outcome, "m", &runmat_value::Value::Num(5.0)),
+        "dot-method dispatch should resolve source-authored package instance methods"
+    );
+    assert!(
+        outcome_has_named_upsert(&outcome, "ux", &runmat_value::Value::Num(1.0)),
+        "static method dispatch should resolve package-qualified Class.method() calls"
+    );
+}
+
+#[test]
+fn execute_path_request_supports_nested_package_classdef_source_layout_end_to_end() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg").join("+sub")).expect("create nested package");
+    std::fs::write(
+        tmp.path().join("+pkg").join("+sub").join("C.m"),
+        r#"
+classdef C
+  properties
+    x
+  end
+  methods
+    function obj = C(v)
+      obj.x = v;
+    end
+    function y = twice(obj)
+      y = obj.x * 2;
+    end
+  end
+  methods(Static)
+    function z = three()
+      z = 3;
+    end
+  end
+end
+"#,
+    )
+    .expect("write pkg.sub.C class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        r#"
+o = pkg.sub.C(7);
+a = o.twice();
+b = pkg.sub.C.three();
+cls = class(o);
+ok = isa(o,'pkg.sub.C');
+"#,
+    )
+    .expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(14.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(3.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "cls",
+        &runmat_value::Value::String("pkg.sub.C".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "ok",
+        &runmat_value::Value::Bool(true)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_package_source_class_subsref_subsasgn_dispatch() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("+pkg").join("OverIdx.m"),
+        r#"
+classdef OverIdx
+  properties
+    x
+  end
+  methods
+    function obj = OverIdx(v)
+      obj.x = v;
+    end
+    function out = subsref(obj, S)
+      if strcmp(S(1).type, '.')
+        if strcmp(S(1).subs, 'x')
+          out = obj.x + 1;
+          return;
+        end
+      end
+      out = builtin('subsref', obj, S);
+    end
+    function obj = subsasgn(obj, S, rhs)
+      if strcmp(S(1).type, '.')
+        if strcmp(S(1).subs, 'x')
+          obj.x = rhs + 2;
+          return;
+        end
+      end
+      obj = builtin('subsasgn', obj, S, rhs);
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "o = pkg.OverIdx(5); a = o.x; o.x = 10; b = o.x;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(6.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(13.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_package_static_property_reference_inside_methods() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("+pkg").join("C.m"),
+        r#"
+classdef C
+  properties(Constant)
+    K = 9;
+  end
+  properties
+    x
+  end
+  methods
+    function obj = C(v)
+      obj.x = v;
+    end
+    function y = f(obj)
+      y = obj.x + pkg.C.K;
+    end
+  end
+  methods(Static)
+    function y = g(v)
+      y = v + pkg.C.K;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "o = pkg.C(1); a = o.f(); b = pkg.C.g(2); c = pkg.C.K;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(10.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(11.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "c",
+        &runmat_value::Value::Num(9.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_import_wildcard_unqualified_package_class_constructor_calls() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("+pkg").join("C.m"),
+        r#"
+classdef C
+  properties(Constant)
+    K = 9;
+  end
+  properties
+    x
+  end
+  methods
+    function obj = C(v)
+      obj.x = v;
+    end
+    function y = f(obj)
+      y = obj.x + pkg.C.K;
+    end
+  end
+  methods(Static)
+    function y = g(v)
+      y = v + pkg.C.K;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "import pkg.*; o = C(1); a = o.f(); b = C.g(2); c = C.K;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(10.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(11.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "c",
+        &runmat_value::Value::Num(9.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_import_specific_unqualified_package_class_constructor_calls() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("+pkg").join("C.m"),
+        r#"
+classdef C
+  properties(Constant)
+    K = 9;
+  end
+  properties
+    x
+  end
+  methods
+    function obj = C(v)
+      obj.x = v;
+    end
+    function y = f(obj)
+      y = obj.x + pkg.C.K;
+    end
+  end
+  methods(Static)
+    function y = g(v)
+      y = v + pkg.C.K;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "import pkg.C; o = C(1); a = o.f(); b = C.g(2); c = C.K;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(10.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(11.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "c",
+        &runmat_value::Value::Num(9.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_reports_import_ambiguous_for_unqualified_class_constructor_wildcards() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::create_dir_all(tmp.path().join("+pkg2")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("+pkg").join("C.m"),
+        "classdef C; methods; function obj = C(), end; end; end",
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("+pkg2").join("C.m"),
+        "classdef C; methods; function obj = C(), end; end; end",
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "import pkg.*; import pkg2.*; o = C();",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let err = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect_err("ambiguous wildcard-import class constructor should fail compilation");
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic import ambiguity error");
+    };
+    assert_eq!(err.identifier.as_deref(), Some("RunMat:ImportAmbiguous"));
+}
+
+#[test]
+fn execute_path_request_bare_non_loader_identifier_does_not_probe_constructor_wildcards() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::create_dir_all(tmp.path().join("+pkg2")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("+pkg").join("C.m"),
+        "classdef C; methods; function obj = C(), end; end; end",
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("+pkg2").join("C.m"),
+        "classdef C; methods; function obj = C(), end; end; end",
+    )
+    .expect("write class source");
+    std::fs::write(tmp.path().join("main.m"), "import pkg.*; import pkg2.*; C;")
+        .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let err = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect_err("bare C should fail as an undefined variable, not import ambiguity");
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic undefined-variable error");
+    };
+    assert_eq!(err.identifier.as_deref(), Some("RunMat:UndefinedVariable"));
+}
+
+#[test]
+fn execute_path_request_specific_import_precedes_wildcard_for_unqualified_class_name() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::create_dir_all(tmp.path().join("+pkg2")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("+pkg").join("C.m"),
+        r#"
+classdef C
+  properties(Constant)
+    K = 9;
+  end
+  methods
+    function obj = C(), end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("+pkg2").join("C.m"),
+        r#"
+classdef C
+  properties(Constant)
+    K = 17;
+  end
+  methods
+    function obj = C(), end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "import pkg.C; import pkg2.*; a = C.K;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(9.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_imported_class_static_function_handle_resolution() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("+pkg").join("C.m"),
+        r#"
+classdef C
+  methods(Static)
+    function y = g(v)
+      y = v + 9;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "import pkg.C; fh = @C.g; y = fh(2);",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(11.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_import_wildcard_class_constructor_function_handle() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("+pkg").join("C.m"),
+        r#"
+classdef C
+  properties
+    x
+  end
+  methods
+    function obj = C(v)
+      obj.x = v;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "import pkg.*; fh = @C; o = fh(7); y = o.x;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(7.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_reports_import_ambiguous_for_constructor_function_handle_wildcards() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::create_dir_all(tmp.path().join("+pkg2")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("+pkg").join("C.m"),
+        "classdef C; methods; function obj = C(), end; end; end",
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("+pkg2").join("C.m"),
+        "classdef C; methods; function obj = C(), end; end; end",
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "import pkg.*; import pkg2.*; fh = @C; o = fh();",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let err = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect_err("ambiguous wildcard-import constructor handle should fail compilation");
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic import ambiguity error");
+    };
+    assert_eq!(err.identifier.as_deref(), Some("RunMat:ImportAmbiguous"));
+}
+
+#[test]
+fn execute_path_request_specific_import_precedes_wildcard_for_constructor_function_handle() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::create_dir_all(tmp.path().join("+pkg2")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("+pkg").join("C.m"),
+        r#"
+classdef C
+  properties
+    x
+  end
+  methods
+    function obj = C(v)
+      obj.x = v;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("+pkg2").join("C.m"),
+        "classdef C; methods; function obj = C(), end; end; end",
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "import pkg.C; import pkg2.*; fh = @C; o = fh(7); y = o.x;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(7.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_specific_import_precedes_wildcard_for_static_method_handle() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::create_dir_all(tmp.path().join("+pkg2")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("+pkg").join("C.m"),
+        r#"
+classdef C
+  methods(Static)
+    function y = g(v)
+      y = v + 1;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("+pkg2").join("C.m"),
+        r#"
+classdef C
+  methods(Static)
+    function y = g(v)
+      y = v + 99;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "import pkg.C; import pkg2.*; fh = @C.g; y = fh(3);",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(4.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_imported_static_listener_callback_dispatch() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("+pkg").join("CB.m"),
+        r#"
+classdef CB
+  methods(Static)
+    function k(src, v)
+      src.x = v + 1;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "import pkg.CB; __register_test_classes(); h = new_handle_object('Point'); addlistener(h, 'changed', @CB.k); notify(h, 'changed', 42); y = h.x;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(43.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_rejects_getmethod_for_private_method_from_outside_class() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("C.m"),
+        r#"
+classdef C
+  methods(Access=private)
+    function y = pvt(obj, x)
+      y = x + 5;
+    end
+  end
+  methods
+    function y = pub(obj, x)
+      y = pvt(obj, x);
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "c = C(); a = c.pub(2); try, fh = getmethod(c, 'pvt'); b = fh(3); id = 'NOERR'; catch e, id = e.identifier; end;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    session.set_compat_mode(CompatMode::RunMat);
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(7.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "id",
+        &runmat_value::Value::String("RunMat:MethodPrivate".to_string())
+    ));
+}
+
+#[test]
+fn execute_path_request_allows_getmethod_for_protected_method_inside_subclass_only() {
+    let result = std::thread::Builder::new()
+        .name("protected-getmethod-subclass".to_string())
+        .stack_size(64 * 1024 * 1024)
+        .spawn(|| {
+            let _guard = cwd_lock();
+            let tmp = tempfile::TempDir::new().expect("tempdir");
+            std::fs::write(
+                tmp.path().join("A.m"),
+                r#"
+classdef A
+  methods(Access=protected)
+    function y = prot(obj, x)
+      y = x + 10;
+    end
+  end
+end
+"#,
+            )
+            .expect("write class source");
+            std::fs::write(
+                tmp.path().join("B.m"),
+                r#"
+classdef B < A
+  methods
+    function y = via_handle(obj, x)
+      fh = getmethod(obj, 'prot');
+      y = fh(x);
+    end
+  end
+end
+"#,
+            )
+            .expect("write class source");
+            std::fs::write(
+                tmp.path().join("main.m"),
+                "a = A(); b = B(); y1 = b.via_handle(3); try, fh = getmethod(a, 'prot'); y2 = fh(4); id = 'NOERR'; catch e, id = e.identifier; end;",
+            )
+            .expect("write script source");
+
+            let mut session =
+                RunMatSession::with_options(false, false).expect("session init");
+            session.set_compat_mode(CompatMode::RunMat);
+            let source_path = tmp.path().join("main.m");
+            let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+                .expect("execute script");
+
+            assert!(outcome_has_named_upsert(
+                &outcome,
+                "y1",
+                &runmat_value::Value::Num(13.0)
+            ));
+            assert!(outcome_has_named_upsert(
+                &outcome,
+                "id",
+                &runmat_value::Value::String("RunMat:MethodPrivate".to_string())
+            ));
+        })
+        .expect("spawn protected-getmethod-subclass test thread")
+        .join();
+    assert!(
+        result.is_ok(),
+        "protected getmethod subclass thread panicked"
+    );
+}
+
+#[test]
+fn execute_path_request_supports_getmethod_on_classref_for_public_static_method() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("S.m"),
+        r#"
+classdef S
+  methods(Static)
+    function y = pub(x)
+      y = x + 11;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "cls = classref('S'); fh = getmethod(cls, 'pub'); y = fh(4);",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    session.set_compat_mode(CompatMode::RunMat);
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(15.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_getmethod_on_classref_for_inherited_static_method() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("A.m"),
+        r#"
+classdef A
+  methods(Static)
+    function y = util(x)
+      y = x + 100;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("B.m"),
+        r#"
+classdef B < A
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "cls = classref('B'); fh = getmethod(cls, 'util'); y = fh(2);",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    session.set_compat_mode(CompatMode::RunMat);
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(102.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_rejects_getmethod_on_classref_for_private_static_method() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("S.m"),
+        r#"
+classdef S
+  methods(Static, Access=private)
+    function y = pvt(x)
+      y = x + 11;
+    end
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "cls = classref('S'); try, fh = getmethod(cls, 'pvt'); y = fh(4); id = 'NOERR'; catch e, id = e.identifier; end;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    session.set_compat_mode(CompatMode::RunMat);
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "id",
+        &runmat_value::Value::String("RunMat:MethodPrivate".to_string())
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_single_file_classdef_with_trailing_script() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        r#"
+classdef Vec2
+  properties
+    x
+    y
+  end
+  methods
+    function obj = Vec2(x, y)
+      obj.x = x;
+      obj.y = y;
+    end
+    function m = magnitude(obj)
+      m = sqrt(obj.x * obj.x + obj.y * obj.y);
+    end
+  end
+end
+p = Vec2(3, 4); c = class(p); m = p.magnitude(); ok = isa(p, 'Vec2');
+"#,
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "c",
+        &runmat_value::Value::String("Vec2".to_string())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "m",
+        &runmat_value::Value::Num(5.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "ok",
+        &runmat_value::Value::Bool(true)
+    ));
+}
+
+#[test]
+fn execute_path_request_supports_new_object_builtin_for_registered_classes() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "__register_test_classes(); o = new_object('Point'); c = class(o); x = o.x;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "c",
+        &runmat_value::Value::String("Point".to_string())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "x",
+        &runmat_value::Value::Num(0.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_custom_subsref_intercepts_dot_member_access() {
+    let _cwd_lock = cwd_lock();
+    let project = tempfile::tempdir().expect("tempdir");
+    let root = project.path();
+
+    std::fs::write(
+        root.join("DotSpy.m"),
+        r#"
+classdef DotSpy
+  properties
+    x
+  end
+  methods
+    function obj = DotSpy(v)
+      obj.x = v;
+    end
+    function out = getx(obj)
+      out = obj.x;
+    end
+    function out = subsref(obj, S)
+      if strcmp(S(1).type, '.')
+        out = 999;
+      else
+        out = builtin('subsref', obj, S);
+      end
+    end
+  end
+end
+"#,
+    )
+    .expect("write DotSpy.m");
+
+    std::fs::write(
+        root.join("main.m"),
+        r#"
+d = DotSpy(3);
+a = d.x;
+b = d.getx();
+"#,
+    )
+    .expect("write main.m");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd_guard = push_cwd(root);
+    let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "a",
+        &runmat_value::Value::Num(999.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "b",
+        &runmat_value::Value::Num(999.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_custom_subsasgn_intercepts_dot_member_assignment() {
+    let _cwd_lock = cwd_lock();
+    let project = tempfile::tempdir().expect("tempdir");
+    let root = project.path();
+
+    std::fs::write(
+        root.join("DotSetSpy.m"),
+        r#"
+classdef DotSetSpy
+  properties
+    x
+  end
+  methods
+    function obj = DotSetSpy(v)
+      obj.x = v;
+    end
+    function obj = subsasgn(obj, S, rhs)
+      if strcmp(S(1).type, '.')
+        return;
+      else
+        obj = builtin('subsasgn', obj, S, rhs);
+      end
+    end
+  end
+end
+"#,
+    )
+    .expect("write DotSetSpy.m");
+
+    std::fs::write(
+        root.join("main.m"),
+        r#"
+d = DotSetSpy(3);
+d.x = 5;
+y = d.x;
+"#,
+    )
+    .expect("write main.m");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd_guard = push_cwd(root);
+    let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(3.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_builtin_subsref_dot_falls_back_to_method_dispatch() {
+    let _cwd_lock = cwd_lock();
+    let project = tempfile::tempdir().expect("tempdir");
+    let root = project.path();
+
+    std::fs::write(
+        root.join("C.m"),
+        r#"
+classdef C
+  methods
+    function y = getv(obj)
+      y = 42;
+    end
+    function out = subsref(obj, S)
+      out = builtin('subsref', obj, S);
+    end
+  end
+end
+"#,
+    )
+    .expect("write C.m");
+
+    std::fs::write(root.join("main.m"), "c = C(); y = c.getv();").expect("write main.m");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd_guard = push_cwd(root);
+    let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(42.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_builtin_subsasgn_dot_falls_back_to_setfield() {
+    let _cwd_lock = cwd_lock();
+    let project = tempfile::tempdir().expect("tempdir");
+    let root = project.path();
+
+    std::fs::write(
+        root.join("C.m"),
+        r#"
+classdef C
+  properties
+    x
+  end
+  methods
+    function obj = C(v)
+      obj.x = v;
+    end
+    function obj = subsasgn(obj, S, rhs)
+      obj = builtin('subsasgn', obj, S, rhs);
+    end
+  end
+end
+"#,
+    )
+    .expect("write C.m");
+
+    std::fs::write(root.join("main.m"), "c = C(1); c.x = 9; y = c.x;").expect("write main.m");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd_guard = push_cwd(root);
+    let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(9.0)
+    ));
+}
+
+#[test]
+fn execute_path_request_rejects_static_property_access_via_instance_with_identifier() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("S.m"),
+        r#"
+classdef S
+  properties(Static)
+    v
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "s = S(); try, a = s.v; id='OK'; catch e, id=e.identifier; a=-1; end; try, s.v = 3; id2='OK'; catch e2, id2=e2.identifier; end; b = S.v;",
+    )
+    .expect("write script source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = tmp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute script");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "id",
+        &runmat_value::Value::String("RunMat:PropertyStaticAccess".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "id2",
+        &runmat_value::Value::String("RunMat:PropertyStaticAccess".into())
+    ));
+    let empty = runmat_value::Value::Tensor(
+        runmat_value::Tensor::new(vec![], vec![0, 0]).expect("empty tensor"),
+    );
+    assert!(outcome_has_named_upsert(&outcome, "b", &empty));
+}
+
+#[test]
+fn compile_input_reports_import_ambiguity_identifier() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let err = match session.compile_input("import PkgF.foo; import PkgG.foo; y = foo();") {
+        Ok(_) => panic!("ambiguous specific imports should fail compilation"),
+        Err(err) => err,
+    };
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic import ambiguity error");
+    };
+    assert_eq!(err.identifier.as_deref(), Some("RunMat:ImportAmbiguous"));
+}
+
+#[test]
+fn compile_input_reports_duplicate_import_identifier() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let err = match session.compile_input("import Point.*; import Point.*; y = 1;") {
+        Ok(_) => panic!("duplicate imports should fail compilation"),
+        Err(err) => err,
+    };
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic duplicate import error");
+    };
+    assert_eq!(err.identifier.as_deref(), Some("RunMat:ImportDuplicate"));
+}
+
+#[test]
+fn execute_outcome_resolves_wildcard_import_from_project_package_function() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        tmp.path().join("+pkg/foo.m"),
+        "function y = foo(); y = 42; end",
+    )
+    .expect("write package function");
+    std::fs::write(tmp.path().join("main.m"), "x = 1;").expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let source_name = tmp.path().join("main.m").to_string_lossy().to_string();
+    let outcome = execute_path_request(&mut session, &source_name).expect("exec succeeds");
+
+    assert!(
+        outcome.diagnostics.is_empty(),
+        "package wildcard import execution should resolve without diagnostics: {:?}",
+        outcome.diagnostics
+    );
+}
+
+#[test]
+fn execute_path_request_resolves_wildcard_import_package_function_call_with_manifest() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        tmp.path().join("+pkg/foo.m"),
+        "function y = foo(x); y = x + 2; end",
+    )
+    .expect("write package function");
+    std::fs::write(tmp.path().join("main.m"), "import pkg.*; r = foo(40);")
+        .expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let source_name = tmp.path().join("main.m").to_string_lossy().to_string();
+    let outcome = execute_path_request(&mut session, &source_name).expect("exec succeeds");
+
+    assert!(
+        outcome.diagnostics.is_empty(),
+        "wildcard-imported package function call should resolve; diagnostics={:?}",
+        outcome.diagnostics
+    );
+    assert!(
+        outcome_has_named_upsert(&outcome, "r", &runmat_value::Value::Num(42.0)),
+        "expected wildcard-imported package function result binding; upserts={:?}",
+        outcome.workspace_delta.upserts
+    );
+}
+
+#[test]
+fn execute_path_request_resolves_wildcard_import_package_function_call_with_manifest_relative_path()
+{
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        tmp.path().join("+pkg/foo.m"),
+        "function y = foo(x); y = x + 2; end",
+    )
+    .expect("write package function");
+    std::fs::write(tmp.path().join("main.m"), "import pkg.*; r = foo(40);")
+        .expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+
+    assert!(
+        outcome.diagnostics.is_empty(),
+        "wildcard-imported package function call should resolve with relative source path; diagnostics={:?}",
+        outcome.diagnostics
+    );
+    assert!(
+        outcome_has_named_upsert(&outcome, "r", &runmat_value::Value::Num(42.0)),
+        "expected wildcard-imported package function result binding; upserts={:?}",
+        outcome.workspace_delta.upserts
+    );
+}
+
+#[test]
+fn execute_path_request_resolves_subdir_helper_function_with_manifest_relative_path() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("helpers")).expect("create helper dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        tmp.path().join("helpers/add1.m"),
+        "function y = add1(x); y = x + 1; end",
+    )
+    .expect("write helper function");
+    std::fs::write(tmp.path().join("main.m"), "r = add1(41);").expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+
+    assert!(
+        outcome.diagnostics.is_empty(),
+        "subdir helper function call should resolve with relative source path; diagnostics={:?}",
+        outcome.diagnostics
+    );
+    assert!(
+        outcome_has_named_upsert(&outcome, "r", &runmat_value::Value::Num(42.0)),
+        "expected helper function result binding; upserts={:?}",
+        outcome.workspace_delta.upserts
+    );
+}
+
+#[test]
+fn execute_path_request_resolves_private_function_for_parent_source() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("private")).expect("create private dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        tmp.path().join("private/helper.m"),
+        "function y = helper(x); y = x + 1; end",
+    )
+    .expect("write private helper");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "h = @helper; s = str2func('helper'); a = helper(40); b = h(41); c = feval('helper', 42); d = feval(s, 43); r = a + b + c + d;",
+    )
+    .expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+
+    assert!(
+        outcome.diagnostics.is_empty(),
+        "parent source should resolve private helper through direct, handle, and feval routes; diagnostics={:?}",
+        outcome.diagnostics
+    );
+    assert!(
+        outcome_has_named_upsert(&outcome, "r", &runmat_value::Value::Num(170.0)),
+        "expected private helper result binding; upserts={:?}",
+        outcome.workspace_delta.upserts
+    );
+}
+
+#[test]
+fn execute_path_request_resolves_private_function_without_manifest_for_parent_source() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("private")).expect("create private dir");
+    std::fs::write(
+        tmp.path().join("private/helper.m"),
+        "function y = helper(x); y = x + 1; end",
+    )
+    .expect("write private helper");
+    std::fs::write(tmp.path().join("main.m"), "r = helper(41);").expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+
+    assert!(
+        outcome.diagnostics.is_empty(),
+        "parent source should resolve private helper without a manifest; diagnostics={:?}",
+        outcome.diagnostics
+    );
+    assert!(
+        outcome_has_named_upsert(&outcome, "r", &runmat_value::Value::Num(42.0)),
+        "expected private helper result binding without manifest; upserts={:?}",
+        outcome.workspace_delta.upserts
+    );
+}
+
+#[test]
+fn execute_path_request_does_not_resolve_private_function_for_sibling_source() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("private")).expect("create private dir");
+    std::fs::create_dir_all(tmp.path().join("sub")).expect("create sub dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        tmp.path().join("private/helper.m"),
+        "function y = helper(x); y = x + 1; end",
+    )
+    .expect("write private helper");
+    std::fs::write(
+        tmp.path().join("sub/main.m"),
+        "try; direct = helper(1); direct_eid = 'NOERR'; catch e; direct_eid = e.identifier; end; try; s = str2func('helper'); dyn = feval(s, 1); dyn_eid = 'NOERR'; catch e; dyn_eid = e.identifier; end;",
+    )
+    .expect("write sub source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let outcome = execute_path_request(&mut session, "sub/main.m").expect("exec succeeds");
+
+    assert!(
+        outcome_has_named_upsert(
+            &outcome,
+            "direct_eid",
+            &runmat_value::Value::String("RunMat:UndefinedFunction".to_string())
+        ),
+        "sibling source should not resolve parent private helper directly; upserts={:?}, diagnostics={:?}",
+        outcome.workspace_delta.upserts,
+        outcome.diagnostics
+    );
+    assert!(
+        outcome_has_named_upsert(
+            &outcome,
+            "dyn_eid",
+            &runmat_value::Value::String("RunMat:UndefinedFunction".to_string())
+        ),
+        "sibling source should not resolve parent private helper through str2func/feval; upserts={:?}, diagnostics={:?}",
+        outcome.workspace_delta.upserts,
+        outcome.diagnostics
+    );
+}
+
+#[test]
+fn execute_path_request_private_function_does_not_persist_into_session_registry() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("private")).expect("create private dir");
+    std::fs::create_dir_all(tmp.path().join("sub")).expect("create sub dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        tmp.path().join("private/helper.m"),
+        "function y = helper(x); y = x + 1; end",
+    )
+    .expect("write private helper");
+    std::fs::write(tmp.path().join("main.m"), "r = helper(41);").expect("write main source");
+    std::fs::write(
+        tmp.path().join("sub/main.m"),
+        "try; r = helper(1); eid = 'NOERR'; catch e; eid = e.identifier; end;",
+    )
+    .expect("write sub source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let parent_outcome = execute_path_request(&mut session, "main.m").expect("parent succeeds");
+    assert!(
+        outcome_has_named_upsert(&parent_outcome, "r", &runmat_value::Value::Num(42.0)),
+        "parent source should resolve private helper; upserts={:?}",
+        parent_outcome.workspace_delta.upserts
+    );
+
+    let sibling_outcome =
+        execute_path_request(&mut session, "sub/main.m").expect("sibling succeeds");
+    assert!(
+        outcome_has_named_upsert(
+            &sibling_outcome,
+            "eid",
+            &runmat_value::Value::String("RunMat:UndefinedFunction".to_string())
+        ),
+        "sibling source should not resolve private helper through session registry; upserts={:?}, diagnostics={:?}",
+        sibling_outcome.workspace_delta.upserts,
+        sibling_outcome.diagnostics
+    );
+}
+
+#[test]
+fn execute_path_request_local_function_shadows_private_function() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("private")).expect("create private dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        tmp.path().join("private/helper.m"),
+        "function y = helper(x); y = x + 100; end",
+    )
+    .expect("write private helper");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "r = helper(1);\nfunction y = helper(x)\ny = x + 1;\nend\n",
+    )
+    .expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+
+    assert!(
+        outcome_has_named_upsert(&outcome, "r", &runmat_value::Value::Num(2.0)),
+        "local function should shadow same-named private helper; upserts={:?}, diagnostics={:?}",
+        outcome.workspace_delta.upserts,
+        outcome.diagnostics
+    );
+}
+
+#[test]
+fn execute_path_request_private_function_shadows_public_sibling_function() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("private")).expect("create private dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        tmp.path().join("helper.m"),
+        "function y = helper(x); y = x + 100; end",
+    )
+    .expect("write public helper");
+    std::fs::write(
+        tmp.path().join("private/helper.m"),
+        "function y = helper(x); y = x + 1; end",
+    )
+    .expect("write private helper");
+    std::fs::write(tmp.path().join("main.m"), "r = helper(41);").expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+
+    assert!(
+        outcome_has_named_upsert(&outcome, "r", &runmat_value::Value::Num(42.0)),
+        "visible private helper should shadow same-named public sibling; upserts={:?}, diagnostics={:?}",
+        outcome.workspace_delta.upserts,
+        outcome.diagnostics
+    );
+}
+
+#[test]
+fn execute_path_request_private_function_shadows_imported_and_builtin_names() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("private")).expect("create private dir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        tmp.path().join("+pkg/helper.m"),
+        "function y = helper(x); y = x + 100; end",
+    )
+    .expect("write package helper");
+    std::fs::write(
+        tmp.path().join("private/helper.m"),
+        "function y = helper(x); y = x + 1; end",
+    )
+    .expect("write private helper");
+    std::fs::write(
+        tmp.path().join("private/sum.m"),
+        "function y = sum(x); y = x + 10; end",
+    )
+    .expect("write private builtin-name helper");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "import pkg.*; a = helper(41); b = sum(32); r = a + b;",
+    )
+    .expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+
+    assert!(
+        outcome_has_named_upsert(&outcome, "r", &runmat_value::Value::Num(84.0)),
+        "private helpers should shadow wildcard-imported and builtin names; upserts={:?}, diagnostics={:?}",
+        outcome.workspace_delta.upserts,
+        outcome.diagnostics
+    );
+}
+
+#[test]
+fn execute_path_request_private_function_shadows_dependency_alias_import() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let dep_root = tmp.path().join("deps/statslib");
+    std::fs::create_dir_all(tmp.path().join("private")).expect("create private dir");
+    std::fs::create_dir_all(&dep_root).expect("create dependency dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+
+[dependencies]
+statsdep = { path = "deps/statslib" }
+"#,
+    )
+    .expect("write root manifest");
+    std::fs::write(
+        dep_root.join("runmat.toml"),
+        r#"
+[package]
+name = "statslib"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write dependency manifest");
+    std::fs::write(
+        dep_root.join("helper.m"),
+        "function y = helper(x); y = x + 100; end",
+    )
+    .expect("write dependency helper");
+    std::fs::write(
+        tmp.path().join("private/helper.m"),
+        "function y = helper(x); y = x + 1; end",
+    )
+    .expect("write private helper");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "import statsdep.*; r = helper(41);",
+    )
+    .expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+
+    assert!(
+        outcome_has_named_upsert(&outcome, "r", &runmat_value::Value::Num(42.0)),
+        "private helper should shadow same-named dependency-alias wildcard import; upserts={:?}, diagnostics={:?}",
+        outcome.workspace_delta.upserts,
+        outcome.diagnostics
+    );
+}
+
+#[test]
+fn execute_path_request_uses_dependency_aliases_to_disambiguate_same_named_functions() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    for dependency in ["left", "right"] {
+        let dependency_root = tmp.path().join("deps").join(dependency);
+        std::fs::create_dir_all(&dependency_root).expect("create dependency dir");
+        std::fs::write(
+            dependency_root.join("runmat.toml"),
+            format!(
+                r#"
+[package]
+name = "{dependency}"
+
+[sources]
+roots = ["."]
+"#
+            ),
+        )
+        .expect("write dependency manifest");
+    }
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+
+[dependencies]
+left = { path = "deps/left" }
+right = { path = "deps/right" }
+"#,
+    )
+    .expect("write root manifest");
+    std::fs::write(
+        tmp.path().join("deps/left/shared.m"),
+        "function y = shared(x); y = x + 10; end",
+    )
+    .expect("write left function");
+    std::fs::write(
+        tmp.path().join("deps/right/shared.m"),
+        "function y = shared(x); y = x + 20; end",
+    )
+    .expect("write right function");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "r = left.shared(1) + right.shared(1);",
+    )
+    .expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+
+    assert!(
+        outcome_has_named_upsert(&outcome, "r", &runmat_value::Value::Num(32.0)),
+        "dependency aliases should select distinct same-named functions; upserts={:?}, diagnostics={:?}",
+        outcome.workspace_delta.upserts,
+        outcome.diagnostics
+    );
+}
+
+#[test]
+fn installed_project_handoff_is_the_execution_authority() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "handoff-demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        tmp.path().join("helper.m"),
+        "function y = helper(x); y = x + 1; end",
+    )
+    .expect("write helper");
+    std::fs::write(tmp.path().join("main.m"), "r = helper(41);").expect("write main");
+
+    let frozen = runmat_package::discover_frozen_project_from(
+        &tmp.path().join("main.m"),
+        Default::default(),
+    )
+    .expect("freeze project")
+    .expect("project exists");
+    let handoff = runmat_package::FrozenProjectHandoff::new(frozen);
+    let expected_revision = handoff.revision();
+
+    // A broken manifest proves compilation consumes the installed snapshot
+    // instead of rediscovering the graph at execution time.
+    std::fs::write(tmp.path().join("runmat.toml"), "not valid toml = [")
+        .expect("invalidate manifest after freeze");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    assert_eq!(
+        session
+            .install_project_handoff(handoff)
+            .expect("install handoff"),
+        expected_revision
+    );
+    assert_eq!(session.project_revision(), Some(expected_revision.clone()));
+
+    let _cwd = push_cwd(tmp.path());
+    let outcome = execute_path_request(&mut session, "main.m").expect("execute frozen project");
+    assert!(
+        outcome_has_named_upsert(&outcome, "r", &runmat_value::Value::Num(42.0)),
+        "installed handoff should supply companion functions; upserts={:?}, diagnostics={:?}",
+        outcome.workspace_delta.upserts,
+        outcome.diagnostics
+    );
+
+    session.clear_project_handoff();
+    assert_eq!(session.project_revision(), None);
+}
+
+#[test]
+fn execute_path_request_resolves_package_private_function_for_active_package_source() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg/private")).expect("create package private dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(tmp.path().join("+pkg/main.m"), "r = helper(41);")
+        .expect("write package source");
+    std::fs::write(
+        tmp.path().join("+pkg/private/helper.m"),
+        "function y = helper(x); y = x + 1; end",
+    )
+    .expect("write package private helper");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let outcome = execute_path_request(&mut session, "+pkg/main.m").expect("exec succeeds");
+
+    assert!(
+        outcome_has_named_upsert(&outcome, "r", &runmat_value::Value::Num(42.0)),
+        "active package source should resolve its package private helper; upserts={:?}, diagnostics={:?}",
+        outcome.workspace_delta.upserts,
+        outcome.diagnostics
+    );
+}
+
+#[test]
+fn execute_path_request_resolves_class_folder_private_function_for_active_class_folder_source() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("@C/private")).expect("create class private dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(tmp.path().join("@C/main.m"), "r = helper(41);")
+        .expect("write class-folder source");
+    std::fs::write(
+        tmp.path().join("@C/private/helper.m"),
+        "function y = helper(x); y = x + 1; end",
+    )
+    .expect("write class private helper");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let outcome = execute_path_request(&mut session, "@C/main.m").expect("exec succeeds");
+
+    assert!(
+        outcome_has_named_upsert(&outcome, "r", &runmat_value::Value::Num(42.0)),
+        "active class-folder source should resolve its class-folder private helper; upserts={:?}, diagnostics={:?}",
+        outcome.workspace_delta.upserts,
+        outcome.diagnostics
+    );
+}
+
+#[test]
+fn execute_path_request_resolves_package_private_function_for_package_callee_only() {
+    run_deep_semantic_test(|| {
+        let _guard = cwd_lock();
+        let tmp = tempfile::TempDir::new().expect("tempdir");
+        std::fs::create_dir_all(tmp.path().join("+pkg/private"))
+            .expect("create package private dir");
+        std::fs::write(
+            tmp.path().join("runmat.toml"),
+            r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+        )
+        .expect("write manifest");
+        std::fs::write(
+            tmp.path().join("+pkg/entry.m"),
+            "function y = entry(); a = helper(40); h = @helper; b = h(41); c = feval(@helper, 42); y = a + b + c; end",
+        )
+        .expect("write package entry");
+        std::fs::write(
+            tmp.path().join("+pkg/private/helper.m"),
+            "function y = helper(x); y = x + 1; end",
+        )
+        .expect("write package private helper");
+        std::fs::write(
+            tmp.path().join("main.m"),
+            "r = pkg.entry(); try; leak = helper(1); leak_eid = 'NOERR'; catch e; leak_eid = e.identifier; end;",
+        )
+        .expect("write root source");
+
+        let mut session = RunMatSession::with_options(false, false).expect("session init");
+        let _cwd = push_cwd(tmp.path());
+        let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+
+        assert!(
+            outcome_has_named_upsert(&outcome, "r", &runmat_value::Value::Num(126.0)),
+            "package callee should resolve its private helper through direct, handle, and feval(@handle) routes; upserts={:?}, diagnostics={:?}",
+            outcome.workspace_delta.upserts,
+            outcome.diagnostics
+        );
+        assert!(
+            outcome_has_named_upsert(
+                &outcome,
+                "leak_eid",
+                &runmat_value::Value::String("RunMat:UndefinedFunction".to_string())
+            ),
+            "root caller should not resolve package private helper directly; upserts={:?}, diagnostics={:?}",
+            outcome.workspace_delta.upserts,
+            outcome.diagnostics
+        );
+    });
+}
+
+#[test]
+fn execute_path_request_resolves_package_private_string_routes_for_package_callee() {
+    run_deep_semantic_test(|| {
+        let _guard = cwd_lock();
+        let tmp = tempfile::TempDir::new().expect("tempdir");
+        std::fs::create_dir_all(tmp.path().join("private")).expect("create root private dir");
+        std::fs::create_dir_all(tmp.path().join("+pkg/private"))
+            .expect("create package private dir");
+        std::fs::write(
+            tmp.path().join("runmat.toml"),
+            r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+        )
+        .expect("write manifest");
+        std::fs::write(
+            tmp.path().join("private/helper.m"),
+            "function y = helper(x); y = x + 100; end",
+        )
+        .expect("write root private helper");
+        std::fs::write(
+            tmp.path().join("+pkg/entry.m"),
+            "function y = entry(); a = helper(40); s = str2func('helper'); b = feval(s, 41); c = feval('helper', 42); y = a + b + c; end",
+        )
+        .expect("write package entry");
+        std::fs::write(
+            tmp.path().join("+pkg/private/helper.m"),
+            "function y = helper(x); y = x + 1; end",
+        )
+        .expect("write package private helper");
+        std::fs::write(
+            tmp.path().join("main.m"),
+            "root_value = helper(1); pkg_value = pkg.entry();",
+        )
+        .expect("write root source");
+
+        let mut session = RunMatSession::with_options(false, false).expect("session init");
+        let _cwd = push_cwd(tmp.path());
+        let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+
+        assert!(
+            outcome_has_named_upsert(&outcome, "root_value", &runmat_value::Value::Num(101.0)),
+            "root source should resolve root private helper; upserts={:?}, diagnostics={:?}",
+            outcome.workspace_delta.upserts,
+            outcome.diagnostics
+        );
+        assert!(
+            outcome_has_named_upsert(&outcome, "pkg_value", &runmat_value::Value::Num(126.0)),
+            "package callee string routes should prefer package private helper; upserts={:?}, diagnostics={:?}",
+            outcome.workspace_delta.upserts,
+            outcome.diagnostics
+        );
+    });
+}
+
+#[test]
+fn execute_path_request_package_private_function_precedes_root_private_for_package_callee() {
+    run_deep_semantic_test(|| {
+        let _guard = cwd_lock();
+        let tmp = tempfile::TempDir::new().expect("tempdir");
+        std::fs::create_dir_all(tmp.path().join("private")).expect("create root private dir");
+        std::fs::create_dir_all(tmp.path().join("+pkg/private"))
+            .expect("create package private dir");
+        std::fs::write(
+            tmp.path().join("runmat.toml"),
+            r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+        )
+        .expect("write manifest");
+        std::fs::write(
+            tmp.path().join("private/helper.m"),
+            "function y = helper(x); y = x + 100; end",
+        )
+        .expect("write root private helper");
+        std::fs::write(
+            tmp.path().join("+pkg/private/helper.m"),
+            "function y = helper(x); y = x + 1; end",
+        )
+        .expect("write package private helper");
+        std::fs::write(
+            tmp.path().join("+pkg/entry.m"),
+            "function y = entry(); y = helper(41); end",
+        )
+        .expect("write package entry");
+        std::fs::write(
+            tmp.path().join("main.m"),
+            "root_value = helper(1); pkg_value = pkg.entry();",
+        )
+        .expect("write root source");
+
+        let mut session = RunMatSession::with_options(false, false).expect("session init");
+        let _cwd = push_cwd(tmp.path());
+        let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+
+        assert!(
+            outcome_has_named_upsert(&outcome, "root_value", &runmat_value::Value::Num(101.0)),
+            "root source should resolve root private helper; upserts={:?}, diagnostics={:?}",
+            outcome.workspace_delta.upserts,
+            outcome.diagnostics
+        );
+        assert!(
+            outcome_has_named_upsert(&outcome, "pkg_value", &runmat_value::Value::Num(42.0)),
+            "package callee should prefer its package private helper over root private helper; upserts={:?}, diagnostics={:?}",
+            outcome.workspace_delta.upserts,
+            outcome.diagnostics
+        );
+    });
+}
+
+#[test]
+fn execute_path_request_resolves_class_folder_private_function_for_class_folder_callee() {
+    run_deep_semantic_test(|| {
+        let _guard = cwd_lock();
+        let tmp = tempfile::TempDir::new().expect("tempdir");
+        std::fs::create_dir_all(tmp.path().join("private")).expect("create root private dir");
+        std::fs::create_dir_all(tmp.path().join("@C/private")).expect("create class private dir");
+        std::fs::write(
+            tmp.path().join("runmat.toml"),
+            r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+        )
+        .expect("write manifest");
+        std::fs::write(
+            tmp.path().join("private/helper.m"),
+            "function y = helper(x); y = x + 100; end",
+        )
+        .expect("write root private helper");
+        std::fs::write(
+            tmp.path().join("@C/entry.m"),
+            "function y = entry(); a = helper(40); h = @helper; b = h(41); s = str2func('helper'); c = feval(s, 42); d = feval('helper', 43); y = a + b + c + d; end",
+        )
+        .expect("write class-folder entry");
+        std::fs::write(
+            tmp.path().join("@C/private/helper.m"),
+            "function y = helper(x); y = x + 1; end",
+        )
+        .expect("write class private helper");
+        std::fs::write(
+            tmp.path().join("main.m"),
+            "root_value = helper(1); class_value = C.entry();",
+        )
+        .expect("write root source");
+
+        let mut session = RunMatSession::with_options(false, false).expect("session init");
+        let _cwd = push_cwd(tmp.path());
+        let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+
+        assert!(
+            outcome_has_named_upsert(&outcome, "root_value", &runmat_value::Value::Num(101.0)),
+            "root source should resolve root private helper; upserts={:?}, diagnostics={:?}",
+            outcome.workspace_delta.upserts,
+            outcome.diagnostics
+        );
+        assert!(
+            outcome_has_named_upsert(&outcome, "class_value", &runmat_value::Value::Num(170.0)),
+            "class-folder callee should resolve its private helper through direct, handle, str2func, and feval string routes; upserts={:?}, diagnostics={:?}",
+            outcome.workspace_delta.upserts,
+            outcome.diagnostics
+        );
+    });
+}
+
+#[test]
+fn execute_outcome_qualified_package_function_call_resolves_from_source_roots() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        tmp.path().join("+pkg/foo.m"),
+        "function y = foo(); y = 42; end",
+    )
+    .expect("write package function");
+    std::fs::write(tmp.path().join("main.m"), "r = pkg.foo();").expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let source_name = tmp.path().join("main.m").to_string_lossy().to_string();
+    let outcome = execute_path_request(&mut session, &source_name).expect("exec succeeds");
+
+    assert!(
+        outcome.diagnostics.is_empty(),
+        "qualified package function in configured sources root should resolve; diagnostics={:?}",
+        outcome.diagnostics
+    );
+    assert!(
+        outcome_has_named_upsert(&outcome, "r", &runmat_value::Value::Num(42.0)),
+        "qualified package function should execute and bind result; upserts={:?}",
+        outcome.workspace_delta.upserts
+    );
+}
+
+#[test]
+fn execute_outcome_wildcard_import_resolves_from_loose_package_folder() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("+pkg/foo.m"),
+        "function y = foo(); y = 42; end",
+    )
+    .expect("write package function");
+    std::fs::write(tmp.path().join("main.m"), "import pkg.*; value = foo();")
+        .expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let source_name = tmp.path().join("main.m").to_string_lossy().to_string();
+    let outcome = execute_path_request(&mut session, &source_name).expect("exec succeeds");
+
+    assert!(
+        outcome.diagnostics.is_empty(),
+        "MATLAB package folders are valid loose-folder lookup roots; diagnostics={:?}",
+        outcome.diagnostics
+    );
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "value",
+        &runmat_value::Value::Num(42.0)
+    ));
+}
+
+#[test]
+fn execute_outcome_unqualified_helper_from_source_tree_requires_registered_symbol() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("helpers")).expect("create helper dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        tmp.path().join("helpers/add1.m"),
+        "function y = add1(x); y = x + 1; end",
+    )
+    .expect("write helper function");
+    std::fs::write(tmp.path().join("main.m"), "add1(41)").expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let source_name = tmp.path().join("main.m").to_string_lossy().to_string();
+    let outcome = execute_path_request(&mut session, &source_name).expect("exec succeeds");
+
+    assert!(
+        outcome.diagnostics.is_empty(),
+        "unqualified helper function in configured sources root should resolve; diagnostics={:?}",
+        outcome.diagnostics
+    );
+}
+
+#[test]
+fn execute_path_request_resolves_sibling_function_file() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("outer.m"),
+        "function out = outer(a)\nbase = 100;\nfunction y = add(x)\nbase = base + x;\ny = base;\nend\nout = add(a);\nend\n",
+    )
+    .expect("write outer function");
+    std::fs::write(tmp.path().join("main.m"), "r = outer(5);").expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let source_name = tmp.path().join("main.m").to_string_lossy().to_string();
+    let outcome = execute_path_request(&mut session, &source_name).expect("exec succeeds");
+
+    assert!(
+        outcome_has_named_upsert(&outcome, "r", &runmat_value::Value::Num(105.0)),
+        "sibling function file should resolve and execute; upserts={:?}",
+        outcome.workspace_delta.upserts
+    );
+}
+
+#[test]
+fn execute_path_request_resolves_sibling_function_with_arguments_block_validation() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        tmp.path().join("typed.m"),
+        "function y = typed(x)\narguments\nx (1,1) double\nend\ny = x * 2;\nend\n",
+    )
+    .expect("write typed function");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "ok = typed(3); try; typed('x'); catch e; eid = e.identifier; end;",
+    )
+    .expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let source_name = tmp.path().join("main.m").to_string_lossy().to_string();
+    let outcome = execute_path_request(&mut session, &source_name).expect("exec succeeds");
+
+    assert!(
+        outcome_has_named_upsert(&outcome, "ok", &runmat_value::Value::Num(6.0)),
+        "typed sibling function should execute; upserts={:?}",
+        outcome.workspace_delta.upserts
+    );
+    assert!(
+        outcome_has_named_upsert(
+            &outcome,
+            "eid",
+            &runmat_value::Value::String("RunMat:ArgumentValidationClass".to_string())
+        ),
+        "typed sibling function should enforce arguments class validation; upserts={:?}",
+        outcome.workspace_delta.upserts
+    );
+}
+
+#[test]
+fn execute_path_request_resolves_package_function_with_arguments_block_validation() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        tmp.path().join("+pkg/typed.m"),
+        "function y = typed(x)\narguments\nx (1,1) double mustBeFinite\nend\ny = x * 2;\nend\n",
+    )
+    .expect("write package typed function");
+    std::fs::write(
+        tmp.path().join("main.m"),
+        "ok = pkg.typed(3); try; pkg.typed([1 2]); catch e; sid = e.identifier; end; try; pkg.typed(0/0); catch e; fid = e.identifier; end;",
+    )
+    .expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let outcome = execute_path_request(&mut session, "main.m").expect("exec succeeds");
+
+    assert!(
+        outcome_has_named_upsert(&outcome, "ok", &runmat_value::Value::Num(6.0)),
+        "package typed function should execute; upserts={:?}",
+        outcome.workspace_delta.upserts
+    );
+    assert!(
+        outcome_has_named_upsert(
+            &outcome,
+            "sid",
+            &runmat_value::Value::String("RunMat:ArgumentValidationSize".to_string())
+        ),
+        "package typed function should enforce size validation; upserts={:?}",
+        outcome.workspace_delta.upserts
+    );
+    assert!(
+        outcome_has_named_upsert(
+            &outcome,
+            "fid",
+            &runmat_value::Value::String("RunMat:ArgumentValidationFunction".to_string())
+        ),
+        "package typed function should enforce mustBeFinite validation; upserts={:?}",
+        outcome.workspace_delta.upserts
+    );
+}
+
+#[test]
+fn execute_path_request_rejects_package_function_with_advanced_arguments_block() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+pkg")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        tmp.path().join("+pkg/typed.m"),
+        "function y = typed(x, varargin)\narguments (Repeating)\nvarargin double\nend\ny = x;\nend\n",
+    )
+    .expect("write package typed function");
+    std::fs::write(tmp.path().join("main.m"), "r = pkg.typed(3, 4);").expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let err = execute_path_request(&mut session, "main.m")
+        .expect_err("expected semantic failure for package advanced arguments block");
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic error for package advanced arguments block");
+    };
+    assert_eq!(
+        err.identifier.as_deref(),
+        Some("RunMat:FunctionArgumentValidationUnsupported")
+    );
+}
+
+#[test]
+fn execute_outcome_reports_invalid_graph_declared_source() {
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("helpers")).expect("create helper dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(tmp.path().join("helpers/bad.m"), "function y = bad(; end")
+        .expect("write invalid helper function");
+    std::fs::write(tmp.path().join("main.m"), "x = 1;").expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_name = tmp.path().join("main.m").to_string_lossy().to_string();
+    let error = execute_text_request_named_source(&mut session, &source_name, "v = 1;")
+        .expect_err("invalid graph-declared source must fail composition");
+    let RunError::Runtime(error) = error else {
+        panic!("expected project composition runtime error");
+    };
+    assert_eq!(
+        error.identifier.as_deref(),
+        Some("RunMat:ProjectComposition")
+    );
+    assert!(error
+        .message
+        .contains("failed to parse graph-declared source"));
+}
+
+#[test]
+fn execute_outcome_load_statement_assigns_workspace_bindings_with_semicolon() {
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let mat_path = tmp.path().join("data.mat");
+    let source_path = tmp.path().join("main.m");
+    let mat_path_literal = mat_path.to_string_lossy().replace('\\', "\\\\");
+    let source = format!(
+        "x = 42; save('{mat_path_literal}', 'x'); clear x; load('{mat_path_literal}'); y = x;"
+    );
+    std::fs::write(&source_path, &source).expect("write source file");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_name = source_path.to_string_lossy().to_string();
+    let outcome = execute_text_request_named_source(&mut session, &source_name, &source)
+        .expect("exec succeeds");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(42.0)
+    ));
+}
+
+#[test]
+fn execute_outcome_load_statement_assigns_workspace_bindings_without_semicolon() {
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let mat_path = tmp.path().join("data.mat");
+    let source_path = tmp.path().join("main.m");
+    let mat_path_literal = mat_path.to_string_lossy().replace('\\', "\\\\");
+    let source = format!(
+        "x = 42; save('{mat_path_literal}', 'x'); clear x; load('{mat_path_literal}')\ny = x;"
+    );
+    std::fs::write(&source_path, &source).expect("write source file");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_name = source_path.to_string_lossy().to_string();
+    let outcome = execute_text_request_named_source(&mut session, &source_name, &source)
+        .expect("exec succeeds");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(42.0)
+    ));
+}
+
+#[test]
+fn execute_load_statement_assigns_workspace_bindings_with_semicolon() {
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let mat_path = tmp.path().join("data.mat");
+    let mat_path_literal = mat_path.to_string_lossy().replace('\\', "\\\\");
+    let source = format!(
+        "x = 42; save('{mat_path_literal}', 'x'); clear x; load('{mat_path_literal}'); y = x;"
+    );
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(&mut session, &source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "z = y;").expect("follow-up succeeds");
+
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(
+            &upsert.key,
+            abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "z"
+        ) && upsert.value.to_string() == "42"
+    }));
+}
+
+#[test]
+fn compile_input_reports_isolated_capture_identifier() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let err = match session.compile_input(
+        "function y = outer(x); isolated function z = inner(); z = x; end; y = 1; end",
+    ) {
+        Ok(_) => panic!("isolated nested functions should reject lexical capture"),
+        Err(err) => err,
+    };
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic isolated-capture error");
+    };
+    assert_eq!(
+        err.identifier.as_deref(),
+        Some("RunMat:IsolatedLexicalCaptureUnsupported")
+    );
+}
+
+#[test]
+fn compile_input_reports_class_self_inheritance_identifier() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let err = match session.compile_input("classdef A < A; end") {
+        Ok(_) => panic!("class self-inheritance should fail semantic compilation"),
+        Err(err) => err,
+    };
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic class self-inheritance error");
+    };
+    assert_eq!(
+        err.identifier.as_deref(),
+        Some("RunMat:ClassSelfInheritanceInvalid")
+    );
+}
+
+#[test]
+fn compile_input_reports_duplicate_class_member_identifier() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+classdef A
+    properties
+        x
+        x
+    end
+end
+"#;
+    let err = match session.compile_input(source) {
+        Ok(_) => panic!("duplicate class member should fail semantic compilation"),
+        Err(err) => err,
+    };
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic duplicate class member error");
+    };
+    assert_eq!(
+        err.identifier.as_deref(),
+        Some("RunMat:ClassMemberDuplicate")
+    );
+}
+
+#[test]
+fn compile_input_reports_class_member_name_conflict_identifier() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+classdef A
+    properties
+        x
+    end
+    methods
+        function y = x(obj)
+            y = 1;
+        end
+    end
+end
+"#;
+    let err = match session.compile_input(source) {
+        Ok(_) => panic!("class property/method name conflict should fail semantic compilation"),
+        Err(err) => err,
+    };
+    let RunError::Semantic(err) = err else {
+        panic!("expected semantic class member name conflict error");
+    };
+    assert_eq!(
+        err.identifier.as_deref(),
+        Some("RunMat:ClassMemberNameConflict")
+    );
+}
+
+#[test]
+fn compile_input_reports_cell_assignment_colon_selector_identifier() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let err = match session.compile_input("c = {1,2;3,4}; c{:,2} = 9;") {
+        Ok(_) => panic!("brace assignment with colon selector should fail compilation"),
+        Err(err) => err,
+    };
+    let RunError::Compile(err) = err else {
+        panic!("expected compile-time cell selector plan error");
+    };
+    assert_eq!(
+        err.identifier.as_deref(),
+        Some("RunMat:MirCellIndexPlanInvalid")
+    );
+}
+
+#[test]
+fn compile_input_resolves_wildcard_import_from_dependency_alias() {
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let dep_root = tmp.path().join("deps/statslib");
+    std::fs::create_dir_all(&dep_root).expect("create dependency dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+
+[dependencies]
+statsdep = { path = "deps/statslib" }
+"#,
+    )
+    .expect("write root manifest");
+    std::fs::write(
+        dep_root.join("runmat.toml"),
+        r#"
+[package]
+name = "statslib"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write dependency manifest");
+    std::fs::write(
+        dep_root.join("summarize.m"),
+        "function y = summarize(x); y = x; end",
+    )
+    .expect("write dependency function");
+    std::fs::write(tmp.path().join("main.m"), "x = 1;").expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_name = tmp.path().join("main.m").to_string_lossy().to_string();
+    let prepared = session
+        .compile_input_for_source_name(&source_name, "import statsdep.*; y = summarize(1);")
+        .expect("compile");
+
+    let calls = &prepared.lowering().hir_index.calls;
+    assert!(
+        calls.iter().any(|call| {
+            matches!(
+                call.kind,
+                runmat_hir::CallKind::PackageFunction(_) | runmat_hir::CallKind::DirectFunction(_)
+            )
+        }),
+        "wildcard import call should resolve through dependency alias symbols from project composition; calls={calls:#?}"
+    );
+}
+
+#[test]
+fn compile_input_resolves_function_handle_from_dependency_alias_wildcard_import() {
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let dep_root = tmp.path().join("deps/statslib");
+    std::fs::create_dir_all(&dep_root).expect("create dependency dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+
+[dependencies]
+statsdep = { path = "deps/statslib" }
+"#,
+    )
+    .expect("write root manifest");
+    std::fs::write(
+        dep_root.join("runmat.toml"),
+        r#"
+[package]
+name = "statslib"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write dependency manifest");
+    std::fs::write(
+        dep_root.join("summarize.m"),
+        "function y = summarize(x); y = x; end",
+    )
+    .expect("write dependency function");
+    std::fs::write(tmp.path().join("main.m"), "x = 1;").expect("write main source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_name = tmp.path().join("main.m").to_string_lossy().to_string();
+    let prepared = session
+        .compile_input_for_source_name(&source_name, "import statsdep.*; f = @summarize;")
+        .expect("compile");
+
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CreateExternalFunctionHandle(name)
+                if name == "statsdep.summarize"
+                    || name == "summarize"
+                    || name.ends_with(".summarize")
+        ) || matches!(
+            instr,
+            runmat_vm::Instr::CreateFunctionHandle(name)
+                if name == "summarize" || name.ends_with(".summarize")
+        ) || matches!(
+            instr,
+            runmat_vm::Instr::CreateBoundFunctionHandle(_, name)
+                if name == "summarize" || name.ends_with(".summarize")
+        ) || matches!(
+            instr,
+            runmat_vm::Instr::CreateExternalBoundFunctionHandle(_, name)
+                if name == "summarize" || name.ends_with(".summarize")
+        )),
+        "wildcard dependency-alias function handle should lower to exact alias-qualified external function-handle bytecode"
+    );
+}
+
+#[test]
+fn compile_input_does_not_leak_local_project_symbols_for_remote_source_names() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+stats")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        tmp.path().join("+stats/summarize.m"),
+        "function y = summarize(x); y = x; end",
+    )
+    .expect("write package function");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let prepared = session
+        .compile_input_for_source_name("remote:scripts/main.m", "import stats.*; y = summarize(1);")
+        .expect("compile");
+
+    assert!(
+        !prepared
+            .lowering()
+            .hir_index
+            .calls
+            .iter()
+            .any(|call| matches!(call.kind, runmat_hir::CallKind::PackageFunction(_))),
+        "remote-style source names should not pull local project symbols into wildcard import resolution"
+    );
+}
+
+#[test]
+fn compile_input_does_not_leak_local_project_symbols_for_colon_remote_name() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::create_dir_all(tmp.path().join("+stats")).expect("create package dir");
+    std::fs::write(
+        tmp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "demo"
+
+[sources]
+roots = ["."]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        tmp.path().join("+stats/summarize.m"),
+        "function y = summarize(x); y = x; end",
+    )
+    .expect("write package function");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let _cwd = push_cwd(tmp.path());
+    let prepared = session
+        .compile_input_for_source_name("remote:main.m", "import stats.*; y = summarize(1);")
+        .expect("compile");
+
+    assert!(
+        !prepared
+            .lowering()
+            .hir_index
+            .calls
+            .iter()
+            .any(|call| matches!(call.kind, runmat_hir::CallKind::PackageFunction(_))),
+        "colon-style remote source names should not pull local project symbols into wildcard import resolution"
+    );
+}
+
+#[test]
+fn end_offset_indexing_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [1, 2, 3]; y = A(end-1);";
+    let prepared = session.compile_input(source).expect("compile end indexing");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "end-offset indexing should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "2");
+}
+
+#[test]
+fn end_offset_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [1, 2, 3]; A(end-1) = 9; y = A(2);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile end assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "end-offset assignment should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "9");
+}
+
+#[test]
+fn indexed_deletion_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [1, 2, 3]; A(2) = []; y = A(2);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile indexed deletion");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "indexed deletion should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::StoreIndexDelete(1))),
+        "indexed deletion should lower to explicit delete store bytecode"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "3");
+}
+
+#[test]
+fn cell_brace_empty_assignment_is_not_deletion_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2}; C{1} = []; y = C{2};";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile cell brace empty assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "cell brace empty assignment should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        !prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::StoreIndexCellDelete { .. })),
+        "cell brace assignment should not lower to deletion bytecode"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "2");
+}
+
+#[test]
+fn complex_matrix_literal_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [1+1i, 2+2i, 3+3i]; y = A(2);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile complex matrix literal");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "complex matrix literal should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "2+2i");
+}
+
+#[test]
+fn complex_indexed_deletion_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [1+1i, 2+2i, 3+3i]; A(2) = []; y = A(2);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile complex indexed deletion");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "complex indexed deletion should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "3+3i");
+}
+
+#[test]
+fn real_tensor_complex_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [1, 2, 3]; A(2) = 4+5i; y = A(2);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile real tensor complex assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "real tensor complex assignment should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "4+5i");
+}
+
+#[test]
+fn real_tensor_2d_complex_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [1, 2; 3, 4]; A(1, 2) = 5+6i; y = A(1, 2);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile real tensor 2d complex assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "real tensor 2d complex assignment should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "5+6i");
+}
+
+#[test]
+fn cell_paren_deletion_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2, 3}; C(2) = []; y = C{2};";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile cell paren deletion");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "cell paren deletion should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "3");
+}
+
+#[test]
+fn cell_paren_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2, 3}; C(2) = {4}; y = C{2};";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile cell paren assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "cell paren assignment should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "4");
+}
+
+#[test]
+fn cell_2d_paren_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2; 3, 4}; C(1, 2) = {9}; y = C{1, 2};";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile 2d cell paren assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "2d cell paren assignment should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "9");
+}
+
+#[test]
+fn cell_2d_linear_indexing_is_column_major_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2; 3, 4}; y = C{3};";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile 2d cell linear indexing");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "2d cell linear indexing should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "2");
+}
+
+#[test]
+fn cell_2d_expansion_is_column_major_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2; 3, 4}; [a, b, c, d] = C{:}; y = c;";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile 2d cell expansion");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "2d cell expansion should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "2");
+}
+
+#[test]
+fn if_else_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "x = 2; if x > 1; y = 10; else; y = 20; end";
+    let prepared = session.compile_input(source).expect("compile if else");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "if/else should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "10");
+}
+
+#[test]
+fn switch_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "x = 2; switch x; case 1; y = 10; case 2; y = 20; otherwise; y = 30; end";
+    let prepared = session.compile_input(source).expect("compile switch");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "switch should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "20");
+}
+
+#[test]
+fn global_statement_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "global g; g = 7; y = g;";
+    let prepared = session.compile_input(source).expect("compile global");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "global statement should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "7");
+}
+
+#[test]
+fn range_slice_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [1, 2, 3, 4]; B = A(2:3); y = B(2);";
+    let prepared = session.compile_input(source).expect("compile range slice");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "range slice should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| {
+            matches!(
+                instr,
+                runmat_vm::Instr::IndexSlice(..) | runmat_vm::Instr::IndexSliceExpr { .. }
+            )
+        }),
+        "range indexing should lower to slice bytecode"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "3");
+}
+
+#[test]
+fn end_expression_user_function_call_uses_semantic_identity() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source =
+        "function y = pick(n)\n  y = n;\nend\nx = [10 20 30 40 50 60 70 80]; a = x(pick(end-3));";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile end-expression function call");
+    let saw_end_numeric_expr = prepared.bytecode.instructions.iter().any(|instr| {
+        matches!(
+            instr,
+            runmat_vm::Instr::IndexSliceExpr {
+                end_numeric_exprs, ..
+            } if !end_numeric_exprs.is_empty()
+        )
+    });
+    let saw_semantic_call = prepared.bytecode.instructions.iter().any(|instr| {
+        matches!(
+            instr,
+            runmat_vm::Instr::CallSemanticFunctionMulti(_, _, _)
+                | runmat_vm::Instr::CallSemanticFunctionExpandMultiOutput(_, _, _)
+                | runmat_vm::Instr::CallFunctionMulti {
+                    identity: runmat_hir::CallableIdentity::ExternalFunction { .. },
+                    ..
+                }
+                | runmat_vm::Instr::CallFunctionExpandMultiOutput {
+                    identity: runmat_hir::CallableIdentity::ExternalFunction { .. },
+                    ..
+                }
+        )
+    });
+    assert!(
+        (prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::IndexSliceExpr { end_numeric_exprs, .. }
+                if end_numeric_exprs
+                    .iter()
+                    .any(|(_, expr)| end_expr_contains_display_name(expr, "pick"))
+        ))) || (saw_end_numeric_expr && saw_semantic_call),
+        "end-expression user calls should carry semantic function identity"
+    );
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "a")
+            && upsert.value.to_string() == "50"
+    }));
+}
+
+#[test]
+fn end_expression_session_function_call_uses_semantic_identity() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction y = pick(n)\n  y = n;\nend",
+    )
+    .expect("define session function");
+    let source = "x = [10 20 30 40 50 60 70 80]; a = x(pick(end-3));";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile session end-expression function call");
+    let saw_end_numeric_expr = prepared.bytecode.instructions.iter().any(|instr| {
+        matches!(
+            instr,
+            runmat_vm::Instr::IndexSliceExpr {
+                end_numeric_exprs, ..
+            } if !end_numeric_exprs.is_empty()
+        )
+    });
+    let saw_semantic_call = prepared.bytecode.instructions.iter().any(|instr| {
+        matches!(
+            instr,
+            runmat_vm::Instr::CallSemanticFunctionMulti(_, _, _)
+                | runmat_vm::Instr::CallSemanticFunctionExpandMultiOutput(_, _, _)
+                | runmat_vm::Instr::CallFunctionMulti {
+                    identity: runmat_hir::CallableIdentity::ExternalFunction { .. },
+                    ..
+                }
+                | runmat_vm::Instr::CallFunctionExpandMultiOutput {
+                    identity: runmat_hir::CallableIdentity::ExternalFunction { .. },
+                    ..
+                }
+        )
+    });
+    assert!(
+        (prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::IndexSliceExpr { end_numeric_exprs, .. }
+                if end_numeric_exprs
+                    .iter()
+                    .any(|(_, expr)| {
+                        end_expr_contains_display_name(expr, "pick")
+                            || end_expr_contains_external_function(expr)
+                    })
+        ))) || (saw_end_numeric_expr && saw_semantic_call),
+        "session end-expression user calls should carry semantic function identity"
+    );
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "a")
+            && upsert.value.to_string() == "50"
+    }));
+}
+
+#[test]
+fn for_range_loop_uses_semantic_vm_without_rerunning_prefix() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(&mut session, "prefix = 0;").expect("seed prefix");
+    let source = "prefix = prefix + 1; s = 0; for i = 1:3; s = s + i; end; y = s + prefix;";
+    let prepared = session.compile_input(source).expect("compile for loop");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "for range loops should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let y_outcome = execute_text_request(&mut session, "y").expect("read y");
+    let y = y_outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(y.to_string(), "7");
+    let s_outcome = execute_text_request(&mut session, "s").expect("read s");
+    let s = s_outcome
+        .flow
+        .durable_workspace_value()
+        .expect("s should be readable from workspace");
+    assert_eq!(s.to_string(), "6");
+    let prefix_outcome = execute_text_request(&mut session, "prefix").expect("read prefix");
+    let prefix = prefix_outcome
+        .flow
+        .durable_workspace_value()
+        .expect("prefix should be readable from workspace");
+    assert_eq!(prefix.to_string(), "1");
+}
+
+#[test]
+fn clear_before_for_range_loop_does_not_panic_on_hidden_loop_slots() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "clear; n = 3; s = 0; for i = 1:n; s = s + i; end; y = s;";
+    let prepared = session.compile_input(source).expect("compile for loop");
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::LoadVar(index) if !prepared.bytecode.var_names.contains_key(index)
+        )),
+        "range-loop bytecode should read unnamed compiler-private slots"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "6");
+}
+
+#[test]
+fn clear_before_indexed_for_loop_does_not_panic_on_hidden_loop_slots() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "\
+        clear; \
+        L = pi; \
+        n = 3; \
+        dx = L / n; \
+        x = linspace(0, L, n); \
+        u = zeros(n, 1); \
+        for i = 1:n; \
+            x(i) = i * dx; \
+            u(i, 1) = sin(pi * x(i) / L); \
+        end; \
+        y = u(2, 1);";
+    let prepared = session.compile_input(source).expect("compile indexed loop");
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::LoadVar(index) if !prepared.bytecode.var_names.contains_key(index)
+        )),
+        "indexed range-loop bytecode should read unnamed compiler-private slots"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    match value {
+        runmat_value::Value::Num(actual) => {
+            let expected = (2.0 * std::f64::consts::PI / 3.0).sin();
+            assert!((actual - expected).abs() < 1e-12);
+        }
+        other => panic!("expected numeric scalar, got {other:?}"),
+    }
+}
+
+#[test]
+fn while_loop_uses_semantic_vm_without_rerunning_prefix() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "x = 0; while x < 3; x = x + 1; end; y = x;";
+    let prepared = session.compile_input(source).expect("compile while loop");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "while loops should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "3");
+}
+
+#[test]
+fn range_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [1, 2, 3, 4]; A(2:3) = 9; y = A(3);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile range assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "range assignment should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| {
+            matches!(
+                instr,
+                runmat_vm::Instr::StoreSlice(..) | runmat_vm::Instr::StoreSliceExpr { .. }
+            )
+        }),
+        "range assignment should lower to slice store bytecode"
+    );
+    assert!(
+        !prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::StoreIndex(1))),
+        "range assignment should not rely on StoreIndex fallback"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "9");
+}
+
+#[test]
+fn range_assignment_vector_rhs_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [1, 2, 3, 4]; A(2:3) = [8, 9]; y = A(3);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile range vector assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "range vector assignment should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| {
+            matches!(
+                instr,
+                runmat_vm::Instr::StoreSlice(..) | runmat_vm::Instr::StoreSliceExpr { .. }
+            )
+        }),
+        "range vector assignment should lower to slice store bytecode"
+    );
+    assert!(
+        !prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::StoreIndex(1))),
+        "range vector assignment should not rely on StoreIndex fallback"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "9");
+}
+
+#[test]
+fn range_deletion_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [1, 2, 3, 4]; A(2:3) = []; y = A(2);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile range deletion");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "range deletion should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| {
+            matches!(
+                instr,
+                runmat_vm::Instr::StoreSliceDelete(..)
+                    | runmat_vm::Instr::StoreSliceExprDelete { .. }
+            )
+        }),
+        "range deletion should lower to explicit slice deletion bytecode"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "4");
+}
+
+#[test]
+fn range_complex_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [1, 2, 3, 4]; A(2:3) = 8+9i; y = A(3);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile complex range assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "complex range assignment should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "8+9i");
+}
+
+#[test]
+fn logical_indexing_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [10, 20, 30]; B = A([true, false, true]); y = B(2);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile logical indexing");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "logical indexing should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::IndexSlice(..))),
+        "logical indexing should lower to slice bytecode"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "30");
+}
+
+#[test]
+fn logical_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [10, 20, 30]; A([true, false, true]) = 5; y = A(3);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile logical assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "logical assignment should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::StoreSlice(..))),
+        "logical assignment should lower to slice store bytecode"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "5");
+}
+
+#[test]
+fn mixed_logical_numeric_matrix_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [true, 2, false]; y = A(2);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile mixed logical numeric matrix");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "mixed logical numeric matrix should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "2");
+}
+
+#[test]
+fn mixed_logical_complex_matrix_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [true, 2+3i, false]; y = A(1);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile mixed logical complex matrix");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "mixed logical complex matrix should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "1");
+}
+
+#[test]
+fn cell_2d_range_expansion_is_column_major_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2; 3, 4}; [a, b] = C{2:3}; y = b;";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile 2d cell range expansion");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "2d cell range expansion should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "2");
+}
+
+#[test]
+fn cell_range_paren_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2, 3, 4}; C(2:3) = {8, 9}; y = C{3};";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile cell range paren assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "cell range paren assignment should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| {
+            matches!(
+                instr,
+                runmat_vm::Instr::StoreSlice(..) | runmat_vm::Instr::StoreSliceExpr { .. }
+            )
+        }),
+        "cell range paren assignment should lower to slice store bytecode"
+    );
+    assert!(
+        !prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::StoreIndex(1))),
+        "cell range paren assignment should not rely on StoreIndex fallback"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "9");
+}
+
+#[test]
+fn cell_range_deletion_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2, 3, 4}; C(2:3) = []; y = C{2};";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile cell range deletion");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "cell range deletion should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| {
+            matches!(
+                instr,
+                runmat_vm::Instr::StoreSliceDelete(..)
+                    | runmat_vm::Instr::StoreSliceExprDelete { .. }
+            )
+        }),
+        "cell range deletion should lower to explicit slice deletion bytecode"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "4");
+}
+
+#[test]
+fn cell_colon_paren_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2}; C(:) = {8, 9}; y = C{2};";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile cell colon paren assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "cell colon paren assignment should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::StoreSlice(..))),
+        "cell colon paren assignment should lower to slice store bytecode"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "9");
+}
+
+#[test]
+fn workspace_read_across_submissions_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(&mut session, "x = 42;").expect("seed workspace");
+
+    let prepared = session.compile_input("x").expect("compile workspace read");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "workspace read should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, "x").expect("read workspace value");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("workspace read should return a durable value");
+    assert_eq!(value.to_string(), "42");
+}
+
+#[test]
+fn dynamic_workspace_eval_mutates_and_reads_current_workspace() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        eval('dyn_x = 41;');
+        dyn_y = eval('dyn_x + 1');
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "dyn_x",
+        &runmat_value::Value::Num(41.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "dyn_y",
+        &runmat_value::Value::Num(42.0)
+    ));
+
+    let outcome = execute_text_request(&mut session, "dyn_x + dyn_y").expect("read workspace");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("dynamic workspace variables should persist");
+    assert_eq!(value.to_string(), "83");
+}
+
+#[test]
+fn dynamic_workspace_evalc_captures_console_without_stream_leak() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        [captured, value] = evalc('evalc_x = 5; disp(evalc_x); evalc_x + 2');
+        after = value + 5;
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    let captured =
+        outcome_named_upsert_value(&outcome, "captured").expect("captured should be assigned");
+    assert_eq!(captured, &runmat_value::Value::String("5\n".into()));
+    assert_eq!(stdout_text(&outcome), "");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "value",
+        &runmat_value::Value::Num(7.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "after",
+        &runmat_value::Value::Num(12.0)
+    ));
+
+    let outcome = execute_text_request(&mut session, "evalc_x").expect("read evalc workspace var");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("evalc assignment should persist");
+    assert_eq!(*value, runmat_value::Value::Num(5.0));
+}
+
+#[test]
+fn dynamic_workspace_evalc_returns_empty_capture_for_silent_source() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(&mut session, "captured = evalc('silent_x = 9;');")
+        .expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "captured",
+        &runmat_value::Value::String(String::new())
+    ));
+
+    let outcome = execute_text_request(&mut session, "silent_x").expect("read workspace");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("silent evalc assignment should persist");
+    assert_eq!(*value, runmat_value::Value::Num(9.0));
+}
+
+#[test]
+fn dynamic_workspace_evalc_captures_implicit_expression_display() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome =
+        execute_text_request(&mut session, "captured = evalc('2 + 3');").expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "captured",
+        &runmat_value::Value::String("5\n".into())
+    ));
+    assert_eq!(stdout_text(&outcome), "");
+}
+
+#[test]
+fn dynamic_workspace_evalc_rejects_more_outputs_than_source_produces() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(&mut session, "[captured, a, b] = evalc('disp(1)');")
+        .expect("exec returns diagnostics");
+    assert!(outcome.diagnostics.iter().any(|diagnostic| {
+        diagnostic.code == "RunMat:EvalcTooManyOutputs"
+            && diagnostic.message.contains("requested 3 output arguments")
+    }));
+}
+
+#[test]
+fn runtests_runs_script_test_file_and_restores_workspace() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let _cwd = push_cwd(tmp.path());
+    std::fs::write(
+        tmp.path().join("testSmoke.m"),
+        "assert(1); leaked_from_test = 99;",
+    )
+    .expect("write test");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(
+        &mut session,
+        "sentinel = 3; results = runtests('testSmoke.m'); leakVisible = exist('leaked_from_test','var'); after = sentinel + 4;",
+    )
+    .expect("exec succeeds");
+
+    let results =
+        outcome_named_upsert_value(&outcome, "results").expect("results should be assigned");
+    let runmat_value::Value::Object(obj) = results else {
+        panic!("expected scalar TestResult object, got {results:?}");
+    };
+    assert!(obj.is_class("matlab.unittest.TestResult"));
+    assert_eq!(
+        obj.properties.get("Passed"),
+        Some(&runmat_value::Value::Bool(true))
+    );
+    assert_eq!(
+        obj.properties.get("Failed"),
+        Some(&runmat_value::Value::Bool(false))
+    );
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "leakVisible",
+        &runmat_value::Value::Num(0.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "after",
+        &runmat_value::Value::Num(7.0)
+    ));
+}
+
+#[test]
+fn runtests_records_failing_script_test_as_result() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let _cwd = push_cwd(tmp.path());
+    std::fs::write(tmp.path().join("testFailure.m"), "assert(false, 'boom');").expect("write test");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(&mut session, "results = runtests('testFailure.m');")
+        .expect("exec succeeds");
+    assert!(
+        outcome.diagnostics.is_empty(),
+        "runtests should convert test failure into a result, got {:?}",
+        outcome.diagnostics
+    );
+
+    let results =
+        outcome_named_upsert_value(&outcome, "results").expect("results should be assigned");
+    let runmat_value::Value::Object(obj) = results else {
+        panic!("expected scalar TestResult object, got {results:?}");
+    };
+    assert_eq!(
+        obj.properties.get("Passed"),
+        Some(&runmat_value::Value::Bool(false))
+    );
+    assert_eq!(
+        obj.properties.get("Failed"),
+        Some(&runmat_value::Value::Bool(true))
+    );
+    let details = obj.properties.get("Details").expect("details").to_string();
+    assert!(details.contains("boom"), "details were {details:?}");
+}
+
+#[test]
+fn runtests_discovers_subfolder_tests_when_requested() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let _cwd = push_cwd(tmp.path());
+    std::fs::create_dir_all(tmp.path().join("nested")).expect("create nested");
+    std::fs::write(tmp.path().join("testRoot.m"), "assert(1);").expect("write root test");
+    std::fs::write(tmp.path().join("nested").join("testChild.m"), "assert(1);")
+        .expect("write child test");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(
+        &mut session,
+        "results = runtests('.', 'IncludeSubfolders', true);",
+    )
+    .expect("exec succeeds");
+
+    let results =
+        outcome_named_upsert_value(&outcome, "results").expect("results should be assigned");
+    let runmat_value::Value::ObjectArray(array) = results else {
+        panic!("expected TestResult object array, got {results:?}");
+    };
+    assert_eq!(array.shape(), &[1, 2]);
+    assert_eq!(array.class_name(), "matlab.unittest.TestResult");
+    for value in array.data() {
+        let runmat_value::Value::Object(obj) = value else {
+            panic!("expected TestResult object, got {value:?}");
+        };
+        assert_eq!(
+            obj.properties.get("Passed"),
+            Some(&runmat_value::Value::Bool(true))
+        );
+    }
+}
+
+#[test]
+fn runtests_no_arg_discovers_current_folder_without_recursing() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let _cwd = push_cwd(tmp.path());
+    std::fs::create_dir_all(tmp.path().join("nested")).expect("create nested");
+    std::fs::write(tmp.path().join("testRoot.m"), "assert(1);").expect("write root test");
+    std::fs::write(
+        tmp.path().join("nested").join("testChild.m"),
+        "assert(false);",
+    )
+    .expect("write child test");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(&mut session, "results = runtests;")
+        .expect("no-arg runtests succeeds");
+
+    let results =
+        outcome_named_upsert_value(&outcome, "results").expect("results should be assigned");
+    let runmat_value::Value::Object(obj) = results else {
+        panic!("expected only root TestResult object, got {results:?}");
+    };
+    assert_eq!(
+        obj.properties.get("Passed"),
+        Some(&runmat_value::Value::Bool(true))
+    );
+}
+
+#[test]
+fn runtests_basefolder_constrains_relative_target_resolution() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let _cwd = push_cwd(tmp.path());
+    std::fs::create_dir_all(tmp.path().join("suite")).expect("create suite");
+    std::fs::write(tmp.path().join("testScoped.m"), "assert(false);").expect("write root test");
+    std::fs::write(tmp.path().join("suite").join("testScoped.m"), "assert(1);")
+        .expect("write suite test");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(
+        &mut session,
+        "results = runtests('testScoped', 'BaseFolder', 'suite');",
+    )
+    .expect("basefolder runtests succeeds");
+    let results =
+        outcome_named_upsert_value(&outcome, "results").expect("results should be assigned");
+    let runmat_value::Value::Object(obj) = results else {
+        panic!("expected suite TestResult object, got {results:?}");
+    };
+    assert_eq!(
+        obj.properties.get("Passed"),
+        Some(&runmat_value::Value::Bool(true))
+    );
+    let test_file = obj
+        .properties
+        .get("TestFile")
+        .expect("test file")
+        .to_string();
+    assert!(test_file.contains("suite"), "test file was {test_file:?}");
+}
+
+#[test]
+fn runtests_accepts_useparallel_false() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let _cwd = push_cwd(tmp.path());
+    std::fs::write(tmp.path().join("testSerial.m"), "assert(1);").expect("write test");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(
+        &mut session,
+        "results = runtests('testSerial.m', 'UseParallel', false);",
+    )
+    .expect("exec succeeds");
+    assert!(
+        outcome.diagnostics.is_empty(),
+        "UseParallel=false should be accepted, got {:?}",
+        outcome.diagnostics
+    );
+}
+
+#[test]
+fn runtests_runs_zero_argument_function_tests() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let _cwd = push_cwd(tmp.path());
+    std::fs::write(
+        tmp.path().join("functionTests.m"),
+        r#"
+function helper()
+end
+
+function testAlpha()
+  assert(1);
+end
+
+function out = betaTest()
+  out = 0;
+  assert(1);
+end
+"#,
+    )
+    .expect("write function test file");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(&mut session, "results = runtests('functionTests.m');")
+        .expect("exec succeeds");
+    let results =
+        outcome_named_upsert_value(&outcome, "results").expect("results should be assigned");
+    let runmat_value::Value::ObjectArray(array) = results else {
+        panic!("expected function TestResult object array, got {results:?}");
+    };
+    assert_eq!(array.shape(), &[1, 2]);
+    assert_eq!(array.class_name(), "matlab.unittest.TestResult");
+    for value in array.data() {
+        let runmat_value::Value::Object(obj) = value else {
+            panic!("expected TestResult object, got {value:?}");
+        };
+        assert_eq!(
+            obj.properties.get("Passed"),
+            Some(&runmat_value::Value::Bool(true))
+        );
+    }
+}
+
+#[test]
+fn testsuite_and_testrunner_share_semantic_core_discovery_and_selection() {
+    let _guard = cwd_lock();
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let _cwd = push_cwd(tmp.path());
+    std::fs::write(
+        tmp.path().join("selectionTests.m"),
+        r#"
+function tests = selectionTests()
+  tests = functiontests(localfunctions);
+end
+
+function testAlpha(testCase)
+  testCase.verifyFail('alpha must not be selected');
+end
+
+function testBeta(testCase)
+  testCase.verifyTrue(true);
+end
+"#,
+    )
+    .expect("write function test file");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(
+        &mut session,
+        "suite = testsuite('selectionTests.m', 'Name', 'testBeta'); runner = matlab.unittest.TestRunner.withTextOutput(); results = runner.run(suite);",
+    )
+    .expect("exec succeeds");
+    assert!(
+        outcome.diagnostics.is_empty(),
+        "semantic suite execution should succeed: {:?}",
+        outcome.diagnostics
+    );
+    let suite = outcome_named_upsert_value(&outcome, "suite").expect("suite should be assigned");
+    let runmat_value::Value::Object(suite) = suite else {
+        panic!("expected selected scalar TestSuite, got {suite:?}");
+    };
+    assert_eq!(
+        suite.properties.get("ProcedureName"),
+        Some(&runmat_value::Value::String("testBeta".into()))
+    );
+    let results =
+        outcome_named_upsert_value(&outcome, "results").expect("results should be assigned");
+    let runmat_value::Value::Object(result) = results else {
+        panic!("expected selected scalar TestResult, got {results:?}");
+    };
+    assert_eq!(
+        result.properties.get("Passed"),
+        Some(&runmat_value::Value::Bool(true))
+    );
+}
+
+#[test]
+fn runtests_rejects_parallel_execution_option() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(&mut session, "results = runtests('UseParallel', true);")
+        .expect("exec returns diagnostics");
+    assert!(outcome.diagnostics.iter().any(|diagnostic| {
+        diagnostic.code == "RunMat:runtests:UnsupportedOption"
+            && diagnostic.message.contains("UseParallel=true")
+    }));
+}
+
+#[test]
+fn timer_constructs_finds_starts_and_deletes_through_vm() {
+    let _timer_lock = TIMER_CORE_TEST_LOCK.lock().unwrap();
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        t = timer('Name', 'clientTimer', 'Tag', 'clientBatch', 'TimerFcn', @(src, evt) 0);
+        f = timerfind('Tag', 'clientBatch');
+        foundName = f.Name;
+        start(t);
+        tasks = t.TasksExecuted;
+        running = t.Running;
+        delete(t);
+        validAfterDelete = isvalid(t);
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("timer workflow succeeds");
+    assert!(
+        outcome.diagnostics.is_empty(),
+        "timer workflow diagnostics: {:?}; upserts: {:?}",
+        outcome.diagnostics,
+        outcome.workspace_delta.upserts
+    );
+
+    assert_eq!(
+        outcome_named_upsert_value(&outcome, "foundName"),
+        Some(&runmat_value::Value::String("clientTimer".into()))
+    );
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "tasks",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "running",
+        &runmat_value::Value::String("off".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "validAfterDelete",
+        &runmat_value::Value::Bool(false)
+    ));
+}
+
+#[test]
+fn timer_member_method_start_works_through_vm() {
+    let _timer_lock = TIMER_CORE_TEST_LOCK.lock().unwrap();
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        t = timer('TimerFcn', @(src, evt) 0);
+        t.start();
+        tasks = t.TasksExecuted;
+        running = t.Running;
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("timer member start succeeds");
+    assert!(
+        outcome.diagnostics.is_empty(),
+        "timer member workflow diagnostics: {:?}; upserts: {:?}",
+        outcome.diagnostics,
+        outcome.workspace_delta.upserts
+    );
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "tasks",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "running",
+        &runmat_value::Value::String("off".into())
+    ));
+}
+
+#[test]
+fn timer_rejects_invalid_post_construction_assignments_through_vm() {
+    let _timer_lock = TIMER_CORE_TEST_LOCK.lock().unwrap();
+    for (source, expected) in [
+        ("t = timer; t.Period = 0;", "Period must be a finite scalar"),
+        (
+            "t = timer; t.TimerFcn = 42;",
+            "TimerFcn must be text, a function handle, or a callback cell array",
+        ),
+    ] {
+        let mut session = RunMatSession::with_options(false, false).expect("session init");
+        let outcome =
+            execute_text_request(&mut session, source).expect("assignment failure is diagnostic");
+        assert!(
+            outcome
+                .diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic.message.contains(expected)),
+            "missing timer assignment diagnostic containing {expected:?}; diagnostics: {:?}",
+            outcome.diagnostics
+        );
+    }
+}
+
+#[test]
+fn dynamic_workspace_eval_error_does_not_commit_partial_mutations() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        seed = 5;
+        try
+            eval('partial = 1; error("RunMat:eval:boom", "boom");');
+            err = "NOERR";
+        catch e
+            err = e.identifier;
+        end
+        after = seed + 1;
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "err",
+        &runmat_value::Value::String("RunMat:eval:boom".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "after",
+        &runmat_value::Value::Num(6.0)
+    ));
+    assert!(
+        !outcome_has_upsert_name(&outcome, "partial"),
+        "failed eval must not publish partially assigned workspace variables"
+    );
+
+    let outcome = execute_text_request(&mut session, "exist('partial')").expect("read workspace");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("exist result should be readable");
+    assert_eq!(value.to_string(), "0");
+}
+
+#[test]
+fn dynamic_workspace_evalin_base_and_assignin_update_base_workspace() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        assignin('base', 'base_x', 7);
+        base_y = evalin('base', 'base_x + 1');
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "base_x",
+        &runmat_value::Value::Num(7.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "base_y",
+        &runmat_value::Value::Num(8.0)
+    ));
+
+    let outcome = execute_text_request(&mut session, "base_x + base_y").expect("read workspace");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("base workspace variables should persist");
+    assert_eq!(value.to_string(), "15");
+}
+
+#[test]
+fn dynamic_workspace_assignin_session_delta_preserves_all_integer_classes() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        assignin('base', 'ai_i8', int8([-128 127]));
+        assignin('base', 'ai_i16', int16([-32768 32767]));
+        assignin('base', 'ai_i32', int32([-2147483648 2147483647]));
+        assignin('base', 'ai_i64', int64([-7 9]));
+        assignin('base', 'ai_u8', uint8([0 255]));
+        assignin('base', 'ai_u16', uint16([0 65535]));
+        assignin('base', 'ai_u32', uint32([0 4294967295]));
+        base = uint64(9007199254740992);
+        assignin('base', 'ai_u64', base + uint64([1 2]));
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("assign exact integer values");
+    for (name, expected) in [
+        ("ai_i8", runmat_value::IntegerStorage::I8(vec![-128, 127])),
+        (
+            "ai_i16",
+            runmat_value::IntegerStorage::I16(vec![-32768, 32767]),
+        ),
+        (
+            "ai_i32",
+            runmat_value::IntegerStorage::I32(vec![i32::MIN, i32::MAX]),
+        ),
+        ("ai_i64", runmat_value::IntegerStorage::I64(vec![-7, 9])),
+        ("ai_u8", runmat_value::IntegerStorage::U8(vec![0, u8::MAX])),
+        (
+            "ai_u16",
+            runmat_value::IntegerStorage::U16(vec![0, u16::MAX]),
+        ),
+        (
+            "ai_u32",
+            runmat_value::IntegerStorage::U32(vec![0, u32::MAX]),
+        ),
+        (
+            "ai_u64",
+            runmat_value::IntegerStorage::U64(vec![9_007_199_254_740_993, 9_007_199_254_740_994]),
+        ),
+    ] {
+        assert!(
+            matches!(
+                outcome_named_upsert_value(&outcome, name),
+                Some(runmat_value::Value::Tensor(tensor))
+                    if tensor.integer_storage() == Some(&expected)
+            ),
+            "missing exact session upsert {name}={expected:?}"
+        );
+    }
+}
+
+#[test]
+fn dynamic_workspace_evalin_caller_from_function_targets_script_workspace() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        outer_x = 5;
+        y = helper();
+
+        function out = helper()
+            out = evalin('caller', 'outer_x + 2');
+            assignin('caller', 'caller_z', 11);
+        end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(7.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "caller_z",
+        &runmat_value::Value::Num(11.0)
+    ));
+
+    let outcome = execute_text_request(&mut session, "caller_z + y").expect("read workspace");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("caller-assigned workspace variables should persist");
+    assert_eq!(value.to_string(), "18");
+}
+
+#[test]
+fn dynamic_workspace_evalin_caller_from_nested_function_targets_parent_function_workspace() {
+    run_deep_semantic_test(|| {
+        let mut session = RunMatSession::with_options(false, false).expect("session init");
+        let source = r#"
+            outer_y = outer();
+
+            function y = outer()
+                local_x = 6;
+                y = nested();
+                y = y + eval('nested_assigned');
+
+                function out = nested()
+                    out = evalin('caller', 'local_x + 3');
+                    assignin('caller', 'nested_assigned', 14);
+                end
+            end
+        "#;
+        let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+        assert!(outcome_has_named_upsert(
+            &outcome,
+            "outer_y",
+            &runmat_value::Value::Num(23.0)
+        ));
+    });
+}
+
+#[test]
+fn dynamic_workspace_evalin_base_and_assignin_base_work_from_path_source_function() {
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let source_path = tmp.path().join("dynamic_workspace_path.m");
+    std::fs::write(
+        &source_path,
+        r#"
+        path_seed = 2;
+        path_result = path_helper();
+
+        function out = path_helper()
+            assignin('base', 'path_base', 19);
+            out = evalin('base', 'path_seed + path_base');
+        end
+    "#,
+    )
+    .expect("write dynamic workspace path source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute path source");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "path_base",
+        &runmat_value::Value::Num(19.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "path_result",
+        &runmat_value::Value::Num(21.0)
+    ));
+}
+
+#[test]
+fn dynamic_workspace_eval_preserves_source_context_in_path_source() {
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let source_path = tmp.path().join("dynamic_workspace_mfilename.m");
+    std::fs::write(
+        &source_path,
+        r#"
+        eval_name = eval('mfilename()');
+        eval_full = eval('mfilename("fullpath")');
+        direct_full = mfilename("fullpath");
+    "#,
+    )
+    .expect("write dynamic workspace mfilename source");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute path source");
+    assert!(
+        outcome_has_named_upsert(
+            &outcome,
+            "eval_name",
+            &runmat_value::Value::String("dynamic_workspace_mfilename".into())
+        ),
+        "eval should inherit the active file identity; outcome={outcome:?}"
+    );
+
+    let assert_named_path = |name: &str, expected: PathBuf| {
+        let actual = outcome_named_upsert_value(&outcome, name)
+            .and_then(|value| {
+                if let runmat_value::Value::String(text) = value {
+                    Some(text.as_str())
+                } else {
+                    None
+                }
+            })
+            .unwrap_or_else(|| {
+                panic!(
+                    "expected {name} to contain a string path; upserts={:?}; diagnostics={:?}",
+                    outcome.workspace_delta.upserts, outcome.diagnostics
+                )
+            });
+        let expected = expected.to_string_lossy().to_string();
+        assert_eq!(
+            comparable_path_text(actual),
+            comparable_path_text(&expected),
+            "expected {name} path {expected:?}, got {actual:?}; upserts={:?}; diagnostics={:?}",
+            outcome.workspace_delta.upserts,
+            outcome.diagnostics
+        );
+    };
+
+    let expected_full = source_path.with_extension("");
+    assert_named_path("eval_full", expected_full.clone());
+    assert_named_path("direct_full", expected_full);
+}
+
+#[test]
+fn dynamic_workspace_eval_resolves_active_registry_functions() {
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let source_path = tmp.path().join("dynamic_workspace_registry.m");
+    let private_dir = tmp.path().join("private");
+    let package_dir = tmp.path().join("+pkg");
+    std::fs::create_dir_all(&private_dir).expect("create private dir");
+    std::fs::create_dir_all(&package_dir).expect("create package dir");
+    std::fs::write(
+        &source_path,
+        r#"
+        seed = 3;
+        local_value = eval('local_helper(seed)');
+        sibling_value = eval('sibling_helper(5)');
+        private_value = eval('private_helper(7)');
+        package_value = eval('pkg.package_helper(9)');
+
+        function out = local_helper(x)
+            out = x + 10;
+        end
+    "#,
+    )
+    .expect("write dynamic workspace registry source");
+    std::fs::write(
+        tmp.path().join("sibling_helper.m"),
+        "function out = sibling_helper(x)\n  out = x + 20;\nend\n",
+    )
+    .expect("write sibling helper");
+    std::fs::write(
+        private_dir.join("private_helper.m"),
+        "function out = private_helper(x)\n  out = x + 30;\nend\n",
+    )
+    .expect("write private helper");
+    std::fs::write(
+        package_dir.join("package_helper.m"),
+        "function out = package_helper(x)\n  out = x + 40;\nend\n",
+    )
+    .expect("write package helper");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("execute path source");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "local_value",
+        &runmat_value::Value::Num(13.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "sibling_value",
+        &runmat_value::Value::Num(25.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "private_value",
+        &runmat_value::Value::Num(37.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "package_value",
+        &runmat_value::Value::Num(49.0)
+    ));
+}
+
+#[test]
+fn dynamic_workspace_eval_does_not_discover_files_outside_active_registry() {
+    let tmp = tempfile::TempDir::new().expect("tempdir");
+    let source_dir = tmp.path().join("src");
+    let hidden_dir = tmp.path().join("hidden");
+    std::fs::create_dir_all(&source_dir).expect("create source dir");
+    std::fs::create_dir_all(&hidden_dir).expect("create hidden dir");
+    let source_path = source_dir.join("dynamic_workspace_boundary.m");
+    std::fs::write(
+        &source_path,
+        r#"
+        try
+            hidden_value = eval('hidden_helper(1)');
+            err = "NOERR";
+        catch e
+            err = e.identifier;
+        end
+    "#,
+    )
+    .expect("write source");
+    std::fs::write(
+        hidden_dir.join("hidden_helper.m"),
+        "function out = hidden_helper(x)\n  out = x + 1;\nend\n",
+    )
+    .expect("write hidden helper");
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "err",
+        &runmat_value::Value::String("RunMat:UndefinedFunction".into())
+    ));
+    assert!(
+        !outcome_has_upsert_name(&outcome, "hidden_value"),
+        "unregistered helper should not be discovered from eval text"
+    );
+}
+
+#[test]
+fn dynamic_workspace_execute_request_can_disable_dynamic_eval_host_policy() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = block_on(session.execute_request(abi::ExecutionRequest {
+        source: abi::SourceInput::Text {
+            name: "dynamic-eval-policy.m".to_string(),
+            text: "eval('policy_x = 1');".to_string(),
+        },
+        compatibility: CompatMode::Matlab,
+        host_policy: abi::HostExecutionPolicy {
+            top_level_await: true,
+            dynamic_eval: false,
+        },
+        requested_outputs: runmat_hir::RequestedOutputCount::Zero,
+        workspace: session.workspace_handle(),
+    }))
+    .result
+    .expect("request should return an outcome with a policy diagnostic");
+    assert_eq!(outcome.diagnostics.len(), 1);
+    assert_eq!(outcome.diagnostics[0].code, "RunMat:DynamicEvalDisabled");
+    assert!(
+        !outcome_has_upsert_name(&outcome, "policy_x"),
+        "disabled eval must not mutate the workspace"
+    );
+}
+
+#[test]
+fn dynamic_workspace_execute_request_dynamic_eval_policy_does_not_block_assignin() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = block_on(session.execute_request(abi::ExecutionRequest {
+        source: abi::SourceInput::Text {
+            name: "dynamic-eval-policy-assignin.m".to_string(),
+            text: "assignin('base', 'policy_assign', 12);".to_string(),
+        },
+        compatibility: CompatMode::Matlab,
+        host_policy: abi::HostExecutionPolicy {
+            top_level_await: true,
+            dynamic_eval: false,
+        },
+        requested_outputs: runmat_hir::RequestedOutputCount::Zero,
+        workspace: session.workspace_handle(),
+    }))
+    .result
+    .expect("assignin should remain available");
+    assert!(outcome.diagnostics.is_empty());
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "policy_assign",
+        &runmat_value::Value::Num(12.0)
+    ));
+}
+
+#[test]
+fn dynamic_workspace_evalin_invalid_selector_is_catchable() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        try
+            evalin('workspace', '1');
+            err = "BAD";
+        catch e
+            err = e.identifier;
+        end
+    "#;
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "err",
+        &runmat_value::Value::String("RunMat:DynamicWorkspaceSelector".into())
+    ));
+}
+
+#[test]
+fn run_executes_script_file_in_current_workspace() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        temp.path().join("worker.m"),
+        r#"
+        generated = local_double(seed);
+
+        function out = local_double(x)
+            out = x * 2;
+        end
+    "#,
+    )
+    .expect("write worker script");
+    let _cwd = push_cwd(temp.path());
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(
+        &mut session,
+        r#"
+        seed = 21;
+        run('worker');
+        after_run = generated + 1;
+    "#,
+    )
+    .expect("run script succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "generated",
+        &runmat_value::Value::Num(42.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "after_run",
+        &runmat_value::Value::Num(43.0)
+    ));
+}
+
+#[test]
+fn run_exposes_script_variables_to_following_call_syntax() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        temp.path().join("workspace_call_worker.m"),
+        r#"
+        generated = [11 22 33];
+        sin = [5 8 13];
+        rand = 9;
+        f = @rand;
+    "#,
+    )
+    .expect("write worker script");
+    let _cwd = push_cwd(temp.path());
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(
+        &mut session,
+        r#"
+        run('workspace_call_worker');
+        second_value = generated(2);
+        shadowed_builtin_value = sin(2);
+        builtin_fallback_value = cos(0);
+        constant_fallback_value = pi;
+        shadowed_bare_builtin_value = rand;
+        bare_builtin_fallback_value = randn;
+        loaded_function_handle_call = f();
+        generated(1);
+        after_standalone_call = 7;
+    "#,
+    )
+    .expect("post-run call syntax succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "second_value",
+        &runmat_value::Value::Num(22.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "shadowed_builtin_value",
+        &runmat_value::Value::Num(8.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "builtin_fallback_value",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "constant_fallback_value",
+        &runmat_value::Value::Num(std::f64::consts::PI)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "shadowed_bare_builtin_value",
+        &runmat_value::Value::Num(9.0)
+    ));
+    assert!(matches!(
+        outcome_named_upsert_value(&outcome, "bare_builtin_fallback_value"),
+        Some(runmat_value::Value::Num(value)) if value.is_finite()
+    ));
+    assert!(matches!(
+        outcome_named_upsert_value(&outcome, "loaded_function_handle_call"),
+        Some(runmat_value::Value::Num(value)) if value.is_finite()
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "after_standalone_call",
+        &runmat_value::Value::Num(7.0)
+    ));
+}
+
+#[test]
+fn run_script_variables_shadow_builtin_constants() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(temp.path().join("constant_worker.m"), "pi = 4;\n").expect("write worker");
+    let _cwd = push_cwd(temp.path());
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(
+        &mut session,
+        r#"
+        run('constant_worker');
+        shadowed_constant_value = pi;
+    "#,
+    )
+    .expect("post-run constant shadowing succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "shadowed_constant_value",
+        &runmat_value::Value::Num(4.0)
+    ));
+}
+
+#[test]
+fn run_script_variables_shadow_imported_static_properties() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        temp.path().join("RunStaticShadowFixture.m"),
+        r#"
+classdef RunStaticShadowFixture
+  properties(Static)
+    runStaticShadowValue = 42
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(
+        temp.path().join("static_worker.m"),
+        "runStaticShadowValue = 9;\n",
+    )
+    .expect("write worker");
+    std::fs::write(
+        temp.path().join("main.m"),
+        r#"
+import RunStaticShadowFixture.*;
+run('static_worker');
+shadowed_static_value = runStaticShadowValue;
+"#,
+    )
+    .expect("write main script");
+    let _cwd = push_cwd(temp.path());
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = temp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("post-run static property shadowing succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "shadowed_static_value",
+        &runmat_value::Value::Num(9.0)
+    ));
+}
+
+#[test]
+fn run_keeps_imported_static_property_fallback_after_external_visibility() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        temp.path().join("RunStaticFallbackFixture.m"),
+        r#"
+classdef RunStaticFallbackFixture
+  properties(Static)
+    runStaticFallbackValue = 42
+  end
+end
+"#,
+    )
+    .expect("write class source");
+    std::fs::write(temp.path().join("empty_worker.m"), "worker_marker = 1;\n")
+        .expect("write worker");
+    std::fs::write(
+        temp.path().join("main.m"),
+        r#"
+import RunStaticFallbackFixture.*;
+run('empty_worker');
+fallback_static_value = runStaticFallbackValue;
+"#,
+    )
+    .expect("write main script");
+    let _cwd = push_cwd(temp.path());
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source_path = temp.path().join("main.m");
+    let outcome = execute_path_request(&mut session, source_path.to_string_lossy().as_ref())
+        .expect("post-run static property fallback succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "fallback_static_value",
+        &runmat_value::Value::Num(42.0)
+    ));
+}
+
+#[test]
+fn run_replays_script_stdout_to_request_streams() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        temp.path().join("display_worker.m"),
+        r#"
+        disp('from run');
+        display_worker_value = 4;
+    "#,
+    )
+    .expect("write display worker");
+    let _cwd = push_cwd(temp.path());
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome =
+        execute_text_request(&mut session, "run('display_worker');").expect("run display worker");
+    let stdout = outcome
+        .streams
+        .iter()
+        .filter(|entry| entry.stream == ExecutionStreamKind::Stdout)
+        .map(|entry| entry.text.as_str())
+        .collect::<String>();
+    assert_eq!(stdout, "from run\n");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "display_worker_value",
+        &runmat_value::Value::Num(4.0)
+    ));
+}
+
+#[test]
+fn run_command_syntax_resolves_scripts_on_search_path() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    let scripts = temp.path().join("scripts");
+    std::fs::create_dir_all(&scripts).expect("create scripts dir");
+    std::fs::write(scripts.join("path_worker.m"), "path_value = 17;\n").expect("write path worker");
+    let _cwd = push_cwd(temp.path());
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(
+        &mut session,
+        r#"
+        addpath('scripts');
+        run path_worker
+        path_after = path_value + 3;
+        run('path_worker.m');
+        path_after_string = path_value + 4;
+    "#,
+    )
+    .expect("run command syntax succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "path_after",
+        &runmat_value::Value::Num(20.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "path_after_string",
+        &runmat_value::Value::Num(21.0)
+    ));
+}
+
+#[test]
+fn addpath_command_syntax_resolves_scripts_on_search_path() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    let source_dir = temp.path().join("SourceCode");
+    std::fs::create_dir_all(&source_dir).expect("create source dir");
+    std::fs::write(
+        source_dir.join("path_worker.m"),
+        "path_command_value = 29;\n",
+    )
+    .expect("write path worker");
+    let _cwd = push_cwd(temp.path());
+    let _path = push_path_state("");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(
+        &mut session,
+        r#"
+        addpath ./SourceCode
+        run path_worker
+        path_command_after = path_command_value + 2;
+    "#,
+    )
+    .expect("addpath command syntax succeeds");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "path_command_after",
+        &runmat_value::Value::Num(31.0)
+    ));
+}
+
+#[test]
+fn addpath_makes_function_callable_in_same_execution() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    let functions = temp.path().join("functions");
+    std::fs::create_dir_all(&functions).expect("create functions dir");
+    std::fs::write(
+        functions.join("path_increment.m"),
+        "function y = path_increment(x)\n  y = x + 1;\nend\n",
+    )
+    .expect("write function");
+    let _cwd = push_cwd(temp.path());
+    let _path = push_path_state("");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(
+        &mut session,
+        "addpath('functions'); located = which('path_increment'); y = path_increment(41);",
+    )
+    .expect("path function call succeeds");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(42.0)
+    ));
+    let located = outcome_named_upsert_value(&outcome, "located")
+        .and_then(|value| match value {
+            runmat_value::Value::String(value) => Some(value.clone()),
+            runmat_value::Value::CharArray(value) => value.row_string(),
+            _ => None,
+        })
+        .expect("which result");
+    assert!(located.ends_with("path_increment.m"));
+}
+
+#[test]
+fn addpath_persists_for_later_repl_executions() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    let functions = temp.path().join("functions");
+    std::fs::create_dir_all(&functions).expect("create functions dir");
+    std::fs::write(
+        functions.join("later_increment.m"),
+        "function y = later_increment(x)\n  y = x + 2;\nend\n",
+    )
+    .expect("write function");
+    let _cwd = push_cwd(temp.path());
+    let _path = push_path_state("");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(&mut session, "addpath('functions');").expect("add path");
+    let outcome =
+        execute_text_request(&mut session, "y = later_increment(40);").expect("call function");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(42.0)
+    ));
+}
+
+#[test]
+fn path_function_resolution_supports_feval_and_function_handles() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    let functions = temp.path().join("functions");
+    std::fs::create_dir_all(&functions).expect("create functions dir");
+    std::fs::write(
+        functions.join("path_pair.m"),
+        "function [a, b] = path_pair(x)\n  a = x + 1;\n  b = x + 2;\nend\n",
+    )
+    .expect("write function");
+    let _cwd = push_cwd(temp.path());
+    let _path = push_path_state("");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(
+        &mut session,
+        "addpath('functions'); [a, b] = feval('path_pair', 40); f = @path_pair; [c, d] = f(40);",
+    )
+    .expect("dynamic invocation forms succeed");
+
+    for (name, expected) in [("a", 41.0), ("b", 42.0), ("c", 41.0), ("d", 42.0)] {
+        assert!(
+            outcome_has_named_upsert(&outcome, name, &runmat_value::Value::Num(expected)),
+            "{name} did not equal {expected}; outcome={outcome:?}"
+        );
+    }
+}
+
+#[test]
+fn genpath_package_private_and_callback_resolution_share_the_runtime_path() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    let root = temp.path().join("root");
+    let nested = root.join("nested");
+    let package = root.join("+tools");
+    let private = root.join("private");
+    for directory in [&nested, &package, &private] {
+        std::fs::create_dir_all(directory).expect("create source directory");
+    }
+    std::fs::write(
+        nested.join("callback_increment.m"),
+        "function y = callback_increment(x)\n  y = x + 1;\nend\n",
+    )
+    .expect("write callback function");
+    std::fs::write(
+        package.join("package_value.m"),
+        "function y = package_value()\n  y = 20;\nend\n",
+    )
+    .expect("write package function");
+    std::fs::write(
+        root.join("private_entry.m"),
+        "function y = private_entry(x)\n  y = private_increment(x);\nend\n",
+    )
+    .expect("write private entry");
+    std::fs::write(
+        private.join("private_increment.m"),
+        "function y = private_increment(x)\n  y = x + 10;\nend\n",
+    )
+    .expect("write private function");
+    let _cwd = push_cwd(temp.path());
+    let _path = push_path_state("");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(&mut session, "addpath(genpath('root'));").expect("add generated path");
+    for (source, name, expected) in [
+        ("a = tools.package_value();", "a", 20.0),
+        ("b = private_entry(12);", "b", 22.0),
+        (
+            "values = arrayfun(@callback_increment, [1, 2, 3]); c = values(3);",
+            "c",
+            4.0,
+        ),
+    ] {
+        let outcome =
+            execute_text_request(&mut session, source).expect("runtime path invocation succeeds");
+        assert!(
+            outcome_has_named_upsert(&outcome, name, &runmat_value::Value::Num(expected)),
+            "{name} did not equal {expected}; outcome={outcome:?}"
+        );
+    }
+}
+
+#[test]
+fn path_precedence_and_rmpath_reselect_callable_source() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    for (directory, value) in [("first", 1), ("second", 2)] {
+        let path = temp.path().join(directory);
+        std::fs::create_dir_all(&path).expect("create function directory");
+        std::fs::write(
+            path.join("selected_value.m"),
+            format!("function y = selected_value()\n  y = {value};\nend\n"),
+        )
+        .expect("write selected function");
+    }
+    let _cwd = push_cwd(temp.path());
+    let _path = push_path_state("");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(
+        &mut session,
+        concat!(
+            "addpath('first'); addpath('second'); ",
+            "before = selected_value(); ",
+            "rmpath('second'); after = selected_value();"
+        ),
+    )
+    .expect("path reselection succeeds");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "before",
+        &runmat_value::Value::Num(2.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "after",
+        &runmat_value::Value::Num(1.0)
+    ));
+}
+
+#[test]
+fn path_function_cache_recompiles_changed_source() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    let functions = temp.path().join("functions");
+    std::fs::create_dir_all(&functions).expect("create functions dir");
+    let source = functions.join("changing_value.m");
+    std::fs::write(&source, "function y = changing_value()\n  y = 1;\nend\n")
+        .expect("write function");
+    let _cwd = push_cwd(temp.path());
+    let _path = push_path_state("");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(&mut session, "addpath('functions'); y = changing_value();")
+        .expect("initial call");
+    std::fs::write(&source, "function y = changing_value()\n  y = 2;\nend\n")
+        .expect("update function");
+    let outcome =
+        execute_text_request(&mut session, "y = changing_value();").expect("updated call");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(2.0)
+    ));
+}
+
+#[test]
+fn path_function_cache_recompiles_changed_project_companion() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    let sources = temp.path().join("src");
+    std::fs::create_dir_all(&sources).expect("create source directory");
+    std::fs::write(
+        temp.path().join("runmat.toml"),
+        r#"
+[package]
+name = "cache-revision"
+
+[sources]
+roots = ["src"]
+"#,
+    )
+    .expect("write manifest");
+    std::fs::write(
+        sources.join("changing_value.m"),
+        "function y = changing_value()\n  y = helper_value();\nend\n",
+    )
+    .expect("write function");
+    let helper = sources.join("helper_value.m");
+    std::fs::write(&helper, "function y = helper_value()\n  y = 1;\nend\n").expect("write helper");
+    let _cwd = push_cwd(temp.path());
+    let _path = push_path_state("");
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(&mut session, "addpath('src'); y = changing_value();")
+        .expect("initial call");
+    std::fs::write(&helper, "function y = helper_value()\n  y = 2;\nend\n").expect("update helper");
+    let outcome =
+        execute_text_request(&mut session, "y = changing_value();").expect("updated call");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "y",
+        &runmat_value::Value::Num(2.0)
+    ));
+}
+
+#[test]
+fn addpath_state_is_isolated_between_sessions() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    let first = temp.path().join("first");
+    let second = temp.path().join("second");
+    std::fs::create_dir_all(&first).expect("create first dir");
+    std::fs::create_dir_all(&second).expect("create second dir");
+    std::fs::write(
+        first.join("session_value.m"),
+        "function y = session_value()\n  y = 1;\nend\n",
+    )
+    .expect("write first function");
+    std::fs::write(
+        second.join("session_value.m"),
+        "function y = session_value()\n  y = 2;\nend\n",
+    )
+    .expect("write second function");
+    let _cwd = push_cwd(temp.path());
+    let _path = push_path_state("");
+
+    let mut first_session = RunMatSession::with_options(false, false).expect("first session");
+    let mut second_session = RunMatSession::with_options(false, false).expect("second session");
+    execute_text_request(&mut first_session, "addpath('first');").expect("first path");
+    execute_text_request(&mut second_session, "addpath('second');").expect("second path");
+    let first_outcome =
+        execute_text_request(&mut first_session, "y = session_value();").expect("first call");
+    let second_outcome =
+        execute_text_request(&mut second_session, "y = session_value();").expect("second call");
+
+    assert!(outcome_has_named_upsert(
+        &first_outcome,
+        "y",
+        &runmat_value::Value::Num(1.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &second_outcome,
+        "y",
+        &runmat_value::Value::Num(2.0)
+    ));
+}
+
+#[test]
+fn filesystem_command_syntax_executes_path_word_builtins() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(temp.path().join("seed.txt"), "provider text").expect("write seed file");
+    let _cwd = push_cwd(temp.path());
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(
+        &mut session,
+        r#"
+        mkdir ./workspace
+        cd ./workspace
+        cd ..
+        copyfile ./seed.txt ./workspace/copied.txt
+        movefile ./workspace/copied.txt ./workspace/moved.txt
+        dir ./workspace
+        ls ./workspace
+        delete ./workspace/moved.txt
+        rmdir ./workspace
+        filesystem_command_after = 42;
+    "#,
+    )
+    .expect("filesystem command syntax succeeds");
+
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "filesystem_command_after",
+        &runmat_value::Value::Num(42.0)
+    ));
+    assert!(
+        !temp.path().join("workspace").exists(),
+        "rmdir command syntax should remove the workspace directory"
+    );
+}
+
+#[test]
+fn run_preserves_script_source_context() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    let source_path = temp.path().join("context_worker.m");
+    std::fs::write(
+        &source_path,
+        r#"
+        run_name = mfilename();
+        run_full = mfilename("fullpath");
+    "#,
+    )
+    .expect("write context worker");
+    let _cwd = push_cwd(temp.path());
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome =
+        execute_text_request(&mut session, "run('context_worker');").expect("run context worker");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "run_name",
+        &runmat_value::Value::String("context_worker".into())
+    ));
+
+    let actual = outcome_named_upsert_value(&outcome, "run_full")
+        .and_then(|value| {
+            if let runmat_value::Value::String(text) = value {
+                Some(text.as_str())
+            } else {
+                None
+            }
+        })
+        .expect("run_full string upsert");
+    let expected = std::fs::canonicalize(&source_path)
+        .unwrap_or_else(|_| source_path.clone())
+        .with_extension("")
+        .to_string_lossy()
+        .to_string();
+    assert_eq!(
+        comparable_path_text(actual),
+        comparable_path_text(&expected),
+        "run_full should point at the executed script"
+    );
+}
+
+#[test]
+fn run_error_commits_script_mutations_before_the_error() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        temp.path().join("failing_worker.m"),
+        r#"
+        partial_run_value = 99;
+        error("RunMat:run:testBoom", "boom");
+    "#,
+    )
+    .expect("write failing worker");
+    let _cwd = push_cwd(temp.path());
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(
+        &mut session,
+        r#"
+        try
+            run('failing_worker');
+            run_err = "NOERR";
+        catch e
+            run_err = e.identifier;
+        end
+        after_failure = 5;
+    "#,
+    )
+    .expect("run failure should be catchable");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "run_err",
+        &runmat_value::Value::String("RunMat:run:testBoom".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "after_failure",
+        &runmat_value::Value::Num(5.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "partial_run_value",
+        &runmat_value::Value::Num(99.0)
+    ));
+}
+
+#[test]
+fn run_missing_file_and_output_errors_are_catchable() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(temp.path().join("ok_worker.m"), "ok_value = 1;\n").expect("write worker");
+    std::fs::write(temp.path().join("empty_worker.m"), "% no assignments\n")
+        .expect("write empty worker");
+    let _cwd = push_cwd(temp.path());
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(
+        &mut session,
+        r#"
+        try
+            run('missing_worker');
+            missing_err = "NOERR";
+        catch e
+            missing_err = e.identifier;
+        end
+
+        try
+            output_value = run('ok_worker');
+            output_err = "NOERR";
+        catch e
+            output_err = e.identifier;
+        end
+
+        try
+            run('empty_worker');
+            missing_after_run_value = missing_after_run;
+            missing_after_run_err = "NOERR";
+        catch e
+            missing_after_run_err = e.identifier;
+        end
+    "#,
+    )
+    .expect("run errors should be catchable");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "missing_err",
+        &runmat_value::Value::String("RunMat:run:FileNotFound".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "output_err",
+        &runmat_value::Value::String("RunMat:run:TooManyOutputs".into())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "missing_after_run_err",
+        &runmat_value::Value::String("RunMat:UndefinedVariable".into())
+    ));
+    assert!(
+        !outcome_has_upsert_name(&outcome, "ok_value"),
+        "run with requested output must fail before executing the target script"
+    );
+}
+
+#[test]
+fn run_respects_dynamic_eval_host_policy() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    std::fs::write(
+        temp.path().join("policy_worker.m"),
+        "policy_run_value = 12;\n",
+    )
+    .expect("write worker");
+    let _cwd = push_cwd(temp.path());
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = block_on(session.execute_request(abi::ExecutionRequest {
+        source: abi::SourceInput::Text {
+            name: "run-policy.m".to_string(),
+            text: "run('policy_worker');".to_string(),
+        },
+        compatibility: CompatMode::Matlab,
+        host_policy: abi::HostExecutionPolicy {
+            top_level_await: true,
+            dynamic_eval: false,
+        },
+        requested_outputs: runmat_hir::RequestedOutputCount::Zero,
+        workspace: session.workspace_handle(),
+    }))
+    .result
+    .expect("request should return an outcome with a policy diagnostic");
+    assert_eq!(outcome.diagnostics.len(), 1);
+    assert_eq!(outcome.diagnostics[0].code, "RunMat:DynamicEvalDisabled");
+    assert!(
+        !outcome_has_upsert_name(&outcome, "policy_run_value"),
+        "disabled dynamic execution must not run script files"
+    );
+}
+
+#[test]
+fn char_literal_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let prepared = session
+        .compile_input("w = 'hello';")
+        .expect("compile char literal assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "char literal assignment should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, "w = 'hello';").expect("exec succeeds");
+    assert!(outcome.flow.is_no_value());
+    assert_eq!(outcome.type_info, Some("1x5 char array".to_string()));
+}
+
+#[test]
+fn direct_display_builtins_use_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let prepared = session
+        .compile_input("disp('alpha')")
+        .expect("compile disp call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "disp should compile through semantic HIR/MIR/VM"
+    );
+    let outcome = execute_text_request(&mut session, "disp('alpha')").expect("exec disp");
+    let stdout = outcome
+        .streams
+        .iter()
+        .filter(|entry| entry.stream == ExecutionStreamKind::Stdout)
+        .map(|entry| entry.text.as_str())
+        .collect::<String>();
+    assert_eq!(stdout, "alpha\n");
+
+    let prepared = session
+        .compile_input("fprintf('foo')")
+        .expect("compile fprintf call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "fprintf should compile through semantic HIR/MIR/VM"
+    );
+    let outcome = execute_text_request(&mut session, "fprintf('foo')").expect("exec fprintf");
+    let stdout = outcome
+        .streams
+        .iter()
+        .filter(|entry| entry.stream == ExecutionStreamKind::Stdout)
+        .map(|entry| entry.text.as_str())
+        .collect::<String>();
+    assert_eq!(stdout, "foo");
+}
+
+#[test]
+fn diary_logs_command_window_output_to_file_provider() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    let _cwd = push_cwd(temp.path());
+    runmat_runtime::console::set_diary_enabled(false);
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(
+        &mut session,
+        "diary runmat_session.log; disp('diary-line'); diary off;",
+    )
+    .expect("diary request succeeds");
+
+    let text = std::fs::read_to_string(temp.path().join("runmat_session.log")).expect("read diary");
+    assert!(text.contains("diary-line\n"), "diary text was {text:?}");
+    assert!(!runmat_runtime::console::diary_enabled());
+}
+
+#[test]
+fn diary_state_is_isolated_between_sessions() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    let _cwd = push_cwd(temp.path());
+
+    let mut session_a = RunMatSession::with_options(false, false).expect("session init");
+    let mut session_b = RunMatSession::with_options(false, false).expect("session init");
+
+    execute_text_request(&mut session_a, "diary session_a.log; disp('from-a-1');")
+        .expect("session a starts diary");
+    execute_text_request(&mut session_b, "disp('from-b');").expect("session b writes stdout");
+    execute_text_request(&mut session_a, "disp('from-a-2'); diary off;")
+        .expect("session a stops diary");
+
+    let text = std::fs::read_to_string(temp.path().join("session_a.log")).expect("read diary");
+    assert!(text.contains("from-a-1\n"), "diary text was {text:?}");
+    assert!(text.contains("from-a-2\n"), "diary text was {text:?}");
+    assert!(!text.contains("from-b"), "diary text was {text:?}");
+}
+
+#[test]
+fn diary_rejects_explicit_outputs() {
+    let _cwd_lock = cwd_lock();
+    let temp = tempfile::TempDir::new().expect("tempdir");
+    let _cwd = push_cwd(temp.path());
+    runmat_runtime::console::set_diary_enabled(false);
+
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(&mut session, "out = diary('session.log');")
+        .expect("exec returns diagnostics");
+    assert!(outcome.diagnostics.iter().any(|diagnostic| {
+        diagnostic.code == "RunMat:diary:TooManyOutputs"
+            && diagnostic.message.contains("expected no output arguments")
+    }));
+}
+
+#[test]
+fn simple_builtin_call_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let prepared = session.compile_input("sin(0)").expect("compile sin call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "simple builtin call should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, "sin(0)").expect("exec sin");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("sin should return a value");
+    assert_eq!(value.to_string(), "0");
+}
+
+#[test]
+fn null_row_reduction_builtin_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [1 2 3; 2 4 6]; Z = null(A, 'r');";
+    let prepared = session.compile_input(source).expect("compile null call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "null should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    let expected = runmat_value::Value::Tensor(
+        runmat_value::Tensor::new(vec![-2.0, 1.0, 0.0, -3.0, 0.0, 1.0], vec![3, 2])
+            .expect("expected null basis"),
+    );
+    assert!(outcome_has_named_upsert(&outcome, "Z", &expected));
+}
+
+#[test]
+fn multi_assign_deal_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let prepared = session
+        .compile_input("[a, b] = deal(1, 2)")
+        .expect("compile multi-assign");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "multi-assign should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, "[a, b] = deal(1, 2)").expect("exec succeeds");
+    let stdout = outcome
+        .streams
+        .iter()
+        .filter(|entry| entry.stream == ExecutionStreamKind::Stdout)
+        .map(|entry| entry.text.trim().to_string())
+        .collect::<Vec<_>>();
+    assert_eq!(stdout, vec!["a = 1", "b = 2"]);
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "a")
+            && upsert.value.to_string() == "1"
+    }));
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "b")
+            && upsert.value.to_string() == "2"
+    }));
+}
+
+#[test]
+fn elementwise_logical_ops_use_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "a = 1 & 0; b = 1 | 0; c = ~0;";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile elementwise logical ops");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "elementwise logical ops should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::LogicalAnd)),
+        "elementwise and should lower to typed logical bytecode"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::LogicalOr)),
+        "elementwise or should lower to typed logical bytecode"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::LogicalNot)),
+        "logical not should lower to typed logical bytecode"
+    );
+    assert!(
+        !prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CallBuiltinMulti(name, _, _)
+                if matches!(name.as_str(), "and" | "or" | "not")
+        )),
+        "semantic logical ops should not lower through string-keyed builtin calls"
+    );
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "a")
+            && upsert.value.to_string() == "0"
+    }));
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "b")
+            && upsert.value.to_string() == "1"
+    }));
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "c")
+            && upsert.value.to_string() == "1"
+    }));
+}
+
+#[test]
+fn short_circuit_logical_ops_use_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "a = 0 && 1; b = 1 || 0;";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile short-circuit logical ops");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "short-circuit logical ops should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "a")
+            && upsert.value.to_string() == "0"
+    }));
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "b")
+            && upsert.value.to_string() == "1"
+    }));
+}
+
+#[test]
+fn metaclass_literal_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "c = ?Point;";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile metaclass literal");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "metaclass literals should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "c")
+            && upsert.value.to_string() == "'Point'"
+    }));
+}
+
+#[test]
+fn builtin_function_handle_call_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [0, pi/2]; B = arrayfun(@sin, A);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile builtin handle call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "builtin function handle call should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "B")
+    }));
+}
+
+#[test]
+fn anonymous_function_handle_call_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [1, 2, 3]; B = arrayfun(@(x) x.^2, A);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile anonymous handle call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "anonymous function handle call should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    let b = outcome
+        .workspace_delta
+        .upserts
+        .iter()
+        .find(|upsert| {
+            matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "B")
+        })
+        .expect("B should be exported");
+    assert_eq!(
+        b.value.to_string().split_whitespace().collect::<Vec<_>>(),
+        vec!["1", "4", "9"]
+    );
+}
+
+#[test]
+fn local_function_call_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "y = inc(2);\nfunction z = inc(x)\n  z = x + 1;\nend";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile local function call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "local function call should compile through semantic HIR/MIR/VM"
+    );
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn builtin_call_with_cell_expansion_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2}; y = plus(C{:});";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile builtin expansion call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "builtin call with cell expansion should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn builtin_call_with_paren_index_argument_does_not_infer_expansion() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "T = [1, 2; 3, 4]; y = max(T(:));";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile builtin call with paren-index argument");
+    assert!(
+        !prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::CallFevalMulti(_, _))),
+        "paren indexing on a bound value must not be rewritten to dynamic feval"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "4");
+}
+
+#[test]
+fn builtin_call_with_cell_end_expansion_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2}; y = plus(C{end}, 1);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile builtin cell end expansion call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "builtin call with cell end expansion should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn builtin_call_with_cell_end_offset_expansion_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2, 3}; y = plus(C{end-1}, 1);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile builtin cell end-offset expansion call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "builtin call with cell end-offset expansion should compile through semantic HIR/MIR/VM"
+    );
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "3");
+}
+
+#[test]
+fn multi_assign_builtin_with_cell_expansion_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2}; [a, b] = deal(C{:});";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile multi-assign builtin expansion call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "multi-assign builtin expansion should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "a")
+            && upsert.value.to_string() == "1"
+    }));
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "b")
+            && upsert.value.to_string() == "2"
+    }));
+}
+
+#[test]
+fn multi_assign_cell_expansion_rhs_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2}; [a, b] = C{:};";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile multi-assign cell expansion rhs");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "multi-assign cell expansion RHS should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "a")
+            && upsert.value.to_string() == "1"
+    }));
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "b")
+            && upsert.value.to_string() == "2"
+    }));
+}
+
+#[test]
+fn multi_assign_cell_end_rhs_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2}; [a] = C{end};";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile multi-assign cell end rhs");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "multi-assign cell end rhs should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "a").expect("read a");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("a should be readable from workspace");
+    assert_eq!(value.to_string(), "2");
+}
+
+#[test]
+fn multi_assign_cell_end_offset_rhs_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2, 3}; [a] = C{end-1};";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile multi-assign cell end-offset rhs");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "multi-assign cell end-offset rhs should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "a").expect("read a");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("a should be readable from workspace");
+    assert_eq!(value.to_string(), "2");
+}
+
+#[test]
+fn cell_end_indexing_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2}; y = C{end};";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile cell end indexing");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "cell end indexing should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "2"
+    }));
+}
+
+#[test]
+fn cell_end_offset_indexing_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2, 3}; y = C{end-1};";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile cell end-offset indexing");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "cell end-offset indexing should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "2");
+}
+
+#[test]
+fn cell_end_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2}; C{end} = 9; y = C{2};";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile cell end assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "cell end assignment should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "9"
+    }));
+}
+
+#[test]
+fn cell_end_offset_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2, 3}; C{end-1} = 9; y = C{2};";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile cell end-offset assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "cell end-offset assignment should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "9"
+    }));
+}
+
+#[test]
+fn cell_end_offset_range_paren_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2, 3, 4}; C(1:end-1) = {9, 8, 7}; y = C{3};";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile cell end-offset range paren assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "cell end-offset range paren assignment should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::StoreSliceExpr { .. })),
+        "cell end-offset range paren assignment should lower to expression slice store bytecode"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "7");
+}
+
+#[test]
+fn cell_end_offset_range_paren_deletion_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {1, 2, 3, 4}; C(1:end-1) = []; y = C{1};";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile cell end-offset range paren deletion");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "cell end-offset range paren deletion should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::StoreSliceExprDelete { .. })),
+        "cell end-offset range paren deletion should lower to expression slice deletion bytecode"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "4");
+}
+
+#[test]
+fn end_offset_range_deletion_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "A = [1, 2, 3, 4]; A(1:end-1) = []; y = A(1);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile end-offset range deletion");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "end-offset range deletion should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::StoreSliceExprDelete { .. })),
+        "end-offset range deletion should lower to expression slice deletion bytecode"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "4");
+}
+
+#[test]
+fn feval_anonymous_handle_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "f = @(x) x + 1; y = feval(f, 2);";
+    let prepared = session.compile_input(source).expect("compile feval call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "feval over anonymous handle should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::CallFevalMulti(1, 1))),
+        "feval should lower from dynamic MIR callee to the VM feval ABI instruction"
+    );
+    assert!(
+        !prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CallBuiltinMulti(name, _, _) if name == "feval"
+        )),
+        "feval should not lower as a string-keyed builtin call"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn feval_string_local_function_uses_semantic_handle() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "y = feval('inc', 2);\nfunction z = inc(x)\n  z = x + 1;\nend";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile feval string local function call");
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CreateBoundFunctionHandle(_, name) if name == "inc"
+        )),
+        "local feval string callee should lower to a semantic function handle"
+    );
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn dynamic_function_handle_call_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "f = @sin; y = f(0);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile dynamic function handle call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "dynamic function handle call should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CreateFunctionHandle(name) if name == "sin"
+        )),
+        "function handle literals should lower to typed function-handle bytecode"
+    );
+    assert!(
+        !prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CallBuiltinMulti(name, 1, _) if name == "make_handle"
+        )),
+        "function handle literals should not lower through the internal make_handle builtin"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "0");
+}
+
+#[test]
+fn dynamic_function_handle_tensor_arg_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "f = @sum; y = f([1, 2, 3]);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile dynamic function handle tensor-arg call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "dynamic function handle tensor-arg call should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CreateFunctionHandle(name) if name == "sum"
+        )),
+        "builtin function handle literal should lower to typed function-handle bytecode"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "6");
+}
+
+#[test]
+fn local_function_handle_uses_semantic_handle() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "f = @inc; y = f(2);\nfunction z = inc(x)\n  z = x + 1;\nend";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile local function handle call");
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CreateBoundFunctionHandle(_, name) if name == "inc"
+        )),
+        "local function handles should lower to semantic function handles"
+    );
+    assert!(
+        !prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CreateSemanticClosure(_, name, 0) if name == "inc"
+        )),
+        "zero-capture local function handles should not lower as closures"
+    );
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn dynamic_anonymous_handle_call_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "f = @(x) x + 1; y = f(2);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile dynamic anonymous handle call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "dynamic anonymous handle call should compile through semantic HIR/MIR/VM"
+    );
+
+    execute_text_request(&mut session, source).expect("exec succeeds");
+    let outcome = execute_text_request(&mut session, "y").expect("read y");
+    let value = outcome
+        .flow
+        .durable_workspace_value()
+        .expect("y should be readable from workspace");
+    assert_eq!(value.to_string(), "3");
+}
+
+#[test]
+fn local_function_multi_output_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "[a, b] = pair(2);\nfunction [x, y] = pair(n)\n  x = n;\n  y = n + 1;\nend";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile local multi-output function call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "local multi-output function call should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "a")
+            && upsert.value.to_string() == "2"
+    }));
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "b")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn dynamic_function_handle_multi_output_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source =
+        "f = @pair; [a, b] = feval(f, 2);\nfunction [x, y] = pair(n)\n  x = n;\n  y = n + 1;\nend";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile dynamic multi-output function handle call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "dynamic multi-output function handle call should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::CallFevalMulti(_, 2))),
+        "dynamic multi-output function handle call should lower to typed feval multi-output bytecode"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "a")
+            && upsert.value.to_string() == "2"
+    }));
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "b")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn dynamic_function_handle_multi_output_with_expansion_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "f = @pair; C = {2}; [a, b] = feval(f, C{:});\nfunction [x, y] = pair(n)\n  x = n;\n  y = n + 1;\nend";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile dynamic multi-output expansion call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "dynamic multi-output expansion call should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::CallFevalExpandMultiOutput(_, 2))),
+        "dynamic multi-output expansion call should lower to typed feval expansion bytecode"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "a")
+            && upsert.value.to_string() == "2"
+    }));
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "b")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn try_catch_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "try\n  error('boom');\n  y = 1;\ncatch\n  y = 2;\nend";
+    let prepared = session.compile_input(source).expect("compile try/catch");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "try/catch should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::EnterTry {
+                catch_var: None,
+                ..
+            }
+        )),
+        "try/catch should lower to typed exception bytecode"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "2"
+    }));
+}
+
+#[test]
+fn try_catch_binding_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "try\n  error('boom');\ncatch err\n  y = err.message;\nend";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile try/catch binding");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "try/catch binding should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::EnterTry {
+                catch_var: Some(_),
+                ..
+            }
+        )),
+        "try/catch binding should lower the catch binding into exception bytecode"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    let y_message = outcome
+        .workspace_delta
+        .upserts
+        .iter()
+        .find_map(|upsert| match &upsert.key {
+            abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y" => {
+                Some(upsert.value.to_string())
+            }
+            _ => None,
+        })
+        .expect("try/catch binding should materialize y");
+    assert!(
+        y_message == "'boom'",
+        "unexpected catch message payload: {y_message:?}"
+    );
+}
+
+#[test]
+fn indexed_member_slice_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "s = struct(); s.a = [1 2 3]; s.a(2:3) = [4 5]; y = s.a(3);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile indexed member slice assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "indexed member slice assignment should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| {
+            matches!(
+                instr,
+                runmat_vm::Instr::StoreSlice(..) | runmat_vm::Instr::StoreSliceExpr { .. }
+            )
+        }),
+        "indexed member slice assignment should lower to typed slice store bytecode"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "5"
+    }));
+}
+
+#[test]
+fn dotted_member_index_call_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "s = struct(); s.a = [1 2 3]; y = s.a(2);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile dotted member index call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "dotted member index call should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CallMethodOrMemberIndexMulti {
+                identity,
+                arg_count: 1,
+                out_count: 1,
+                ..
+            } if identity.display_name().as_deref() == Some("a")
+        )),
+        "dotted member index call should lower to typed method/member-index bytecode"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "2"
+    }));
+}
+
+#[test]
+fn dotted_member_index_expansion_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "s = struct(); s.a = [10 20 30]; C = {2}; y = s.a(C{:});";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile expanded dotted member index call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "expanded dotted member index call should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CallMethodOrMemberIndexExpandMultiOutput { identity, out_count: 1, .. }
+                if identity.display_name().as_deref() == Some("a")
+        )),
+        "expanded dotted member index call should lower to typed expansion bytecode"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "20"
+    }));
+}
+
+#[test]
+fn feval_with_cell_expansion_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "f = @(x) x + 1; C = {2}; y = feval(f, C{:});";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile feval expansion call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "feval with cell expansion should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::CallFevalExpandMultiOutput(_, 1))),
+        "expanded feval should use the VM feval ABI instruction"
+    );
+    assert!(
+        !prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CallBuiltinMulti(name, _, _) if name == "feval"
+        )),
+        "expanded feval should not lower as a string-keyed builtin call"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn feval_with_2d_cell_expansion_is_column_major_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "f = @(a, b, c, d) c; C = {1, 2; 3, 4}; y = feval(f, C{:});";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile 2d feval expansion call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "2d feval expansion should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::CallFevalExpandMultiOutput(_, 1))),
+        "2d expanded feval should use the VM feval ABI instruction"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "2"
+    }));
+}
+
+#[test]
+fn local_function_with_cell_expansion_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {2}; y = inc(C{:});\nfunction z = inc(x)\n  z = x + 1;\nend";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile local function expansion call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "local function with cell expansion should compile through semantic HIR/MIR/VM"
+    );
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn cellfun_named_local_function_uses_semantic_callback() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source =
+        "C = {2}; B = cellfun('inc', C); y = B(1);\nfunction z = inc(x)\n  z = x + 1;\nend";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile named local function callback");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "named local callback should compile through semantic HIR/MIR/VM"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .function_registry
+            .resolve_name("inc")
+            .is_some(),
+        "local callback target should be available as semantic function bytecode"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CreateBoundFunctionHandle(_, name) if name == "inc"
+        )),
+        "local string callback should be bound to a semantic function handle"
+    );
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn cellfun_runtime_string_callback_uses_semantic_resolver() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "name = 'inc'; C = {2}; B = cellfun(name, C); y = B(1);\nfunction z = inc(x)\n  z = x + 1;\nend";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile runtime string callback");
+    assert!(
+        !prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CreateBoundFunctionHandle(_, name) if name == "inc"
+        )),
+        "runtime string callback variables should not be compile-time literal rewrites"
+    );
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn cellfun_session_function_uses_semantic_registry() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction z = inc(x)\n  z = x + 1;\nend",
+    )
+    .expect("define session function");
+
+    let source = "C = {2}; B = cellfun('inc', C); y = B(1);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile callback using session function");
+    let inc_id = prepared
+        .bytecode
+        .function_registry
+        .resolve_name("inc")
+        .expect("session callback target should resolve through semantic function registry");
+    assert!(
+        prepared
+            .bytecode
+            .function_registry
+            .get(inc_id)
+            .and_then(|function| function.source_id)
+            .is_some(),
+        "session semantic callback target should retain source metadata"
+    );
+    let inc_source = prepared
+        .bytecode
+        .function_registry
+        .get(inc_id)
+        .and_then(|function| function.source_id)
+        .expect("inc source metadata");
+    assert!(
+        prepared
+            .bytecode
+            .function_registry
+            .functions_for_source(inc_source)
+            .contains(&inc_id),
+        "session semantic callback target should be indexed by source ownership"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CreateBoundFunctionHandle(_, name) if name == "inc"
+        )),
+        "session string callback should be bound to a semantic function handle"
+    );
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn arrayfun_named_local_function_uses_semantic_callback() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source =
+        "A = [2, 3]; B = arrayfun('inc', A); y = B(2);\nfunction z = inc(x)\n  z = x + 1;\nend";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile named local arrayfun callback");
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CreateBoundFunctionHandle(_, name) if name == "inc"
+        )),
+        "local arrayfun string callback should be bound to a semantic function handle"
+    );
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "4"
+    }));
+}
+
+#[test]
+fn arrayfun_session_function_uses_semantic_registry() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction z = inc(x)\n  z = x + 1;\nend",
+    )
+    .expect("define session function");
+
+    let source = "A = [2, 3]; B = arrayfun('inc', A); y = B(2);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile session arrayfun callback");
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CreateBoundFunctionHandle(_, name) if name == "inc"
+        )),
+        "session arrayfun string callback should be bound to a semantic function handle"
+    );
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "4"
+    }));
+}
+
+#[test]
+fn arrayfun_runtime_string_callback_uses_semantic_resolver() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    session.set_compat_mode(runmat_parser::CompatMode::RunMat);
+    let source = "name = 'inc'; A = [2, 3]; B = arrayfun(name, A); y = B(2);\nfunction z = inc(x)\n  z = x + 1;\nend";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile runtime arrayfun string callback");
+    assert!(
+        !prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CreateBoundFunctionHandle(_, name) if name == "inc"
+        )),
+        "runtime arrayfun string callback variables should not be compile-time literal rewrites"
+    );
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "4"
+    }));
+}
+
+#[test]
+fn cellfun_unresolved_external_callback_reports_undefined_function_identifier() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let outcome = execute_text_request(&mut session, "C = {2}; y = cellfun('pkg.callback', C);")
+        .expect("unresolved external cellfun callback should surface a runtime diagnostic");
+    assert!(outcome.diagnostics.iter().any(|diagnostic| {
+        diagnostic.code == "RunMat:UndefinedFunction"
+            && matches!(diagnostic.severity, abi::DiagnosticSeverity::Error)
+    }));
+}
+
+#[test]
+fn arrayfun_unresolved_external_callback_reports_undefined_function_identifier() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    session.set_compat_mode(runmat_parser::CompatMode::RunMat);
+    let outcome =
+        execute_text_request(&mut session, "A = [2, 3]; y = arrayfun('pkg.callback', A);")
+            .expect("unresolved external arrayfun callback should surface a runtime diagnostic");
+    assert!(outcome.diagnostics.iter().any(|diagnostic| {
+        diagnostic.code == "RunMat:UndefinedFunction"
+            && matches!(diagnostic.severity, abi::DiagnosticSeverity::Error)
+    }));
+}
+
+#[test]
+fn command_form_clc_clears_without_ans_display() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+
+    let outcome = execute_text_request(&mut session, "clc").expect("clc succeeds");
+
+    assert!(outcome.flow.is_no_value());
+    assert!(outcome.display_events.is_empty());
+    assert!(!outcome_has_upsert_name(&outcome, "ans"));
+    assert_eq!(stdout_text(&outcome), "");
+    assert_eq!(
+        outcome
+            .streams
+            .iter()
+            .filter(|entry| entry.stream == ExecutionStreamKind::ClearScreen)
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn direct_session_function_call_uses_semantic_registry() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction z = inc(x)\n  z = x + 1;\nend",
+    )
+    .expect("define session function");
+
+    let prepared = session
+        .compile_input("y = inc(2);")
+        .expect("compile direct session function call");
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| is_external_function_call_multi(instr, 1, 1)),
+        "direct session call should lower to an external semantic function call"
+    );
+    let outcome = execute_text_request(&mut session, "y = inc(2);").expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn expression_statement_zero_output_local_function_requests_zero_outputs() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "function show_value(x)\n  disp(x)\nend\nshow_value(7)";
+
+    let prepared = session
+        .compile_input(source)
+        .expect("compile zero-output local function statement");
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::CallSemanticFunctionMulti(_, 1, 0))),
+        "zero-output statement call should request zero semantic outputs"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(!outcome.diagnostics.iter().any(|diagnostic| {
+        diagnostic.code == "RunMat:TooManyOutputs"
+            && matches!(diagnostic.severity, abi::DiagnosticSeverity::Error)
+    }));
+    assert!(outcome.flow.is_no_value());
+    assert!(outcome.display_events.is_empty());
+    assert!(!outcome_has_upsert_name(&outcome, "ans"));
+    assert_eq!(stdout_text(&outcome), "7\n");
+}
+
+#[test]
+fn expression_statement_zero_output_nested_function_requests_zero_outputs() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source =
+        "function outer()\n  inner(9)\n  function inner(x)\n    disp(x)\n  end\nend\nouter()";
+
+    let prepared = session
+        .compile_input(source)
+        .expect("compile zero-output nested function statement");
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::CallSemanticFunctionMulti(_, 0, 0))),
+        "top-level call into the zero-output outer function should request zero semantic outputs"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(!outcome.diagnostics.iter().any(|diagnostic| {
+        diagnostic.code == "RunMat:TooManyOutputs"
+            && matches!(diagnostic.severity, abi::DiagnosticSeverity::Error)
+    }));
+    assert!(outcome.flow.is_no_value());
+    assert!(outcome.display_events.is_empty());
+    assert!(!outcome_has_upsert_name(&outcome, "ans"));
+    assert_eq!(stdout_text(&outcome), "9\n");
+}
+
+#[test]
+fn expression_statement_zero_output_persisted_function_requests_zero_outputs() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(&mut session, "function show_value(x)\n  disp(x)\nend")
+        .expect("define session function");
+
+    let prepared = session
+        .compile_input("show_value(11)")
+        .expect("compile zero-output persisted function statement");
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| is_external_function_call_multi(instr, 1, 0)),
+        "persisted zero-output statement call should request zero semantic outputs"
+    );
+
+    let outcome = execute_text_request(&mut session, "show_value(11)").expect("exec succeeds");
+    assert!(outcome.flow.is_no_value());
+    assert!(outcome.display_events.is_empty());
+    assert!(!outcome_has_upsert_name(&outcome, "ans"));
+    assert_eq!(stdout_text(&outcome), "11\n");
+}
+
+#[test]
+fn expression_statement_persisted_function_arity_survives_local_function_id_collision() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(&mut session, "function y = inc(x)\n  y = x + 1;\nend")
+        .expect("define session function");
+    let source = "function local_zero()\nend\ninc(2)";
+
+    let prepared = session
+        .compile_input(source)
+        .expect("compile mixed persisted and local function statement");
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| is_external_function_call_multi(instr, 1, 1)),
+        "persisted one-output function should keep one requested output despite local id reuse"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(
+        matches!(
+            outcome.flow,
+            abi::RuntimeFlow::Single(runmat_value::Value::Num(value)) if value == 3.0
+        ),
+        "persisted function call should return 3; outcome={outcome:?}"
+    );
+    assert_eq!(outcome.display_events.len(), 1);
+    assert_eq!(
+        outcome.display_events[0].value,
+        runmat_value::Value::Num(3.0)
+    );
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "ans",
+        &runmat_value::Value::Num(3.0)
+    ));
+}
+
+#[test]
+fn dynamic_eval_zero_output_persisted_function_requests_zero_outputs() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(&mut session, "function show_value(x)\n  disp(x)\nend")
+        .expect("define session function");
+
+    let outcome = execute_text_request(&mut session, "eval('show_value(12)');")
+        .expect("dynamic eval succeeds");
+    assert!(
+        outcome.diagnostics.is_empty(),
+        "unexpected diagnostics: {:?}",
+        outcome.diagnostics
+    );
+    assert!(outcome.flow.is_no_value());
+    assert!(outcome.display_events.is_empty());
+    assert!(!outcome_has_upsert_name(&outcome, "ans"));
+    assert_eq!(stdout_text(&outcome), "12\n");
+}
+
+#[test]
+fn dynamic_eval_persisted_function_call_survives_eval_local_function_id_collision() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(&mut session, "function show_value(x)\n  disp(x)\nend")
+        .expect("define session function");
+
+    let outcome = execute_text_request(
+        &mut session,
+        "eval('function local_zero(); end; show_value(12);');",
+    )
+    .expect("dynamic eval succeeds");
+    assert!(
+        outcome.diagnostics.is_empty(),
+        "unexpected diagnostics: {:?}",
+        outcome.diagnostics
+    );
+    assert!(outcome.flow.is_no_value());
+    assert_eq!(stdout_text(&outcome), "12\n");
+}
+
+#[test]
+fn dynamic_eval_persisted_function_handle_survives_eval_local_function_id_collision() {
+    run_deep_semantic_test(|| {
+        let mut session = RunMatSession::with_options(false, false).expect("session init");
+        execute_text_request(&mut session, "function y = inc(x)\n  y = x + 1;\nend")
+            .expect("define session function");
+
+        let outcome = execute_text_request(
+            &mut session,
+            "eval('function local_zero(); end; f = @inc; y = f(2);');",
+        )
+        .expect("dynamic eval succeeds");
+        assert!(outcome.diagnostics.is_empty());
+        assert!(outcome_has_named_upsert(
+            &outcome,
+            "y",
+            &runmat_value::Value::Num(3.0)
+        ));
+    });
+}
+
+#[test]
+fn identifier_statement_zero_output_local_function_requests_zero_outputs() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "function show_zero()\n  disp(5)\nend\nshow_zero";
+
+    let prepared = session
+        .compile_input(source)
+        .expect("compile identifier zero-output local function statement");
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::CallSemanticFunctionMulti(_, 0, 0))),
+        "identifier zero-output statement call should request zero semantic outputs"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.flow.is_no_value());
+    assert!(outcome.display_events.is_empty());
+    assert!(!outcome_has_upsert_name(&outcome, "ans"));
+    assert_eq!(stdout_text(&outcome), "5\n");
+}
+
+#[test]
+fn identifier_statement_zero_output_persisted_function_requests_zero_outputs() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(&mut session, "function show_zero()\n  disp(6)\nend")
+        .expect("define session function");
+
+    let prepared = session
+        .compile_input("show_zero")
+        .expect("compile identifier zero-output persisted function statement");
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| is_external_function_call_multi(instr, 0, 0)),
+        "identifier persisted zero-output call should request zero semantic outputs"
+    );
+
+    let outcome = execute_text_request(&mut session, "show_zero").expect("exec succeeds");
+    assert!(outcome.flow.is_no_value());
+    assert!(outcome.display_events.is_empty());
+    assert!(!outcome_has_upsert_name(&outcome, "ans"));
+    assert_eq!(stdout_text(&outcome), "6\n");
+}
+
+#[test]
+fn expression_statement_shadowed_zero_output_function_name_indexes_variable() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "function foo()\n  disp(100)\nend\nfoo = [10 20];\nfoo(2)";
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(matches!(
+        outcome.flow,
+        abi::RuntimeFlow::Single(runmat_value::Value::Num(value)) if value == 20.0
+    ));
+    assert_eq!(outcome.display_events.len(), 1);
+    assert_eq!(
+        outcome.display_events[0].value,
+        runmat_value::Value::Num(20.0)
+    );
+    assert_eq!(stdout_text(&outcome), "ans = 20\n");
+}
+
+#[test]
+fn expression_statement_one_output_function_keeps_ans_display() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "function y = inc(x)\n  y = x + 1;\nend\ninc(2)";
+
+    let prepared = session
+        .compile_input(source)
+        .expect("compile one-output local function statement");
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::CallSemanticFunctionMulti(_, 1, 1))),
+        "one-output statement call should still request one semantic output"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(matches!(
+        outcome.flow,
+        abi::RuntimeFlow::Single(runmat_value::Value::Num(value)) if value == 3.0
+    ));
+    assert_eq!(outcome.display_events.len(), 1);
+    assert_eq!(
+        outcome.display_events[0].value,
+        runmat_value::Value::Num(3.0)
+    );
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "ans",
+        &runmat_value::Value::Num(3.0)
+    ));
+}
+
+#[test]
+fn expression_statement_varargout_function_keeps_ans_display() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source =
+        "function varargout = first_value(x)\n  varargout{1} = x + 1;\nend\nfirst_value(4)";
+
+    let prepared = session
+        .compile_input(source)
+        .expect("compile varargout local function statement");
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::CallSemanticFunctionMulti(_, 1, 1))),
+        "varargout statement call should still request one semantic output"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(matches!(
+        outcome.flow,
+        abi::RuntimeFlow::Single(runmat_value::Value::Num(value)) if value == 5.0
+    ));
+    assert_eq!(outcome.display_events.len(), 1);
+    assert_eq!(
+        outcome.display_events[0].value,
+        runmat_value::Value::Num(5.0)
+    );
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "ans",
+        &runmat_value::Value::Num(5.0)
+    ));
+}
+
+#[test]
+fn direct_session_function_multi_output_uses_semantic_registry() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction [x, y] = pair(n)\n  x = n;\n  y = n + 1;\nend",
+    )
+    .expect("define session function");
+
+    let prepared = session
+        .compile_input("[a, b] = pair(2);")
+        .expect("compile direct session multi-output function call");
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| is_external_function_call_multi(instr, 1, 2)),
+        "direct multi-output session call should lower to an external semantic function call"
+    );
+    let outcome = execute_text_request(&mut session, "[a, b] = pair(2);").expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "a")
+            && upsert.value.to_string() == "2"
+    }));
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "b")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn direct_session_function_cell_expansion_uses_semantic_registry() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction z = inc(x)\n  z = x + 1;\nend",
+    )
+    .expect("define session function");
+
+    let prepared = session
+        .compile_input("C = {2}; y = inc(C{:});")
+        .expect("compile direct session expansion function call");
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| is_external_function_expand_multi(instr, 1)),
+        "direct expansion session call should lower to an external semantic function call"
+    );
+    let outcome =
+        execute_text_request(&mut session, "C = {2}; y = inc(C{:});").expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn direct_session_function_expansion_multi_output_uses_semantic_registry() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction [x, y] = pair(n)\n  x = n;\n  y = n + 1;\nend",
+    )
+    .expect("define session function");
+
+    let prepared = session
+        .compile_input("C = {2}; [a, b] = pair(C{:});")
+        .expect("compile direct session expansion multi-output function call");
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| is_external_function_expand_multi(instr, 2)),
+        "direct expansion multi-output session call should lower to an external semantic function call"
+    );
+    let outcome =
+        execute_text_request(&mut session, "C = {2}; [a, b] = pair(C{:});").expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "a")
+            && upsert.value.to_string() == "2"
+    }));
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "b")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn session_function_handle_uses_semantic_registry() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction z = inc(x)\n  z = x + 1;\nend",
+    )
+    .expect("define session function");
+
+    let prepared = session
+        .compile_input("f = @inc; y = f(2);")
+        .expect("compile function handle session call");
+    assert!(
+        prepared
+            .bytecode
+            .function_registry
+            .resolve_name("inc")
+            .is_some(),
+        "function handle target should be present in semantic registry"
+    );
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CreateExternalBoundFunctionHandle(_, name) if name == "inc"
+        )),
+        "session function handles should carry semantic identity"
+    );
+    assert!(
+        !prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CreateFunctionHandle(name) if name == "inc"
+        )),
+        "session function handles should not remain name-only handles"
+    );
+    let outcome = execute_text_request(&mut session, "f = @inc; name = func2str(f); y = f(2);")
+        .expect("function handle call succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "3"
+    }));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "name",
+        &runmat_value::Value::String("inc".to_string())
+    ));
+}
+
+#[test]
+fn function_handle_name_value_arguments_execute_as_name_value_pairs() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function [n, first_name, first_value, second_name, second_value] = collect(varargin)
+            n = nargin;
+            first_name = varargin{1};
+            first_value = varargin{2};
+            second_name = varargin{3};
+            second_value = varargin{4};
+        end
+
+        f = @collect;
+        [n, first_name, first_value, second_name, second_value] = f(Name=7, Mode="fast");
+    "#;
+    let prepared = session
+        .compile_input(source)
+        .expect("compile function handle name-value call");
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| {
+            matches!(
+                instr,
+                runmat_vm::Instr::CallFevalMulti(4, 5)
+                    | runmat_vm::Instr::CallFevalMultiUsingOutputSlot(4, _)
+            )
+        }),
+        "name-value function handle call should lower to four runtime arguments"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "n",
+        &runmat_value::Value::Num(4.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "first_name",
+        &runmat_value::Value::String("Name".to_string())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "first_value",
+        &runmat_value::Value::Num(7.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "second_name",
+        &runmat_value::Value::String("Mode".to_string())
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "second_value",
+        &runmat_value::Value::String("fast".to_string())
+    ));
+}
+
+#[test]
+fn one_output_function_handle_name_value_call_uses_dynamic_dispatch() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function n = count_inputs(varargin)
+            n = nargin;
+        end
+
+        f = @count_inputs;
+        n = f(Name=7);
+    "#;
+    let prepared = session
+        .compile_input(source)
+        .expect("compile one-output function handle name-value call");
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CallFevalMulti(2, 1)
+                | runmat_vm::Instr::CallFevalMultiUsingOutputSlot(2, _)
+        )),
+        "one-output name-value function handle call should use dynamic call dispatch"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "n",
+        &runmat_value::Value::Num(2.0)
+    ));
+}
+
+#[test]
+fn name_value_brace_value_executes_as_single_value_argument() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = r#"
+        function [n, value] = collect(varargin)
+            n = nargin;
+            value = varargin{2};
+        end
+
+        C = {7};
+        [n, value] = collect(Name=C{:});
+    "#;
+    let prepared = session
+        .compile_input(source)
+        .expect("compile name-value brace value call");
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::CallSemanticFunctionMulti(_, 2, 2))),
+        "brace value inside name-value syntax should remain one runtime argument"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "n",
+        &runmat_value::Value::Num(2.0)
+    ));
+    assert!(outcome_has_named_upsert(
+        &outcome,
+        "value",
+        &runmat_value::Value::Num(7.0)
+    ));
+}
+
+#[test]
+fn session_function_handle_feval_multi_output_uses_semantic_registry() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction [x, y] = pair(n)\n  x = n;\n  y = n + 1;\nend",
+    )
+    .expect("define session function");
+
+    let prepared = session
+        .compile_input("f = @pair; [a, b] = feval(f, 2);")
+        .expect("compile feval multi-output session handle call");
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::CallFevalMulti(_, 2))),
+        "function handle feval multi-output call should use typed feval bytecode"
+    );
+    let outcome = execute_text_request(&mut session, "f = @pair; [a, b] = feval(f, 2);")
+        .expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "a")
+            && upsert.value.to_string() == "2"
+    }));
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "b")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn session_feval_string_multi_output_uses_semantic_registry() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction [x, y] = pair(n)\n  x = n;\n  y = n + 1;\nend",
+    )
+    .expect("define session function");
+
+    let prepared = session
+        .compile_input("[a, b] = feval('pair', 2);")
+        .expect("compile feval string multi-output session call");
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CreateBoundFunctionHandle(_, name) if name == "pair"
+        )),
+        "session feval string callee should carry semantic identity"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::CallFevalMulti(_, 2))),
+        "session feval string multi-output call should use typed feval bytecode"
+    );
+    let outcome =
+        execute_text_request(&mut session, "[a, b] = feval('pair', 2);").expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "a")
+            && upsert.value.to_string() == "2"
+    }));
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "b")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn session_function_handle_feval_expansion_uses_semantic_registry() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction z = add2(a, b)\n  z = a + b;\nend",
+    )
+    .expect("define session function");
+
+    let prepared = session
+        .compile_input("f = @add2; C = {2, 3}; y = feval(f, C{:});")
+        .expect("compile feval expansion session handle call");
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::CallFevalExpandMultiOutput(_, 1))),
+        "function handle feval expansion call should use typed feval expansion bytecode"
+    );
+    let outcome = execute_text_request(&mut session, "f = @add2; C = {2, 3}; y = feval(f, C{:});")
+        .expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "5"
+    }));
+}
+
+#[test]
+fn session_feval_string_expansion_uses_semantic_registry() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction z = add2(a, b)\n  z = a + b;\nend",
+    )
+    .expect("define session function");
+
+    let prepared = session
+        .compile_input("C = {2, 3}; y = feval('add2', C{:});")
+        .expect("compile feval string expansion session call");
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CreateBoundFunctionHandle(_, name) if name == "add2"
+        )),
+        "session feval string expansion callee should carry semantic identity"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::CallFevalExpandMultiOutput(_, 1))),
+        "session feval string expansion call should use typed feval expansion bytecode"
+    );
+    let outcome = execute_text_request(&mut session, "C = {2, 3}; y = feval('add2', C{:});")
+        .expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "5"
+    }));
+}
+
+#[test]
+fn session_function_handle_feval_expansion_multi_output_uses_semantic_registry() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction [x, y] = pair(n)\n  x = n;\n  y = n + 1;\nend",
+    )
+    .expect("define session function");
+
+    let prepared = session
+        .compile_input("f = @pair; C = {2}; [a, b] = feval(f, C{:});")
+        .expect("compile feval expansion multi-output session handle call");
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::CallFevalExpandMultiOutput(_, 2))),
+        "function handle feval expansion multi-output call should use typed feval expansion bytecode"
+    );
+    let outcome =
+        execute_text_request(&mut session, "f = @pair; C = {2}; [a, b] = feval(f, C{:});")
+            .expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "a")
+            && upsert.value.to_string() == "2"
+    }));
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "b")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn session_feval_string_expansion_multi_output_uses_semantic_registry() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction [x, y] = pair(n)\n  x = n;\n  y = n + 1;\nend",
+    )
+    .expect("define session function");
+
+    let prepared = session
+        .compile_input("C = {2}; [a, b] = feval('pair', C{:});")
+        .expect("compile feval string expansion multi-output session call");
+    assert!(
+        prepared.bytecode.instructions.iter().any(|instr| matches!(
+            instr,
+            runmat_vm::Instr::CreateBoundFunctionHandle(_, name) if name == "pair"
+        )),
+        "session feval string expansion multi-output callee should carry semantic identity"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .instructions
+            .iter()
+            .any(|instr| matches!(instr, runmat_vm::Instr::CallFevalExpandMultiOutput(_, 2))),
+        "session feval string expansion multi-output call should use typed feval expansion bytecode"
+    );
+    let outcome = execute_text_request(&mut session, "C = {2}; [a, b] = feval('pair', C{:});")
+        .expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "a")
+            && upsert.value.to_string() == "2"
+    }));
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "b")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn session_semantic_registry_replaces_redefined_function() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction z = inc(x)\n  z = x + 1;\nend",
+    )
+    .expect("define first function");
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction z = inc(x)\n  z = x + 10;\nend",
+    )
+    .expect("redefine function");
+
+    let source = "C = {2}; B = cellfun('inc', C); y = B(1);";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile callback using redefined session function");
+    assert_eq!(
+        prepared
+            .bytecode
+            .function_registry
+            .functions
+            .values()
+            .filter(|function| function.display_name == "inc")
+            .count(),
+        1,
+        "semantic registry should retire the old definition"
+    );
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "12"
+    }));
+}
+
+#[test]
+fn session_semantic_registry_retires_replaced_source_group() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction z = inc(x)\n  z = x + 1;\nend\nfunction z = dec(x)\n  z = x - 1;\nend",
+    )
+    .expect("define source function group");
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction z = inc(x)\n  z = x + 10;\nend",
+    )
+    .expect("replace one function from group");
+
+    let prepared = session
+        .compile_input("y = inc(2);")
+        .expect("compile using replacement function");
+    assert!(
+        prepared
+            .bytecode
+            .function_registry
+            .resolve_name("inc")
+            .is_some(),
+        "replacement function should remain in semantic registry"
+    );
+    assert!(
+        prepared
+            .bytecode
+            .function_registry
+            .resolve_name("dec")
+            .is_none(),
+        "other functions from the replaced source should be retired"
+    );
+}
+
+#[test]
+fn local_function_multi_output_with_cell_expansion_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source =
+        "C = {2}; [a, b] = pair(C{:});\nfunction [x, y] = pair(n)\n  x = n;\n  y = n + 1;\nend";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile local multi-output expansion call");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "local multi-output expansion should compile through semantic HIR/MIR/VM"
+    );
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "a")
+            && upsert.value.to_string() == "2"
+    }));
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "b")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn struct_member_access_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "s = struct(); s.a = 3; y = s.a;";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile struct member access");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "struct member access should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn nested_struct_member_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "s = struct(); s.a.b = 3; y = s.a.b;";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile nested struct member assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "nested struct member assignment should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "3"
+    }));
+}
+
+#[test]
+fn nested_dynamic_member_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "s = struct(); name = 'a'; s.(name).b = 4; y = s.a.b;";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile nested dynamic member assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "nested dynamic member assignment should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "4"
+    }));
+}
+
+#[test]
+fn indexed_cell_member_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {struct()}; C{1}.a = 5; y = C{1}.a;";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile indexed cell member assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "indexed cell member assignment should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "5"
+    }));
+}
+
+#[test]
+fn cell_member_access_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {struct(), struct()}; C{1}.a = 5; C{2}.a = 6; D = C.a; y = D{2};";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile cell member access");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "cell member access should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "6"
+    }));
+}
+
+#[test]
+fn cell_member_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {struct(), struct()}; C.a = 9; y = C{2}.a;";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile cell member assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "cell member assignment should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "9"
+    }));
+}
+
+#[test]
+fn indexed_cell_end_offset_member_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "C = {struct(), struct(), struct()}; C{end-1}.a = 7; y = C{2}.a;";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile indexed cell end-offset member assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "indexed cell end-offset member assignment should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "7"
+    }));
+}
+
+#[test]
+fn scalar_struct_paren_member_assignment_uses_semantic_vm() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = "s = struct(); s(1).a = 5; y = s(1).a;";
+    let prepared = session
+        .compile_input(source)
+        .expect("compile scalar struct paren member assignment");
+    assert!(
+        prepared.bytecode.layout.is_some(),
+        "scalar struct paren member assignment should compile through semantic HIR/MIR/VM"
+    );
+
+    let outcome = execute_text_request(&mut session, source).expect("exec succeeds");
+    assert!(outcome.workspace_delta.upserts.iter().any(|upsert| {
+        matches!(&upsert.key, abi::WorkspaceBindingKey::Interactive { name, .. } if name.0 == "y")
+            && upsert.value.to_string() == "5"
+    }));
+}
+
+#[test]
+fn workspace_reports_datetime_array_shape() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(
+        &mut session,
+        "d = datetime([739351; 739352], 'ConvertFrom', 'datenum');",
+    )
+    .expect("exec succeeds");
+    let entry = block_on(session.materialize_variable(
+        WorkspaceMaterializeTarget::Name("d".to_string()),
+        WorkspaceMaterializeOptions::default(),
+    ))
+    .expect("workspace entry for d");
+    assert_eq!(entry.class_name, "datetime");
+    assert_eq!(entry.shape, vec![2, 1]);
+}
+
+#[test]
+fn workspace_state_roundtrip_replace_only() {
+    let mut source_session = RunMatSession::with_options(false, false).expect("session init");
+    let _ =
+        execute_text_request(&mut source_session, "x = 42; y = [1, 2, 3];").expect("exec succeeds");
+
+    let bytes = block_on(source_session.export_workspace_state(WorkspaceExportMode::Force))
+        .expect("workspace export")
+        .expect("workspace bytes");
+
+    let mut restore_session = RunMatSession::with_options(false, false).expect("session init");
+    let _ = execute_text_request(&mut restore_session, "z = 99;").expect("seed workspace");
+    restore_session
+        .import_workspace_state(&bytes)
+        .expect("workspace import");
+
+    let _restored =
+        execute_text_request(&mut restore_session, "r = x + y(2);").expect("post-import exec");
+
+    let x = block_on(restore_session.materialize_variable(
+        WorkspaceMaterializeTarget::Name("x".to_string()),
+        WorkspaceMaterializeOptions::default(),
+    ))
+    .expect("x should exist after import");
+    assert_eq!(x.name, "x");
+
+    let y = block_on(restore_session.materialize_variable(
+        WorkspaceMaterializeTarget::Name("y".to_string()),
+        WorkspaceMaterializeOptions::default(),
+    ))
+    .expect("y should exist after import");
+    assert_eq!(y.name, "y");
+
+    let z = block_on(restore_session.materialize_variable(
+        WorkspaceMaterializeTarget::Name("z".to_string()),
+        WorkspaceMaterializeOptions::default(),
+    ));
+    match z {
+        Ok(value) => panic!(
+            "replace-only import should drop stale z variable, but materialized: {:?}",
+            value.name
+        ),
+        Err(err) => assert_eq!(err.to_string(), "Variable 'z' not found in workspace"),
+    }
+}
+
+#[test]
+fn workspace_state_import_rejects_invalid_payload() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let err = session
+        .import_workspace_state(&[1, 2, 3, 4])
+        .expect_err("invalid payload should be rejected");
+    let runtime_err = err
+        .downcast_ref::<runmat_runtime::RuntimeError>()
+        .expect("error should preserve runtime replay details");
+    assert_eq!(
+        runtime_err.identifier(),
+        Some("RunMat:ReplayDecodeFailed"),
+        "invalid payload should map to replay decode identifier"
+    );
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn generic_native_entry_publication_reuses_exact_units_and_invalidates_only_dependencies() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction y = cacheDependency(x)\ny = x + 1;\nend",
+    )
+    .expect("define first dependency");
+
+    let source = ExecutableSource::new(
+        "core-native-cache-test@1",
+        "nativeCacheCaller.m",
+        "function y = nativeCacheCaller(x)\ny = cacheDependency(x);\nend\n",
+    );
+    let first_unit = block_on(session.compile_executable_unit(source.clone(), None))
+        .expect("compile first unit");
+    let published_function = first_unit
+        .functions()
+        .resolve_name("nativeCacheCaller")
+        .expect("published function identity");
+    let published_program_function = runmat_types::ProgramFunctionId(
+        u32::try_from(published_function.0).expect("portable function identity"),
+    );
+    assert!(first_unit.mir().bodies.contains_key(&published_function));
+    assert!(first_unit
+        .analysis()
+        .function(published_program_function)
+        .is_some());
+    assert!(first_unit
+        .vm_layout()
+        .functions
+        .contains_key(&published_function));
+    assert_eq!(
+        first_unit
+            .portable_envelope_for(Some("nativeCacheCaller"))
+            .expect("portable product")
+            .manifest
+            .identity
+            .entrypoint_function,
+        published_program_function
+    );
+    let invocation = ProcedureInvocation {
+        target: ProcedureTarget::Function("nativeCacheCaller".into()),
+        arguments: vec![runmat_value::Value::Num(2.0)],
+        requested_outputs: 1,
+    };
+    let first = block_on(session.invoke_executable(
+        &first_unit,
+        invocation.clone(),
+        &InvocationControl::default().force_generic_native(),
+    ))
+    .expect("invoke first publication");
+    assert_eq!(first, runmat_value::Value::Num(3.0));
+    assert_eq!(session.generic_native_cache_counts(), (1, 1));
+
+    let repeated = block_on(session.invoke_executable(
+        &first_unit,
+        invocation.clone(),
+        &InvocationControl::default().force_generic_native(),
+    ))
+    .expect("reuse exact publication");
+    assert_eq!(repeated, first);
+    assert_eq!(session.generic_native_cache_counts(), (1, 1));
+
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction y = unrelatedNativeCacheFunction(x)\ny = x * 2;\nend",
+    )
+    .expect("publish unrelated definition");
+    let after_unrelated = block_on(session.invoke_executable(
+        &first_unit,
+        invocation.clone(),
+        &InvocationControl::default().force_generic_native(),
+    ))
+    .expect("reuse after unrelated definition");
+    assert_eq!(after_unrelated, first);
+    assert_eq!(session.generic_native_cache_counts(), (1, 1));
+
+    execute_text_request(
+        &mut session,
+        "seed = 0;\nfunction y = cacheDependency(x)\ny = x + 10;\nend",
+    )
+    .expect("redefine exact dependency");
+    assert_eq!(session.generic_native_cache_counts(), (1, 0));
+
+    let second_unit = block_on(session.compile_executable_unit(source, None))
+        .expect("compile unit after dependency redefinition");
+    let second = block_on(session.invoke_executable(
+        &second_unit,
+        invocation,
+        &InvocationControl::default().force_generic_native(),
+    ))
+    .expect("invoke replacement publication");
+    assert_eq!(second, runmat_value::Value::Num(12.0));
+    assert_eq!(session.generic_native_cache_counts(), (2, 1));
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn deterministic_native_tiering_has_bounded_warmup_and_stable_steady_state() {
+    let mut session = RunMatSession::with_options(true, false).expect("session init");
+    session.set_native_tiering_config_for_testing(runmat_jit::tiering::TieringConfig {
+        generic_hot_threshold: 2,
+        specialized_hot_threshold: 100,
+        deterministic: true,
+        ..runmat_jit::tiering::TieringConfig::default()
+    });
+    let unit = block_on(session.compile_executable_unit(
+        ExecutableSource::new(
+            "core-native-tier-test@1",
+            "nativeTier.m",
+            "function y = nativeTier(x)\ny = x + 1;\nend\n",
+        ),
+        None,
+    ))
+    .expect("compile tiering fixture");
+    let invoke = |session: &mut RunMatSession| {
+        block_on(session.invoke_executable(
+            &unit,
+            ProcedureInvocation {
+                target: ProcedureTarget::Function("nativeTier".into()),
+                arguments: vec![runmat_value::Value::Num(4.0)],
+                requested_outputs: 1,
+            },
+            &InvocationControl::default(),
+        ))
+        .expect("invoke tiered procedure")
+    };
+
+    assert_eq!(invoke(&mut session), runmat_value::Value::Num(5.0));
+    assert_eq!(invoke(&mut session), runmat_value::Value::Num(5.0));
+    assert_eq!(session.generic_native_cache_counts(), (0, 0));
+    assert_eq!(invoke(&mut session), runmat_value::Value::Num(5.0));
+    assert_eq!(session.generic_native_cache_counts(), (1, 1));
+    assert_eq!(invoke(&mut session), runmat_value::Value::Num(5.0));
+    assert_eq!(session.generic_native_cache_counts(), (1, 1));
+
+    for _ in 0..32 {
+        assert_eq!(invoke(&mut session), runmat_value::Value::Num(5.0));
+        assert_eq!(session.generic_native_cache_counts(), (1, 1));
+    }
+
+    let snapshot = session.native_tiering_snapshot_for_testing();
+    assert_eq!(snapshot.sites.len(), 1);
+    assert_eq!(snapshot.sites[0].invocations, 36);
+    assert_eq!(snapshot.sites[0].profiles.len(), 1);
+    assert_eq!(snapshot.sites[0].profiles[0].samples, 36);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn deterministic_interactive_tiering_commits_workspace_transactionally() {
+    let mut session = RunMatSession::with_options(true, false).expect("session init");
+    session.set_native_tiering_config_for_testing(runmat_jit::tiering::TieringConfig {
+        generic_hot_threshold: 1,
+        specialized_hot_threshold: 100,
+        deterministic: true,
+        ..runmat_jit::tiering::TieringConfig::default()
+    });
+    execute_text_request(&mut session, "counter = 40;").expect("seed workspace");
+
+    let first = execute_text_request(&mut session, "counter = counter + 1;")
+        .expect("cold interactive execution");
+    assert!(!first.used_jit);
+    assert_eq!(
+        session.get_variables().get("counter"),
+        Some(&runmat_value::Value::Num(41.0))
+    );
+
+    let second = execute_text_request(&mut session, "counter = counter + 1;")
+        .expect("threshold interactive execution");
+    let third = execute_text_request(&mut session, "counter = counter + 1;")
+        .expect("native interactive execution");
+    assert!(second.used_jit || third.used_jit);
+    assert_eq!(
+        session.get_variables().get("counter"),
+        Some(&runmat_value::Value::Num(43.0))
+    );
+    assert_eq!(session.generic_native_cache_counts(), (1, 1));
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn deterministic_interactive_tiering_preserves_clear_removals() {
+    let mut session = RunMatSession::with_options(true, false).expect("session init");
+    session.set_native_tiering_config_for_testing(runmat_jit::tiering::TieringConfig {
+        generic_hot_threshold: 1,
+        specialized_hot_threshold: 100,
+        deterministic: true,
+        ..runmat_jit::tiering::TieringConfig::default()
+    });
+    execute_text_request(&mut session, "survivor = 0; doomed = 99;").expect("seed workspace");
+    let mut used_native = false;
+    for _ in 0..3 {
+        execute_text_request(&mut session, "doomed = 99;").expect("restore removable binding");
+        let outcome = execute_text_request(&mut session, "survivor = survivor + 1; clear doomed;")
+            .expect("clear execution");
+        used_native |= outcome.used_jit;
+        assert!(
+            !session.get_variables().contains_key("doomed"),
+            "clear outcome: {outcome:#?}; workspace: {:?}; cache: {:?}",
+            session.get_variables(),
+            session.generic_native_cache_counts()
+        );
+    }
+    assert!(used_native);
+    assert_eq!(
+        session.get_variables().get("survivor"),
+        Some(&runmat_value::Value::Num(3.0))
+    );
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn deterministic_interactive_tiering_preserves_expression_display_and_ans() {
+    let mut session = RunMatSession::with_options(true, false).expect("session init");
+    session.set_native_tiering_config_for_testing(runmat_jit::tiering::TieringConfig {
+        generic_hot_threshold: 1,
+        specialized_hot_threshold: 100,
+        deterministic: true,
+        ..runmat_jit::tiering::TieringConfig::default()
+    });
+    execute_text_request(&mut session, "counter = 40;").expect("seed workspace");
+    let mut used_native = false;
+    for _ in 0..3 {
+        let outcome = execute_text_request(&mut session, "counter + 2")
+            .expect("interactive expression execution");
+        used_native |= outcome.used_jit;
+        assert_eq!(
+            outcome.flow.durable_workspace_value(),
+            Some(&runmat_value::Value::Num(42.0))
+        );
+    }
+    assert!(used_native);
+    assert_eq!(
+        session.get_variables().get("ans"),
+        Some(&runmat_value::Value::Num(42.0))
+    );
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn deterministic_interactive_tiering_exposes_the_complete_workspace_to_dynamic_builtins() {
+    let mut session = RunMatSession::with_options(true, false).expect("session init");
+    session.set_native_tiering_config_for_testing(runmat_jit::tiering::TieringConfig {
+        generic_hot_threshold: 1,
+        specialized_hot_threshold: 100,
+        deterministic: true,
+        ..runmat_jit::tiering::TieringConfig::default()
+    });
+    execute_text_request(&mut session, "visible_to_runtime = 7;").expect("seed workspace");
+
+    let mut used_native = false;
+    for _ in 0..3 {
+        let outcome = execute_text_request(
+            &mut session,
+            "workspace_visibility = exist('visible_to_runtime', 'var');",
+        )
+        .expect("query workspace visibility");
+        used_native |= outcome.used_jit;
+        if outcome.used_jit {
+            assert_eq!(
+                session.get_variables().get("workspace_visibility"),
+                Some(&runmat_value::Value::Num(1.0))
+            );
+        }
+    }
+    assert!(used_native);
+    assert_eq!(session.generic_native_cache_counts(), (1, 1));
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn deterministic_interactive_tiering_never_commits_a_failed_native_workspace() {
+    let mut session = RunMatSession::with_options(true, false).expect("session init");
+    session.set_native_tiering_config_for_testing(runmat_jit::tiering::TieringConfig {
+        generic_hot_threshold: 1,
+        specialized_hot_threshold: 100,
+        deterministic: true,
+        ..runmat_jit::tiering::TieringConfig::default()
+    });
+    execute_text_request(&mut session, "counter = 0;").expect("seed workspace");
+    for _ in 0..3 {
+        let outcome = execute_text_request(&mut session, "counter = counter + 1; assert(false);")
+            .expect("runtime failures are reported in the execution outcome");
+        assert!(outcome
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.message.to_ascii_lowercase().contains("assert")));
+        assert_eq!(
+            session.get_variables().get("counter"),
+            Some(&runmat_value::Value::Num(0.0))
+        );
+    }
+    // Failed native attempts intentionally report `used_jit = false`, but a published
+    // compilation proves the hot attempts entered native execution without VM replay.
+    assert_eq!(session.generic_native_cache_counts(), (1, 1));
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn deterministic_interactive_tiering_invalidates_redefined_session_functions() {
+    let mut session = RunMatSession::with_options(true, false).expect("session init");
+    session.set_native_tiering_config_for_testing(runmat_jit::tiering::TieringConfig {
+        generic_hot_threshold: 1,
+        specialized_hot_threshold: 100,
+        deterministic: true,
+        ..runmat_jit::tiering::TieringConfig::default()
+    });
+    execute_text_request(
+        &mut session,
+        "definition_epoch = 1;\nfunction y = hotHelper(x)\ny = x + 1;\nend",
+    )
+    .expect("define first helper");
+    let mut used_native = false;
+    for _ in 0..3 {
+        let outcome = execute_text_request(&mut session, "answer = hotHelper(1);")
+            .expect("invoke first helper");
+        used_native |= outcome.used_jit;
+        assert_eq!(
+            session.get_variables().get("answer"),
+            Some(&runmat_value::Value::Num(2.0)),
+            "{outcome:#?}"
+        );
+    }
+    assert!(used_native);
+    let compilations_before_redefinition = session.generic_native_cache_counts().0;
+
+    execute_text_request(
+        &mut session,
+        "definition_epoch = 2;\nfunction y = hotHelper(x)\ny = x + 10;\nend",
+    )
+    .expect("redefine helper");
+    execute_text_request(&mut session, "answer = hotHelper(1);").expect("invoke redefined helper");
+    assert_eq!(
+        session.get_variables().get("answer"),
+        Some(&runmat_value::Value::Num(11.0))
+    );
+    assert_eq!(
+        session.generic_native_cache_counts().0,
+        compilations_before_redefinition + 1,
+        "the redefined function body must invalidate and replace the native product"
+    );
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn background_native_tiering_publishes_once_without_blocking_the_hot_invocation() {
+    let mut session = RunMatSession::with_options(true, false).expect("session init");
+    session.set_native_tiering_config_for_testing(runmat_jit::tiering::TieringConfig {
+        generic_hot_threshold: 1,
+        specialized_hot_threshold: 100,
+        max_pending_compilations: 1,
+        deterministic: false,
+        ..runmat_jit::tiering::TieringConfig::default()
+    });
+    let unit = block_on(session.compile_executable_unit(
+        ExecutableSource::new(
+            "core-background-tier-test@1",
+            "backgroundTier.m",
+            "function y = backgroundTier(x)\ny = x * 2;\nend\n",
+        ),
+        None,
+    ))
+    .expect("compile background tiering fixture");
+    let invocation = ProcedureInvocation {
+        target: ProcedureTarget::Function("backgroundTier".into()),
+        arguments: vec![runmat_value::Value::Num(6.0)],
+        requested_outputs: 1,
+    };
+
+    assert_eq!(
+        block_on(session.invoke_executable(
+            &unit,
+            invocation.clone(),
+            &InvocationControl::default(),
+        ))
+        .unwrap(),
+        runmat_value::Value::Num(12.0)
+    );
+    assert_eq!(session.generic_native_cache_counts(), (0, 0));
+
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while std::time::Instant::now() < deadline {
+        let value = block_on(session.invoke_executable(
+            &unit,
+            invocation.clone(),
+            &InvocationControl::default(),
+        ))
+        .unwrap();
+        assert_eq!(value, runmat_value::Value::Num(12.0));
+        if session.generic_native_cache_counts() == (1, 1) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    assert_eq!(session.generic_native_cache_counts(), (1, 1));
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn specialized_native_tiering_publishes_and_executes_only_its_exact_profile() {
+    let mut session = RunMatSession::with_options(true, false).expect("session init");
+    session.set_native_tiering_config_for_testing(runmat_jit::tiering::TieringConfig {
+        generic_hot_threshold: 1,
+        specialized_hot_threshold: 3,
+        deterministic: true,
+        ..runmat_jit::tiering::TieringConfig::default()
+    });
+    let unit = block_on(session.compile_executable_unit(
+        ExecutableSource::new(
+            "core-specialized-tier-test@1",
+            "specializedTier.m",
+            "function y = specializedTier(x)\ny = x + 1;\nend\n",
+        ),
+        None,
+    ))
+    .expect("compile specialization fixture");
+    let invoke = |session: &mut RunMatSession, value| {
+        block_on(session.invoke_executable(
+            &unit,
+            ProcedureInvocation {
+                target: ProcedureTarget::Function("specializedTier".into()),
+                arguments: vec![value],
+                requested_outputs: 1,
+            },
+            &InvocationControl::default(),
+        ))
+    };
+
+    for _ in 0..4 {
+        assert_eq!(
+            invoke(&mut session, runmat_value::Value::Num(4.0)).unwrap(),
+            runmat_value::Value::Num(5.0)
+        );
+    }
+    assert_eq!(session.generic_native_cache_counts(), (2, 1));
+    assert_eq!(session.specialized_native_version_count_for_testing(), 1);
+
+    // A different current representation must use the generic continuation;
+    // it cannot enter the dominant scalar-double specialization.
+    let result = invoke(&mut session, runmat_value::Value::Bool(true));
+    assert!(result.is_ok(), "generic continuation failed: {result:?}");
+    assert_eq!(session.generic_native_cache_counts(), (2, 1));
+    assert_eq!(session.specialized_native_version_count_for_testing(), 1);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn specialized_native_tiering_executes_eligible_numeric_regions_through_shared_placement() {
+    let mut session = RunMatSession::with_options(true, false).expect("session init");
+    session.set_native_tiering_config_for_testing(runmat_jit::tiering::TieringConfig {
+        generic_hot_threshold: 1,
+        specialized_hot_threshold: 3,
+        deterministic: true,
+        ..runmat_jit::tiering::TieringConfig::default()
+    });
+    let unit = block_on(session.compile_executable_unit(
+        ExecutableSource::new(
+            "core-vector-region-test@1",
+            "vectorRegion.m",
+            "function y = vectorRegion(x)\nfor k = 1:3\n    a = x + k;\n    y = a .* 2;\nend\nend\n",
+        ),
+        None,
+    ))
+    .expect("compile vectorized region fixture");
+    let input =
+        runmat_value::Tensor::new((0..4096).map(f64::from).collect(), vec![1, 4096]).unwrap();
+    assert!(!unit.analysis().regions.is_empty());
+    assert!(
+        session.optimized_region_plan_count_for_testing(
+            &unit,
+            Some("vectorRegion"),
+            &[runmat_value::Value::Tensor(input.clone())],
+        ) >= 1
+    );
+    for _ in 0..4 {
+        let value = block_on(session.invoke_executable(
+            &unit,
+            ProcedureInvocation {
+                target: ProcedureTarget::Function("vectorRegion".into()),
+                arguments: vec![runmat_value::Value::Tensor(input.clone())],
+                requested_outputs: 1,
+            },
+            &InvocationControl::default(),
+        ))
+        .expect("invoke vectorized region fixture");
+        let runmat_value::Value::Tensor(output) = value else {
+            panic!("vectorized region must return a dense tensor")
+        };
+        assert_eq!(output.shape, vec![1, 4096]);
+        assert_eq!(output.as_f64_slice().unwrap()[0], 6.0);
+        assert_eq!(output.as_f64_slice().unwrap()[4095], 8196.0);
+    }
+    assert_eq!(session.specialized_native_version_count_for_testing(), 1);
+    assert!(
+        session.vectorized_native_region_count_for_testing() >= 2,
+        "placement profile: {:?}",
+        session.placement_profile_snapshot()
+    );
+    assert!(!session.placement_profile_snapshot().feedback.is_empty());
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn specialized_numeric_regions_fall_back_without_changing_unsupported_storage() {
+    let mut session = RunMatSession::with_options(true, false).expect("session init");
+    session.set_native_tiering_config_for_testing(runmat_jit::tiering::TieringConfig {
+        generic_hot_threshold: 1,
+        specialized_hot_threshold: 3,
+        deterministic: true,
+        ..runmat_jit::tiering::TieringConfig::default()
+    });
+    let unit = block_on(session.compile_executable_unit(
+        ExecutableSource::new(
+            "core-vector-region-fallback-test@1",
+            "vectorRegionFallback.m",
+            "function y = vectorRegionFallback(x)\na = x + x;\ny = a .* x;\nend\n",
+        ),
+        None,
+    ))
+    .expect("compile numeric-region fallback fixture");
+    let input = runmat_value::Tensor::from_f32(vec![1.0, 2.0, 3.0], vec![1, 3]).unwrap();
+    assert!(
+        session.optimized_region_plan_count_for_testing(
+            &unit,
+            Some("vectorRegionFallback"),
+            &[runmat_value::Value::Tensor(input.clone())],
+        ) >= 1
+    );
+    for _ in 0..4 {
+        let value = block_on(session.invoke_executable(
+            &unit,
+            ProcedureInvocation {
+                target: ProcedureTarget::Function("vectorRegionFallback".into()),
+                arguments: vec![runmat_value::Value::Tensor(input.clone())],
+                requested_outputs: 1,
+            },
+            &InvocationControl::default(),
+        ))
+        .expect("invoke numeric-region fallback fixture");
+        let runmat_value::Value::Tensor(output) = value else {
+            panic!("ordinary specialized execution must return a dense tensor")
+        };
+        assert_eq!(output.numeric_dtype(), runmat_value::NumericDType::F32);
+        assert_eq!(output.materialize_f64(), vec![2.0, 8.0, 18.0]);
+    }
+    assert_eq!(session.specialized_native_version_count_for_testing(), 1);
+    assert_eq!(session.vectorized_native_region_count_for_testing(), 0);
+    assert!(session.placement_profile_snapshot().feedback.is_empty());
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn native_tiering_records_exact_loop_header_backedges() {
+    let mut session = RunMatSession::with_options(true, false).expect("session init");
+    session.set_native_tiering_config_for_testing(runmat_jit::tiering::TieringConfig {
+        generic_hot_threshold: 1,
+        specialized_hot_threshold: 100,
+        loop_hot_threshold: 2,
+        deterministic: true,
+        ..runmat_jit::tiering::TieringConfig::default()
+    });
+    let unit = block_on(session.compile_executable_unit(
+        ExecutableSource::new(
+            "core-loop-tier-test@1",
+            "loopTier.m",
+            "function y = loopTier()\ny = 0;\nfor x = 1:3\ny = y + x;\nend\nend\n",
+        ),
+        None,
+    ))
+    .expect("compile loop feedback fixture");
+    let invocation = ProcedureInvocation {
+        target: ProcedureTarget::Function("loopTier".into()),
+        arguments: Vec::new(),
+        requested_outputs: 1,
+    };
+    for _ in 0..2 {
+        assert_eq!(
+            block_on(session.invoke_executable(
+                &unit,
+                invocation.clone(),
+                &InvocationControl::default(),
+            ))
+            .unwrap(),
+            runmat_value::Value::Num(6.0)
+        );
+    }
+
+    let snapshot = session.native_tiering_snapshot_for_testing();
+    let loop_site = snapshot
+        .sites
+        .iter()
+        .find(|site| site.site.loop_header.is_some())
+        .expect("exact loop site feedback");
+    assert_eq!(loop_site.backedges, 3);
+    let function_site = snapshot
+        .sites
+        .iter()
+        .find(|site| site.site.loop_header.is_none())
+        .expect("function aggregate feedback");
+    assert_eq!(function_site.backedges, 3);
+
+    assert_eq!(
+        block_on(session.invoke_executable(&unit, invocation, &InvocationControl::default(),))
+            .unwrap(),
+        runmat_value::Value::Num(6.0)
+    );
+    assert_eq!(session.generic_native_cache_counts(), (2, 1));
+    assert_eq!(session.specialized_native_version_count_for_testing(), 1);
+    assert_eq!(session.native_osr_transfer_count_for_testing(), 1);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn forced_generic_native_executable_lane_matches_values_outputs_and_nested_calls() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = ExecutableSource::new(
+        "core-native-test@1",
+        "nativeCore.m",
+        "function [a, b] = nativeCore(x)\nvalues = [10, 20, 30, 40];\na = values(end - 1) + x;\nb = helper(x);\nend\nfunction y = helper(x)\ny = x + 1;\nend\n",
+    );
+    let unit = block_on(session.compile_executable_unit(source, None)).expect("compile unit");
+    let invocation = ProcedureInvocation {
+        target: ProcedureTarget::Function("nativeCore".into()),
+        arguments: vec![runmat_value::Value::Num(5.0)],
+        requested_outputs: 2,
+    };
+    let established = block_on(session.invoke_executable(
+        &unit,
+        invocation.clone(),
+        &InvocationControl::default(),
+    ))
+    .expect("established execution");
+    let native = block_on(session.invoke_executable(
+        &unit,
+        invocation,
+        &InvocationControl::default().force_generic_native(),
+    ))
+    .expect("forced generic-native execution");
+    assert_eq!(native, established);
+    assert_eq!(
+        native,
+        runmat_value::Value::OutputList(vec![
+            runmat_value::Value::Num(35.0),
+            runmat_value::Value::Num(6.0),
+        ])
+    );
+
+    for requested_outputs in [0, 1] {
+        let invocation = ProcedureInvocation {
+            target: ProcedureTarget::Function("nativeCore".into()),
+            arguments: vec![runmat_value::Value::Num(5.0)],
+            requested_outputs,
+        };
+        let established = block_on(session.invoke_executable(
+            &unit,
+            invocation.clone(),
+            &InvocationControl::default(),
+        ))
+        .expect("established reduced-output execution");
+        let native = block_on(session.invoke_executable(
+            &unit,
+            invocation,
+            &InvocationControl::default().force_generic_native(),
+        ))
+        .expect("native reduced-output execution");
+        assert_eq!(native, established);
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn forced_generic_native_executable_lane_matches_session_state_across_calls() {
+    let source = ExecutableSource::new(
+        "core-native-state-test@1",
+        "nativeState.m",
+        "function [g, p] = nativeState(delta)\nglobal native_shared\npersistent native_count\nif isempty(native_shared)\nnative_shared = 0;\nend\nif isempty(native_count)\nnative_count = 0;\nend\nnative_shared = native_shared + delta;\nnative_count = native_count + 1;\ng = native_shared;\np = native_count;\nend\n",
+    );
+    let mut established_session =
+        RunMatSession::with_options(false, false).expect("established session init");
+    let unit = block_on(established_session.compile_executable_unit(source, None))
+        .expect("compile state unit");
+    let mut native_session =
+        RunMatSession::with_options(false, false).expect("native session init");
+
+    for (delta, expected) in [
+        (
+            2.0,
+            runmat_value::Value::OutputList(vec![
+                runmat_value::Value::Num(2.0),
+                runmat_value::Value::Num(1.0),
+            ]),
+        ),
+        (
+            3.0,
+            runmat_value::Value::OutputList(vec![
+                runmat_value::Value::Num(5.0),
+                runmat_value::Value::Num(2.0),
+            ]),
+        ),
+    ] {
+        let invocation = ProcedureInvocation {
+            target: ProcedureTarget::Function("nativeState".into()),
+            arguments: vec![runmat_value::Value::Num(delta)],
+            requested_outputs: 2,
+        };
+        let established = block_on(established_session.invoke_executable(
+            &unit,
+            invocation.clone(),
+            &InvocationControl::default(),
+        ))
+        .expect("established state execution");
+        let native = block_on(native_session.invoke_executable(
+            &unit,
+            invocation,
+            &InvocationControl::default().force_generic_native(),
+        ))
+        .expect("native state execution");
+        assert_eq!(native, established);
+        assert_eq!(native, expected);
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn forced_generic_native_executable_lane_matches_cell_argument_expansion() {
+    let source = ExecutableSource::new(
+        "core-native-expansion-test@1",
+        "nativeExpansion.m",
+        "function y = nativeExpansion()\nvalues = {10, 20, 30};\ny = addThree(values{:});\nend\nfunction y = addThree(a, b, c)\ny = a + b + c;\nend\n",
+    );
+    let mut established_session =
+        RunMatSession::with_options(false, false).expect("established session init");
+    let unit = block_on(established_session.compile_executable_unit(source, None))
+        .expect("compile expansion unit");
+    let mut native_session =
+        RunMatSession::with_options(false, false).expect("native session init");
+    let invocation = ProcedureInvocation {
+        target: ProcedureTarget::Function("nativeExpansion".into()),
+        arguments: Vec::new(),
+        requested_outputs: 1,
+    };
+    let established = block_on(established_session.invoke_executable(
+        &unit,
+        invocation.clone(),
+        &InvocationControl::default(),
+    ))
+    .expect("established expansion execution");
+    let native = block_on(native_session.invoke_executable(
+        &unit,
+        invocation,
+        &InvocationControl::default().force_generic_native(),
+    ))
+    .expect("native expansion execution");
+    assert_eq!(native, established);
+    assert_eq!(native, runmat_value::Value::Num(60.0));
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn forced_generic_native_executable_lane_matches_defaults_validation_and_entry_counts() {
+    let source = ExecutableSource::new(
+        "core-native-function-abi-test@1",
+        "nativeFunctionAbi.m",
+        "function [value, inputs, outputs] = nativeFunctionAbi(x)\narguments\nx (1,1) double {mustBePositive} = 3\nend\nvalue = x * 2;\ninputs = nargin;\noutputs = nargout;\nend\n",
+    );
+    let mut established_session =
+        RunMatSession::with_options(false, false).expect("established session init");
+    let unit = block_on(established_session.compile_executable_unit(source, None))
+        .expect("compile function ABI unit");
+    let mut native_session =
+        RunMatSession::with_options(false, false).expect("native session init");
+
+    for (arguments, expected) in [
+        (
+            Vec::new(),
+            runmat_value::Value::OutputList(vec![
+                runmat_value::Value::Num(6.0),
+                runmat_value::Value::Num(0.0),
+                runmat_value::Value::Num(3.0),
+            ]),
+        ),
+        (
+            vec![runmat_value::Value::Num(4.0)],
+            runmat_value::Value::OutputList(vec![
+                runmat_value::Value::Num(8.0),
+                runmat_value::Value::Num(1.0),
+                runmat_value::Value::Num(3.0),
+            ]),
+        ),
+    ] {
+        let invocation = ProcedureInvocation {
+            target: ProcedureTarget::Function("nativeFunctionAbi".into()),
+            arguments,
+            requested_outputs: 3,
+        };
+        let established = block_on(established_session.invoke_executable(
+            &unit,
+            invocation.clone(),
+            &InvocationControl::default(),
+        ))
+        .expect("established function ABI execution");
+        let native = block_on(native_session.invoke_executable(
+            &unit,
+            invocation,
+            &InvocationControl::default().force_generic_native(),
+        ))
+        .expect("native function ABI execution");
+        assert_eq!(native, established);
+        assert_eq!(native, expected);
+    }
+
+    let invalid = ProcedureInvocation {
+        target: ProcedureTarget::Function("nativeFunctionAbi".into()),
+        arguments: vec![runmat_value::Value::Num(-1.0)],
+        requested_outputs: 1,
+    };
+    let established = block_on(established_session.invoke_executable(
+        &unit,
+        invalid.clone(),
+        &InvocationControl::default(),
+    ))
+    .expect_err("established validation must fail");
+    let native = block_on(native_session.invoke_executable(
+        &unit,
+        invalid,
+        &InvocationControl::default().force_generic_native(),
+    ))
+    .expect_err("native validation must fail");
+    let (RunError::Runtime(established), RunError::Runtime(native)) = (established, native) else {
+        panic!("validation failures must remain runtime semantic errors");
+    };
+    assert_eq!(native.identifier(), established.identifier());
+    assert_eq!(native.message(), established.message());
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn forced_generic_native_executable_lane_matches_varargin_and_varargout() {
+    let source = ExecutableSource::new(
+        "core-native-variadic-abi-test@1",
+        "nativeVariadicAbi.m",
+        "function [fixed, varargout] = nativeVariadicAbi(x, varargin)\nfixed = nargin;\nvarargout{1} = x;\nvarargout{2} = varargin{1};\nend\n",
+    );
+    let mut established_session =
+        RunMatSession::with_options(false, false).expect("established session init");
+    let unit = block_on(established_session.compile_executable_unit(source, None))
+        .expect("compile variadic ABI unit");
+    let mut native_session =
+        RunMatSession::with_options(false, false).expect("native session init");
+    let invocation = ProcedureInvocation {
+        target: ProcedureTarget::Function("nativeVariadicAbi".into()),
+        arguments: vec![runmat_value::Value::Num(4.0), runmat_value::Value::Num(9.0)],
+        requested_outputs: 3,
+    };
+    let established = block_on(established_session.invoke_executable(
+        &unit,
+        invocation.clone(),
+        &InvocationControl::default(),
+    ))
+    .expect("established variadic execution");
+    let native = block_on(native_session.invoke_executable(
+        &unit,
+        invocation,
+        &InvocationControl::default().force_generic_native(),
+    ))
+    .expect("native variadic execution");
+    assert_eq!(native, established);
+    assert_eq!(
+        native,
+        runmat_value::Value::OutputList(vec![
+            runmat_value::Value::Num(2.0),
+            runmat_value::Value::Num(4.0),
+            runmat_value::Value::Num(9.0),
+        ])
+    );
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn forced_generic_native_executable_lane_matches_console_effects_exactly_once() {
+    let source = ExecutableSource::new(
+        "core-native-console-test@1",
+        "nativeConsole.m",
+        "function y = nativeConsole(x)\ndisp(x);\ny = x + 1;\nend\n",
+    );
+    let mut established_session =
+        RunMatSession::with_options(false, false).expect("established session init");
+    let unit = block_on(established_session.compile_executable_unit(source, None))
+        .expect("compile console unit");
+    let mut native_session =
+        RunMatSession::with_options(false, false).expect("native session init");
+    let invocation = ProcedureInvocation {
+        target: ProcedureTarget::Function("nativeConsole".into()),
+        arguments: vec![runmat_value::Value::Num(7.0)],
+        requested_outputs: 1,
+    };
+
+    let established = invoke_executable_with_console(
+        &mut established_session,
+        &unit,
+        invocation.clone(),
+        &InvocationControl::default(),
+    );
+    let native = invoke_executable_with_console(
+        &mut native_session,
+        &unit,
+        invocation,
+        &InvocationControl::default().force_generic_native(),
+    );
+    assert_eq!(native, established);
+    assert_eq!(native.0, runmat_value::Value::Num(8.0));
+    assert_eq!(native.1.len(), 1, "disp must execute exactly once");
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn invoke_executable_with_console(
+    session: &mut RunMatSession,
+    unit: &ExecutableUnit,
+    invocation: ProcedureInvocation,
+    control: &InvocationControl,
+) -> (
+    runmat_value::Value,
+    Vec<(runmat_runtime::console::ConsoleStream, String)>,
+) {
+    {
+        let _runtime = session.runtime_context().enter();
+        runmat_runtime::console::reset_thread_buffer();
+    }
+    let value =
+        block_on(session.invoke_executable(unit, invocation, control)).expect("console execution");
+    let entries = {
+        let _runtime = session.runtime_context().enter();
+        runmat_runtime::console::take_thread_buffer()
+    };
+    (
+        value,
+        entries
+            .into_iter()
+            .map(|entry| (entry.stream, entry.text))
+            .collect(),
+    )
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn forced_generic_native_executable_lane_matches_runtime_cancellation() {
+    let source = ExecutableSource::new(
+        "core-native-cancel-test@1",
+        "nativeCancel.m",
+        "function y = nativeCancel(x)\ny = x + 1;\nend\n",
+    );
+    let mut established_session =
+        RunMatSession::with_options(false, false).expect("established session init");
+    let unit = block_on(established_session.compile_executable_unit(source, None))
+        .expect("compile cancellation unit");
+    let mut native_session =
+        RunMatSession::with_options(false, false).expect("native session init");
+    established_session
+        .interrupt_handle()
+        .store(true, std::sync::atomic::Ordering::Relaxed);
+    native_session
+        .interrupt_handle()
+        .store(true, std::sync::atomic::Ordering::Relaxed);
+    let invocation = ProcedureInvocation {
+        target: ProcedureTarget::Function("nativeCancel".into()),
+        arguments: vec![runmat_value::Value::Num(2.0)],
+        requested_outputs: 1,
+    };
+    let established = block_on(established_session.invoke_executable(
+        &unit,
+        invocation.clone(),
+        &InvocationControl::default(),
+    ))
+    .expect_err("established execution must observe cancellation");
+    let native = block_on(native_session.invoke_executable(
+        &unit,
+        invocation,
+        &InvocationControl::default().force_generic_native(),
+    ))
+    .expect_err("native execution must observe cancellation");
+    let RunError::Runtime(established) = established else {
+        panic!("established cancellation must be a runtime error");
+    };
+    let RunError::Runtime(native) = native else {
+        panic!("native cancellation must be a runtime error");
+    };
+    assert_eq!(native.identifier(), established.identifier());
+    assert_eq!(native.identifier(), Some("RunMat:ExecutionCancelled"));
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn forced_generic_native_executable_lane_preserves_error_identity_and_source_span() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = ExecutableSource::new(
+        "core-native-test@1",
+        "nativeBounds.m",
+        "function y = nativeBounds()\nvalues = [1, 2];\ny = values(3);\nend\n",
+    );
+    let unit = block_on(session.compile_executable_unit(source, None)).expect("compile unit");
+    let invocation = ProcedureInvocation {
+        target: ProcedureTarget::Function("nativeBounds".into()),
+        arguments: Vec::new(),
+        requested_outputs: 1,
+    };
+    let established = block_on(session.invoke_executable(
+        &unit,
+        invocation.clone(),
+        &InvocationControl::default(),
+    ))
+    .expect_err("established bounds error");
+    let native = block_on(session.invoke_executable(
+        &unit,
+        invocation,
+        &InvocationControl::default().force_generic_native(),
+    ))
+    .expect_err("native bounds error");
+    let RunError::Runtime(established) = established else {
+        panic!("established failure must be runtime semantic error");
+    };
+    let RunError::Runtime(native) = native else {
+        panic!("native failure must be runtime semantic error");
+    };
+    assert_eq!(native.identifier(), established.identifier());
+    assert!(
+        established.span.is_none(),
+        "record the current established executable-invocation baseline"
+    );
+    assert_eq!(native.span.as_ref().map(|span| span.offset()), Some(45));
+    assert!(!native.context.call_frames.is_empty());
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn forced_generic_native_executable_lane_matches_structured_try_catch_transfer() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    let source = ExecutableSource::new(
+        "core-native-test@1",
+        "nativeTry.m",
+        "function [y, id] = nativeTry(x)\ntry\nvalues = [1, 2];\nz = values(3);\ny = 99;\nid = 0;\ncatch e\ny = x;\nid = e.identifier;\nend\nend\nfunction y = nativeTryOk(x)\ntry\ny = x + 1;\ncatch\ny = 0;\nend\nend\nfunction [y, id] = nativeNestedTry()\ntry\ntry\nvalues = [1, 2];\nz = values(3);\ncatch inner\nrethrow(inner);\nend\ncatch outer\ny = 7;\nid = outer.identifier;\nend\nend\nfunction [y, id] = nativeNestedControl(x)\nid = 0;\ntry\nif x < 0\nvalues = [1, 2];\nz = values(3);\nend\ny = x + 1;\ncatch e\ny = 0;\nid = e.identifier;\nend\nend\n",
+    );
+    let unit = block_on(session.compile_executable_unit(source, None)).expect("compile unit");
+    let no_error = ProcedureInvocation {
+        target: ProcedureTarget::Function("nativeTryOk".into()),
+        arguments: vec![runmat_value::Value::Num(4.0)],
+        requested_outputs: 1,
+    };
+    let established_no_error =
+        block_on(session.invoke_executable(&unit, no_error.clone(), &InvocationControl::default()))
+            .expect("established no-error try path");
+    let native_no_error = block_on(session.invoke_executable(
+        &unit,
+        no_error,
+        &InvocationControl::default().force_generic_native(),
+    ))
+    .expect("native no-error try path");
+    assert_eq!(native_no_error, established_no_error);
+    assert_eq!(native_no_error, runmat_value::Value::Num(5.0));
+
+    let invocation = ProcedureInvocation {
+        target: ProcedureTarget::Function("nativeTry".into()),
+        arguments: vec![runmat_value::Value::Num(-1.0)],
+        requested_outputs: 2,
+    };
+    let established = block_on(session.invoke_executable(
+        &unit,
+        invocation.clone(),
+        &InvocationControl::default(),
+    ))
+    .expect("established caught-error path");
+    let native = block_on(session.invoke_executable(
+        &unit,
+        invocation,
+        &InvocationControl::default().force_generic_native(),
+    ))
+    .expect("native caught-error path");
+    assert_eq!(native, established);
+    assert_eq!(
+        native,
+        runmat_value::Value::OutputList(vec![
+            runmat_value::Value::Num(-1.0),
+            runmat_value::Value::String("RunMat:IndexOutOfBounds".into()),
+        ])
+    );
+
+    let nested = ProcedureInvocation {
+        target: ProcedureTarget::Function("nativeNestedTry".into()),
+        arguments: Vec::new(),
+        requested_outputs: 2,
+    };
+    let established_nested =
+        block_on(session.invoke_executable(&unit, nested.clone(), &InvocationControl::default()))
+            .expect("established nested catch/rethrow path");
+    let native_nested = block_on(session.invoke_executable(
+        &unit,
+        nested,
+        &InvocationControl::default().force_generic_native(),
+    ))
+    .expect("native nested catch/rethrow path");
+    assert_eq!(native_nested, established_nested);
+    assert_eq!(
+        native_nested,
+        runmat_value::Value::OutputList(vec![
+            runmat_value::Value::Num(7.0),
+            runmat_value::Value::String("RunMat:IndexOutOfBounds".into()),
+        ])
+    );
+
+    for (argument, expected) in [
+        (
+            -1.0,
+            runmat_value::Value::OutputList(vec![
+                runmat_value::Value::Num(0.0),
+                runmat_value::Value::String("RunMat:IndexOutOfBounds".into()),
+            ]),
+        ),
+        (
+            4.0,
+            runmat_value::Value::OutputList(vec![
+                runmat_value::Value::Num(5.0),
+                runmat_value::Value::Num(0.0),
+            ]),
+        ),
+    ] {
+        let nested_control = ProcedureInvocation {
+            target: ProcedureTarget::Function("nativeNestedControl".into()),
+            arguments: vec![runmat_value::Value::Num(argument)],
+            requested_outputs: 2,
+        };
+        let established = block_on(session.invoke_executable(
+            &unit,
+            nested_control.clone(),
+            &InvocationControl::default(),
+        ))
+        .expect("established nested-control try path");
+        let native = block_on(session.invoke_executable(
+            &unit,
+            nested_control,
+            &InvocationControl::default().force_generic_native(),
+        ))
+        .expect("native nested-control try path");
+        assert_eq!(native, established);
+        assert_eq!(native, expected);
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn forced_generic_native_executable_lane_matches_async_suspension_resume() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    session.set_compat_mode(runmat_parser::CompatMode::RunMat);
+    let source = ExecutableSource::new(
+        "core-native-async-test@1",
+        "nativeAwait.m",
+        "async function y = asyncPass(x)\ny = x + 1;\nend\nasync function y = asyncFail()\nvalues = [1, 2];\ny = values(3);\nend\nfunction resetAsyncCount()\nglobal asyncResumeCount\nasyncResumeCount = 0;\nend\nasync function y = nativeAwait(x)\ny = await(asyncPass(x));\nend\nasync function y = nativeSpawnAwait(x)\ntask = spawn(asyncPass(x));\ny = await(task);\nend\nasync function [y, count] = nativeNoReplay(x)\nglobal asyncResumeCount\nasyncResumeCount = asyncResumeCount + 1;\ny = await(asyncPass(x));\ncount = asyncResumeCount;\nend\nasync function [y, id] = nativeAwaitCatch()\ntry\ny = await(asyncFail());\nid = 0;\ncatch e\ny = 7;\nid = e.identifier;\nend\nend\n",
+    );
+    let unit = block_on(session.compile_executable_unit(source, None)).expect("compile async unit");
+
+    for function in ["nativeAwait", "nativeSpawnAwait"] {
+        let invocation = ProcedureInvocation {
+            target: ProcedureTarget::Function(function.into()),
+            arguments: vec![runmat_value::Value::Num(4.0)],
+            requested_outputs: 1,
+        };
+        let established = block_on(session.invoke_executable(
+            &unit,
+            invocation.clone(),
+            &InvocationControl::default(),
+        ))
+        .expect("established async path");
+        let native = block_on(session.invoke_executable(
+            &unit,
+            invocation,
+            &InvocationControl::default().force_generic_native(),
+        ))
+        .expect("native async path");
+        assert_eq!(native, established);
+        assert_eq!(native, runmat_value::Value::Num(5.0));
+    }
+
+    let reset = ProcedureInvocation {
+        target: ProcedureTarget::Function("resetAsyncCount".into()),
+        arguments: Vec::new(),
+        requested_outputs: 0,
+    };
+    let no_replay = ProcedureInvocation {
+        target: ProcedureTarget::Function("nativeNoReplay".into()),
+        arguments: vec![runmat_value::Value::Num(4.0)],
+        requested_outputs: 2,
+    };
+    block_on(session.invoke_executable(&unit, reset.clone(), &InvocationControl::default()))
+        .expect("reset established async counter");
+    let established = block_on(session.invoke_executable(
+        &unit,
+        no_replay.clone(),
+        &InvocationControl::default(),
+    ))
+    .expect("established no-replay async path");
+    block_on(session.invoke_executable(&unit, reset, &InvocationControl::default()))
+        .expect("reset native async counter");
+    let native = block_on(session.invoke_executable(
+        &unit,
+        no_replay,
+        &InvocationControl::default().force_generic_native(),
+    ))
+    .expect("native no-replay async path");
+    assert_eq!(native, established);
+    assert_eq!(
+        native,
+        runmat_value::Value::OutputList(vec![
+            runmat_value::Value::Num(5.0),
+            runmat_value::Value::Num(1.0),
+        ])
+    );
+
+    let caught = ProcedureInvocation {
+        target: ProcedureTarget::Function("nativeAwaitCatch".into()),
+        arguments: Vec::new(),
+        requested_outputs: 2,
+    };
+    let established =
+        block_on(session.invoke_executable(&unit, caught.clone(), &InvocationControl::default()))
+            .expect("established caught async failure");
+    let native = block_on(session.invoke_executable(
+        &unit,
+        caught,
+        &InvocationControl::default().force_generic_native(),
+    ))
+    .expect("native caught async failure");
+    assert_eq!(native, established);
+    assert_eq!(
+        native,
+        runmat_value::Value::OutputList(vec![
+            runmat_value::Value::Num(7.0),
+            runmat_value::Value::String("RunMat:IndexOutOfBounds".into()),
+        ])
+    );
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn forced_generic_native_executable_lane_matches_lexical_capture_calls_and_handles() {
+    let mut session = RunMatSession::with_options(false, false).expect("session init");
+    session.set_compat_mode(runmat_parser::CompatMode::RunMat);
+    let source = ExecutableSource::new(
+        "core-native-captures-test@1",
+        "nativeCaptures.m",
+        "function [direct, sharedAfter, handled, anonymous, recursive, escaped] = nativeCaptures(x)\nshared = x;\nfunction y = bump(delta)\nshared = shared + delta;\ny = shared;\nend\ndirect = bump(2);\nsharedAfter = shared;\nhandle = @bump;\nhandled = feval(handle, 3);\noffset = 10;\nclosure = @(value) value + offset;\nanonymous = feval(closure, 1);\nrecursive = nestedRecursive(3);\nreturned = makeAdder(7);\nescaped = feval(returned, 2);\nfunction y = nestedRecursive(n)\nif n <= 1\ny = shared;\nelse\ny = shared + nestedRecursive(n - 1);\nend\nend\nfunction result = makeAdder(base)\nfunction y = add(value)\ny = base + value;\nend\nresult = @add;\nend\nend\n",
+    );
+    let unit =
+        block_on(session.compile_executable_unit(source, None)).expect("compile capture unit");
+    let invocation = ProcedureInvocation {
+        target: ProcedureTarget::Function("nativeCaptures".into()),
+        arguments: vec![runmat_value::Value::Num(4.0)],
+        requested_outputs: 6,
+    };
+    let established = block_on(session.invoke_executable(
+        &unit,
+        invocation.clone(),
+        &InvocationControl::default(),
+    ))
+    .expect("established capture path");
+    let native = block_on(session.invoke_executable(
+        &unit,
+        invocation,
+        &InvocationControl::default().force_generic_native(),
+    ))
+    .expect("native capture path");
+    assert_eq!(native, established);
+    assert_eq!(
+        native,
+        runmat_value::Value::OutputList(vec![
+            runmat_value::Value::Num(6.0),
+            runmat_value::Value::Num(6.0),
+            runmat_value::Value::Num(9.0),
+            runmat_value::Value::Num(11.0),
+            runmat_value::Value::Num(18.0),
+            runmat_value::Value::Num(9.0),
+        ])
+    );
+}

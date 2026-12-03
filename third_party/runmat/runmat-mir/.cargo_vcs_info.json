@@ -1,0 +1,7 @@
+{
+  "git": {
+    "sha1": "a26ec81abb2f42ad71b6983c136f7e701ecb367a",
+    "dirty": true
+  },
+  "path_in_vcs": "crates/runmat-mir"
+}

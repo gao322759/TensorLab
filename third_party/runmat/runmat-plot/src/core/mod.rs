@@ -1,0 +1,23 @@
+//! Core rendering and scene management for RunMat Plot
+//!
+//! This module provides the foundational components for GPU-accelerated
+//! interactive plotting, including WGPU rendering, scene graphs, and
+//! camera systems.
+
+pub mod camera;
+pub mod depth;
+pub mod gpu_pack;
+pub mod interaction;
+pub mod plot_renderer;
+pub mod renderer;
+pub mod scene;
+pub mod viewport;
+
+pub use camera::{Camera, CameraController, CameraViewPreset, MouseButton, ProjectionType};
+pub use depth::{ClipPolicy, DepthMode};
+pub use gpu_pack::GpuPackContext;
+pub use interaction::{EventHandler, KeyCode, PlotEvent};
+pub use plot_renderer::{plot_utils, PlotRenderConfig, PlotRenderer, RenderResult};
+pub use renderer::*;
+pub use scene::*;
+pub use viewport::{data_units_per_px, data_units_per_px_3d, data_units_per_px_3d_camera};

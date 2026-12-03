@@ -1,0 +1,162 @@
+use anyhow::{anyhow, ensure, Result};
+use bytemuck::{bytes_of, cast_slice, Pod, Zeroable};
+use futures::channel::oneshot;
+use log::{debug, error};
+use once_cell::sync::OnceCell;
+use rand::seq::SliceRandom;
+use runmat_accelerate_api::{
+    AccelContextHandle, AccelContextKind, AccelDownloadFuture, AccelProvider, AccelProviderFuture,
+    ApiDeviceInfo, CorrcoefNormalization, CorrcoefOptions, CorrcoefRows, CovNormalization, CovRows,
+    CovarianceOptions, FindDirection, FspecialRequest, GpuTensorHandle, GpuTensorStorage,
+    HostTensorOwned, HostTensorView, ImfilterOptions, IsMemberOptions, IsMemberResult,
+    MeshgridAxisView, PagefunOp, PagefunRequest, ProviderAdamUpdateRequest,
+    ProviderAdamUpdateResult, ProviderBandwidth, ProviderBlackScholesPriceRequest,
+    ProviderBlackScholesPriceResult, ProviderCholResult, ProviderCondNorm, ProviderConv1dOptions,
+    ProviderConvMode, ProviderConvOrientation, ProviderCovarianceToCorrelationResult,
+    ProviderCrossentropyMode, ProviderCrossentropyRequest, ProviderCrossentropyResult,
+    ProviderCummaxResult, ProviderCumminResult, ProviderEigResult, ProviderFindResult,
+    ProviderHermitianKind, ProviderIirFilterOptions, ProviderIirFilterResult, ProviderInvOptions,
+    ProviderLinsolveOptions, ProviderLinsolveResult, ProviderLuResult, ProviderMeshgridResult,
+    ProviderNanMode, ProviderNdgridRequest, ProviderNdgridResult, ProviderNormOrder,
+    ProviderPinvOptions, ProviderPolyderQuotient, ProviderPolyfitResult, ProviderPolyvalOptions,
+    ProviderPrecision, ProviderQrOptions, ProviderQrPivot, ProviderQrPowerIterResult,
+    ProviderQrResult, ProviderScanDirection, ProviderSpectralFrameMode, ProviderSpectralRange,
+    ProviderSpectralRequest, ProviderSpectralResult, ProviderStdNormalization,
+    ProviderSymmetryKind, ReduceDimResult, ReductionFlavor, ReductionTwoPassMode, SetdiffOptions,
+    SetdiffResult, SortComparison, SortOrder, SortResult, SortRowsColumnSpec,
+    SpawnHandleConcurrency, UnionOptions, UnionResult, UniqueOptions, UniqueResult, WgpuBufferRef,
+};
+use runmat_runtime::builtins::common::shape::normalize_scalar_shape;
+use runmat_runtime::builtins::image::filters::fspecial::{
+    spec_from_request as runtime_fspecial_spec_from_request, FspecialFilterSpec,
+};
+use runmat_value::{Tensor, Value};
+
+use runmat_runtime::builtins::math::linalg::ops::{
+    mldivide_host_real_for_provider, mrdivide_host_real_for_provider,
+};
+use runmat_runtime::builtins::math::linalg::solve::cond::cond_host_real_for_provider;
+use runmat_runtime::builtins::math::linalg::solve::inv::inv_host_real_for_provider;
+use runmat_runtime::builtins::math::linalg::solve::linsolve::linsolve_host_real_for_provider;
+use runmat_runtime::builtins::math::linalg::solve::norm::norm_host_real_for_provider;
+use runmat_runtime::builtins::math::linalg::solve::pinv::pinv_host_real_for_provider;
+use runmat_runtime::builtins::math::linalg::solve::rank::rank_host_real_for_provider;
+use runmat_runtime::builtins::math::linalg::solve::rcond::rcond_host_real_for_provider;
+use runmat_runtime::builtins::math::linalg::structure::bandwidth::ensure_matrix_shape as ensure_bandwidth_shape;
+use runmat_runtime::builtins::math::linalg::structure::ishermitian::ishermitian_host_real_data;
+use runmat_runtime::builtins::math::linalg::structure::issymmetric::ensure_matrix_shape as ensure_symmetry_shape;
+use runmat_runtime::builtins::math::linalg::structure::symrcm::symrcm_host_real_data;
+use runmat_runtime::builtins::math::reduction::{compute_median_inplace, matlab_gradient_shape};
+use runmat_runtime::RuntimeError;
+use runmat_time::Instant;
+use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
+use std::cmp::Ordering;
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU32, AtomicU64};
+use std::sync::{Arc, Mutex};
+use tracing::info_span;
+use wgpu::util::DeviceExt;
+
+#[path = "ops/comms.rs"]
+mod comms;
+#[path = "ops/constructors.rs"]
+mod constructors;
+#[path = "ops/context.rs"]
+mod context;
+#[path = "core.rs"]
+mod core;
+#[path = "ops/deep_learning.rs"]
+mod deep_learning;
+#[path = "ops/elementwise.rs"]
+mod elementwise;
+#[path = "ops/fft/mod.rs"]
+mod fft;
+#[path = "ops/finance.rs"]
+mod finance;
+#[path = "helpers.rs"]
+mod helpers;
+#[path = "ops/image.rs"]
+mod image;
+#[path = "ops/indexing.rs"]
+mod indexing;
+#[path = "init.rs"]
+mod init;
+#[path = "ops/integer.rs"]
+mod integer;
+#[path = "ops/interpolation.rs"]
+mod interpolation;
+#[path = "ops/io.rs"]
+mod io;
+#[path = "ops/linalg/mod.rs"]
+mod linalg;
+#[path = "ops/polynomial.rs"]
+mod polynomial;
+#[path = "ops/random.rs"]
+mod random;
+#[path = "ops/reduction/mod.rs"]
+mod reduction;
+#[path = "ops/signal.rs"]
+mod signal;
+#[path = "ops/solve.rs"]
+mod solve;
+#[path = "ops/telemetry.rs"]
+mod telemetry;
+#[path = "ops/tensor.rs"]
+mod tensor;
+#[path = "ops/window.rs"]
+mod window;
+
+use self::window::WindowKind;
+
+use crate::backend::wgpu::autotune::AutotuneController;
+use crate::backend::wgpu::cache::bind_group::BindGroupCache;
+use crate::backend::wgpu::params::{
+    BandwidthParams, Conv1dParams, CummaxParams, CumminParams, CumprodParams, CumsumParams,
+    DiffParams, FilterParams, GradientParamsF32, GradientParamsF64, Interp1ParamsF32,
+    Interp1ParamsF64, LinearGatherParams, LinearScatterParams, QrPowerIterParams,
+    SymmetryParamsF32, SymmetryParamsF64, SyrkParams, TrapezoidParamsF32, TrapezoidParamsF64,
+    SYRK_FLAG_ACCUMULATE, SYRK_FLAG_FILL_BOTH,
+};
+use crate::backend::wgpu::pipelines::WgpuPipelines;
+use crate::backend::wgpu::residency::{BufferResidency, BufferUsageClass};
+use crate::backend::wgpu::resources::{KernelResourceRegistry, UniformBufferKey};
+use crate::backend::wgpu::types::NumericPrecision;
+const QR_DEVICE_MAX_COLS: usize = 64;
+const QR_DEVICE_MAX_ELEMS: usize = 1_000_000;
+use crate::fusion::{active_fusion, active_group_plan_clone};
+use crate::host_lu::{lu_factor_host, LuHostFactors};
+use crate::sortrows_host::{sort_rows_host, SortRowsHostOutputs};
+use crate::telemetry::AccelTelemetry;
+
+#[path = "backend_shared.rs"]
+pub(crate) mod backend_shared;
+#[path = "backend_types.rs"]
+pub(crate) mod backend_types;
+#[path = "trait_impl.rs"]
+mod trait_impl;
+
+pub(super) use backend_shared::*;
+pub(super) use backend_types::*;
+#[cfg(not(target_arch = "wasm32"))]
+fn install_device_error_handlers(device: &wgpu::Device) {
+    device.on_uncaptured_error(Box::new(|error| {
+        error!("WGPU uncaptured error: {:?}", error);
+        #[cfg(test)]
+        eprintln!("WGPU uncaptured error: {error:?}");
+    }));
+    device.set_device_lost_callback(|reason, message| {
+        error!("WGPU device lost: reason={:?}, message={}", reason, message);
+        #[cfg(test)]
+        eprintln!("WGPU device lost: reason={reason:?}, message={message}");
+    });
+}
+
+#[cfg(target_arch = "wasm32")]
+fn install_device_error_handlers(device: &wgpu::Device) {
+    device.on_uncaptured_error(Box::new(|error| {
+        error!("WGPU uncaptured error (wasm): {:?}", error);
+    }));
+    debug!("wgpu set_device_lost_callback not supported on wasm targets");
+}

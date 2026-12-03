@@ -1,0 +1,2832 @@
+use runmat_time::{duration_ns_saturating, system_time_now, Instant};
+use std::collections::HashMap;
+use std::env;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::{Duration, UNIX_EPOCH};
+
+use crate::{
+    auto_offload_options,
+    fusion::{active_fusion, FusionKind},
+    fusion_residency,
+    placement::{
+        plan_local, LocalPlacementOutcome, LocalPlacementRequest, PlacementAttribute,
+        PlacementEventKind, PlacementPolicy, PlacementTraceContext, PlacementVariant,
+    },
+    precision::ensure_provider_supports_dtype,
+    AutoOffloadLogLevel,
+};
+use anyhow::{anyhow, Result};
+use futures::lock::Mutex as AsyncMutex;
+use log::{debug, info, trace, warn};
+use once_cell::sync::{Lazy, OnceCell};
+use runmat_accelerate_api::{
+    AccelProvider, ApiDeviceInfo, HostTensorView, ProviderOperationFamily, ProviderPrecision,
+    ProviderRejectionCode, ProviderWorkload,
+};
+use runmat_builtins::{builtin_functions, AccelTag};
+use runmat_execution::{
+    CandidateExecutionLocation, CandidateOutputResidency, CandidatePreparationState,
+    EstimateConfidence, EstimateSource, ExecutionCandidateDescriptor, ExecutionCandidateKind,
+    ExecutionCostComponents, ExecutionCostEstimate,
+};
+use runmat_runtime::builtins::common::{
+    spec::{builtin_residency_policy, ResidencyPolicy},
+    tensor::tensor_element_len,
+};
+use runmat_runtime::gather_if_needed_async;
+use runmat_value::{Tensor, Value};
+use serde::{Deserialize, Serialize};
+
+const DEFAULT_CPU_ELEM_PER_ELEM: f64 = 1.0e-7;
+const DEFAULT_CPU_REDUCTION_PER_ELEM: f64 = 1.2e-7;
+const DEFAULT_CPU_MATMUL_PER_FLOP: f64 = 2.5e-11;
+const SMALL_BATCH_DEFAULT_MAX_DIM: usize = 8;
+const SMALL_BATCH_DEFAULT_MIN_ELEMS: usize = 1_048_576;
+const DECISION_LOG_CAPACITY: usize = 128;
+const CALIBRATION_VERSION: u32 = 1;
+
+#[derive(Clone, Copy, Debug)]
+pub enum BinaryOp {
+    Elementwise,
+    MatMul,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum UnaryOp {
+    Generic,
+    Transpose,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum ReductionOp {
+    Sum,
+    Mean,
+    Min,
+    Max,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct ThresholdConfig {
+    unary_min_elems: usize,
+    binary_min_elems: usize,
+    reduction_min_elems: usize,
+    matmul_min_flops: usize,
+    cpu_elem_per_elem: f64,
+    cpu_reduction_per_elem: f64,
+    cpu_matmul_per_flop: f64,
+    small_batch_max_dim: usize,
+    small_batch_min_elems: usize,
+}
+
+impl Default for ThresholdConfig {
+    fn default() -> Self {
+        Self {
+            unary_min_elems: 4_096,
+            binary_min_elems: 4_096,
+            reduction_min_elems: 256,
+            matmul_min_flops: 1_000_000, // roughly 100x100x100
+            cpu_elem_per_elem: DEFAULT_CPU_ELEM_PER_ELEM,
+            cpu_reduction_per_elem: DEFAULT_CPU_REDUCTION_PER_ELEM,
+            cpu_matmul_per_flop: DEFAULT_CPU_MATMUL_PER_FLOP,
+            small_batch_max_dim: SMALL_BATCH_DEFAULT_MAX_DIM,
+            small_batch_min_elems: SMALL_BATCH_DEFAULT_MIN_ELEMS,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct AutoOffloadDecisionEntry {
+    pub timestamp_ms: u128,
+    pub operation: String,
+    pub elements: Option<usize>,
+    pub flops: Option<usize>,
+    pub batch: Option<usize>,
+    pub decision: AutoOffloadDisposition,
+    pub reason: DecisionReason,
+    pub cpu_estimate_ms: Option<f64>,
+    pub gpu_estimate_ms: Option<f64>,
+    pub threshold: Option<usize>,
+    pub fusion_kind: Option<FusionKind>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum AutoOffloadDisposition {
+    Gpu,
+    Cpu,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum DecisionReason {
+    FusionOverride,
+    Residency,
+    SmallBatchGuard,
+    ProfileModel,
+    Threshold,
+    Disabled,
+    ProviderRejected,
+    CostModel,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ThresholdSnapshot {
+    pub unary_min_elems: usize,
+    pub binary_min_elems: usize,
+    pub reduction_min_elems: usize,
+    pub matmul_min_flops: usize,
+    pub cpu_elem_per_elem: f64,
+    pub cpu_reduction_per_elem: f64,
+    pub cpu_matmul_per_flop: f64,
+    pub small_batch_max_dim: usize,
+    pub small_batch_min_elems: usize,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct AutoOffloadCalibrationSummary {
+    pub previous: ThresholdSnapshot,
+    pub delta: ThresholdDelta,
+}
+
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct ThresholdDelta {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cpu_elem_per_elem: Option<ThresholdDeltaEntry>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cpu_reduction_per_elem: Option<ThresholdDeltaEntry>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cpu_matmul_per_flop: Option<ThresholdDeltaEntry>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ThresholdDeltaEntry {
+    pub before: f64,
+    pub after: f64,
+    pub absolute: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ratio: Option<f64>,
+}
+
+impl ThresholdDeltaEntry {
+    fn new(before: f64, after: f64) -> Self {
+        let absolute = after - before;
+        let ratio = if before.abs() > f64::EPSILON {
+            Some(after / before)
+        } else {
+            None
+        };
+        Self {
+            before,
+            after,
+            absolute,
+            ratio,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct AutoOffloadReport {
+    pub provider: Option<CachedProviderInfo>,
+    pub thresholds: ThresholdSnapshot,
+    pub base_source: ThresholdBase,
+    pub env_overrides_applied: bool,
+    pub cache_path: Option<String>,
+    pub calibrate_duration_ms: Option<u128>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub calibration: Option<AutoOffloadCalibrationSummary>,
+    pub decisions: Vec<AutoOffloadDecisionEntry>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum ThresholdBase {
+    BuiltInDefault,
+    LoadedFromCache,
+    Calibrated,
+}
+
+impl ThresholdBase {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            ThresholdBase::BuiltInDefault => "built-in-default",
+            ThresholdBase::LoadedFromCache => "loaded-from-cache",
+            ThresholdBase::Calibrated => "calibrated",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CachedProviderInfo {
+    pub name: String,
+    pub vendor: String,
+    pub backend: Option<String>,
+    pub device_id: u32,
+}
+
+#[derive(Debug, Clone)]
+struct AutoOffloadState {
+    provider: Option<CachedProviderInfo>,
+    thresholds: ThresholdConfig,
+    base_source: ThresholdBase,
+    env_overrides_applied: bool,
+    cache_path: Option<String>,
+    calibrate_duration_ms: Option<u128>,
+    previous_thresholds: Option<ThresholdConfig>,
+    calibration_delta: Option<ThresholdDelta>,
+}
+
+#[derive(Clone)]
+struct DecisionEvaluation {
+    recommend_gpu: bool,
+    reason: DecisionReason,
+    cpu_secs: Option<f64>,
+    gpu_secs: Option<f64>,
+    threshold: Option<usize>,
+    fusion_kind: Option<FusionKind>,
+    batch: Option<usize>,
+}
+
+struct DecisionLog {
+    entries: Vec<AutoOffloadDecisionEntry>,
+}
+
+impl DecisionLog {
+    fn new() -> Self {
+        Self {
+            entries: Vec::new(),
+        }
+    }
+
+    fn push(&mut self, entry: AutoOffloadDecisionEntry) {
+        self.entries.push(entry);
+        if self.entries.len() > DECISION_LOG_CAPACITY {
+            let overflow = self.entries.len() - DECISION_LOG_CAPACITY;
+            self.entries.drain(0..overflow);
+        }
+    }
+
+    fn snapshot(&self) -> Vec<AutoOffloadDecisionEntry> {
+        self.entries.clone()
+    }
+
+    fn clear(&mut self) {
+        self.entries.clear();
+    }
+}
+
+static DECISION_LOG: Lazy<Mutex<DecisionLog>> = Lazy::new(|| Mutex::new(DecisionLog::new()));
+static AUTO_STATE: OnceCell<Mutex<AutoOffloadState>> = OnceCell::new();
+
+fn record_decision(entry: AutoOffloadDecisionEntry) -> PlacementTraceContext {
+    let trace = crate::placement::begin_trace(&entry.operation, None);
+    let attributes = decision_attributes(&entry);
+    trace.event(
+        PlacementEventKind::Candidate,
+        Some(PlacementVariant::SharedRuntime),
+        Some("legacy_cpu_candidate"),
+        entry.cpu_estimate_ms.and_then(milliseconds_to_nanoseconds),
+        None,
+        &attributes,
+    );
+    trace.event(
+        PlacementEventKind::Candidate,
+        Some(PlacementVariant::ProviderOperation),
+        Some("legacy_provider_candidate"),
+        entry.gpu_estimate_ms.and_then(milliseconds_to_nanoseconds),
+        None,
+        &attributes,
+    );
+    let selected = if entry.decision == AutoOffloadDisposition::Gpu {
+        PlacementVariant::ProviderOperation
+    } else {
+        PlacementVariant::SharedRuntime
+    };
+    trace.event(
+        PlacementEventKind::Selected,
+        Some(selected),
+        Some(decision_reason_token(entry.reason)),
+        None,
+        None,
+        &attributes,
+    );
+    if let Ok(mut log) = DECISION_LOG.lock() {
+        log.push(entry);
+    }
+    trace
+}
+
+fn decision_attributes(entry: &AutoOffloadDecisionEntry) -> Vec<PlacementAttribute> {
+    [
+        (
+            "elements",
+            entry.elements.and_then(|value| u64::try_from(value).ok()),
+        ),
+        (
+            "flops",
+            entry.flops.and_then(|value| u64::try_from(value).ok()),
+        ),
+        (
+            "batch",
+            entry.batch.and_then(|value| u64::try_from(value).ok()),
+        ),
+        (
+            "legacy_threshold",
+            entry.threshold.and_then(|value| u64::try_from(value).ok()),
+        ),
+    ]
+    .into_iter()
+    .filter_map(|(key, value)| {
+        value.map(|value| PlacementAttribute {
+            key: key.to_string(),
+            value,
+        })
+    })
+    .collect()
+}
+
+fn decision_reason_token(reason: DecisionReason) -> &'static str {
+    match reason {
+        DecisionReason::FusionOverride => "legacy_fusion_override",
+        DecisionReason::Residency => "legacy_residency",
+        DecisionReason::SmallBatchGuard => "legacy_small_batch_guard",
+        DecisionReason::ProfileModel => "legacy_profile_model",
+        DecisionReason::Threshold => "legacy_threshold",
+        DecisionReason::Disabled => "legacy_disabled",
+        DecisionReason::ProviderRejected => "provider_feasibility_rejected",
+        DecisionReason::CostModel => "unified_cost_model",
+    }
+}
+
+fn milliseconds_to_nanoseconds(milliseconds: f64) -> Option<u64> {
+    let nanoseconds = milliseconds * 1_000_000.0;
+    nanoseconds
+        .is_finite()
+        .then(|| nanoseconds.max(0.0).min(u64::MAX as f64) as u64)
+}
+
+fn snapshot_decisions() -> Vec<AutoOffloadDecisionEntry> {
+    DECISION_LOG
+        .lock()
+        .map(|log| log.snapshot())
+        .unwrap_or_default()
+}
+
+fn clear_decisions() {
+    if let Ok(mut log) = DECISION_LOG.lock() {
+        log.clear();
+    }
+}
+
+fn now_millis() -> u128 {
+    system_time_now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_else(|_| Duration::from_secs(0))
+        .as_millis()
+}
+
+fn threshold_snapshot(cfg: &ThresholdConfig) -> ThresholdSnapshot {
+    ThresholdSnapshot {
+        unary_min_elems: cfg.unary_min_elems,
+        binary_min_elems: cfg.binary_min_elems,
+        reduction_min_elems: cfg.reduction_min_elems,
+        matmul_min_flops: cfg.matmul_min_flops,
+        cpu_elem_per_elem: cfg.cpu_elem_per_elem,
+        cpu_reduction_per_elem: cfg.cpu_reduction_per_elem,
+        cpu_matmul_per_flop: cfg.cpu_matmul_per_flop,
+        small_batch_max_dim: cfg.small_batch_max_dim,
+        small_batch_min_elems: cfg.small_batch_min_elems,
+    }
+}
+
+fn compute_delta(before: &ThresholdConfig, after: &ThresholdConfig) -> ThresholdDelta {
+    let mut delta = ThresholdDelta::default();
+
+    if (before.cpu_elem_per_elem - after.cpu_elem_per_elem).abs() > f64::EPSILON {
+        delta.cpu_elem_per_elem = Some(ThresholdDeltaEntry::new(
+            before.cpu_elem_per_elem,
+            after.cpu_elem_per_elem,
+        ));
+    }
+
+    if (before.cpu_reduction_per_elem - after.cpu_reduction_per_elem).abs() > f64::EPSILON {
+        delta.cpu_reduction_per_elem = Some(ThresholdDeltaEntry::new(
+            before.cpu_reduction_per_elem,
+            after.cpu_reduction_per_elem,
+        ));
+    }
+
+    if (before.cpu_matmul_per_flop - after.cpu_matmul_per_flop).abs() > f64::EPSILON {
+        delta.cpu_matmul_per_flop = Some(ThresholdDeltaEntry::new(
+            before.cpu_matmul_per_flop,
+            after.cpu_matmul_per_flop,
+        ));
+    }
+
+    delta
+}
+
+#[derive(Debug, Deserialize)]
+struct CalibrationFile {
+    #[serde(default)]
+    suite: Option<CalibrationSuiteSection>,
+    #[serde(default)]
+    auto_offload_calibration: Option<CalibrationSample>,
+}
+
+#[derive(Debug, Deserialize)]
+struct CalibrationSuiteSection {
+    #[serde(default)]
+    auto_offload_calibration: Option<CalibrationSample>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct CalibrationSample {
+    #[serde(default)]
+    runs: usize,
+    #[serde(default, rename = "cpu_time_ms")]
+    cpu_time: CalibrationTimes,
+    #[serde(default)]
+    units: CalibrationUnits,
+    #[serde(default)]
+    provider: Option<CalibrationProviderInfo>,
+    #[serde(default)]
+    provider_conflict: bool,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+struct CalibrationTimes {
+    #[serde(default)]
+    elementwise: f64,
+    #[serde(default)]
+    reduction: f64,
+    #[serde(default)]
+    matmul: f64,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+struct CalibrationUnits {
+    #[serde(default)]
+    elementwise: f64,
+    #[serde(default)]
+    reduction: f64,
+    #[serde(default, rename = "matmul_flops")]
+    matmul_flops: f64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct CalibrationProviderInfo {
+    name: String,
+    vendor: String,
+    #[serde(default)]
+    backend: Option<String>,
+    device_id: u32,
+}
+
+#[derive(Debug, Serialize)]
+pub struct AutoOffloadCalibrationOutcome {
+    pub runs: usize,
+    pub before: ThresholdSnapshot,
+    pub after: ThresholdSnapshot,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub delta: Option<ThresholdDelta>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub persisted_to: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub provider: Option<CachedProviderInfo>,
+    pub commit: bool,
+}
+
+fn load_calibration_sample(path: &Path) -> Result<CalibrationSample> {
+    let payload = fs::read_to_string(path).map_err(|e| anyhow!(e.to_string()))?;
+    let file: CalibrationFile = serde_json::from_str(&payload)
+        .map_err(|e| anyhow!(format!("failed to parse calibration file: {e}")))?;
+    if let Some(suite) = file.suite {
+        if let Some(sample) = suite.auto_offload_calibration {
+            return Ok(sample);
+        }
+    }
+    if let Some(sample) = file.auto_offload_calibration {
+        return Ok(sample);
+    }
+    Err(anyhow!(
+        "calibration file does not contain an auto_offload_calibration section"
+    ))
+}
+
+fn apply_calibration_sample(
+    cfg: &mut ThresholdConfig,
+    sample: &CalibrationSample,
+) -> Option<ThresholdDelta> {
+    let mut delta = ThresholdDelta::default();
+    let mut changed = false;
+
+    if sample.units.elementwise > 0.0 && sample.cpu_time.elementwise > 0.0 {
+        let secs_per_elem = (sample.cpu_time.elementwise / 1_000.0) / sample.units.elementwise;
+        if secs_per_elem.is_finite()
+            && secs_per_elem > 0.0
+            && (cfg.cpu_elem_per_elem - secs_per_elem).abs() > f64::EPSILON
+        {
+            delta.cpu_elem_per_elem = Some(ThresholdDeltaEntry::new(
+                cfg.cpu_elem_per_elem,
+                secs_per_elem,
+            ));
+            cfg.cpu_elem_per_elem = secs_per_elem;
+            changed = true;
+        }
+    }
+
+    if sample.units.reduction > 0.0 && sample.cpu_time.reduction > 0.0 {
+        let secs_per_elem = (sample.cpu_time.reduction / 1_000.0) / sample.units.reduction;
+        if secs_per_elem.is_finite()
+            && secs_per_elem > 0.0
+            && (cfg.cpu_reduction_per_elem - secs_per_elem).abs() > f64::EPSILON
+        {
+            delta.cpu_reduction_per_elem = Some(ThresholdDeltaEntry::new(
+                cfg.cpu_reduction_per_elem,
+                secs_per_elem,
+            ));
+            cfg.cpu_reduction_per_elem = secs_per_elem;
+            changed = true;
+        }
+    }
+
+    if sample.units.matmul_flops > 0.0 && sample.cpu_time.matmul > 0.0 {
+        let secs_per_flop = (sample.cpu_time.matmul / 1_000.0) / sample.units.matmul_flops;
+        if secs_per_flop.is_finite()
+            && secs_per_flop > 0.0
+            && (cfg.cpu_matmul_per_flop - secs_per_flop).abs() > f64::EPSILON
+        {
+            delta.cpu_matmul_per_flop = Some(ThresholdDeltaEntry::new(
+                cfg.cpu_matmul_per_flop,
+                secs_per_flop,
+            ));
+            cfg.cpu_matmul_per_flop = secs_per_flop;
+            changed = true;
+        }
+    }
+
+    if changed {
+        Some(delta)
+    } else {
+        None
+    }
+}
+
+pub fn apply_auto_offload_calibration_from_file(
+    path: &Path,
+    commit: bool,
+) -> Result<AutoOffloadCalibrationOutcome> {
+    let sample = load_calibration_sample(path)?;
+    if sample.runs == 0 {
+        return Err(anyhow!("calibration sample contains zero runs"));
+    }
+
+    let provider = runmat_accelerate_api::provider()
+        .ok_or_else(|| anyhow!("no acceleration provider registered"))?;
+    let device_info = provider.device_info_struct();
+
+    if let Some(ref prov) = sample.provider {
+        if prov.name != device_info.name
+            || prov.vendor != device_info.vendor
+            || prov.backend.as_deref() != device_info.backend.as_deref()
+            || prov.device_id != device_info.device_id
+        {
+            warn!(
+                "Calibration provider mismatch: sample='{} ({})' device='{} ({})'",
+                prov.name, prov.vendor, device_info.name, device_info.vendor
+            );
+        }
+        if sample.provider_conflict {
+            warn!("Calibration sample reported provider conflict across cases");
+        }
+    }
+
+    let (mut cfg, _) = load_cached_thresholds(&device_info)
+        .unwrap_or_else(|| (ThresholdConfig::default(), PathBuf::new()));
+    let before_cfg = cfg.clone();
+
+    let delta = apply_calibration_sample(&mut cfg, &sample)
+        .ok_or_else(|| anyhow!("calibration sample did not produce coefficient updates"))?;
+
+    let mut persisted_to: Option<PathBuf> = None;
+    if commit {
+        persisted_to = Some(persist_thresholds(&device_info, &cfg)?);
+    }
+
+    if let Some(state_mutex) = AUTO_STATE.get() {
+        if let Ok(mut state) = state_mutex.lock() {
+            state.previous_thresholds = Some(before_cfg.clone());
+            state.calibration_delta = Some(delta.clone());
+            if commit {
+                state.thresholds = cfg.clone();
+                state.base_source = ThresholdBase::Calibrated;
+                if let Some(ref path_buf) = persisted_to {
+                    state.cache_path = Some(path_buf.to_string_lossy().into_owned());
+                }
+                state.calibrate_duration_ms = None;
+            }
+        }
+    }
+
+    Ok(AutoOffloadCalibrationOutcome {
+        runs: sample.runs,
+        before: threshold_snapshot(&before_cfg),
+        after: threshold_snapshot(&cfg),
+        delta: Some(delta),
+        persisted_to: persisted_to.map(|p| p.to_string_lossy().into_owned()),
+        provider: Some(cached_provider_info(&device_info)),
+        commit,
+    })
+}
+
+fn cached_provider_info(info: &ApiDeviceInfo) -> CachedProviderInfo {
+    CachedProviderInfo {
+        name: info.name.clone(),
+        vendor: info.vendor.clone(),
+        backend: info.backend.clone(),
+        device_id: info.device_id,
+    }
+}
+
+fn cpu_estimate(per_unit: f64, units: usize) -> Option<f64> {
+    if per_unit.is_finite() && per_unit > 0.0 {
+        Some(per_unit * units as f64)
+    } else {
+        None
+    }
+}
+
+fn seconds_to_ns(seconds: f64) -> Option<u64> {
+    milliseconds_to_nanoseconds(seconds * 1_000.0)
+}
+
+fn ns_to_seconds(nanoseconds: u64) -> f64 {
+    nanoseconds as f64 / 1_000_000_000.0
+}
+
+fn provider_prior(evaluation: &DecisionEvaluation) -> ExecutionCostEstimate {
+    let cpu_ns = evaluation
+        .cpu_secs
+        .and_then(seconds_to_ns)
+        .unwrap_or(u64::MAX / 4);
+    let modeled_execution = evaluation.gpu_secs.and_then(seconds_to_ns);
+    let execution_ns = modeled_execution.unwrap_or_else(|| {
+        if evaluation.recommend_gpu {
+            cpu_ns.saturating_mul(3) / 4
+        } else {
+            cpu_ns.saturating_mul(5) / 4
+        }
+    });
+    ExecutionCostEstimate {
+        components: ExecutionCostComponents {
+            allocation_ns: 5_000,
+            queue_ns: 10_000,
+            execution_ns,
+            ..ExecutionCostComponents::default()
+        },
+        scratch_bytes: 0,
+        confidence: if modeled_execution.is_some() {
+            EstimateConfidence::Medium
+        } else {
+            EstimateConfidence::Prior
+        },
+        source: if modeled_execution.is_some() {
+            EstimateSource::Calibration
+        } else {
+            EstimateSource::StaticPrior
+        },
+    }
+}
+
+fn value_shape(value: &Value) -> Option<&[usize]> {
+    match value {
+        Value::Tensor(t) => Some(&t.shape),
+        Value::GpuTensor(handle) => Some(&handle.shape),
+        _ => None,
+    }
+}
+
+fn batch_dimension_from_value(value: &Value) -> Option<usize> {
+    let shape = value_shape(value)?;
+    if shape.len() < 3 {
+        return None;
+    }
+    shape.last().copied()
+}
+
+fn batch_dimension_from_values(values: &[&Value]) -> Option<usize> {
+    values
+        .iter()
+        .filter_map(|value| batch_dimension_from_value(value))
+        .min()
+}
+
+fn decision_entry(
+    operation: &str,
+    elements: Option<usize>,
+    flops: Option<usize>,
+    eval: &DecisionEvaluation,
+) -> AutoOffloadDecisionEntry {
+    AutoOffloadDecisionEntry {
+        timestamp_ms: now_millis(),
+        operation: operation.to_string(),
+        elements,
+        flops,
+        batch: eval.batch,
+        decision: if eval.recommend_gpu {
+            AutoOffloadDisposition::Gpu
+        } else {
+            AutoOffloadDisposition::Cpu
+        },
+        reason: eval.reason,
+        cpu_estimate_ms: eval.cpu_secs.map(|secs| secs * 1_000.0),
+        gpu_estimate_ms: eval.gpu_secs.map(|secs| secs * 1_000.0),
+        threshold: eval.threshold,
+        fusion_kind: eval.fusion_kind.clone(),
+    }
+}
+
+pub struct NativeAutoOffload {
+    provider: &'static dyn AccelProvider,
+    thresholds: ThresholdConfig,
+    enabled: bool,
+}
+
+static GLOBAL: OnceCell<Option<NativeAutoOffload>> = OnceCell::new();
+static GLOBAL_INIT_LOCK: Lazy<AsyncMutex<()>> = Lazy::new(|| AsyncMutex::new(()));
+static PROFILE_MODEL: OnceCell<Option<ProfileCostModel>> = OnceCell::new();
+
+fn env_bool(key: &str) -> Option<bool> {
+    env::var(key).ok().and_then(|v| parse_bool(&v))
+}
+
+fn parse_bool(s: &str) -> Option<bool> {
+    match s.trim().to_ascii_lowercase().as_str() {
+        "1" | "true" | "yes" | "on" => Some(true),
+        "0" | "false" | "no" | "off" => Some(false),
+        _ => None,
+    }
+}
+
+fn log_promotion<F>(builder: F)
+where
+    F: FnOnce() -> String,
+{
+    match auto_offload_options().log_level {
+        AutoOffloadLogLevel::Off => {}
+        AutoOffloadLogLevel::Info => info!("{}", builder()),
+        AutoOffloadLogLevel::Trace => trace!("{}", builder()),
+    }
+}
+
+fn update_cpu_cost(slot: &mut f64, candidate: f64) {
+    if candidate.is_finite() && candidate > 0.0 && candidate < *slot {
+        *slot = candidate;
+    }
+}
+
+fn value_len(value: &Value) -> Option<usize> {
+    match value {
+        Value::Tensor(t) => Some(tensor_element_len(t)),
+        Value::GpuTensor(handle) => Some(handle.shape.iter().product()),
+        Value::Num(_) | Value::Bool(_) | Value::Int(_) => Some(1),
+        Value::Complex(_, _) => Some(1),
+        _ => None,
+    }
+}
+
+fn element_count_pair(a: &Value, b: &Value) -> Option<usize> {
+    let la = value_len(a)?;
+    let lb = value_len(b)?;
+    Some(la.max(lb))
+}
+
+fn values_are_provider_resident(values: &[&Value]) -> bool {
+    values
+        .iter()
+        .all(|value| matches!(value, Value::GpuTensor(_)))
+}
+
+fn promoted_binary_variant(a: &Value, b: &Value) -> PlacementVariant {
+    if values_are_provider_resident(&[a, b]) {
+        PlacementVariant::ProviderOperation
+    } else {
+        PlacementVariant::SharedRuntime
+    }
+}
+
+fn promoted_unary_variant(value: &Value) -> PlacementVariant {
+    if matches!(value, Value::GpuTensor(_)) {
+        PlacementVariant::ProviderOperation
+    } else {
+        PlacementVariant::SharedRuntime
+    }
+}
+
+fn record_provider_rejection(
+    trace: &PlacementTraceContext,
+    rejection: Option<ProviderRejectionCode>,
+) {
+    if let Some(rejection) = rejection {
+        trace.event(
+            PlacementEventKind::Fallback,
+            Some(PlacementVariant::SharedRuntime),
+            Some(crate::placement::provider_rejection_token(rejection)),
+            None,
+            None,
+            &[],
+        );
+    }
+}
+
+pub async fn global() -> Option<&'static NativeAutoOffload> {
+    if !auto_enabled() {
+        return None;
+    }
+    let active_provider = runmat_accelerate_api::provider()?;
+    if let Some(existing) = GLOBAL.get() {
+        return existing
+            .as_ref()
+            .filter(|offload| std::ptr::eq(offload.provider, active_provider));
+    }
+    // If auto-offload is disabled or there is no GPU provider registered,
+    // initialize_async() would return None immediately (no I/O, no blocking).
+    // Return None directly without acquiring the async lock so single-poll
+    // callers (e.g. the turbine JIT interpreter fallback) never observe a
+    // spurious Pending.  We intentionally do NOT write to GLOBAL here: doing
+    // so without holding GLOBAL_INIT_LOCK would race with a concurrent thread
+    // that is partway through initialize_async() and has found a valid
+    // provider.  That thread's subsequent GLOBAL.set(Some(offload)) would
+    // silently fail (OnceCell is set-once), permanently disabling the
+    // accelerator for the lifetime of the process.  These two checks are
+    // cheap (no I/O), so re-evaluating them on each call is acceptable.
+    let _guard = GLOBAL_INIT_LOCK.lock().await;
+    if let Some(existing) = GLOBAL.get() {
+        return existing
+            .as_ref()
+            .filter(|offload| std::ptr::eq(offload.provider, active_provider));
+    }
+    let initialized = initialize_async().await;
+    let _ = GLOBAL.set(initialized);
+    GLOBAL.get().and_then(|value| value.as_ref())
+}
+
+async fn initialize_async() -> Option<NativeAutoOffload> {
+    if !auto_enabled() {
+        clear_decisions();
+        return None;
+    }
+    let provider = runmat_accelerate_api::provider()?;
+    let device_info = provider.device_info_struct();
+    let mut config = ThresholdConfig::default();
+    let mut base_source = ThresholdBase::BuiltInDefault;
+    let mut cache_path: Option<String> = None;
+    let mut calibrate_duration_ms: Option<u128> = None;
+    let refresh_calibration = calibrate_refresh_enabled();
+
+    if !refresh_calibration {
+        if let Some((cached, path)) = load_cached_thresholds_async(&device_info).await {
+            info!(
+                "Native auto-offload: loaded cached calibration for '{}' from {}",
+                device_info.name, path
+            );
+            config = cached;
+            cache_path = Some(path);
+            base_source = ThresholdBase::LoadedFromCache;
+        }
+    }
+
+    let needs_calibration = calibrate_enabled() && (refresh_calibration || cache_path.is_none());
+    if needs_calibration {
+        let start = Instant::now();
+        match auto_calibrate(provider, &mut config).await {
+            Ok(()) => {
+                calibrate_duration_ms = Some(start.elapsed().as_millis());
+                base_source = ThresholdBase::Calibrated;
+                match persist_thresholds_async(&device_info, &config).await {
+                    Ok(path) => {
+                        cache_path = Some(path.clone());
+                        info!(
+                            "Native auto-offload: persisted calibration for '{}' to {}",
+                            device_info.name, path
+                        );
+                    }
+                    Err(err) => {
+                        debug!("Native auto-offload: failed to persist calibration: {err}");
+                    }
+                }
+            }
+            Err(err) => {
+                debug!("Native auto-offload calibration failed: {err}");
+            }
+        }
+    }
+
+    let env_overrides_applied = apply_env_overrides(&mut config);
+    let model_status = if profile_cost_model().is_some() {
+        "profile"
+    } else {
+        "fallback"
+    };
+    info!(
+        "Native auto-offload thresholds: unary={} binary={} reduction={} matmul_flops={} small_batch_dim={} small_batch_min_elems={} (model: {}, source: {}, env_overrides={})",
+        config.unary_min_elems,
+        config.binary_min_elems,
+        config.reduction_min_elems,
+        config.matmul_min_flops,
+        config.small_batch_max_dim,
+        config.small_batch_min_elems,
+        model_status,
+        base_source.as_str(),
+        env_overrides_applied
+    );
+
+    let cache_path_str = cache_path.clone();
+    let state = AutoOffloadState {
+        provider: Some(cached_provider_info(&device_info)),
+        thresholds: config.clone(),
+        base_source,
+        env_overrides_applied,
+        cache_path: cache_path_str,
+        calibrate_duration_ms,
+        previous_thresholds: None,
+        calibration_delta: None,
+    };
+    let _ = AUTO_STATE.set(Mutex::new(state));
+
+    Some(NativeAutoOffload::new(provider, config))
+}
+
+impl NativeAutoOffload {
+    fn new(provider: &'static dyn AccelProvider, thresholds: ThresholdConfig) -> Self {
+        let enabled = true;
+        Self {
+            provider,
+            thresholds,
+            enabled,
+        }
+    }
+
+    fn promote_tensor_if_large_observed(
+        &self,
+        value: &Value,
+        threshold: usize,
+        trace: Option<&PlacementTraceContext>,
+    ) -> Result<Value> {
+        match value {
+            Value::GpuTensor(_) => Ok(value.clone()),
+            Value::Tensor(t) => {
+                // Exact integer buffers are a residency/transfer capability, not a
+                // floating-kernel precision. Try the provider's native numeric
+                // transfer below; an older provider that cannot represent the class
+                // leaves the value on the host rather than coercing it.
+                if t.integer_storage().is_none()
+                    && ensure_provider_supports_dtype(self.provider, t.numeric_dtype()).is_err()
+                {
+                    return Ok(value.clone());
+                }
+                let element_count = tensor_element_len(t);
+                if element_count >= threshold && threshold > 0 {
+                    log_promotion(|| {
+                        format!(
+                            "Promoting tensor to GPU (len={}, threshold={})",
+                            element_count, threshold
+                        )
+                    });
+                    let started = Instant::now();
+                    match self.tensor_to_gpu(t) {
+                        Ok(value) => {
+                            if let Some(trace) = trace {
+                                trace.event(
+                                    PlacementEventKind::Upload,
+                                    Some(PlacementVariant::ProviderOperation),
+                                    None,
+                                    Some(duration_ns_saturating(started.elapsed())),
+                                    t.len()
+                                        .checked_mul(t.numeric_dtype().byte_size())
+                                        .and_then(|bytes| u64::try_from(bytes).ok()),
+                                    &[],
+                                );
+                            }
+                            Ok(value)
+                        }
+                        Err(error) if t.integer_storage().is_some() => {
+                            if let Some(trace) = trace {
+                                trace.event(
+                                    PlacementEventKind::Fallback,
+                                    Some(PlacementVariant::SharedRuntime),
+                                    Some("provider_integer_upload_unsupported"),
+                                    Some(duration_ns_saturating(started.elapsed())),
+                                    None,
+                                    &[],
+                                );
+                            }
+                            debug!(
+                                "Auto-offload retaining integer tensor on host: provider has no exact integer upload ({error})"
+                            );
+                            Ok(value.clone())
+                        }
+                        Err(error) => {
+                            if let Some(trace) = trace {
+                                trace.event(
+                                    PlacementEventKind::Fallback,
+                                    Some(PlacementVariant::SharedRuntime),
+                                    Some("provider_upload_failed"),
+                                    Some(duration_ns_saturating(started.elapsed())),
+                                    None,
+                                    &[],
+                                );
+                            }
+                            Err(error)
+                        }
+                    }
+                } else {
+                    Ok(value.clone())
+                }
+            }
+            _ => Ok(value.clone()),
+        }
+    }
+
+    fn tensor_to_gpu(&self, tensor: &Tensor) -> Result<Value> {
+        let mut handle =
+            runmat_runtime::builtins::common::gpu_helpers::upload_tensor(self.provider, tensor)
+                .map_err(|error| anyhow!(error))?;
+        runmat_accelerate_api::mark_handle_automatic(&mut handle);
+        Ok(Value::GpuTensor(handle))
+    }
+
+    fn small_batch_guard(&self, elements: usize, batch: Option<usize>) -> bool {
+        if !self.enabled {
+            return false;
+        }
+        let Some(batch) = batch else {
+            return false;
+        };
+        if batch == 0 {
+            return false;
+        }
+        let thresholds = &self.thresholds;
+        thresholds.small_batch_max_dim > 0
+            && thresholds.small_batch_min_elems > 0
+            && batch <= thresholds.small_batch_max_dim
+            && elements >= thresholds.small_batch_min_elems
+    }
+
+    fn promote_binary(&self, op: BinaryOp, a: &Value, b: &Value) -> Result<(Value, Value)> {
+        if !self.enabled {
+            return Ok((a.clone(), b.clone()));
+        }
+        match op {
+            BinaryOp::Elementwise => {
+                let elems = element_count_pair(a, b).unwrap_or(0);
+                let eval = self.evaluate_elementwise(elems, &[a, b]);
+                let (eval, rejection) = self.enforce_provider_feasibility(
+                    eval,
+                    "legacy.elementwise",
+                    ProviderOperationFamily::Elementwise,
+                    &[a, b],
+                    ProviderWorkload {
+                        elements: u64::try_from(elems).ok(),
+                        ..ProviderWorkload::default()
+                    },
+                );
+                let trace =
+                    record_decision(decision_entry("elementwise", Some(elems), None, &eval));
+                record_provider_rejection(&trace, rejection);
+                if eval.recommend_gpu {
+                    log_promotion(|| format!("Elementwise offload accepted ({} elems)", elems));
+                    let a_p = self.promote_tensor_if_large_observed(a, 1, Some(&trace))?;
+                    let b_p = self.promote_tensor_if_large_observed(b, 1, Some(&trace))?;
+                    trace.complete(Some(promoted_binary_variant(&a_p, &b_p)), None);
+                    Ok((a_p, b_p))
+                } else {
+                    trace.complete(Some(PlacementVariant::SharedRuntime), None);
+                    Ok((a.clone(), b.clone()))
+                }
+            }
+            BinaryOp::MatMul => {
+                if let (Some((ra, ca)), Some((rb, cb))) = (tensor_rows_cols(a), tensor_rows_cols(b))
+                {
+                    if ca != rb {
+                        return Ok((a.clone(), b.clone()));
+                    }
+                    let flops = ra.saturating_mul(ca).saturating_mul(cb);
+                    let eval = self.evaluate_matmul(flops);
+                    let (eval, rejection) = self.enforce_provider_feasibility(
+                        eval,
+                        "legacy.matmul",
+                        ProviderOperationFamily::MatrixMultiply,
+                        &[a, b],
+                        ProviderWorkload {
+                            flops: u64::try_from(flops).ok(),
+                            ..ProviderWorkload::default()
+                        },
+                    );
+                    let trace = record_decision(decision_entry("matmul", None, Some(flops), &eval));
+                    record_provider_rejection(&trace, rejection);
+                    if eval.recommend_gpu {
+                        log_promotion(|| {
+                            format!(
+                                "Promoting matmul operands (flops={}, threshold={})",
+                                flops, self.thresholds.matmul_min_flops
+                            )
+                        });
+                        let a_p = self.promote_tensor_if_large_observed(a, 1, Some(&trace))?;
+                        let b_p = self.promote_tensor_if_large_observed(b, 1, Some(&trace))?;
+                        let variant = if values_are_provider_resident(&[&a_p, &b_p]) {
+                            PlacementVariant::ProviderLibrary
+                        } else {
+                            PlacementVariant::SharedRuntime
+                        };
+                        trace.complete(Some(variant), None);
+                        return Ok((a_p, b_p));
+                    }
+                    trace.complete(Some(PlacementVariant::SharedRuntime), None);
+                }
+                Ok((a.clone(), b.clone()))
+            }
+        }
+    }
+
+    fn promote_unary(&self, op: UnaryOp, v: &Value) -> Result<Value> {
+        if !self.enabled {
+            return Ok(v.clone());
+        }
+        let elems = value_len(v).unwrap_or(0);
+        let eval = self.evaluate_unary(elems, op, v);
+        let op_label = match op {
+            UnaryOp::Transpose => "transpose",
+            UnaryOp::Generic => "unary",
+        };
+        let (eval, rejection) = self.enforce_provider_feasibility(
+            eval,
+            "legacy.elementwise",
+            ProviderOperationFamily::Elementwise,
+            &[v],
+            ProviderWorkload {
+                elements: u64::try_from(elems).ok(),
+                ..ProviderWorkload::default()
+            },
+        );
+        let trace = record_decision(decision_entry(op_label, Some(elems), None, &eval));
+        record_provider_rejection(&trace, rejection);
+        if eval.recommend_gpu {
+            log_promotion(|| format!("Unary offload accepted ({:?}, {} elems)", op, elems));
+            let value = self.promote_tensor_if_large_observed(v, 1, Some(&trace))?;
+            trace.complete(Some(promoted_unary_variant(&value)), None);
+            Ok(value)
+        } else {
+            trace.complete(Some(PlacementVariant::SharedRuntime), None);
+            Ok(v.clone())
+        }
+    }
+
+    fn promote_reduction(&self, _op: ReductionOp, args: &[Value]) -> Result<Vec<Value>> {
+        if !self.enabled || args.is_empty() {
+            return Ok(args.to_vec());
+        }
+        let elems = value_len(&args[0]).unwrap_or(0);
+        let eval = self.evaluate_reduction(elems);
+        let (eval, rejection) = self.enforce_provider_feasibility(
+            eval,
+            "legacy.reduction",
+            ProviderOperationFamily::Reduction,
+            &[&args[0]],
+            ProviderWorkload {
+                elements: u64::try_from(elems).ok(),
+                ..ProviderWorkload::default()
+            },
+        );
+        let trace = record_decision(decision_entry("reduction", Some(elems), None, &eval));
+        record_provider_rejection(&trace, rejection);
+        if !eval.recommend_gpu {
+            trace.complete(Some(PlacementVariant::SharedRuntime), None);
+            return Ok(args.to_vec());
+        }
+        log_promotion(|| format!("Reduction offload accepted ({} elems)", elems));
+        let mut out = Vec::with_capacity(args.len());
+        if let Some(first) = args.first() {
+            out.push(self.promote_tensor_if_large_observed(first, 1, Some(&trace))?);
+            out.extend(args.iter().skip(1).cloned());
+        }
+        let variant = out
+            .first()
+            .map(promoted_unary_variant)
+            .unwrap_or(PlacementVariant::SharedRuntime);
+        trace.complete(Some(variant), None);
+        Ok(out)
+    }
+
+    fn enforce_provider_feasibility(
+        &self,
+        mut evaluation: DecisionEvaluation,
+        operation: &'static str,
+        family: ProviderOperationFamily,
+        values: &[&Value],
+        workload: ProviderWorkload,
+    ) -> (DecisionEvaluation, Option<ProviderRejectionCode>) {
+        let cpu_cost = ExecutionCostEstimate {
+            components: ExecutionCostComponents {
+                execution_ns: evaluation
+                    .cpu_secs
+                    .and_then(seconds_to_ns)
+                    .unwrap_or(u64::MAX),
+                ..ExecutionCostComponents::default()
+            },
+            scratch_bytes: 0,
+            confidence: EstimateConfidence::Low,
+            source: EstimateSource::StaticPrior,
+        };
+        let cpu = ExecutionCandidateDescriptor {
+            identity: format!("cpu.shared.{operation}"),
+            region: None,
+            kind: ExecutionCandidateKind::SharedRuntime,
+            execution_location: CandidateExecutionLocation::Host,
+            preparation: CandidatePreparationState::Ready,
+            cost: cpu_cost,
+            output_residency: CandidateOutputResidency::Host,
+            guards: Vec::new(),
+        };
+        let provider_kind = match family {
+            ProviderOperationFamily::MatrixMultiply => ExecutionCandidateKind::ProviderLibrary,
+            _ if evaluation.fusion_kind.is_some() => ExecutionCandidateKind::ProviderFusion,
+            _ => ExecutionCandidateKind::ProviderOperation,
+        };
+        let provider_fallback = provider_prior(&evaluation);
+        match plan_local(
+            self.provider,
+            LocalPlacementRequest {
+                operation,
+                family,
+                provider_kind,
+                inputs: values,
+                outputs: Vec::new(),
+                workload,
+                preparation: CandidatePreparationState::Warm,
+                cpu,
+                provider_fallback,
+                required_download_bytes: 0,
+                downstream_materialization: false,
+                compare_profitability: true,
+                runtime: None,
+            },
+            PlacementPolicy::default(),
+        ) {
+            Ok(LocalPlacementOutcome::ProviderRejected { code, cpu_cost }) => {
+                evaluation.recommend_gpu = false;
+                evaluation.reason = DecisionReason::ProviderRejected;
+                evaluation.cpu_secs = cpu_cost.checked_total_ns().map(ns_to_seconds);
+                (evaluation, Some(code))
+            }
+            Ok(LocalPlacementOutcome::Selected {
+                selected,
+                cpu_cost,
+                provider_cost,
+                feedback: _,
+            }) => {
+                evaluation.recommend_gpu = selected.kind.is_provider();
+                evaluation.reason = DecisionReason::CostModel;
+                evaluation.cpu_secs = cpu_cost.checked_total_ns().map(ns_to_seconds);
+                evaluation.gpu_secs = provider_cost.checked_total_ns().map(ns_to_seconds);
+                (evaluation, None)
+            }
+            Err(_) => {
+                evaluation.recommend_gpu = false;
+                evaluation.reason = DecisionReason::Disabled;
+                (evaluation, None)
+            }
+        }
+    }
+
+    fn evaluate_elementwise(&self, elements: usize, values: &[&Value]) -> DecisionEvaluation {
+        let fusion = active_fusion();
+        let fusion_kind = fusion.as_ref().map(|f| f.kind.clone());
+        let batch = batch_dimension_from_values(values);
+        let cpu_secs = cpu_estimate(self.thresholds.cpu_elem_per_elem, elements);
+
+        // Chain-aware residency: if any input is already on GPU, keep the op on GPU
+        if values.iter().any(|v| matches!(v, Value::GpuTensor(_))) {
+            return DecisionEvaluation {
+                recommend_gpu: true,
+                reason: DecisionReason::Residency,
+                cpu_secs,
+                gpu_secs: None,
+                threshold: Some(self.thresholds.binary_min_elems),
+                fusion_kind,
+                batch,
+            };
+        }
+
+        if let Some(active) = fusion.as_ref() {
+            // If an elementwise chain is actively fused OR this elementwise op
+            // participates in a fused reduction group, force GPU to keep the
+            // whole chain resident and avoid host round-trips.
+            if (active.kind.is_elementwise() || active.kind.is_reduction()) && active.supported {
+                return DecisionEvaluation {
+                    recommend_gpu: true,
+                    reason: DecisionReason::FusionOverride,
+                    cpu_secs,
+                    gpu_secs: None,
+                    threshold: Some(self.thresholds.binary_min_elems),
+                    fusion_kind,
+                    batch,
+                };
+            }
+        }
+
+        if self.small_batch_guard(elements, batch) {
+            return DecisionEvaluation {
+                recommend_gpu: false,
+                reason: DecisionReason::SmallBatchGuard,
+                cpu_secs,
+                gpu_secs: None,
+                threshold: Some(self.thresholds.binary_min_elems),
+                fusion_kind,
+                batch,
+            };
+        }
+
+        if let Some(model) = profile_cost_model() {
+            if let Some(gpu_duration) = model.estimate_elemwise(elements) {
+                let gpu_secs = Some(gpu_duration.as_secs_f64());
+                let cpu = cpu_secs.unwrap_or(f64::INFINITY);
+                let recommend = gpu_duration.as_secs_f64() * 0.95 < cpu;
+                return DecisionEvaluation {
+                    recommend_gpu: recommend,
+                    reason: DecisionReason::ProfileModel,
+                    cpu_secs,
+                    gpu_secs,
+                    threshold: Some(self.thresholds.binary_min_elems),
+                    fusion_kind,
+                    batch,
+                };
+            }
+        }
+
+        DecisionEvaluation {
+            recommend_gpu: elements >= self.thresholds.binary_min_elems,
+            reason: DecisionReason::Threshold,
+            cpu_secs,
+            gpu_secs: None,
+            threshold: Some(self.thresholds.binary_min_elems),
+            fusion_kind,
+            batch,
+        }
+    }
+
+    fn evaluate_matmul(&self, flops: usize) -> DecisionEvaluation {
+        let cpu_secs = cpu_estimate(self.thresholds.cpu_matmul_per_flop, flops);
+        if let Some(model) = profile_cost_model() {
+            if let Some(gpu_duration) = model.estimate_matmul_flops(flops) {
+                let gpu_secs = Some(gpu_duration.as_secs_f64());
+                let cpu = cpu_secs.unwrap_or(f64::INFINITY);
+                let recommend = gpu_duration.as_secs_f64() * 0.95 < cpu;
+                return DecisionEvaluation {
+                    recommend_gpu: recommend,
+                    reason: DecisionReason::ProfileModel,
+                    cpu_secs,
+                    gpu_secs,
+                    threshold: Some(self.thresholds.matmul_min_flops),
+                    fusion_kind: None,
+                    batch: None,
+                };
+            }
+        }
+
+        DecisionEvaluation {
+            recommend_gpu: flops >= self.thresholds.matmul_min_flops,
+            reason: DecisionReason::Threshold,
+            cpu_secs,
+            gpu_secs: None,
+            threshold: Some(self.thresholds.matmul_min_flops),
+            fusion_kind: None,
+            batch: None,
+        }
+    }
+
+    fn evaluate_reduction(&self, elements: usize) -> DecisionEvaluation {
+        let fusion_kind = active_fusion().map(|f| f.kind.clone());
+        let cpu_secs = cpu_estimate(self.thresholds.cpu_reduction_per_elem, elements);
+        if let Some(model) = profile_cost_model() {
+            if let Some(gpu_duration) = model.estimate_reduction(elements) {
+                let gpu_secs = Some(gpu_duration.as_secs_f64());
+                let cpu = cpu_secs.unwrap_or(f64::INFINITY);
+                let recommend = gpu_duration.as_secs_f64() * 0.95 < cpu;
+                return DecisionEvaluation {
+                    recommend_gpu: recommend,
+                    reason: DecisionReason::ProfileModel,
+                    cpu_secs,
+                    gpu_secs,
+                    threshold: Some(self.thresholds.reduction_min_elems),
+                    fusion_kind,
+                    batch: None,
+                };
+            }
+        }
+
+        DecisionEvaluation {
+            recommend_gpu: elements >= self.thresholds.reduction_min_elems,
+            reason: DecisionReason::Threshold,
+            cpu_secs,
+            gpu_secs: None,
+            threshold: Some(self.thresholds.reduction_min_elems),
+            fusion_kind,
+            batch: None,
+        }
+    }
+
+    fn evaluate_unary(&self, elements: usize, op: UnaryOp, value: &Value) -> DecisionEvaluation {
+        let fusion_kind = active_fusion().map(|f| f.kind.clone());
+        let batch = batch_dimension_from_values(&[value]);
+        // Chain-aware residency for unary ops: if operand is already on GPU, keep it on GPU
+        if matches!(value, Value::GpuTensor(_)) {
+            return DecisionEvaluation {
+                recommend_gpu: true,
+                reason: DecisionReason::Residency,
+                cpu_secs: cpu_estimate(self.thresholds.cpu_elem_per_elem, elements),
+                gpu_secs: None,
+                threshold: Some(self.thresholds.unary_min_elems),
+                fusion_kind,
+                batch,
+            };
+        }
+        if matches!(op, UnaryOp::Generic) && self.small_batch_guard(elements, batch) {
+            return DecisionEvaluation {
+                recommend_gpu: false,
+                reason: DecisionReason::SmallBatchGuard,
+                cpu_secs: cpu_estimate(self.thresholds.cpu_elem_per_elem, elements),
+                gpu_secs: None,
+                threshold: Some(self.thresholds.unary_min_elems),
+                fusion_kind,
+                batch,
+            };
+        }
+
+        let cpu_secs = cpu_estimate(self.thresholds.cpu_elem_per_elem, elements);
+        if let Some(model) = profile_cost_model() {
+            let gpu_duration = match op {
+                UnaryOp::Transpose => model.estimate_transpose(elements),
+                UnaryOp::Generic => model.estimate_elemwise(elements),
+            };
+            if let Some(gpu_duration) = gpu_duration {
+                let gpu_secs = Some(gpu_duration.as_secs_f64());
+                let cpu = cpu_secs.unwrap_or(f64::INFINITY);
+                let recommend = gpu_duration.as_secs_f64() * 0.95 < cpu;
+                return DecisionEvaluation {
+                    recommend_gpu: recommend,
+                    reason: DecisionReason::ProfileModel,
+                    cpu_secs,
+                    gpu_secs,
+                    threshold: Some(self.thresholds.unary_min_elems),
+                    fusion_kind,
+                    batch,
+                };
+            }
+        }
+
+        DecisionEvaluation {
+            recommend_gpu: elements >= self.thresholds.unary_min_elems,
+            reason: DecisionReason::Threshold,
+            cpu_secs,
+            gpu_secs: None,
+            threshold: Some(self.thresholds.unary_min_elems),
+            fusion_kind,
+            batch,
+        }
+    }
+
+    async fn prepare_builtin(&self, name: &str, args: &[Value]) -> Result<Vec<Value>> {
+        if !self.enabled {
+            return Ok(args.to_vec());
+        }
+        // Do not attempt to promote 'double' on providers that cannot store f64.
+        // Offloading a cast to double requires device-side f64; otherwise keep host.
+        if name.eq_ignore_ascii_case("double")
+            && self.provider.precision() != runmat_accelerate_api::ProviderPrecision::F64
+        {
+            return Ok(args.to_vec());
+        }
+        if let Some(policy) = builtin_policy(name) {
+            if policy.is_sink {
+                clear_sink_inputs(args);
+                if should_gather_sink_args(name) {
+                    trace!(
+                        "auto-offload: prepare_builtin(name={:?}) is_sink=true residency=GatherImmediately -> gathering {} arg(s)",
+                        name,
+                        args.len()
+                    );
+                    return gather_args(args).await;
+                }
+                trace!(
+                    "auto-offload: prepare_builtin(name={:?}) is_sink=true residency!=GatherImmediately -> no gather (fusion barrier only)",
+                    name
+                );
+                return Ok(args.to_vec());
+            }
+
+            let mut processed = args.to_vec();
+
+            if policy
+                .accel_tags
+                .iter()
+                .any(|tag| matches!(tag, AccelTag::Reduction))
+            {
+                if (name.eq_ignore_ascii_case("max") || name.eq_ignore_ascii_case("min"))
+                    && !max_or_min_reduction_call(args)
+                {
+                    trace!(
+                        "Skipping reduction promotion for builtin '{}' (detected elementwise form)",
+                        name
+                    );
+                } else {
+                    log_promotion(|| format!("Promoting builtin '{}' as reduction", name));
+                    return self.promote_reduction(reduction_op_hint(name), args);
+                }
+            }
+
+            if policy
+                .accel_tags
+                .iter()
+                .any(|tag| matches!(tag, AccelTag::MatMul))
+                && processed.len() >= 2
+            {
+                log_promotion(|| format!("Promoting builtin '{}' as matmul", name));
+                let (a_p, b_p) =
+                    self.promote_binary(BinaryOp::MatMul, &processed[0], &processed[1])?;
+                processed[0] = a_p;
+                processed[1] = b_p;
+                return Ok(processed);
+            }
+
+            if policy
+                .accel_tags
+                .iter()
+                .any(|tag| matches!(tag, AccelTag::Elementwise))
+                && processed.len() >= 2
+            {
+                log_promotion(|| format!("Promoting builtin '{}' as elementwise", name));
+                let (a_p, b_p) =
+                    self.promote_binary(BinaryOp::Elementwise, &processed[0], &processed[1])?;
+                processed[0] = a_p;
+                processed[1] = b_p;
+                return Ok(processed);
+            }
+
+            if let Some(first) = processed.first_mut() {
+                if policy
+                    .accel_tags
+                    .iter()
+                    .any(|tag| matches!(tag, AccelTag::Transpose))
+                {
+                    log_promotion(|| format!("Promoting builtin '{}' as transpose", name));
+                    *first = self.promote_unary(UnaryOp::Transpose, first)?;
+                    return Ok(processed);
+                }
+
+                if policy
+                    .accel_tags
+                    .iter()
+                    .any(|tag| matches!(tag, AccelTag::Unary))
+                {
+                    log_promotion(|| format!("Promoting builtin '{}' as unary", name));
+                    *first = self.promote_unary(UnaryOp::Generic, first)?;
+                    return Ok(processed);
+                }
+            }
+        }
+        Ok(args.to_vec())
+    }
+}
+
+fn tensor_rows_cols(value: &Value) -> Option<(usize, usize)> {
+    match value {
+        Value::Tensor(t) => Some((t.rows(), t.cols())),
+        Value::GpuTensor(handle) => {
+            if handle.shape.len() == 2 {
+                Some((handle.shape[0], handle.shape[1]))
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+#[allow(dead_code)]
+fn should_skip_reduction_promotion(name: &str, args: &[Value]) -> bool {
+    (name.eq_ignore_ascii_case("max") || name.eq_ignore_ascii_case("min"))
+        && !max_or_min_reduction_call(args)
+}
+
+fn reduction_op_hint(name: &str) -> ReductionOp {
+    if name.eq_ignore_ascii_case("max") {
+        ReductionOp::Max
+    } else if name.eq_ignore_ascii_case("min") {
+        ReductionOp::Min
+    } else {
+        ReductionOp::Sum
+    }
+}
+
+fn max_or_min_reduction_call(args: &[Value]) -> bool {
+    if args.len() <= 1 {
+        return true;
+    }
+    args.get(1).map(is_empty_placeholder_value).unwrap_or(false)
+}
+
+fn is_empty_placeholder_value(value: &Value) -> bool {
+    match value {
+        Value::Tensor(t) => tensor_element_len(t) == 0,
+        Value::LogicalArray(l) => l.data.is_empty(),
+        Value::StringArray(sa) => sa.data.is_empty(),
+        Value::CharArray(ca) => ca.data.is_empty(),
+        Value::Cell(cell) => cell.data.is_empty(),
+        Value::String(s) => s.is_empty(),
+        _ => false,
+    }
+}
+
+async fn gather_args(args: &[Value]) -> Result<Vec<Value>> {
+    let mut out = Vec::with_capacity(args.len());
+    for (idx, value) in args.iter().enumerate() {
+        if let Value::GpuTensor(handle) = value {
+            trace!(
+                "auto-offload: gather_args arg[{}]=GpuTensor device_id={} buffer_id={} shape={:?}",
+                idx,
+                handle.device_id,
+                handle.buffer_id,
+                handle.shape
+            );
+        } else {
+            trace!(
+                "auto-offload: gather_args arg[{}]={:?}",
+                idx,
+                value_kind(value)
+            );
+        }
+        let gathered = gather_if_needed_async(value)
+            .await
+            .map_err(|e| anyhow!(e))?;
+        trace!(
+            "auto-offload: gather_args arg[{}] -> {:?}",
+            idx,
+            value_kind(&gathered)
+        );
+        out.push(gathered);
+    }
+    Ok(out)
+}
+
+fn clear_sink_inputs(args: &[Value]) {
+    for value in args {
+        if let Value::GpuTensor(handle) = value {
+            fusion_residency::clear(handle);
+        }
+    }
+}
+
+fn should_gather_sink_args(name: &str) -> bool {
+    matches!(
+        builtin_residency_policy(name),
+        Some(ResidencyPolicy::GatherImmediately) | None
+    )
+}
+
+fn value_kind(value: &Value) -> &'static str {
+    match value {
+        Value::GpuTensor(_) => "GpuTensor",
+        Value::Tensor(_) => "Tensor",
+        Value::SparseTensor(_) => "SparseTensor",
+        Value::Num(_) => "Num",
+        Value::Int(_) => "Int",
+        Value::Bool(_) => "Bool",
+        Value::LogicalArray(_) => "LogicalArray",
+        Value::CharArray(_) => "CharArray",
+        Value::String(_) => "String",
+        Value::StringArray(_) => "StringArray",
+        Value::Symbolic(_) => "Symbolic",
+        Value::SymbolicArray(_) => "SymbolicArray",
+        Value::Cell(_) => "Cell",
+        Value::Struct(_) => "Struct",
+        Value::ObjectArray(_) => "ObjectArray",
+        Value::Object(_) => "Object",
+        Value::HandleObject(_) => "HandleObject",
+        Value::FunctionHandle(_)
+        | Value::ExternalFunctionHandle(_)
+        | Value::MethodFunctionHandle(_) => "FunctionHandle",
+        Value::BoundFunctionHandle { .. } => "FunctionHandle",
+        Value::Closure(_) => "Closure",
+        Value::ClassRef(_) => "ClassRef",
+        Value::Complex(_, _) => "Complex",
+        Value::ComplexTensor(_) => "ComplexTensor",
+        Value::Listener(_) => "Listener",
+        Value::MException(_) => "MException",
+        Value::OutputList(_) => "OutputList",
+        Value::Future(_) => "Future",
+        Value::Task(_) => "Task",
+        Value::Pool(_) => "Pool",
+        Value::Job(_) => "Job",
+        Value::Foreign(_) => "Foreign",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use runmat_accelerate_api::{
+        GpuTensorHandle, HostNumericDataOwned, NumericElementType, ProviderCostEstimate,
+        ProviderCostQuery, ProviderFeasibility, ProviderFeasibilityQuery, ProviderResourceEstimate,
+    };
+    use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+
+    struct RejectingProvider {
+        uploads: AtomicUsize,
+    }
+
+    impl AccelProvider for RejectingProvider {
+        fn upload(
+            &self,
+            _host: &HostTensorView<'_>,
+        ) -> Result<runmat_accelerate_api::GpuTensorHandle> {
+            self.uploads.fetch_add(1, Ordering::Relaxed);
+            Err(anyhow!(
+                "upload must not execute after feasibility rejection"
+            ))
+        }
+
+        fn download<'a>(
+            &'a self,
+            _handle: &'a runmat_accelerate_api::GpuTensorHandle,
+        ) -> runmat_accelerate_api::AccelDownloadFuture<'a> {
+            Box::pin(async { Err(anyhow!("unused")) })
+        }
+
+        fn free(&self, _handle: &runmat_accelerate_api::GpuTensorHandle) -> Result<()> {
+            Ok(())
+        }
+
+        fn device_info(&self) -> String {
+            "rejecting-test-provider".to_string()
+        }
+    }
+
+    static REJECTING_PROVIDER: RejectingProvider = RejectingProvider {
+        uploads: AtomicUsize::new(0),
+    };
+
+    struct CostedProvider {
+        uploads: AtomicUsize,
+        next_buffer: AtomicU64,
+    }
+
+    impl AccelProvider for CostedProvider {
+        fn upload(&self, host: &HostTensorView<'_>) -> Result<GpuTensorHandle> {
+            self.uploads.fetch_add(1, Ordering::Relaxed);
+            Ok(GpuTensorHandle::new(
+                host.shape.to_vec(),
+                self.device_id(),
+                self.next_buffer.fetch_add(1, Ordering::Relaxed),
+            )
+            .with_numeric_descriptor(
+                NumericElementType::F64,
+                runmat_accelerate_api::GpuTensorStorage::Real,
+            ))
+        }
+
+        fn download<'a>(
+            &'a self,
+            _handle: &'a GpuTensorHandle,
+        ) -> runmat_accelerate_api::AccelDownloadFuture<'a> {
+            Box::pin(async { Err(anyhow!("unused")) })
+        }
+
+        fn free(&self, _handle: &GpuTensorHandle) -> Result<()> {
+            Ok(())
+        }
+
+        fn device_info(&self) -> String {
+            "costed-test-provider".to_string()
+        }
+
+        fn device_id(&self) -> u32 {
+            71
+        }
+
+        fn query_feasibility(&self, _query: &ProviderFeasibilityQuery) -> ProviderFeasibility {
+            ProviderFeasibility::supported(ProviderResourceEstimate::default())
+        }
+
+        fn estimate_cost(&self, query: &ProviderCostQuery) -> Option<ProviderCostEstimate> {
+            Some(ProviderCostEstimate {
+                cost: ExecutionCostEstimate {
+                    components: ExecutionCostComponents {
+                        upload_ns: query.required_upload_bytes.saturating_mul(1_000),
+                        execution_ns: 1,
+                        ..ExecutionCostComponents::default()
+                    },
+                    scratch_bytes: 0,
+                    confidence: EstimateConfidence::Exact,
+                    source: EstimateSource::Provider,
+                },
+            })
+        }
+    }
+
+    static COSTED_PROVIDER: CostedProvider = CostedProvider {
+        uploads: AtomicUsize::new(0),
+        next_buffer: AtomicU64::new(1),
+    };
+
+    #[test]
+    fn max_detection_handles_placeholders() {
+        let tensor = Tensor::new(vec![1.0], vec![1, 1]).unwrap();
+        let placeholder = Tensor::new(Vec::<f64>::new(), vec![0, 0]).unwrap();
+        let data = Value::Tensor(tensor);
+        let empty = Value::Tensor(placeholder);
+
+        assert!(max_or_min_reduction_call(std::slice::from_ref(&data)));
+        assert!(max_or_min_reduction_call(&[
+            data.clone(),
+            empty.clone(),
+            Value::Num(1.0)
+        ]));
+        assert!(!max_or_min_reduction_call(&[data.clone(), Value::Num(0.0)]));
+    }
+
+    #[test]
+    fn auto_promotion_uploads_native_numeric_storage_without_conversion() {
+        crate::simple_provider::register_inprocess_provider();
+        let provider = runmat_accelerate_api::provider().expect("in-process provider");
+        let auto = NativeAutoOffload::new(provider, ThresholdConfig::default());
+        let expected = runmat_value::IntegerStorage::U64(vec![1_u64 << 63, u64::MAX]);
+        let tensor = Tensor::new_integer(expected.clone(), vec![1, 2]).expect("integer tensor");
+
+        let promoted = auto
+            .promote_tensor_if_large_observed(&Value::Tensor(tensor), 1, None)
+            .expect("exact integer promotion");
+        let Value::GpuTensor(handle) = promoted else {
+            panic!("expected resident integer gpuArray");
+        };
+        assert_eq!(
+            runmat_accelerate_api::handle_integer_type(&handle),
+            Some(runmat_accelerate_api::IntegerElementType::U64)
+        );
+        assert_eq!(
+            futures::executor::block_on(provider.download_numeric(&handle))
+                .expect("exact integer download")
+                .data,
+            HostNumericDataOwned::U64(vec![1_u64 << 63, u64::MAX])
+        );
+        provider.free(&handle).expect("free integer handle");
+
+        let single = Tensor::from_f32(vec![1.25, -2.5], vec![1, 2]).expect("single tensor");
+        let promoted = auto
+            .promote_tensor_if_large_observed(&Value::Tensor(single), 1, None)
+            .expect("native single promotion");
+        let Value::GpuTensor(handle) = promoted else {
+            panic!("expected resident single gpuArray");
+        };
+        let downloaded = futures::executor::block_on(provider.download_numeric(&handle))
+            .expect("native single download");
+        assert_eq!(downloaded.data.element_type(), NumericElementType::F32);
+        assert_eq!(downloaded.data, HostNumericDataOwned::F32(vec![1.25, -2.5]));
+        provider.free(&handle).expect("free single handle");
+    }
+
+    #[test]
+    fn complete_cost_keeps_transfer_dominated_work_on_cpu() {
+        clear_decisions();
+        COSTED_PROVIDER.uploads.store(0, Ordering::Relaxed);
+        let auto = NativeAutoOffload::new(&COSTED_PROVIDER, ThresholdConfig::default());
+        let tensor = Value::Tensor(Tensor::new(vec![1.0; 128], vec![1, 128]).unwrap());
+        let _ = auto
+            .promote_binary(BinaryOp::Elementwise, &tensor, &tensor)
+            .unwrap();
+        assert_eq!(COSTED_PROVIDER.uploads.load(Ordering::Relaxed), 0);
+        assert_eq!(
+            snapshot_decisions().last().map(|entry| entry.decision),
+            Some(AutoOffloadDisposition::Cpu)
+        );
+    }
+
+    #[test]
+    fn complete_cost_keeps_a_profitable_resident_chain_on_provider() {
+        clear_decisions();
+        let left = GpuTensorHandle::new(vec![1, 128], COSTED_PROVIDER.device_id(), 10_001)
+            .with_numeric_descriptor(
+                NumericElementType::F64,
+                runmat_accelerate_api::GpuTensorStorage::Real,
+            );
+        let right = GpuTensorHandle::new(vec![1, 128], COSTED_PROVIDER.device_id(), 10_002)
+            .with_numeric_descriptor(
+                NumericElementType::F64,
+                runmat_accelerate_api::GpuTensorStorage::Real,
+            );
+        let auto = NativeAutoOffload::new(&COSTED_PROVIDER, ThresholdConfig::default());
+        let _ = auto
+            .promote_binary(
+                BinaryOp::Elementwise,
+                &Value::GpuTensor(left),
+                &Value::GpuTensor(right),
+            )
+            .unwrap();
+        assert_eq!(
+            snapshot_decisions().last().map(|entry| entry.decision),
+            Some(AutoOffloadDisposition::Gpu)
+        );
+    }
+
+    #[test]
+    fn native_auto_uses_integer_storage_for_lengths_and_empty_placeholders() {
+        let wide = Tensor::new_integer(
+            runmat_value::IntegerStorage::U64(vec![u64::MAX, 7]),
+            vec![1, 2],
+        )
+        .expect("wide integer tensor");
+        assert_eq!(value_len(&Value::Tensor(wide.clone())), Some(2));
+        assert!(!is_empty_placeholder_value(&Value::Tensor(wide)));
+
+        let signed = Tensor::new_integer(
+            runmat_value::IntegerStorage::I64(vec![i64::MIN, -1, i64::MAX]),
+            vec![1, 3],
+        )
+        .expect("signed integer tensor");
+        assert_eq!(value_len(&Value::Tensor(signed.clone())), Some(3));
+        assert!(!is_empty_placeholder_value(&Value::Tensor(signed)));
+
+        let empty = Tensor::new_integer(runmat_value::IntegerStorage::U64(Vec::new()), vec![0, 0])
+            .expect("empty integer placeholder");
+        assert_eq!(value_len(&Value::Tensor(empty.clone())), Some(0));
+        assert!(is_empty_placeholder_value(&Value::Tensor(empty)));
+    }
+
+    #[test]
+    fn feasibility_rejection_prevents_provider_execution_and_is_observable() {
+        crate::placement::reset();
+        REJECTING_PROVIDER.uploads.store(0, Ordering::Relaxed);
+        let thresholds = ThresholdConfig {
+            binary_min_elems: 1,
+            ..ThresholdConfig::default()
+        };
+        let auto = NativeAutoOffload::new(&REJECTING_PROVIDER, thresholds);
+        let tensor = Value::Tensor(Tensor::new(vec![1.0, 2.0], vec![1, 2]).unwrap());
+
+        let (left, right) = auto
+            .promote_binary(BinaryOp::Elementwise, &tensor, &tensor)
+            .unwrap();
+
+        assert!(matches!(left, Value::Tensor(_)));
+        assert!(matches!(right, Value::Tensor(_)));
+        assert_eq!(REJECTING_PROVIDER.uploads.load(Ordering::Relaxed), 0);
+        let report = crate::placement::report();
+        let trace = report.traces.last().expect("placement trace");
+        assert!(trace.events.iter().any(|event| {
+            event.kind == PlacementEventKind::Fallback
+                && event.reason.as_deref() == Some("provider_operation_unsupported")
+        }));
+        assert!(trace.complete);
+    }
+}
+
+#[derive(Clone, Copy)]
+struct BuiltinPolicy {
+    accel_tags: &'static [AccelTag],
+    is_sink: bool,
+}
+
+static BUILTIN_POLICIES: OnceCell<HashMap<String, BuiltinPolicy>> = OnceCell::new();
+
+fn build_builtin_policy_map() -> HashMap<String, BuiltinPolicy> {
+    let mut map = HashMap::new();
+    for func in builtin_functions() {
+        map.insert(
+            func.name.to_ascii_lowercase(),
+            BuiltinPolicy {
+                accel_tags: func.accel_tags,
+                is_sink: func.is_sink,
+            },
+        );
+    }
+    map
+}
+
+fn builtin_policy(name: &str) -> Option<BuiltinPolicy> {
+    let map = BUILTIN_POLICIES.get_or_init(build_builtin_policy_map);
+    map.get(&name.to_ascii_lowercase()).copied()
+}
+
+fn auto_enabled() -> bool {
+    if let Some(flag) = env_bool("RUNMAT_ACCEL_AUTO_OFFLOAD") {
+        return flag;
+    }
+    auto_offload_options().enabled
+}
+
+fn calibrate_enabled() -> bool {
+    if let Some(flag) = env_bool("RUNMAT_ACCEL_CALIBRATE") {
+        return flag;
+    }
+    auto_offload_options().calibrate
+}
+
+fn calibrate_refresh_enabled() -> bool {
+    env_bool("RUNMAT_ACCEL_CALIBRATE_REFRESH").unwrap_or(false)
+}
+
+fn apply_env_overrides(cfg: &mut ThresholdConfig) -> bool {
+    let mut applied = false;
+    if let Some(val) = env_usize("RUNMAT_ACCEL_THRESHOLD_UNARY") {
+        cfg.unary_min_elems = val;
+        applied = true;
+    }
+    if let Some(val) = env_usize("RUNMAT_ACCEL_THRESHOLD_ELEMWISE") {
+        cfg.binary_min_elems = val;
+        applied = true;
+    }
+    if let Some(val) = env_usize("RUNMAT_ACCEL_THRESHOLD_REDUCTION") {
+        cfg.reduction_min_elems = val;
+        applied = true;
+    }
+    if let Some(val) = env_usize("RUNMAT_ACCEL_THRESHOLD_MATMUL") {
+        cfg.matmul_min_flops = val;
+        applied = true;
+    }
+    if let Some(val) = env_usize("RUNMAT_ACCEL_THRESHOLD_ALL") {
+        cfg.unary_min_elems = val;
+        cfg.binary_min_elems = val;
+        cfg.reduction_min_elems = val;
+        applied = true;
+    }
+    if let Some(val) = env_usize("RUNMAT_ACCEL_SMALL_BATCH_MAX_DIM") {
+        cfg.small_batch_max_dim = val;
+        applied = true;
+    }
+    if let Some(val) = env_usize("RUNMAT_ACCEL_SMALL_BATCH_MIN_ELEMS") {
+        cfg.small_batch_min_elems = val;
+        applied = true;
+    }
+    applied
+}
+
+fn env_usize(key: &str) -> Option<usize> {
+    env::var(key).ok().and_then(|v| v.parse::<usize>().ok())
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct CalibrationRecord {
+    version: u32,
+    recorded_at: u64,
+    provider: CalibrationProviderDetails,
+    thresholds: ThresholdConfig,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct CalibrationProviderDetails {
+    name: String,
+    vendor: String,
+    backend: Option<String>,
+    device_id: u32,
+}
+
+#[cfg(target_arch = "wasm32")]
+fn calibration_cache_key(info: &ApiDeviceInfo) -> String {
+    let vendor = slugify(&info.vendor);
+    let name = slugify(&info.name);
+    let backend = slugify(info.backend.as_deref().unwrap_or("unknown"));
+    format!("{}-{}-{}-{}.json", vendor, name, backend, info.device_id)
+}
+
+async fn load_cached_thresholds_async(info: &ApiDeviceInfo) -> Option<(ThresholdConfig, String)> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let key = calibration_cache_key(info);
+        let contents = crate::web_auto_offload_store::load(&key).await?;
+        match serde_json::from_str::<CalibrationRecord>(&contents) {
+            Ok(record) => {
+                if record.version != CALIBRATION_VERSION {
+                    debug!(
+                        "Native auto-offload calibration cache version mismatch (found {}, expected {})",
+                        record.version,
+                        CALIBRATION_VERSION
+                    );
+                    None
+                } else {
+                    Some((record.thresholds, key))
+                }
+            }
+            Err(err) => {
+                debug!(
+                    "Native auto-offload failed to parse cached calibration for '{}': {err}",
+                    info.name
+                );
+                None
+            }
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        load_cached_thresholds(info).map(|(cfg, path)| (cfg, path.display().to_string()))
+    }
+}
+
+async fn persist_thresholds_async(info: &ApiDeviceInfo, cfg: &ThresholdConfig) -> Result<String> {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let key = calibration_cache_key(info);
+        let record = CalibrationRecord {
+            version: CALIBRATION_VERSION,
+            recorded_at: system_time_now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_else(|_| Duration::from_secs(0))
+                .as_secs(),
+            provider: CalibrationProviderDetails {
+                name: info.name.clone(),
+                vendor: info.vendor.clone(),
+                backend: info.backend.clone(),
+                device_id: info.device_id,
+            },
+            thresholds: cfg.clone(),
+        };
+        let payload = serde_json::to_string_pretty(&record).map_err(|e| anyhow!(e.to_string()))?;
+        crate::web_auto_offload_store::save(&key, &payload)
+            .await
+            .map_err(|e| anyhow!(format!("indexeddb persist failed: {e:?}")))?;
+        Ok(key)
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        persist_thresholds(info, cfg).map(|path| path.display().to_string())
+    }
+}
+
+fn load_cached_thresholds(info: &ApiDeviceInfo) -> Option<(ThresholdConfig, PathBuf)> {
+    let path = calibration_cache_file(info)?;
+    let contents = fs::read_to_string(&path).ok()?;
+    match serde_json::from_str::<CalibrationRecord>(&contents) {
+        Ok(record) => {
+            if record.version != CALIBRATION_VERSION {
+                debug!(
+                    "Native auto-offload calibration cache version mismatch (found {}, expected {})",
+                    record.version,
+                    CALIBRATION_VERSION
+                );
+                None
+            } else {
+                Some((record.thresholds, path))
+            }
+        }
+        Err(err) => {
+            debug!(
+                "Native auto-offload failed to parse cached calibration for '{}': {err}",
+                info.name
+            );
+            None
+        }
+    }
+}
+
+fn persist_thresholds(info: &ApiDeviceInfo, cfg: &ThresholdConfig) -> Result<PathBuf> {
+    let path = calibration_cache_file(info)
+        .ok_or_else(|| anyhow!("unable to determine calibration cache directory"))?;
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|e| anyhow!(e.to_string()))?;
+    }
+    let record = CalibrationRecord {
+        version: CALIBRATION_VERSION,
+        recorded_at: system_time_now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_else(|_| Duration::from_secs(0))
+            .as_secs(),
+        provider: CalibrationProviderDetails {
+            name: info.name.clone(),
+            vendor: info.vendor.clone(),
+            backend: info.backend.clone(),
+            device_id: info.device_id,
+        },
+        thresholds: cfg.clone(),
+    };
+    let payload = serde_json::to_string_pretty(&record).map_err(|e| anyhow!(e.to_string()))?;
+    fs::write(&path, payload).map_err(|e| anyhow!(e.to_string()))?;
+    Ok(path)
+}
+
+fn calibration_cache_file(info: &ApiDeviceInfo) -> Option<PathBuf> {
+    let mut dir = calibration_cache_dir()?;
+    let vendor = slugify(&info.vendor);
+    let name = slugify(&info.name);
+    let backend = slugify(info.backend.as_deref().unwrap_or("unknown"));
+    let file = format!("{}-{}-{}-{}.json", vendor, name, backend, info.device_id);
+    dir.push(file);
+    Some(dir)
+}
+
+fn calibration_cache_dir() -> Option<PathBuf> {
+    dirs::cache_dir().map(|base| base.join("runmat").join("auto_offload"))
+}
+
+fn slugify(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut last_underscore = false;
+    for ch in input.chars() {
+        if ch.is_ascii_alphanumeric() {
+            out.push(ch.to_ascii_lowercase());
+            last_underscore = false;
+        } else if !last_underscore {
+            out.push('_');
+            last_underscore = true;
+        }
+    }
+    let trimmed = out.trim_matches('_');
+    if trimmed.is_empty() {
+        "device".to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+async fn auto_calibrate(
+    provider: &'static dyn AccelProvider,
+    cfg: &mut ThresholdConfig,
+) -> Result<()> {
+    if let Some(elem_threshold) = calibrate_elemwise(provider, cfg).await.transpose()? {
+        if elem_threshold != usize::MAX {
+            cfg.binary_min_elems = elem_threshold;
+            cfg.unary_min_elems = cfg.unary_min_elems.min(elem_threshold);
+        }
+    }
+    if let Some(red_threshold) = calibrate_reduction(provider, cfg).await.transpose()? {
+        if red_threshold != usize::MAX {
+            cfg.reduction_min_elems = red_threshold;
+        }
+    }
+    if let Some(matmul_threshold) = calibrate_matmul(provider, cfg).await.transpose()? {
+        if matmul_threshold != usize::MAX {
+            cfg.matmul_min_flops = matmul_threshold;
+        }
+    }
+    Ok(())
+}
+
+async fn calibrate_elemwise(
+    provider: &'static dyn AccelProvider,
+    cfg: &mut ThresholdConfig,
+) -> Option<Result<usize>> {
+    let sizes = [256usize, 1_024, 4_096, 16_384, 65_536];
+    for size in sizes {
+        match compare_elemwise(provider, size, &mut cfg.cpu_elem_per_elem).await {
+            Ok(Some(true)) => return Some(Ok(size)),
+            Ok(Some(false)) => continue,
+            Ok(None) => return None,
+            Err(e) => return Some(Err(e)),
+        }
+    }
+    Some(Ok(usize::MAX))
+}
+
+async fn compare_elemwise(
+    provider: &'static dyn AccelProvider,
+    elements: usize,
+    cpu_cost_slot: &mut f64,
+) -> Result<Option<bool>> {
+    if elements == 0 {
+        return Ok(Some(false));
+    }
+    let shape = vec![elements, 1];
+    let template = match provider.precision() {
+        ProviderPrecision::F64 => {
+            Tensor::new((0..elements).map(|i| i as f64).collect(), shape.clone())
+                .map_err(|e| anyhow!(e))?
+        }
+        ProviderPrecision::F32 => {
+            Tensor::from_f32((0..elements).map(|i| i as f32).collect(), shape.clone())
+                .map_err(|e| anyhow!(e))?
+        }
+    };
+    let cpu_data = template.materialize_f64();
+    let cpu_time = time_cpu(|| {
+        std::hint::black_box(
+            cpu_data
+                .iter()
+                .zip(&cpu_data)
+                .map(|(lhs, rhs)| lhs + rhs)
+                .collect::<Vec<_>>(),
+        )
+    });
+    let cpu_per_elem = cpu_time.as_secs_f64() / elements as f64;
+    update_cpu_cost(cpu_cost_slot, cpu_per_elem);
+    if let Some(model) = profile_cost_model() {
+        if let Some(gpu_time) = model.estimate_elemwise(elements) {
+            trace!(
+                "Elemwise calibration ({} elems): cpu={:?}, gpu_est={:?}",
+                elements,
+                cpu_time,
+                gpu_time
+            );
+            return Ok(Some(gpu_time < cpu_time));
+        }
+    }
+    let template_data = template.materialize_f64();
+    let view = HostTensorView {
+        data: template_data.as_slice(),
+        shape: template.shape.as_slice(),
+    };
+    let ha = provider.upload(&view).map_err(|e| anyhow!(e.to_string()))?;
+    let hb = provider.upload(&view).map_err(|e| anyhow!(e.to_string()))?;
+    let start = Instant::now();
+    let hc = match provider.elem_add(&ha, &hb).await {
+        Ok(h) => h,
+        Err(_) => {
+            let _ = provider.free(&ha);
+            let _ = provider.free(&hb);
+            return Ok(None);
+        }
+    };
+    let gpu_time = start.elapsed();
+    let _ = provider.free(&ha);
+    let _ = provider.free(&hb);
+    let _ = provider.free(&hc);
+    Ok(Some(gpu_time < cpu_time))
+}
+
+async fn calibrate_reduction(
+    provider: &'static dyn AccelProvider,
+    cfg: &mut ThresholdConfig,
+) -> Option<Result<usize>> {
+    let sizes = [256usize, 1_024, 4_096, 16_384, 65_536];
+    for size in sizes {
+        match compare_reduction(provider, size, &mut cfg.cpu_reduction_per_elem).await {
+            Ok(Some(true)) => return Some(Ok(size)),
+            Ok(Some(false)) => continue,
+            Ok(None) => return None,
+            Err(e) => return Some(Err(e)),
+        }
+    }
+    Some(Ok(usize::MAX))
+}
+
+async fn compare_reduction(
+    provider: &'static dyn AccelProvider,
+    elements: usize,
+    cpu_cost_slot: &mut f64,
+) -> Result<Option<bool>> {
+    let shape = vec![elements, 1];
+    let template = match provider.precision() {
+        ProviderPrecision::F64 => {
+            Tensor::new((0..elements).map(|i| i as f64).collect(), shape.clone())
+                .map_err(|e| anyhow!(e))?
+        }
+        ProviderPrecision::F32 => {
+            Tensor::from_f32((0..elements).map(|i| i as f32).collect(), shape.clone())
+                .map_err(|e| anyhow!(e))?
+        }
+    };
+    let cpu_data = template.materialize_f64();
+    let cpu_time = time_cpu(|| std::hint::black_box(cpu_data.iter().sum::<f64>()));
+    let cpu_per_elem = cpu_time.as_secs_f64() / elements as f64;
+    update_cpu_cost(cpu_cost_slot, cpu_per_elem);
+    if let Some(model) = profile_cost_model() {
+        if let Some(gpu_time) = model.estimate_reduction(elements) {
+            trace!(
+                "Reduction calibration ({} elems): cpu={:?}, gpu_est={:?}",
+                elements,
+                cpu_time,
+                gpu_time
+            );
+            return Ok(Some(gpu_time < cpu_time));
+        }
+    }
+    let template_data = template.materialize_f64();
+    let view = HostTensorView {
+        data: template_data.as_slice(),
+        shape: template.shape.as_slice(),
+    };
+    let h = provider.upload(&view).map_err(|e| anyhow!(e.to_string()))?;
+    let start = Instant::now();
+    let out = match provider.reduce_sum(&h).await {
+        Ok(hc) => hc,
+        Err(_) => {
+            provider.free(&h).ok();
+            return Ok(None);
+        }
+    };
+    let gpu_time = start.elapsed();
+    let _ = provider.free(&h);
+    let _ = provider.free(&out);
+    Ok(Some(gpu_time < cpu_time))
+}
+
+async fn calibrate_matmul(
+    provider: &'static dyn AccelProvider,
+    cfg: &mut ThresholdConfig,
+) -> Option<Result<usize>> {
+    let dims = [32usize, 64, 96, 128, 192];
+    for n in dims {
+        match compare_matmul(provider, n, &mut cfg.cpu_matmul_per_flop).await {
+            Ok(Some(true)) => {
+                let flops = n * n * n;
+                return Some(Ok(flops));
+            }
+            Ok(Some(false)) => continue,
+            Ok(None) => return None,
+            Err(e) => return Some(Err(e)),
+        }
+    }
+    Some(Ok(usize::MAX))
+}
+
+async fn compare_matmul(
+    provider: &'static dyn AccelProvider,
+    n: usize,
+    cpu_cost_slot: &mut f64,
+) -> Result<Option<bool>> {
+    if n == 0 {
+        return Ok(Some(false));
+    }
+    let total = n * n;
+    let shape = vec![n, n];
+    let (ta, tb) = match provider.precision() {
+        ProviderPrecision::F64 => {
+            let data_a: Vec<f64> = (0..total).map(|i| (i % 13) as f64).collect();
+            let data_b: Vec<f64> = (0..total).map(|i| (i % 7) as f64).collect();
+            let ta = Tensor::new(data_a, shape.clone()).map_err(|e| anyhow!(e))?;
+            let tb = Tensor::new(data_b, shape.clone()).map_err(|e| anyhow!(e))?;
+            (ta, tb)
+        }
+        ProviderPrecision::F32 => {
+            let data_a: Vec<f32> = (0..total).map(|i| (i % 13) as f32).collect();
+            let data_b: Vec<f32> = (0..total).map(|i| (i % 7) as f32).collect();
+            let ta = Tensor::from_f32(data_a, shape.clone()).map_err(|e| anyhow!(e))?;
+            let tb = Tensor::from_f32(data_b, shape.clone()).map_err(|e| anyhow!(e))?;
+            (ta, tb)
+        }
+    };
+    let cpu_a = ta.materialize_f64();
+    let cpu_b = tb.materialize_f64();
+    let cpu_time = time_cpu(|| {
+        let mut output = vec![0.0; total];
+        for col in 0..n {
+            for row in 0..n {
+                let mut value = 0.0;
+                for inner in 0..n {
+                    value += cpu_a[row + inner * n] * cpu_b[inner + col * n];
+                }
+                output[row + col * n] = value;
+            }
+        }
+        std::hint::black_box(output)
+    });
+    let flops = (n * n * n) as f64;
+    update_cpu_cost(cpu_cost_slot, cpu_time.as_secs_f64() / flops);
+    if let Some(model) = profile_cost_model() {
+        if let Some(gpu_time) = model.estimate_matmul(n, n, n) {
+            trace!(
+                "Matmul calibration ({}^3 flops): cpu={:?}, gpu_est={:?}",
+                n,
+                cpu_time,
+                gpu_time
+            );
+            return Ok(Some(gpu_time < cpu_time));
+        }
+    }
+    let data_a = ta.materialize_f64();
+    let data_b = tb.materialize_f64();
+    let view_a = HostTensorView {
+        data: data_a.as_slice(),
+        shape: ta.shape.as_slice(),
+    };
+    let view_b = HostTensorView {
+        data: data_b.as_slice(),
+        shape: tb.shape.as_slice(),
+    };
+    let ha = provider
+        .upload(&view_a)
+        .map_err(|e| anyhow!(e.to_string()))?;
+    let hb = provider
+        .upload(&view_b)
+        .map_err(|e| anyhow!(e.to_string()))?;
+    let start = Instant::now();
+    let hc = match provider.matmul(&ha, &hb).await {
+        Ok(h) => h,
+        Err(_) => {
+            let _ = provider.free(&ha);
+            let _ = provider.free(&hb);
+            return Ok(None);
+        }
+    };
+    let gpu_time = start.elapsed();
+    let _ = provider.free(&ha);
+    let _ = provider.free(&hb);
+    let _ = provider.free(&hc);
+    Ok(Some(gpu_time < cpu_time))
+}
+
+fn time_cpu<F, T>(mut f: F) -> Duration
+where
+    F: FnMut() -> T,
+{
+    let start = Instant::now();
+    std::hint::black_box(f());
+    start.elapsed()
+}
+
+pub fn auto_offload_report() -> Option<AutoOffloadReport> {
+    let state_guard = AUTO_STATE.get()?;
+    let state = state_guard.lock().ok()?;
+    let calibration = state.previous_thresholds.as_ref().map(|prev| {
+        let delta = state
+            .calibration_delta
+            .clone()
+            .unwrap_or_else(|| compute_delta(prev, &state.thresholds));
+        AutoOffloadCalibrationSummary {
+            previous: threshold_snapshot(prev),
+            delta,
+        }
+    });
+    Some(AutoOffloadReport {
+        provider: state.provider.clone(),
+        thresholds: threshold_snapshot(&state.thresholds),
+        base_source: state.base_source,
+        env_overrides_applied: state.env_overrides_applied,
+        cache_path: state.cache_path.clone(),
+        calibrate_duration_ms: state.calibrate_duration_ms,
+        calibration,
+        decisions: snapshot_decisions(),
+    })
+}
+
+pub fn sequence_threshold_hint() -> Option<usize> {
+    AUTO_STATE
+        .get()
+        .and_then(|state| state.lock().ok())
+        .map(|state| state.thresholds.unary_min_elems)
+}
+
+pub fn reset_auto_offload_log() {
+    clear_decisions();
+}
+
+#[derive(Clone, Deserialize, Debug)]
+struct ProfileDurationSummary {
+    #[serde(default)]
+    avg_ms: f64,
+}
+
+#[derive(Clone, Deserialize, Debug)]
+struct ProfileReport {
+    category: String,
+    #[serde(default)]
+    input_shapes: Vec<Vec<usize>>,
+    total_ms: ProfileDurationSummary,
+}
+
+#[derive(Clone, Copy, Default, Debug)]
+struct LinearModel {
+    slope: f64,
+    intercept: f64,
+}
+
+impl LinearModel {
+    fn estimate(&self, x: f64) -> Option<Duration> {
+        if !self.slope.is_finite() || self.slope <= 0.0 {
+            return None;
+        }
+        let total = self.intercept + self.slope * x;
+        if total.is_finite() && total > 0.0 {
+            Some(Duration::from_secs_f64(total))
+        } else {
+            None
+        }
+    }
+}
+
+#[derive(Default)]
+struct ProfileCostModel {
+    elem: Option<LinearModel>,
+    reduction: Option<LinearModel>,
+    transpose: Option<LinearModel>,
+    matmul: Option<LinearModel>,
+}
+
+impl ProfileCostModel {
+    fn from_reports(reports: &[ProfileReport]) -> Self {
+        let mut elem_samples = Vec::<(f64, f64)>::new();
+        let mut reduction_samples = Vec::<(f64, f64)>::new();
+        let mut transpose_samples = Vec::<(f64, f64)>::new();
+        let mut matmul_samples = Vec::<(f64, f64)>::new();
+
+        for report in reports {
+            let total_secs = report.total_ms.avg_ms / 1_000.0;
+            match report.category.as_str() {
+                "elementwise" | "reduction" | "transpose" => {
+                    if let Some(shape) = report.input_shapes.first() {
+                        let elems: usize = shape.iter().copied().product();
+                        if elems == 0 {
+                            continue;
+                        }
+                        let sample = (elems as f64, total_secs);
+                        match report.category.as_str() {
+                            "elementwise" => elem_samples.push(sample),
+                            "reduction" => reduction_samples.push(sample),
+                            "transpose" => transpose_samples.push(sample),
+                            _ => {}
+                        }
+                    }
+                }
+                "matmul" => {
+                    if report.input_shapes.len() >= 2 {
+                        let a = &report.input_shapes[0];
+                        let b = &report.input_shapes[1];
+                        if a.len() == 2 && b.len() == 2 {
+                            let m = a[0];
+                            let k = a[1];
+                            let n = b[1];
+                            let flops = m.checked_mul(k).and_then(|val| val.checked_mul(n));
+                            if let Some(flops) = flops {
+                                matmul_samples.push((flops as f64, total_secs));
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        ProfileCostModel {
+            elem: fit_linear_model(&elem_samples),
+            reduction: fit_linear_model(&reduction_samples),
+            transpose: fit_linear_model(&transpose_samples),
+            matmul: fit_linear_model(&matmul_samples),
+        }
+    }
+
+    fn estimate_elemwise(&self, elements: usize) -> Option<Duration> {
+        self.elem.and_then(|model| model.estimate(elements as f64))
+    }
+
+    fn estimate_reduction(&self, elements: usize) -> Option<Duration> {
+        self.reduction
+            .and_then(|model| model.estimate(elements as f64))
+    }
+
+    fn estimate_matmul(&self, m: usize, k: usize, n: usize) -> Option<Duration> {
+        let flops = m.checked_mul(k)?.checked_mul(n)?;
+        self.matmul.and_then(|model| model.estimate(flops as f64))
+    }
+
+    fn estimate_matmul_flops(&self, flops: usize) -> Option<Duration> {
+        self.matmul.and_then(|model| model.estimate(flops as f64))
+    }
+
+    fn estimate_transpose(&self, elements: usize) -> Option<Duration> {
+        self.transpose
+            .and_then(|model| model.estimate(elements as f64))
+    }
+}
+
+fn fit_linear_model(samples: &[(f64, f64)]) -> Option<LinearModel> {
+    if samples.is_empty() {
+        return None;
+    }
+    if samples.len() == 1 {
+        let (x, y) = samples[0];
+        if x > 0.0 {
+            return Some(LinearModel {
+                slope: (y / x).max(0.0),
+                intercept: 0.0,
+            });
+        }
+        return None;
+    }
+
+    let sum_x: f64 = samples.iter().map(|(x, _)| *x).sum();
+    let sum_y: f64 = samples.iter().map(|(_, y)| *y).sum();
+    let sum_xx: f64 = samples.iter().map(|(x, _)| x * x).sum();
+    let sum_xy: f64 = samples.iter().map(|(x, y)| x * y).sum();
+    let n = samples.len() as f64;
+    let denom = (n * sum_xx) - (sum_x * sum_x);
+    if denom.abs() < f64::EPSILON {
+        return None;
+    }
+    let slope = ((n * sum_xy) - (sum_x * sum_y)) / denom;
+    let mean_x = sum_x / n;
+    let mean_y = sum_y / n;
+    let mut intercept = mean_y - slope * mean_x;
+    if intercept < 0.0 {
+        intercept = 0.0;
+    }
+    if !slope.is_finite() || slope <= 0.0 {
+        return None;
+    }
+    Some(LinearModel { slope, intercept })
+}
+
+fn profile_cost_model() -> Option<&'static ProfileCostModel> {
+    PROFILE_MODEL.get_or_init(load_profile_cost_model).as_ref()
+}
+
+fn load_profile_cost_model() -> Option<ProfileCostModel> {
+    let mut candidates = Vec::new();
+    if let Ok(path) = env::var("RUNMAT_ACCEL_PROFILE") {
+        candidates.push(PathBuf::from(path));
+    }
+    if let Some(path) = auto_offload_options().profile_path.clone() {
+        candidates.push(path);
+    }
+    candidates.push(PathBuf::from("benchmarks/wgpu_profile/mac_m2.json"));
+    candidates.push(PathBuf::from("wgpu_profile.json"));
+
+    for path in candidates {
+        if !path.exists() {
+            continue;
+        }
+        match fs::read_to_string(&path) {
+            Ok(contents) => match serde_json::from_str::<Vec<ProfileReport>>(&contents) {
+                Ok(reports) => {
+                    debug!(
+                        "Loaded {} GPU profile reports from {}",
+                        reports.len(),
+                        path.display()
+                    );
+                    return Some(ProfileCostModel::from_reports(&reports));
+                }
+                Err(err) => {
+                    debug!("Failed to parse GPU profile {}: {err}", path.display());
+                }
+            },
+            Err(err) => {
+                debug!("Failed to read GPU profile {}: {err}", path.display());
+            }
+        }
+    }
+    None
+}
+
+pub async fn promote_binary(op: BinaryOp, a: &Value, b: &Value) -> Result<(Value, Value)> {
+    if !auto_enabled() {
+        return Ok((a.clone(), b.clone()));
+    }
+    if let Some(auto) = global().await {
+        auto.promote_binary(op, a, b)
+    } else {
+        Ok((a.clone(), b.clone()))
+    }
+}
+
+pub async fn promote_unary(op: UnaryOp, value: &Value) -> Result<Value> {
+    if !auto_enabled() {
+        return Ok(value.clone());
+    }
+    if let Some(auto) = global().await {
+        auto.promote_unary(op, value)
+    } else {
+        Ok(value.clone())
+    }
+}
+
+pub async fn prepare_builtin_args(name: &str, args: &[Value]) -> Result<Vec<Value>> {
+    if let Some(policy) = builtin_policy(name) {
+        if policy.is_sink {
+            clear_sink_inputs(args);
+            if should_gather_sink_args(name) {
+                trace!(
+                    "auto-offload: prepare_builtin_args(name={:?}) is_sink=true residency=GatherImmediately -> gathering {} arg(s)",
+                    name,
+                    args.len()
+                );
+                return gather_args(args).await;
+            }
+            trace!(
+                "auto-offload: prepare_builtin_args(name={:?}) is_sink=true residency!=GatherImmediately -> no gather (fusion barrier only)",
+                name
+            );
+            return Ok(args.to_vec());
+        }
+    }
+    if !auto_enabled() {
+        return Ok(args.to_vec());
+    }
+    if let Some(auto) = global().await {
+        auto.prepare_builtin(name, args).await
+    } else {
+        Ok(args.to_vec())
+    }
+}
+
+pub fn is_sink(name: &str) -> bool {
+    builtin_policy(name).map(|p| p.is_sink).unwrap_or(false)
+}
+
+pub async fn promote_reduction_args(op: ReductionOp, args: &[Value]) -> Result<Vec<Value>> {
+    if !auto_enabled() {
+        return Ok(args.to_vec());
+    }
+    if let Some(auto) = global().await {
+        auto.promote_reduction(op, args)
+    } else {
+        Ok(args.to_vec())
+    }
+}

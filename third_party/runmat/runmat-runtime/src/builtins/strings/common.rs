@@ -1,0 +1,137 @@
+//! Shared helpers for string builtins.
+use runmat_value::CharArray;
+
+use runmat_value::Value;
+/// Canonical display for missing string scalars in MATLAB-compatible output.
+const MISSING_SENTINEL: &str = "<missing>";
+
+/// Return `true` when the provided text represents a missing string scalar.
+#[inline]
+pub(crate) fn is_missing_string(text: &str) -> bool {
+    text.eq_ignore_ascii_case(MISSING_SENTINEL)
+}
+
+/// Convert text to lowercase while preserving MATLAB's `<missing>` sentinel.
+#[inline]
+pub(crate) fn lowercase_preserving_missing(text: String) -> String {
+    if is_missing_string(&text) {
+        MISSING_SENTINEL.to_string()
+    } else {
+        text.to_lowercase()
+    }
+}
+
+/// Convert text to uppercase while preserving MATLAB's `<missing>` sentinel.
+#[inline]
+pub(crate) fn uppercase_preserving_missing(text: String) -> String {
+    if is_missing_string(&text) {
+        MISSING_SENTINEL.to_string()
+    } else {
+        text.to_uppercase()
+    }
+}
+
+/// Collect a row from a [`CharArray`] into a `String`.
+#[inline]
+pub(crate) fn char_row_to_string(array: &CharArray, row: usize) -> String {
+    char_row_to_string_slice(&array.data, array.cols, row)
+}
+
+/// Collect a row from a character slice laid out in row-major order.
+#[inline]
+pub(crate) fn char_row_to_string_slice(data: &[char], cols: usize, row: usize) -> String {
+    let start = row * cols;
+    let end = start + cols;
+    data[start..end].iter().collect()
+}
+
+/// Return `true` for a direct numeric text operand or a recursively nested resident value.
+///
+/// Text builtins use this before any gather so unsupported resident values cannot trigger provider
+/// access merely to discover that their class is not part of the public text contract. Host cell
+/// elements remain for each builtin's container validator so it can report the precise argument or
+/// element error instead of collapsing every malformed cell into a top-level type error.
+pub(crate) fn contains_numeric_or_resident_text_input(value: &Value) -> bool {
+    match value {
+        Value::Num(_)
+        | Value::Int(_)
+        | Value::Bool(_)
+        | Value::Tensor(_)
+        | Value::SparseTensor(_)
+        | Value::LogicalArray(_)
+        | Value::Complex(_, _)
+        | Value::ComplexTensor(_)
+        | Value::Symbolic(_)
+        | Value::GpuTensor(_) => true,
+        Value::Cell(cell) => cell.data.iter().any(contains_resident_text_input),
+        _ => false,
+    }
+}
+
+/// Return `true` when a value or supported aggregate contains provider-resident data.
+pub(crate) fn contains_resident_text_input(value: &Value) -> bool {
+    match value {
+        Value::GpuTensor(_) => true,
+        Value::Cell(cell) => cell.data.iter().any(contains_resident_text_input),
+        Value::Struct(value) => value.fields.values().any(contains_resident_text_input),
+        Value::Object(value) => value.properties.values().any(contains_resident_text_input),
+        Value::Closure(value) => value.captures.iter().any(contains_resident_text_input),
+        Value::OutputList(values) => values.iter().any(contains_resident_text_input),
+        _ => false,
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    #[test]
+    fn detects_missing_strings_case_insensitively() {
+        assert!(is_missing_string("<missing>"));
+        assert!(is_missing_string("<Missing>"));
+        assert!(!is_missing_string("<missing value>"));
+    }
+
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    #[test]
+    fn lowercase_preserves_missing() {
+        assert_eq!(
+            lowercase_preserving_missing("<missing>".to_string()),
+            "<missing>"
+        );
+        assert_eq!(lowercase_preserving_missing("RunMat".to_string()), "runmat");
+    }
+
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    #[test]
+    fn uppercase_preserves_missing() {
+        assert_eq!(
+            uppercase_preserving_missing("<missing>".to_string()),
+            "<missing>"
+        );
+        assert_eq!(uppercase_preserving_missing("RunMat".to_string()), "RUNMAT");
+    }
+
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    #[test]
+    fn char_row_collection_supports_row_major_storage() {
+        let chars: Vec<char> = vec!['A', 'B', 'C', 'D', 'E', 'F'];
+        assert_eq!(char_row_to_string_slice(&chars, 3, 0), "ABC");
+        assert_eq!(char_row_to_string_slice(&chars, 3, 1), "DEF");
+    }
+
+    #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+    #[test]
+    fn text_admission_leaves_host_cell_elements_to_container_validation() {
+        let numeric = Value::Int(runmat_value::IntValue::U64(u64::MAX));
+        assert!(contains_numeric_or_resident_text_input(&numeric));
+        let nested = Value::Cell(
+            runmat_value::CellArray::new(vec![Value::String("ok".into()), numeric], 1, 2).unwrap(),
+        );
+        assert!(!contains_numeric_or_resident_text_input(&nested));
+        assert!(!contains_numeric_or_resident_text_input(&Value::String(
+            "text".into()
+        )));
+    }
+}

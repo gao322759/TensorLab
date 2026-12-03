@@ -1,0 +1,55 @@
+//! Shared helpers for builtin implementations.
+//!
+//! This module hosts small utility subsystems that builtins
+//! can depend on.
+
+pub mod arg_tokens;
+pub mod broadcast;
+pub mod concatenation;
+pub mod deal;
+pub mod elementwise;
+pub mod env;
+pub mod format;
+pub mod fs;
+pub mod gpu_helpers;
+pub mod identifiers;
+pub mod indexing;
+pub mod integer_capability;
+pub mod json;
+pub mod linalg;
+pub mod matrix;
+pub mod path_search;
+pub mod path_state;
+pub mod random;
+pub mod random_args;
+pub mod residency;
+pub mod shape;
+pub mod spec;
+pub mod tensor;
+pub mod validation;
+
+#[cfg(test)]
+pub mod test_support;
+
+pub(crate) fn map_control_flow_with_builtin(
+    mut err: crate::RuntimeError,
+    builtin: &str,
+) -> crate::RuntimeError {
+    if err.context.builtin.is_none() {
+        err.context = err.context.with_builtin(builtin);
+    }
+    if err.identifier.is_none() {
+        let segment = builtin
+            .chars()
+            .map(|ch| {
+                if ch.is_ascii_alphanumeric() || ch == '_' {
+                    ch
+                } else {
+                    '_'
+                }
+            })
+            .collect::<String>();
+        err.identifier = Some(format!("RunMat:{segment}:Error"));
+    }
+    err
+}

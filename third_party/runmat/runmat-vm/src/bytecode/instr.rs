@@ -1,0 +1,583 @@
+use runmat_hir::{CallableFallbackPolicy, CallableIdentity, FunctionId};
+use runmat_runtime::call::arguments::ArgumentSpec;
+use runmat_runtime::indexing::EndExpr;
+use runmat_value::IntValue;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StackEffect {
+    pub pops: usize,
+    pub pushes: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum EmitLabel {
+    Ans,
+    Var(usize),
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum PropertyDefaultLiteral {
+    Num(f64),
+    Int(IntValue),
+    Bool(bool),
+    String(String),
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum Instr {
+    // Constant and variable loads.
+    LoadConst(f64),
+    LoadInt(IntValue),
+    LoadComplex(f64, f64),
+    LoadBool(bool),
+    LoadString(String),
+    LoadCharRow(String),
+    LoadVar(usize),
+    LoadVarForIndexAssignment(usize),
+    StoreVar(usize),
+
+    // Scalar and matrix arithmetic.
+    Add,
+    Sub,
+    Mul,
+    RightDiv,
+    LeftDiv,
+    Pow,
+    Neg,
+    UPlus,
+    Transpose,
+    ConjugateTranspose,
+    ElemMul,
+    ElemDiv,
+    ElemPow,
+    ElemLeftDiv,
+    LessEqual,
+    Less,
+    Greater,
+    GreaterEqual,
+    Equal,
+    NotEqual,
+    LogicalNot,
+    LogicalAnd,
+    LogicalOr,
+
+    // Short-circuit logical control flow.
+    AndAnd(usize),
+    OrOr(usize),
+    JumpIfFalse(usize),
+    Jump(usize),
+    Pop,
+
+    // Expands a single value into N outputs, padding with zero values when needed.
+    Unpack(usize),
+
+    // Specialized lowering target for the stochastic evolution fast path.
+    StochasticEvolution,
+
+    // Array construction and direct indexing.
+    CreateMatrix(usize, usize),
+    CreateMatrixDynamic(usize),
+    CreateRange(bool),
+    Index(usize),
+
+    // Slice indexing with compiler-encoded colon and plain `end` masks.
+    IndexSlice(usize, usize, u32, u32),
+
+    // General slice/index path carrying dynamic ranges and `end` arithmetic.
+    IndexSliceExpr {
+        dims: usize,
+        numeric_count: usize,
+        colon_mask: u32,
+        end_mask: u32,
+        range_dims: Vec<usize>,
+        range_has_step: Vec<bool>,
+        range_start_exprs: Vec<Option<EndExpr>>,
+        range_step_exprs: Vec<Option<EndExpr>>,
+        range_end_exprs: Vec<EndExpr>,
+        end_numeric_exprs: Vec<(usize, EndExpr)>,
+    },
+
+    // Assignment counterpart to `IndexSliceExpr`.
+    StoreSliceExpr {
+        dims: usize,
+        numeric_count: usize,
+        colon_mask: u32,
+        end_mask: u32,
+        range_dims: Vec<usize>,
+        range_has_step: Vec<bool>,
+        range_start_exprs: Vec<Option<EndExpr>>,
+        range_step_exprs: Vec<Option<EndExpr>>,
+        range_end_exprs: Vec<EndExpr>,
+        end_numeric_exprs: Vec<(usize, EndExpr)>,
+    },
+    StoreSliceExprDelete {
+        dims: usize,
+        numeric_count: usize,
+        colon_mask: u32,
+        end_mask: u32,
+        range_dims: Vec<usize>,
+        range_has_step: Vec<bool>,
+        range_start_exprs: Vec<Option<EndExpr>>,
+        range_step_exprs: Vec<Option<EndExpr>>,
+        range_end_exprs: Vec<EndExpr>,
+        end_numeric_exprs: Vec<(usize, EndExpr)>,
+    },
+
+    // Cell array construction and indexing.
+    CreateCell2D(usize, usize),
+    CreateStructLiteral(Vec<String>),
+    CreateObjectLiteral {
+        class_name: String,
+        fields: Vec<String>,
+    },
+    IndexCell {
+        num_indices: usize,
+        end_offsets: Vec<(usize, isize)>,
+        end_exprs: Vec<(usize, EndExpr)>,
+    },
+
+    // Expands cell contents into a comma-separated list with fixed output arity.
+    IndexCellExpand {
+        num_indices: usize,
+        out_count: usize,
+        end_offsets: Vec<(usize, isize)>,
+        end_exprs: Vec<(usize, EndExpr)>,
+    },
+
+    // Expands cell contents into a first-class comma-separated list value.
+    IndexCellList {
+        num_indices: usize,
+        end_offsets: Vec<(usize, isize)>,
+        end_exprs: Vec<(usize, EndExpr)>,
+    },
+
+    // Indexed assignment updates the base value and pushes the updated base.
+    StoreIndex(usize),
+    StoreIndexCell {
+        num_indices: usize,
+        end_offsets: Vec<(usize, isize)>,
+        end_exprs: Vec<(usize, EndExpr)>,
+    },
+    StoreIndexDelete(usize),
+    StoreIndexCellDelete {
+        num_indices: usize,
+        end_offsets: Vec<(usize, isize)>,
+        end_exprs: Vec<(usize, EndExpr)>,
+    },
+
+    // Slice assignment with compiler-encoded colon and plain `end` masks.
+    StoreSlice(usize, usize, u32, u32),
+    StoreSliceDelete(usize, usize, u32, u32),
+
+    // Struct, object, and class member access.
+    LoadMember(String),
+    LoadMemberOrInit(String),
+    LoadMemberDynamic,
+    LoadMemberDynamicOrInit,
+    StoreMember(String),
+    StoreMemberOrInit(String),
+    StoreMemberDynamic,
+    StoreMemberDynamicOrInit,
+    LoadMethod(String),
+
+    // Ambiguous `obj.name(...)` shape resolved at runtime as method call or member indexing.
+    CallMethodOrMemberIndexMulti {
+        identity: CallableIdentity,
+        fallback_policy: CallableFallbackPolicy,
+        arg_count: usize,
+        out_count: usize,
+    },
+    CallMethodOrMemberIndexExpandMultiOutput {
+        identity: CallableIdentity,
+        fallback_policy: CallableFallbackPolicy,
+        specs: Vec<ArgumentSpec>,
+        out_count: usize,
+    },
+
+    // Closure and static class dispatch.
+    CreateFunctionHandle(String),
+    CreateExternalFunctionHandle(String),
+    CreateMethodFunctionHandle(String),
+    CreateBoundFunctionHandle(FunctionId, String),
+    CreateExternalBoundFunctionHandle(FunctionId, String),
+    CreateClosure(String, usize),
+    CreateSemanticClosure(FunctionId, String, usize),
+    LoadStaticProperty(String, String),
+    LoadWorkspaceFirstStaticProperty {
+        name: String,
+        class_name: String,
+        property: String,
+    },
+
+    // Registers a runtime class definition produced by `classdef` lowering.
+    RegisterClass {
+        name: String,
+        super_class: Option<String>,
+        is_sealed: bool,
+        is_abstract: bool,
+        properties: Vec<(
+            String,
+            bool,
+            bool,
+            Option<PropertyDefaultLiteral>,
+            String,
+            String,
+        )>,
+        methods: Vec<(String, String, bool, bool, bool, String)>,
+        enumerations: Vec<String>,
+    },
+
+    // `feval` keeps the callable value on the stack instead of naming the target statically.
+    CallFevalMulti(usize, usize),
+    CallFevalMultiUsingOutputSlot(usize, usize),
+    CallFevalExpandMultiOutput(Vec<ArgumentSpec>, usize),
+    CallFevalExpandMultiOutputUsingOutputSlot(Vec<ArgumentSpec>, usize),
+    // Create a lazy semantic-future descriptor from call arguments.
+    CreateSemanticFuture(FunctionId, usize, usize),
+    CreateSemanticFutureExpandMultiOutput(FunctionId, Vec<ArgumentSpec>, usize),
+    // Explicit async spawn boundary.
+    Spawn,
+    // Explicit await boundary.
+    Await,
+
+    // Stack and exception-control operations.
+    Swap,
+    EnterTry {
+        scope: usize,
+        catch_pc: usize,
+        catch_var: Option<usize>,
+    },
+    LeaveTry(usize),
+    Return,
+    ReturnValue,
+
+    // User-function invocation variants.
+    CallBuiltinMulti(String, usize, usize),
+    CallBuiltinMultiUsingOutputSlot(String, usize, usize),
+    CallSuperConstructorMulti {
+        current_class: String,
+        super_class: String,
+        arg_count: usize,
+        out_count: usize,
+    },
+    CallSuperMethodMulti {
+        current_class: String,
+        super_class: String,
+        method: String,
+        arg_count: usize,
+        out_count: usize,
+    },
+
+    // Calls a user function and shapes the result list to `out_count`.
+    CallFunctionMulti {
+        identity: CallableIdentity,
+        fallback_policy: CallableFallbackPolicy,
+        arg_count: usize,
+        out_count: usize,
+    },
+    CallFunctionMultiUsingOutputSlot {
+        identity: CallableIdentity,
+        fallback_policy: CallableFallbackPolicy,
+        arg_count: usize,
+        out_count_slot: usize,
+    },
+    CallWorkspaceFirstMulti {
+        name: String,
+        identity: CallableIdentity,
+        fallback_policy: CallableFallbackPolicy,
+        bare_identifier: bool,
+        arg_count: usize,
+        out_count: usize,
+    },
+    CallWorkspaceFirstMultiUsingOutputSlot {
+        name: String,
+        identity: CallableIdentity,
+        fallback_policy: CallableFallbackPolicy,
+        bare_identifier: bool,
+        arg_count: usize,
+        out_count_slot: usize,
+    },
+    CallSemanticFunctionMulti(FunctionId, usize, usize),
+    CallSemanticFunctionMultiUsingOutputSlot(FunctionId, usize, usize),
+    CallSemanticNestedFunctionMulti {
+        function: FunctionId,
+        capture_slots: Vec<usize>,
+        arg_count: usize,
+        out_count: usize,
+    },
+    CallSemanticNestedFunctionMultiUsingOutputSlot {
+        function: FunctionId,
+        capture_slots: Vec<usize>,
+        arg_count: usize,
+        out_count_slot: usize,
+    },
+
+    CallFunctionExpandMultiOutput {
+        identity: CallableIdentity,
+        fallback_policy: CallableFallbackPolicy,
+        specs: Vec<ArgumentSpec>,
+        out_count: usize,
+    },
+    CallWorkspaceFirstExpandMultiOutput {
+        name: String,
+        identity: CallableIdentity,
+        fallback_policy: CallableFallbackPolicy,
+        bare_identifier: bool,
+        specs: Vec<ArgumentSpec>,
+        out_count: usize,
+    },
+    CallWorkspaceFirstExpandMultiOutputUsingOutputSlot {
+        name: String,
+        identity: CallableIdentity,
+        fallback_policy: CallableFallbackPolicy,
+        bare_identifier: bool,
+        specs: Vec<ArgumentSpec>,
+        out_count_slot: usize,
+    },
+    CallSemanticFunctionExpandMultiOutput(FunctionId, Vec<ArgumentSpec>, usize),
+    CallSemanticNestedFunctionExpandMultiOutput {
+        function: FunctionId,
+        capture_slots: Vec<usize>,
+        specs: Vec<ArgumentSpec>,
+        out_count: usize,
+    },
+    CallBuiltinExpandMultiOutput(String, Vec<ArgumentSpec>, usize),
+    CallSuperConstructorExpandMultiOutput {
+        current_class: String,
+        super_class: String,
+        specs: Vec<ArgumentSpec>,
+        out_count: usize,
+    },
+    CallSuperMethodExpandMultiOutput {
+        current_class: String,
+        super_class: String,
+        method: String,
+        specs: Vec<ArgumentSpec>,
+        out_count: usize,
+    },
+
+    // Packs the top N values into row or column tensor form.
+    PackToRow(usize),
+    PackToCol(usize),
+
+    // Local scope and local variable access.
+    EnterScope(usize),
+    ExitScope(usize),
+    LoadLocal(usize),
+    StoreLocal(usize),
+
+    // Import registration for later unqualified resolution.
+    RegisterImport {
+        path: Vec<String>,
+        wildcard: bool,
+    },
+
+    // Global and persistent declarations, including name-stable forms across units.
+    DeclareGlobal(Vec<usize>),
+    DeclarePersistent(Vec<usize>),
+    DeclareGlobalNamed(Vec<usize>, Vec<String>),
+    DeclarePersistentNamed(Vec<usize>, Vec<String>),
+
+    // Emission instructions used to produce visible workspace outputs.
+    EmitStackTop {
+        label: EmitLabel,
+    },
+    EmitVar {
+        var_index: usize,
+        label: EmitLabel,
+    },
+}
+
+impl Instr {
+    pub fn stack_effect(&self) -> Option<StackEffect> {
+        fn effect(pops: usize, pushes: usize) -> Option<StackEffect> {
+            Some(StackEffect { pops, pushes })
+        }
+
+        match self {
+            Instr::LoadConst(_)
+            | Instr::LoadInt(_)
+            | Instr::LoadComplex(_, _)
+            | Instr::LoadBool(_)
+            | Instr::LoadString(_)
+            | Instr::LoadCharRow(_)
+            | Instr::CreateFunctionHandle(_)
+            | Instr::CreateExternalFunctionHandle(_)
+            | Instr::CreateMethodFunctionHandle(_)
+            | Instr::CreateBoundFunctionHandle(_, _)
+            | Instr::CreateExternalBoundFunctionHandle(_, _)
+            | Instr::LoadVar(_)
+            | Instr::LoadVarForIndexAssignment(_)
+            | Instr::LoadLocal(_) => effect(0, 1),
+            Instr::StoreVar(_)
+            | Instr::StoreLocal(_)
+            | Instr::Pop
+            | Instr::JumpIfFalse(_)
+            | Instr::AndAnd(_)
+            | Instr::OrOr(_) => effect(1, 0),
+            Instr::Add
+            | Instr::Sub
+            | Instr::Mul
+            | Instr::RightDiv
+            | Instr::LeftDiv
+            | Instr::Pow
+            | Instr::ElemMul
+            | Instr::ElemDiv
+            | Instr::ElemPow
+            | Instr::ElemLeftDiv
+            | Instr::LessEqual
+            | Instr::Less
+            | Instr::Greater
+            | Instr::GreaterEqual
+            | Instr::Equal
+            | Instr::NotEqual
+            | Instr::LogicalAnd
+            | Instr::LogicalOr => effect(2, 1),
+            Instr::Swap => effect(2, 2),
+            Instr::Neg
+            | Instr::UPlus
+            | Instr::LogicalNot
+            | Instr::Transpose
+            | Instr::ConjugateTranspose
+            | Instr::LoadMember(_)
+            | Instr::LoadMemberOrInit(_)
+            | Instr::LoadMethod(_) => effect(1, 1),
+            Instr::CallBuiltinMulti(_, argc, _) => effect(*argc, 1),
+            Instr::CallBuiltinMultiUsingOutputSlot(_, argc, _) => effect(*argc, 1),
+            Instr::CallSuperConstructorMulti { arg_count, .. } => effect(*arg_count, 1),
+            Instr::CallSuperMethodMulti { arg_count, .. } => effect(*arg_count, 1),
+            Instr::CallFunctionMulti {
+                arg_count,
+                out_count,
+                ..
+            } => effect(*arg_count, *out_count),
+            Instr::CallFunctionMultiUsingOutputSlot { arg_count, .. } => effect(*arg_count, 1),
+            Instr::CallWorkspaceFirstMulti {
+                arg_count,
+                out_count,
+                ..
+            } => effect(*arg_count, *out_count),
+            Instr::CallWorkspaceFirstMultiUsingOutputSlot { arg_count, .. } => {
+                effect(*arg_count, 1)
+            }
+            Instr::CallSemanticFunctionMulti(_, argc, out_count) => effect(*argc, *out_count),
+            Instr::CallSemanticFunctionMultiUsingOutputSlot(_, argc, _) => effect(*argc, 1),
+            Instr::CallSemanticNestedFunctionMulti {
+                arg_count,
+                out_count,
+                ..
+            } => effect(*arg_count, *out_count),
+            Instr::CallSemanticNestedFunctionMultiUsingOutputSlot { arg_count, .. } => {
+                effect(*arg_count, 1)
+            }
+            Instr::CallMethodOrMemberIndexMulti { arg_count, .. } => effect(arg_count + 1, 1),
+            Instr::CallFevalMulti(argc, _) => effect(argc + 1, 1),
+            Instr::CallFevalMultiUsingOutputSlot(argc, _) => effect(argc + 1, 1),
+            Instr::CreateSemanticFuture(_, arg_count, _) => effect(*arg_count, 1),
+            Instr::CreateMatrix(rows, cols) | Instr::CreateCell2D(rows, cols) => {
+                effect(rows * cols, 1)
+            }
+            Instr::CreateStructLiteral(fields) => effect(fields.len(), 1),
+            Instr::CreateObjectLiteral { fields, .. } => effect(fields.len(), 1),
+            Instr::CreateMatrixDynamic(rows) => effect(*rows, 1),
+            Instr::CreateRange(has_step) => effect(if *has_step { 3 } else { 2 }, 1),
+            Instr::Unpack(n) => effect(1, *n),
+            Instr::Index(n) => effect(n + 1, 1),
+            Instr::IndexCell { num_indices, .. } | Instr::IndexCellList { num_indices, .. } => {
+                effect(num_indices + 1, 1)
+            }
+            Instr::IndexCellExpand {
+                num_indices,
+                out_count,
+                ..
+            } => effect(num_indices + 1, *out_count),
+            Instr::StoreIndex(n)
+            | Instr::StoreIndexDelete(n)
+            | Instr::StoreIndexCell { num_indices: n, .. }
+            | Instr::StoreIndexCellDelete { num_indices: n, .. } => effect(n + 2, 1),
+            Instr::IndexSlice(dims, numeric_count, _, _)
+            | Instr::StoreSlice(dims, numeric_count, _, _)
+            | Instr::StoreSliceDelete(dims, numeric_count, _, _) => {
+                let pops = 1 + numeric_count;
+                if matches!(
+                    self,
+                    Instr::StoreSlice(_, _, _, _) | Instr::StoreSliceDelete(_, _, _, _)
+                ) {
+                    effect(pops + 1, 1)
+                } else {
+                    let _ = dims;
+                    effect(pops, 1)
+                }
+            }
+            Instr::IndexSliceExpr {
+                numeric_count,
+                range_dims,
+                ..
+            } => effect(1 + numeric_count + range_dims.len(), 1),
+            Instr::StoreSliceExpr {
+                numeric_count,
+                range_dims,
+                ..
+            }
+            | Instr::StoreSliceExprDelete {
+                numeric_count,
+                range_dims,
+                ..
+            } => effect(2 + numeric_count + range_dims.len(), 1),
+            Instr::StoreMember(_)
+            | Instr::StoreMemberOrInit(_)
+            | Instr::StoreMemberDynamic
+            | Instr::StoreMemberDynamicOrInit => effect(2, 1),
+            Instr::LoadMemberDynamic | Instr::LoadMemberDynamicOrInit => effect(2, 1),
+            Instr::CreateClosure(_, capture_count)
+            | Instr::CreateSemanticClosure(_, _, capture_count) => effect(*capture_count, 1),
+            Instr::LoadStaticProperty(_, _) | Instr::LoadWorkspaceFirstStaticProperty { .. } => {
+                effect(0, 1)
+            }
+            Instr::RegisterClass { .. } => effect(0, 0),
+            Instr::CallFevalExpandMultiOutput(specs, _)
+            | Instr::CallFevalExpandMultiOutputUsingOutputSlot(specs, _)
+            | Instr::CreateSemanticFutureExpandMultiOutput(_, specs, _)
+            | Instr::CallFunctionExpandMultiOutput { specs, .. }
+            | Instr::CallWorkspaceFirstExpandMultiOutput { specs, .. }
+            | Instr::CallWorkspaceFirstExpandMultiOutputUsingOutputSlot { specs, .. }
+            | Instr::CallSemanticFunctionExpandMultiOutput(_, specs, _)
+            | Instr::CallSemanticNestedFunctionExpandMultiOutput { specs, .. }
+            | Instr::CallBuiltinExpandMultiOutput(_, specs, _)
+            | Instr::CallSuperConstructorExpandMultiOutput { specs, .. }
+            | Instr::CallSuperMethodExpandMultiOutput { specs, .. }
+            | Instr::CallMethodOrMemberIndexExpandMultiOutput { specs, .. } => {
+                let fixed = specs.iter().filter(|s| !s.is_expand).count();
+                let expanded: usize = specs
+                    .iter()
+                    .filter(|s| s.is_expand)
+                    .map(|s| 1 + s.num_indices)
+                    .sum();
+                let handle = usize::from(matches!(
+                    self,
+                    Instr::CallFevalExpandMultiOutput(_, _)
+                        | Instr::CallFevalExpandMultiOutputUsingOutputSlot(_, _)
+                ));
+                effect(handle + fixed + expanded, 1)
+            }
+            Instr::PackToRow(n) | Instr::PackToCol(n) => effect(*n, 1),
+            Instr::EnterScope(_) | Instr::ExitScope(_) | Instr::Jump(_) | Instr::LeaveTry(_) => {
+                effect(0, 0)
+            }
+            Instr::EnterTry { .. } => effect(0, 0),
+            Instr::Return => effect(0, 0),
+            Instr::ReturnValue => effect(1, 0),
+            Instr::RegisterImport { .. }
+            | Instr::DeclareGlobal(_)
+            | Instr::DeclarePersistent(_)
+            | Instr::DeclareGlobalNamed(_, _)
+            | Instr::DeclarePersistentNamed(_, _) => effect(0, 0),
+            Instr::Spawn => effect(1, 1),
+            Instr::Await => effect(1, 1),
+            Instr::EmitStackTop { .. } => effect(1, 1),
+            Instr::EmitVar { .. } => effect(0, 0),
+            Instr::StochasticEvolution => None,
+        }
+    }
+}

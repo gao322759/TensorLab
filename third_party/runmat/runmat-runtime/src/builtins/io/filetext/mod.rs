@@ -1,0 +1,19 @@
+//! Text file I/O builtins.
+
+pub mod fclose;
+pub mod feof;
+pub mod fgetl;
+pub mod fgets;
+pub mod fileread;
+pub mod filewrite;
+pub mod fopen;
+pub mod fprintf;
+pub mod fread;
+pub mod frewind;
+pub mod fwrite;
+pub(crate) mod helpers;
+pub mod lines;
+pub(crate) mod opened;
+pub(crate) mod registry;
+pub mod scan;
+pub mod seek;

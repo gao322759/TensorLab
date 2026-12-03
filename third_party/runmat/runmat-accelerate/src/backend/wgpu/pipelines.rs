@@ -1,0 +1,1835 @@
+use crate::backend::wgpu::bindings::{storage_read_entry, storage_read_write_entry, uniform_entry};
+use crate::backend::wgpu::types::NumericPrecision;
+use std::borrow::Cow;
+use std::ops::Deref;
+use std::sync::{Arc, OnceLock};
+
+// Shader aliases
+const BINARY_SHADER_F64: &str = crate::backend::wgpu::shaders::elementwise::BINARY_SHADER_F64;
+const BINARY_SHADER_F32: &str = crate::backend::wgpu::shaders::elementwise::BINARY_SHADER_F32;
+const BINARY_BROADCAST_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::elementwise::BINARY_BROADCAST_SHADER_F64;
+const BINARY_BROADCAST_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::elementwise::BINARY_BROADCAST_SHADER_F32;
+const SCALAR_SHADER_F64: &str = crate::backend::wgpu::shaders::elementwise::SCALAR_SHADER_F64;
+const SCALAR_SHADER_F32: &str = crate::backend::wgpu::shaders::elementwise::SCALAR_SHADER_F32;
+const TRANSPOSE_SHADER_F64: &str = crate::backend::wgpu::shaders::transpose::TRANSPOSE_SHADER_F64;
+const TRANSPOSE_SHADER_F32: &str = crate::backend::wgpu::shaders::transpose::TRANSPOSE_SHADER_F32;
+const PERMUTE_SHADER_F64: &str = crate::backend::wgpu::shaders::permute::PERMUTE_SHADER_F64;
+const PERMUTE_SHADER_F32: &str = crate::backend::wgpu::shaders::permute::PERMUTE_SHADER_F32;
+const FLIP_SHADER_F64: &str = crate::backend::wgpu::shaders::flip::FLIP_SHADER_F64;
+const FLIP_SHADER_F32: &str = crate::backend::wgpu::shaders::flip::FLIP_SHADER_F32;
+const CIRCSHIFT_SHADER_F64: &str = crate::backend::wgpu::shaders::circshift::CIRCSHIFT_SHADER_F64;
+const CIRCSHIFT_SHADER_F32: &str = crate::backend::wgpu::shaders::circshift::CIRCSHIFT_SHADER_F32;
+const FFT_INIT_SHADER_F64: &str = crate::backend::wgpu::shaders::fft::FFT_INIT_SHADER_F64;
+const FFT_INIT_SHADER_F32: &str = crate::backend::wgpu::shaders::fft::FFT_INIT_SHADER_F32;
+const FFT_STAGE_SHADER_F64: &str = crate::backend::wgpu::shaders::fft::FFT_STAGE_SHADER_F64;
+const FFT_STAGE_SHADER_F32: &str = crate::backend::wgpu::shaders::fft::FFT_STAGE_SHADER_F32;
+const FFT_REORDER_SHADER_F64: &str = crate::backend::wgpu::shaders::fft::FFT_REORDER_SHADER_F64;
+const FFT_REORDER_SHADER_F32: &str = crate::backend::wgpu::shaders::fft::FFT_REORDER_SHADER_F32;
+const FFT_DIRECT_SHADER_F64: &str = crate::backend::wgpu::shaders::fft::FFT_DIRECT_SHADER_F64;
+const FFT_DIRECT_SHADER_F32: &str = crate::backend::wgpu::shaders::fft::FFT_DIRECT_SHADER_F32;
+const FFT_EXTRACT_REAL_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::fft::FFT_EXTRACT_REAL_SHADER_F64;
+const FFT_EXTRACT_REAL_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::fft::FFT_EXTRACT_REAL_SHADER_F32;
+const FFT_STAGE3_SHADER_F64: &str = crate::backend::wgpu::shaders::fft::FFT_STAGE3_SHADER_F64;
+const FFT_STAGE3_SHADER_F32: &str = crate::backend::wgpu::shaders::fft::FFT_STAGE3_SHADER_F32;
+const FFT_REORDER3_SHADER_F64: &str = crate::backend::wgpu::shaders::fft::FFT_REORDER3_SHADER_F64;
+const FFT_REORDER3_SHADER_F32: &str = crate::backend::wgpu::shaders::fft::FFT_REORDER3_SHADER_F32;
+const FFT_STAGE5_SHADER_F64: &str = crate::backend::wgpu::shaders::fft::FFT_STAGE5_SHADER_F64;
+const FFT_STAGE5_SHADER_F32: &str = crate::backend::wgpu::shaders::fft::FFT_STAGE5_SHADER_F32;
+const FFT_REORDER5_SHADER_F64: &str = crate::backend::wgpu::shaders::fft::FFT_REORDER5_SHADER_F64;
+const FFT_REORDER5_SHADER_F32: &str = crate::backend::wgpu::shaders::fft::FFT_REORDER5_SHADER_F32;
+const FFT_REORDER_MIXED_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::fft::FFT_REORDER_MIXED_SHADER_F64;
+const FFT_REORDER_MIXED_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::fft::FFT_REORDER_MIXED_SHADER_F32;
+const FFT_BLUESTEIN_PREP_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::fft::FFT_BLUESTEIN_PREP_SHADER_F64;
+const FFT_BLUESTEIN_PREP_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::fft::FFT_BLUESTEIN_PREP_SHADER_F32;
+const FFT_BLUESTEIN_KERNEL_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::fft::FFT_BLUESTEIN_KERNEL_SHADER_F64;
+const FFT_BLUESTEIN_KERNEL_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::fft::FFT_BLUESTEIN_KERNEL_SHADER_F32;
+const FFT_POINTWISE_BROADCAST_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::fft::FFT_POINTWISE_BROADCAST_SHADER_F64;
+const FFT_POINTWISE_BROADCAST_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::fft::FFT_POINTWISE_BROADCAST_SHADER_F32;
+const FFT_BLUESTEIN_FINALIZE_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::fft::FFT_BLUESTEIN_FINALIZE_SHADER_F64;
+const FFT_BLUESTEIN_FINALIZE_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::fft::FFT_BLUESTEIN_FINALIZE_SHADER_F32;
+const DIFF_SHADER_F64: &str = crate::backend::wgpu::shaders::diff::DIFF_SHADER_F64;
+const DIFF_SHADER_F32: &str = crate::backend::wgpu::shaders::diff::DIFF_SHADER_F32;
+const GRADIENT_SHADER_F64: &str = crate::backend::wgpu::shaders::gradient::GRADIENT_SHADER_F64;
+const GRADIENT_SHADER_F32: &str = crate::backend::wgpu::shaders::gradient::GRADIENT_SHADER_F32;
+const GRADIENT_COORDINATES_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::gradient::GRADIENT_COORDINATES_SHADER_F64;
+const GRADIENT_COORDINATES_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::gradient::GRADIENT_COORDINATES_SHADER_F32;
+const CUMSUM_SHADER_F64: &str = crate::backend::wgpu::shaders::scan::CUMSUM_SHADER_F64;
+const CUMSUM_SHADER_F32: &str = crate::backend::wgpu::shaders::scan::CUMSUM_SHADER_F32;
+const TRAPEZOID_SHADER_F64: &str = crate::backend::wgpu::shaders::scan::TRAPEZOID_SHADER_F64;
+const TRAPEZOID_SHADER_F32: &str = crate::backend::wgpu::shaders::scan::TRAPEZOID_SHADER_F32;
+const REPMAT_SHADER_F64: &str = crate::backend::wgpu::shaders::repmat::REPMAT_SHADER_F64;
+const REPMAT_SHADER_F32: &str = crate::backend::wgpu::shaders::repmat::REPMAT_SHADER_F32;
+const KRON_SHADER_F64: &str = crate::backend::wgpu::shaders::kron::KRON_SHADER_F64;
+const KRON_SHADER_F32: &str = crate::backend::wgpu::shaders::kron::KRON_SHADER_F32;
+const MATMUL_SHADER_F64: &str = crate::backend::wgpu::shaders::matmul::MATMUL_SHADER_F64;
+const MATMUL_SHADER_F32: &str = crate::backend::wgpu::shaders::matmul::MATMUL_SHADER_F32;
+const MATMUL_SHADER_VEC4_F64: &str = crate::backend::wgpu::shaders::matmul::MATMUL_SHADER_VEC4_F64;
+const MATMUL_SHADER_VEC4_F32: &str = crate::backend::wgpu::shaders::matmul::MATMUL_SHADER_VEC4_F32;
+const MATMUL_EPILOGUE_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::matmul::MATMUL_EPILOGUE_SHADER_F64;
+const MATMUL_EPILOGUE_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::matmul::MATMUL_EPILOGUE_SHADER_F32;
+const MATMUL_SMALLK_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::matmul_smallk::MATMUL_SMALLK_SHADER_F64;
+const MATMUL_SMALLK_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::matmul_smallk::MATMUL_SMALLK_SHADER_F32;
+const MATMUL_TALL_SKINNY_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::matmul_tall_skinny::MATMUL_TALL_SKINNY_F64;
+const MATMUL_TALL_SKINNY_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::matmul_tall_skinny::MATMUL_TALL_SKINNY_F32;
+const SYRK_SHADER_F64: &str = crate::backend::wgpu::shaders::syrk::SYRK_SHADER_F64;
+const SYRK_SHADER_F32: &str = crate::backend::wgpu::shaders::syrk::SYRK_SHADER_F32;
+const CENTERED_GRAM_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::centered_gram::CENTERED_GRAM_SHADER_F64;
+const CENTERED_GRAM_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::centered_gram::CENTERED_GRAM_SHADER_F32;
+const QR_POWER_ITER_CHOL_SHADER: &str =
+    crate::backend::wgpu::shaders::qr_power_iter::QR_POWER_ITER_CHOL_SHADER;
+const CONV1D_SHADER_F64: &str = crate::backend::wgpu::shaders::conv::CONV1D_SHADER_F64;
+const CONV1D_SHADER_F32: &str = crate::backend::wgpu::shaders::conv::CONV1D_SHADER_F32;
+const MOVING_WINDOW_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::moving_window::MOVING_WINDOW_SHADER_F64;
+const MOVING_WINDOW_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::moving_window::MOVING_WINDOW_SHADER_F32;
+const REDUCE_GLOBAL_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::reduction::REDUCE_GLOBAL_SHADER_F64;
+const REDUCE_GLOBAL_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::reduction::REDUCE_GLOBAL_SHADER_F32;
+const REDUCE_DIM_SHADER_F64: &str = crate::backend::wgpu::shaders::reduction::REDUCE_DIM_SHADER_F64;
+const REDUCE_DIM_SHADER_F32: &str = crate::backend::wgpu::shaders::reduction::REDUCE_DIM_SHADER_F32;
+const REDUCE_DIM_MINMAX_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::reduction::REDUCE_DIM_MINMAX_SHADER_F64;
+const REDUCE_DIM_MINMAX_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::reduction::REDUCE_DIM_MINMAX_SHADER_F32;
+const EYE_SHADER_F64: &str = crate::backend::wgpu::shaders::creation::EYE_SHADER_F64;
+const EYE_SHADER_F32: &str = crate::backend::wgpu::shaders::creation::EYE_SHADER_F32;
+const FILL_SHADER_F64: &str = crate::backend::wgpu::shaders::creation::FILL_SHADER_F64;
+const FILL_SHADER_F32: &str = crate::backend::wgpu::shaders::creation::FILL_SHADER_F32;
+const LINSPACE_SHADER_F64: &str = crate::backend::wgpu::shaders::creation::LINSPACE_SHADER_F64;
+const LINSPACE_SHADER_F32: &str = crate::backend::wgpu::shaders::creation::LINSPACE_SHADER_F32;
+const WINDOW_SHADER_F64: &str = crate::backend::wgpu::shaders::window::WINDOW_SHADER_F64;
+const WINDOW_SHADER_F32: &str = crate::backend::wgpu::shaders::window::WINDOW_SHADER_F32;
+const RANDOM_EXPRND_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::creation::RANDOM_EXPRND_SHADER_F64;
+const RANDOM_EXPRND_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::creation::RANDOM_EXPRND_SHADER_F32;
+const RANDOM_NORMRND_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::creation::RANDOM_NORMRND_SHADER_F64;
+const RANDOM_NORMRND_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::creation::RANDOM_NORMRND_SHADER_F32;
+const RANDOM_UNIFRND_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::creation::RANDOM_UNIFRND_SHADER_F64;
+const RANDOM_UNIFRND_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::creation::RANDOM_UNIFRND_SHADER_F32;
+const RANDOM_UNIFORM_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::creation::RANDOM_UNIFORM_SHADER_F64;
+const RANDOM_UNIFORM_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::creation::RANDOM_UNIFORM_SHADER_F32;
+const RANDOM_NORMAL_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::creation::RANDOM_NORMAL_SHADER_F64;
+const RANDOM_NORMAL_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::creation::RANDOM_NORMAL_SHADER_F32;
+const RANDPERM_SHADER_F64: &str = crate::backend::wgpu::shaders::creation::RANDPERM_SHADER_F64;
+const RANDPERM_SHADER_F32: &str = crate::backend::wgpu::shaders::creation::RANDPERM_SHADER_F32;
+const FSPECIAL_SHADER_F64: &str = crate::backend::wgpu::shaders::creation::FSPECIAL_SHADER_F64;
+const FSPECIAL_SHADER_F32: &str = crate::backend::wgpu::shaders::creation::FSPECIAL_SHADER_F32;
+const PEAKS_SHADER_F64: &str = crate::backend::wgpu::shaders::creation::PEAKS_SHADER_F64;
+const PEAKS_SHADER_F32: &str = crate::backend::wgpu::shaders::creation::PEAKS_SHADER_F32;
+const PEAKS_XY_SHADER_F64: &str = crate::backend::wgpu::shaders::creation::PEAKS_XY_SHADER_F64;
+const PEAKS_XY_SHADER_F32: &str = crate::backend::wgpu::shaders::creation::PEAKS_XY_SHADER_F32;
+const POLYVAL_SHADER_F64: &str = crate::backend::wgpu::shaders::polyval::POLYVAL_SHADER_F64;
+const POLYVAL_SHADER_F32: &str = crate::backend::wgpu::shaders::polyval::POLYVAL_SHADER_F32;
+const POLYDER_SHADER_F64: &str = crate::backend::wgpu::shaders::polyder::POLYDER_SHADER_F64;
+const POLYDER_SHADER_F32: &str = crate::backend::wgpu::shaders::polyder::POLYDER_SHADER_F32;
+const POLYINT_SHADER_F64: &str = crate::backend::wgpu::shaders::polyint::POLYINT_SHADER_F64;
+const POLYINT_SHADER_F32: &str = crate::backend::wgpu::shaders::polyint::POLYINT_SHADER_F32;
+const DIAG_FROM_VECTOR_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::diag::DIAG_FROM_VECTOR_SHADER_F64;
+const DIAG_FROM_VECTOR_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::diag::DIAG_FROM_VECTOR_SHADER_F32;
+const DIAG_EXTRACT_SHADER_F64: &str = crate::backend::wgpu::shaders::diag::DIAG_EXTRACT_SHADER_F64;
+const DIAG_EXTRACT_SHADER_F32: &str = crate::backend::wgpu::shaders::diag::DIAG_EXTRACT_SHADER_F32;
+const FIND_SHADER_F64: &str = crate::backend::wgpu::shaders::find::FIND_SHADER_F64;
+const FIND_SHADER_F32: &str = crate::backend::wgpu::shaders::find::FIND_SHADER_F32;
+const TRIL_SHADER_F64: &str = crate::backend::wgpu::shaders::tril::TRIL_SHADER_F64;
+const TRIL_SHADER_F32: &str = crate::backend::wgpu::shaders::tril::TRIL_SHADER_F32;
+const TRIU_SHADER_F64: &str = crate::backend::wgpu::shaders::triu::TRIU_SHADER_F64;
+const TRIU_SHADER_F32: &str = crate::backend::wgpu::shaders::triu::TRIU_SHADER_F32;
+const IMFILTER_SHADER_F64: &str = crate::backend::wgpu::shaders::imfilter::IMFILTER_SHADER_F64;
+const IMFILTER_SHADER_F32: &str = crate::backend::wgpu::shaders::imfilter::IMFILTER_SHADER_F32;
+const INTERP1_SHADER_F64: &str = crate::backend::wgpu::shaders::interp1::INTERP1_SHADER_F64;
+const INTERP1_SHADER_F32: &str = crate::backend::wgpu::shaders::interp1::INTERP1_SHADER_F32;
+#[cfg(not(target_os = "windows"))]
+const IMAGE_NORMALIZE_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::image_normalize::IMAGE_NORMALIZE_SHADER_F64;
+#[cfg(not(target_os = "windows"))]
+const IMAGE_NORMALIZE_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::image_normalize::IMAGE_NORMALIZE_SHADER_F32;
+#[cfg(target_os = "windows")]
+use crate::backend::wgpu::shaders::image_normalize_stub::{
+    IMAGE_NORMALIZE_STUB_SHADER_F32, IMAGE_NORMALIZE_STUB_SHADER_F64,
+};
+const BANDWIDTH_SHADER_F64: &str = crate::backend::wgpu::shaders::bandwidth::BANDWIDTH_SHADER_F64;
+const BANDWIDTH_SHADER_F32: &str = crate::backend::wgpu::shaders::bandwidth::BANDWIDTH_SHADER_F32;
+const SYMMETRY_SHADER_F64: &str = crate::backend::wgpu::shaders::symmetry::SYMMETRY_SHADER_F64;
+const SYMMETRY_SHADER_F32: &str = crate::backend::wgpu::shaders::symmetry::SYMMETRY_SHADER_F32;
+const CUMPROD_SHADER_F64: &str = crate::backend::wgpu::shaders::scan::CUMPROD_SHADER_F64;
+const CUMPROD_SHADER_F32: &str = crate::backend::wgpu::shaders::scan::CUMPROD_SHADER_F32;
+const CUMMIN_SHADER_F64: &str = crate::backend::wgpu::shaders::scan::CUMMIN_SHADER_F64;
+const CUMMIN_SHADER_F32: &str = crate::backend::wgpu::shaders::scan::CUMMIN_SHADER_F32;
+const CUMMAX_SHADER_F64: &str = crate::backend::wgpu::shaders::scan::CUMMAX_SHADER_F64;
+const CUMMAX_SHADER_F32: &str = crate::backend::wgpu::shaders::scan::CUMMAX_SHADER_F32;
+const REDUCE_ND_MEAN_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::reduction::REDUCE_ND_MEAN_SHADER_F64;
+const REDUCE_ND_MEAN_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::reduction::REDUCE_ND_MEAN_SHADER_F32;
+const REDUCE_ND_MOMENTS_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::reduction::REDUCE_ND_MOMENTS_SHADER_F64;
+const REDUCE_ND_MOMENTS_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::reduction::REDUCE_ND_MOMENTS_SHADER_F32;
+const STOCHASTIC_EVOLUTION_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::stochastic_evolution::STOCHASTIC_EVOLUTION_SHADER_F64;
+const STOCHASTIC_EVOLUTION_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::stochastic_evolution::STOCHASTIC_EVOLUTION_SHADER_F32;
+const LINEAR_GATHER_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::index_select::LINEAR_GATHER_SHADER_F64;
+const LINEAR_GATHER_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::index_select::LINEAR_GATHER_SHADER_F32;
+const LINEAR_SCATTER_SHADER_F64: &str =
+    crate::backend::wgpu::shaders::index_select::LINEAR_SCATTER_SHADER_F64;
+const LINEAR_SCATTER_SHADER_F32: &str =
+    crate::backend::wgpu::shaders::index_select::LINEAR_SCATTER_SHADER_F32;
+
+pub struct CompiledPipelineBundle {
+    pub pipeline: wgpu::ComputePipeline,
+    pub layout: wgpu::BindGroupLayout,
+}
+
+/// A compute pipeline compiled on first use.
+///
+/// WGPU adapter creation is deliberately kept separate from shader compilation.
+/// Some drivers advertise a precision feature but fail while compiling a
+/// particular shader. Compiling every RunMat shader during provider startup
+/// therefore allowed an unused operation to prevent the entire provider from
+/// starting. Each operation now pays its compilation cost only when it is first
+/// invoked, and [`OnceLock`] coalesces concurrent first use.
+pub struct PipelineBundle {
+    compiled: OnceLock<CompiledPipelineBundle>,
+    device: Arc<wgpu::Device>,
+    layout_label: &'static str,
+    shader_label: &'static str,
+    pipeline_label: &'static str,
+    entries: Vec<wgpu::BindGroupLayoutEntry>,
+    shader_source: Cow<'static, str>,
+}
+
+impl Deref for PipelineBundle {
+    type Target = CompiledPipelineBundle;
+
+    fn deref(&self) -> &Self::Target {
+        self.compiled.get_or_init(|| {
+            compile_pipeline(
+                &self.device,
+                self.layout_label,
+                self.shader_label,
+                self.pipeline_label,
+                &self.entries,
+                &self.shader_source,
+            )
+        })
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ImageNormalizeBootstrap {
+    pub batch_tile: u32,
+    pub values_per_thread: u32,
+    pub lane_count: u32,
+    pub spatial_tile: u32,
+}
+
+pub struct WgpuPipelines {
+    pub binary: PipelineBundle,
+    pub binary_broadcast: PipelineBundle,
+    pub unary: PipelineBundle,
+    pub scalar: PipelineBundle,
+    pub transpose: PipelineBundle,
+    pub permute: PipelineBundle,
+    pub integer_permute: PipelineBundle,
+    pub flip: PipelineBundle,
+    pub integer_flip: PipelineBundle,
+    pub diff: PipelineBundle,
+    pub gradient: PipelineBundle,
+    pub gradient_coordinates: PipelineBundle,
+    pub conv1d: PipelineBundle,
+    pub filter: PipelineBundle,
+    pub moving_window: PipelineBundle,
+    pub cumsum: PipelineBundle,
+    pub trapezoid: PipelineBundle,
+    pub cumprod: PipelineBundle,
+    pub cummin: PipelineBundle,
+    pub cummax: PipelineBundle,
+    pub circshift: PipelineBundle,
+    pub integer_circshift: PipelineBundle,
+    pub fft_init: PipelineBundle,
+    pub fft_stage: PipelineBundle,
+    pub fft_reorder: PipelineBundle,
+    pub fft_direct: PipelineBundle,
+    pub fft_extract_real: PipelineBundle,
+    pub fft_stage3: PipelineBundle,
+    pub fft_reorder3: PipelineBundle,
+    pub fft_stage5: PipelineBundle,
+    pub fft_reorder5: PipelineBundle,
+    pub fft_reorder_mixed: PipelineBundle,
+    pub fft_bluestein_prep: PipelineBundle,
+    pub fft_bluestein_kernel: PipelineBundle,
+    pub fft_pointwise_broadcast: PipelineBundle,
+    pub fft_bluestein_finalize: PipelineBundle,
+    pub tril: PipelineBundle,
+    pub triu: PipelineBundle,
+    pub repmat: PipelineBundle,
+    pub integer_repmat: PipelineBundle,
+    pub kron: PipelineBundle,
+    pub matmul: PipelineBundle,
+    pub matmul_vec4: PipelineBundle,
+    pub matmul_smallk: PipelineBundle,
+    pub matmul_tall_skinny: PipelineBundle,
+    pub matmul_epilogue: PipelineBundle,
+    pub centered_gram: PipelineBundle,
+    pub qr_power_iter: PipelineBundle,
+    pub syrk: PipelineBundle,
+    pub reduce_global: PipelineBundle,
+    pub reduce_dim_sum_mean: PipelineBundle,
+    pub reduce_dim_minmax: PipelineBundle,
+    pub eye: PipelineBundle,
+    pub fill: PipelineBundle,
+    pub linspace: PipelineBundle,
+    pub window: PipelineBundle,
+    pub random_uniform: PipelineBundle,
+    pub random_normal: PipelineBundle,
+    pub random_exprnd: PipelineBundle,
+    pub random_normrnd: PipelineBundle,
+    pub random_unifrnd: PipelineBundle,
+    pub stochastic_evolution: PipelineBundle,
+    pub randperm: PipelineBundle,
+    pub fspecial: PipelineBundle,
+    pub peaks: PipelineBundle,
+    pub peaks_xy: PipelineBundle,
+    pub imfilter: PipelineBundle,
+    pub image_normalize: PipelineBundle,
+    pub polyval: PipelineBundle,
+    pub polyder: PipelineBundle,
+    pub polyint: PipelineBundle,
+    pub interp1: PipelineBundle,
+    pub diag_from_vector: PipelineBundle,
+    pub diag_extract: PipelineBundle,
+    pub gather_linear: PipelineBundle,
+    pub scatter_linear: PipelineBundle,
+    pub find: PipelineBundle,
+    pub bandwidth: PipelineBundle,
+    pub symmetry: PipelineBundle,
+    pub reduce_nd_mean: PipelineBundle,
+    pub reduce_nd_moments: PipelineBundle,
+}
+
+impl WgpuPipelines {
+    pub fn new(
+        device: &Arc<wgpu::Device>,
+        precision: NumericPrecision,
+        image_norm_bootstrap: ImageNormalizeBootstrap,
+    ) -> Self {
+        #[cfg(target_os = "windows")]
+        let _ = &image_norm_bootstrap;
+        let binary = create_pipeline(
+            device,
+            "runmat-binary-layout",
+            "runmat-binary-shader",
+            "runmat-binary-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_entry(1),
+                storage_read_write_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => BINARY_SHADER_F64,
+                NumericPrecision::F32 => BINARY_SHADER_F32,
+            },
+        );
+
+        let binary_broadcast = create_pipeline(
+            device,
+            "runmat-binary-broadcast-layout",
+            "runmat-binary-broadcast-shader",
+            "runmat-binary-broadcast-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_entry(1),
+                storage_read_write_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => BINARY_BROADCAST_SHADER_F64,
+                NumericPrecision::F32 => BINARY_BROADCAST_SHADER_F32,
+            },
+        );
+
+        // `round(..., digits)` shares this three-binding layout. Real unary execution itself uses
+        // operation-specific fused shaders so Metal never compiles the oversized legacy template.
+        let unary_layout_shader = crate::backend::wgpu::shaders::elementwise::real_unary_shader(
+            crate::backend::wgpu::types::UnaryOpCode::Real,
+            precision,
+        );
+        let unary = create_pipeline(
+            device,
+            "runmat-unary-layout",
+            "runmat-unary-shader",
+            "runmat-unary-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            unary_layout_shader,
+        );
+
+        let scalar = create_pipeline(
+            device,
+            "runmat-scalar-layout",
+            "runmat-scalar-shader",
+            "runmat-scalar-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => SCALAR_SHADER_F64,
+                NumericPrecision::F32 => SCALAR_SHADER_F32,
+            },
+        );
+
+        let transpose = create_pipeline(
+            device,
+            "runmat-transpose-layout",
+            "runmat-transpose-shader",
+            "runmat-transpose-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => TRANSPOSE_SHADER_F64,
+                NumericPrecision::F32 => TRANSPOSE_SHADER_F32,
+            },
+        );
+
+        let permute = create_pipeline(
+            device,
+            "runmat-permute-layout",
+            "runmat-permute-shader",
+            "runmat-permute-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => PERMUTE_SHADER_F64,
+                NumericPrecision::F32 => PERMUTE_SHADER_F32,
+            },
+        );
+        let integer_permute_shader = crate::backend::wgpu::shaders::permute::permute_shader_u32();
+        let integer_permute = create_pipeline(
+            device,
+            "runmat-integer-permute-layout",
+            "runmat-integer-permute-shader",
+            "runmat-integer-permute-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            integer_permute_shader,
+        );
+
+        let flip = create_pipeline(
+            device,
+            "runmat-flip-layout",
+            "runmat-flip-shader",
+            "runmat-flip-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => FLIP_SHADER_F64,
+                NumericPrecision::F32 => FLIP_SHADER_F32,
+            },
+        );
+        let integer_flip_shader = crate::backend::wgpu::shaders::flip::flip_shader_u32();
+        let integer_flip = create_pipeline(
+            device,
+            "runmat-integer-flip-layout",
+            "runmat-integer-flip-shader",
+            "runmat-integer-flip-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            integer_flip_shader,
+        );
+
+        let conv1d = create_pipeline(
+            device,
+            "runmat-conv1d-layout",
+            "runmat-conv1d-shader",
+            "runmat-conv1d-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_entry(1),
+                storage_read_write_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => CONV1D_SHADER_F64,
+                NumericPrecision::F32 => CONV1D_SHADER_F32,
+            },
+        );
+
+        let filter = create_pipeline(
+            device,
+            "runmat-iir-filter-layout",
+            "runmat-iir-filter-shader",
+            "runmat-iir-filter-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_entry(1),
+                storage_read_entry(2),
+                storage_read_entry(3),
+                storage_read_write_entry(4),
+                storage_read_write_entry(5),
+                storage_read_write_entry(6),
+                uniform_entry(7),
+            ],
+            match precision {
+                NumericPrecision::F64 => crate::backend::wgpu::shaders::filter::FILTER_SHADER_F64,
+                NumericPrecision::F32 => crate::backend::wgpu::shaders::filter::FILTER_SHADER_F32,
+            },
+        );
+
+        let moving_window = create_pipeline(
+            device,
+            "runmat-moving-window-layout",
+            "runmat-moving-window-shader",
+            "runmat-moving-window-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => MOVING_WINDOW_SHADER_F64,
+                NumericPrecision::F32 => MOVING_WINDOW_SHADER_F32,
+            },
+        );
+
+        let diff = create_pipeline(
+            device,
+            "runmat-diff-layout",
+            "runmat-diff-shader",
+            "runmat-diff-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => DIFF_SHADER_F64,
+                NumericPrecision::F32 => DIFF_SHADER_F32,
+            },
+        );
+
+        let gradient = create_pipeline(
+            device,
+            "runmat-gradient-layout",
+            "runmat-gradient-shader",
+            "runmat-gradient-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => GRADIENT_SHADER_F64,
+                NumericPrecision::F32 => GRADIENT_SHADER_F32,
+            },
+        );
+
+        let gradient_coordinates = create_pipeline(
+            device,
+            "runmat-gradient-coordinates-layout",
+            "runmat-gradient-coordinates-shader",
+            "runmat-gradient-coordinates-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+                storage_read_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => GRADIENT_COORDINATES_SHADER_F64,
+                NumericPrecision::F32 => GRADIENT_COORDINATES_SHADER_F32,
+            },
+        );
+
+        let cumsum = create_pipeline(
+            device,
+            "runmat-cumsum-layout",
+            "runmat-cumsum-shader",
+            "runmat-cumsum-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => CUMSUM_SHADER_F64,
+                NumericPrecision::F32 => CUMSUM_SHADER_F32,
+            },
+        );
+
+        let trapezoid = create_pipeline(
+            device,
+            "runmat-trapezoid-layout",
+            "runmat-trapezoid-shader",
+            "runmat-trapezoid-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+                storage_read_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => TRAPEZOID_SHADER_F64,
+                NumericPrecision::F32 => TRAPEZOID_SHADER_F32,
+            },
+        );
+
+        let cumprod = create_pipeline(
+            device,
+            "runmat-cumprod-layout",
+            "runmat-cumprod-shader",
+            "runmat-cumprod-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => CUMPROD_SHADER_F64,
+                NumericPrecision::F32 => CUMPROD_SHADER_F32,
+            },
+        );
+
+        let cummin = create_pipeline(
+            device,
+            "runmat-cummin-layout",
+            "runmat-cummin-shader",
+            "runmat-cummin-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                storage_read_write_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => CUMMIN_SHADER_F64,
+                NumericPrecision::F32 => CUMMIN_SHADER_F32,
+            },
+        );
+
+        let cummax = create_pipeline(
+            device,
+            "runmat-cummax-layout",
+            "runmat-cummax-shader",
+            "runmat-cummax-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                storage_read_write_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => CUMMAX_SHADER_F64,
+                NumericPrecision::F32 => CUMMAX_SHADER_F32,
+            },
+        );
+
+        let tril = create_pipeline(
+            device,
+            "runmat-tril-layout",
+            "runmat-tril-shader",
+            "runmat-tril-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => TRIL_SHADER_F64,
+                NumericPrecision::F32 => TRIL_SHADER_F32,
+            },
+        );
+
+        let triu = create_pipeline(
+            device,
+            "runmat-triu-layout",
+            "runmat-triu-shader",
+            "runmat-triu-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => TRIU_SHADER_F64,
+                NumericPrecision::F32 => TRIU_SHADER_F32,
+            },
+        );
+
+        let circshift = create_pipeline(
+            device,
+            "runmat-circshift-layout",
+            "runmat-circshift-shader",
+            "runmat-circshift-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => CIRCSHIFT_SHADER_F64,
+                NumericPrecision::F32 => CIRCSHIFT_SHADER_F32,
+            },
+        );
+        let integer_circshift_shader =
+            crate::backend::wgpu::shaders::circshift::circshift_shader_u32();
+        let integer_circshift = create_pipeline(
+            device,
+            "runmat-integer-circshift-layout",
+            "runmat-integer-circshift-shader",
+            "runmat-integer-circshift-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            integer_circshift_shader,
+        );
+
+        let fft_init = create_pipeline(
+            device,
+            "runmat-fft-init-layout",
+            "runmat-fft-init-shader",
+            "runmat-fft-init-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => FFT_INIT_SHADER_F64,
+                NumericPrecision::F32 => FFT_INIT_SHADER_F32,
+            },
+        );
+
+        let fft_stage = create_pipeline(
+            device,
+            "runmat-fft-stage-layout",
+            "runmat-fft-stage-shader",
+            "runmat-fft-stage-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => FFT_STAGE_SHADER_F64,
+                NumericPrecision::F32 => FFT_STAGE_SHADER_F32,
+            },
+        );
+
+        let fft_reorder = create_pipeline(
+            device,
+            "runmat-fft-reorder-layout",
+            "runmat-fft-reorder-shader",
+            "runmat-fft-reorder-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => FFT_REORDER_SHADER_F64,
+                NumericPrecision::F32 => FFT_REORDER_SHADER_F32,
+            },
+        );
+
+        let fft_direct = create_pipeline(
+            device,
+            "runmat-fft-direct-layout",
+            "runmat-fft-direct-shader",
+            "runmat-fft-direct-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => FFT_DIRECT_SHADER_F64,
+                NumericPrecision::F32 => FFT_DIRECT_SHADER_F32,
+            },
+        );
+
+        let fft_extract_real = create_pipeline(
+            device,
+            "runmat-fft-extract-real-layout",
+            "runmat-fft-extract-real-shader",
+            "runmat-fft-extract-real-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => FFT_EXTRACT_REAL_SHADER_F64,
+                NumericPrecision::F32 => FFT_EXTRACT_REAL_SHADER_F32,
+            },
+        );
+
+        let fft_stage3 = create_pipeline(
+            device,
+            "runmat-fft-stage3-layout",
+            "runmat-fft-stage3-shader",
+            "runmat-fft-stage3-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                storage_read_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => FFT_STAGE3_SHADER_F64,
+                NumericPrecision::F32 => FFT_STAGE3_SHADER_F32,
+            },
+        );
+
+        let fft_reorder3 = create_pipeline(
+            device,
+            "runmat-fft-reorder3-layout",
+            "runmat-fft-reorder3-shader",
+            "runmat-fft-reorder3-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => FFT_REORDER3_SHADER_F64,
+                NumericPrecision::F32 => FFT_REORDER3_SHADER_F32,
+            },
+        );
+
+        let fft_stage5 = create_pipeline(
+            device,
+            "runmat-fft-stage5-layout",
+            "runmat-fft-stage5-shader",
+            "runmat-fft-stage5-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                storage_read_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => FFT_STAGE5_SHADER_F64,
+                NumericPrecision::F32 => FFT_STAGE5_SHADER_F32,
+            },
+        );
+
+        let fft_reorder5 = create_pipeline(
+            device,
+            "runmat-fft-reorder5-layout",
+            "runmat-fft-reorder5-shader",
+            "runmat-fft-reorder5-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => FFT_REORDER5_SHADER_F64,
+                NumericPrecision::F32 => FFT_REORDER5_SHADER_F32,
+            },
+        );
+
+        let fft_reorder_mixed = create_pipeline(
+            device,
+            "runmat-fft-reorder-mixed-layout",
+            "runmat-fft-reorder-mixed-shader",
+            "runmat-fft-reorder-mixed-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                storage_read_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => FFT_REORDER_MIXED_SHADER_F64,
+                NumericPrecision::F32 => FFT_REORDER_MIXED_SHADER_F32,
+            },
+        );
+
+        let fft_bluestein_prep = create_pipeline(
+            device,
+            "runmat-fft-bluestein-prep-layout",
+            "runmat-fft-bluestein-prep-shader",
+            "runmat-fft-bluestein-prep-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                storage_read_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => FFT_BLUESTEIN_PREP_SHADER_F64,
+                NumericPrecision::F32 => FFT_BLUESTEIN_PREP_SHADER_F32,
+            },
+        );
+
+        let fft_bluestein_kernel = create_pipeline(
+            device,
+            "runmat-fft-bluestein-kernel-layout",
+            "runmat-fft-bluestein-kernel-shader",
+            "runmat-fft-bluestein-kernel-pipeline",
+            vec![
+                storage_read_write_entry(0),
+                storage_read_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => FFT_BLUESTEIN_KERNEL_SHADER_F64,
+                NumericPrecision::F32 => FFT_BLUESTEIN_KERNEL_SHADER_F32,
+            },
+        );
+
+        let fft_pointwise_broadcast = create_pipeline(
+            device,
+            "runmat-fft-pointwise-broadcast-layout",
+            "runmat-fft-pointwise-broadcast-shader",
+            "runmat-fft-pointwise-broadcast-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_entry(1),
+                storage_read_write_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => FFT_POINTWISE_BROADCAST_SHADER_F64,
+                NumericPrecision::F32 => FFT_POINTWISE_BROADCAST_SHADER_F32,
+            },
+        );
+
+        let fft_bluestein_finalize = create_pipeline(
+            device,
+            "runmat-fft-bluestein-finalize-layout",
+            "runmat-fft-bluestein-finalize-shader",
+            "runmat-fft-bluestein-finalize-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                storage_read_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => FFT_BLUESTEIN_FINALIZE_SHADER_F64,
+                NumericPrecision::F32 => FFT_BLUESTEIN_FINALIZE_SHADER_F32,
+            },
+        );
+
+        let repmat = create_pipeline(
+            device,
+            "runmat-repmat-layout",
+            "runmat-repmat-shader",
+            "runmat-repmat-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => REPMAT_SHADER_F64,
+                NumericPrecision::F32 => REPMAT_SHADER_F32,
+            },
+        );
+        let integer_repmat_shader = crate::backend::wgpu::shaders::repmat::repmat_shader_u32();
+        let integer_repmat = create_pipeline(
+            device,
+            "runmat-integer-repmat-layout",
+            "runmat-integer-repmat-shader",
+            "runmat-integer-repmat-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            integer_repmat_shader,
+        );
+
+        let kron = create_pipeline(
+            device,
+            "runmat-kron-layout",
+            "runmat-kron-shader",
+            "runmat-kron-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_entry(1),
+                storage_read_write_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => KRON_SHADER_F64,
+                NumericPrecision::F32 => KRON_SHADER_F32,
+            },
+        );
+
+        let matmul = create_pipeline(
+            device,
+            "runmat-matmul-layout",
+            "runmat-matmul-shader",
+            "runmat-matmul-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_entry(1),
+                storage_read_write_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => MATMUL_SHADER_F64,
+                NumericPrecision::F32 => MATMUL_SHADER_F32,
+            },
+        );
+
+        let matmul_vec4 = create_pipeline(
+            device,
+            "runmat-matmul-vec4-layout",
+            "runmat-matmul-vec4-shader",
+            "runmat-matmul-vec4-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_entry(1),
+                storage_read_write_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => MATMUL_SHADER_VEC4_F64,
+                NumericPrecision::F32 => MATMUL_SHADER_VEC4_F32,
+            },
+        );
+
+        let matmul_smallk = create_pipeline(
+            device,
+            "runmat-matmul-smallk-layout",
+            "runmat-matmul-smallk-shader",
+            "runmat-matmul-smallk-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_entry(1),
+                storage_read_write_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => MATMUL_SMALLK_SHADER_F64,
+                NumericPrecision::F32 => MATMUL_SMALLK_SHADER_F32,
+            },
+        );
+
+        let matmul_tall_skinny = create_pipeline(
+            device,
+            "runmat-matmul-tall-skinny-layout",
+            "runmat-matmul-tall-skinny-shader",
+            "runmat-matmul-tall-skinny-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_entry(1),
+                storage_read_write_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => MATMUL_TALL_SKINNY_SHADER_F64,
+                NumericPrecision::F32 => MATMUL_TALL_SKINNY_SHADER_F32,
+            },
+        );
+
+        let matmul_epilogue = create_pipeline(
+            device,
+            "runmat-matmul-epilogue-layout",
+            "runmat-matmul-epilogue-shader",
+            "runmat-matmul-epilogue-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_entry(1),
+                storage_read_write_entry(2),
+                uniform_entry(3),
+                storage_read_entry(4),
+                storage_read_entry(5),
+                uniform_entry(6),
+            ],
+            match precision {
+                NumericPrecision::F64 => MATMUL_EPILOGUE_SHADER_F64,
+                NumericPrecision::F32 => MATMUL_EPILOGUE_SHADER_F32,
+            },
+        );
+
+        let centered_gram = create_pipeline(
+            device,
+            "runmat-centered-gram-layout",
+            "runmat-centered-gram-shader",
+            "runmat-centered-gram-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_entry(1),
+                storage_read_write_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => CENTERED_GRAM_SHADER_F64,
+                NumericPrecision::F32 => CENTERED_GRAM_SHADER_F32,
+            },
+        );
+
+        let qr_power_iter = create_pipeline(
+            device,
+            "runmat-qr-power-layout",
+            "runmat-qr-power-shader",
+            "runmat-qr-power-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                storage_read_write_entry(2),
+                uniform_entry(3),
+            ],
+            QR_POWER_ITER_CHOL_SHADER,
+        );
+
+        let syrk = create_pipeline(
+            device,
+            "runmat-syrk-layout",
+            "runmat-syrk-shader",
+            "runmat-syrk-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => SYRK_SHADER_F64,
+                NumericPrecision::F32 => SYRK_SHADER_F32,
+            },
+        );
+
+        let reduce_global = create_pipeline(
+            device,
+            "runmat-reduce-global-layout",
+            "runmat-reduce-global-shader",
+            "runmat-reduce-global-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => REDUCE_GLOBAL_SHADER_F64,
+                NumericPrecision::F32 => REDUCE_GLOBAL_SHADER_F32,
+            },
+        );
+
+        let reduce_dim_sum_mean = create_pipeline(
+            device,
+            "runmat-reduce-dim-layout",
+            "runmat-reduce-dim-shader",
+            "runmat-reduce-dim-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => REDUCE_DIM_SHADER_F64,
+                NumericPrecision::F32 => REDUCE_DIM_SHADER_F32,
+            },
+        );
+
+        let reduce_dim_minmax = create_pipeline(
+            device,
+            "runmat-reduce-dim-minmax-layout",
+            "runmat-reduce-dim-minmax-shader",
+            "runmat-reduce-dim-minmax-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                storage_read_write_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => REDUCE_DIM_MINMAX_SHADER_F64,
+                NumericPrecision::F32 => REDUCE_DIM_MINMAX_SHADER_F32,
+            },
+        );
+
+        let eye = create_pipeline(
+            device,
+            "runmat-eye-layout",
+            "runmat-eye-shader",
+            "runmat-eye-pipeline",
+            vec![storage_read_write_entry(0), uniform_entry(1)],
+            match precision {
+                NumericPrecision::F64 => EYE_SHADER_F64,
+                NumericPrecision::F32 => EYE_SHADER_F32,
+            },
+        );
+
+        let fill = create_pipeline(
+            device,
+            "runmat-fill-layout",
+            "runmat-fill-shader",
+            "runmat-fill-pipeline",
+            vec![storage_read_write_entry(0), uniform_entry(1)],
+            match precision {
+                NumericPrecision::F64 => FILL_SHADER_F64,
+                NumericPrecision::F32 => FILL_SHADER_F32,
+            },
+        );
+
+        let linspace = create_pipeline(
+            device,
+            "runmat-linspace-layout",
+            "runmat-linspace-shader",
+            "runmat-linspace-pipeline",
+            vec![storage_read_write_entry(0), uniform_entry(1)],
+            match precision {
+                NumericPrecision::F64 => LINSPACE_SHADER_F64,
+                NumericPrecision::F32 => LINSPACE_SHADER_F32,
+            },
+        );
+
+        let window = create_pipeline(
+            device,
+            "runmat-window-layout",
+            "runmat-window-shader",
+            "runmat-window-pipeline",
+            vec![storage_read_write_entry(0), uniform_entry(1)],
+            match precision {
+                NumericPrecision::F64 => WINDOW_SHADER_F64,
+                NumericPrecision::F32 => WINDOW_SHADER_F32,
+            },
+        );
+
+        let random_uniform = create_pipeline(
+            device,
+            "runmat-random-uniform-layout",
+            "runmat-random-uniform-shader",
+            "runmat-random-uniform-pipeline",
+            vec![storage_read_write_entry(0), uniform_entry(1)],
+            match precision {
+                NumericPrecision::F64 => RANDOM_UNIFORM_SHADER_F64,
+                NumericPrecision::F32 => RANDOM_UNIFORM_SHADER_F32,
+            },
+        );
+
+        let random_normal = create_pipeline(
+            device,
+            "runmat-random-normal-layout",
+            "runmat-random-normal-shader",
+            "runmat-random-normal-pipeline",
+            vec![storage_read_write_entry(0), uniform_entry(1)],
+            match precision {
+                NumericPrecision::F64 => RANDOM_NORMAL_SHADER_F64,
+                NumericPrecision::F32 => RANDOM_NORMAL_SHADER_F32,
+            },
+        );
+
+        let random_exprnd = create_pipeline(
+            device,
+            "runmat-random-exprnd-layout",
+            "runmat-random-exprnd-shader",
+            "runmat-random-exprnd-pipeline",
+            vec![storage_read_write_entry(0), uniform_entry(1)],
+            match precision {
+                NumericPrecision::F64 => RANDOM_EXPRND_SHADER_F64,
+                NumericPrecision::F32 => RANDOM_EXPRND_SHADER_F32,
+            },
+        );
+
+        let random_normrnd = create_pipeline(
+            device,
+            "runmat-random-normrnd-layout",
+            "runmat-random-normrnd-shader",
+            "runmat-random-normrnd-pipeline",
+            vec![storage_read_write_entry(0), uniform_entry(1)],
+            match precision {
+                NumericPrecision::F64 => RANDOM_NORMRND_SHADER_F64,
+                NumericPrecision::F32 => RANDOM_NORMRND_SHADER_F32,
+            },
+        );
+
+        let random_unifrnd = create_pipeline(
+            device,
+            "runmat-random-unifrnd-layout",
+            "runmat-random-unifrnd-shader",
+            "runmat-random-unifrnd-pipeline",
+            vec![storage_read_write_entry(0), uniform_entry(1)],
+            match precision {
+                NumericPrecision::F64 => RANDOM_UNIFRND_SHADER_F64,
+                NumericPrecision::F32 => RANDOM_UNIFRND_SHADER_F32,
+            },
+        );
+
+        let stochastic_evolution = create_pipeline(
+            device,
+            "runmat-stochastic-evolution-layout",
+            "runmat-stochastic-evolution-shader",
+            "runmat-stochastic-evolution-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => STOCHASTIC_EVOLUTION_SHADER_F64,
+                NumericPrecision::F32 => STOCHASTIC_EVOLUTION_SHADER_F32,
+            },
+        );
+
+        let randperm = create_pipeline(
+            device,
+            "runmat-randperm-layout",
+            "runmat-randperm-shader",
+            "runmat-randperm-pipeline",
+            vec![storage_read_write_entry(0), uniform_entry(1)],
+            match precision {
+                NumericPrecision::F64 => RANDPERM_SHADER_F64,
+                NumericPrecision::F32 => RANDPERM_SHADER_F32,
+            },
+        );
+
+        let fspecial = create_pipeline(
+            device,
+            "runmat-fspecial-layout",
+            "runmat-fspecial-shader",
+            "runmat-fspecial-pipeline",
+            vec![storage_read_write_entry(0), uniform_entry(1)],
+            match precision {
+                NumericPrecision::F64 => FSPECIAL_SHADER_F64,
+                NumericPrecision::F32 => FSPECIAL_SHADER_F32,
+            },
+        );
+
+        let peaks = create_pipeline(
+            device,
+            "runmat-peaks-layout",
+            "runmat-peaks-shader",
+            "runmat-peaks-pipeline",
+            vec![storage_read_write_entry(0), uniform_entry(1)],
+            match precision {
+                NumericPrecision::F64 => PEAKS_SHADER_F64,
+                NumericPrecision::F32 => PEAKS_SHADER_F32,
+            },
+        );
+
+        let peaks_xy = create_pipeline(
+            device,
+            "runmat-peaks-xy-layout",
+            "runmat-peaks-xy-shader",
+            "runmat-peaks-xy-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_entry(1),
+                storage_read_write_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => PEAKS_XY_SHADER_F64,
+                NumericPrecision::F32 => PEAKS_XY_SHADER_F32,
+            },
+        );
+
+        let imfilter = create_pipeline(
+            device,
+            "runmat-imfilter-layout",
+            "runmat-imfilter-shader",
+            "runmat-imfilter-pipeline",
+            vec![
+                storage_read_entry(0), // Image
+                storage_read_entry(1), // KernelOffsets
+                storage_read_entry(2), // KernelWeights
+                storage_read_write_entry(3),
+                uniform_entry(4),
+            ],
+            match precision {
+                NumericPrecision::F64 => IMFILTER_SHADER_F64,
+                NumericPrecision::F32 => IMFILTER_SHADER_F32,
+            },
+        );
+
+        #[cfg(target_os = "windows")]
+        let image_norm_source: Cow<'static, str> = Cow::Borrowed(match precision {
+            NumericPrecision::F64 => IMAGE_NORMALIZE_STUB_SHADER_F64,
+            NumericPrecision::F32 => IMAGE_NORMALIZE_STUB_SHADER_F32,
+        });
+        #[cfg(not(target_os = "windows"))]
+        let image_norm_source: Cow<'static, str> = {
+            let image_norm_template = match precision {
+                NumericPrecision::F64 => IMAGE_NORMALIZE_SHADER_F64,
+                NumericPrecision::F32 => IMAGE_NORMALIZE_SHADER_F32,
+            };
+            let image_norm_vec_width = match precision {
+                NumericPrecision::F64 => 2,
+                NumericPrecision::F32 => 4,
+            }
+            .to_string();
+            Cow::Owned(
+                image_norm_template
+                    .replace("@BT@", &image_norm_bootstrap.batch_tile.to_string())
+                    .replace("@VP@", &image_norm_bootstrap.values_per_thread.to_string())
+                    .replace("@WG@", &image_norm_bootstrap.lane_count.to_string())
+                    .replace("@BV@", &image_norm_vec_width)
+                    .replace("@ST@", &image_norm_bootstrap.spatial_tile.to_string()),
+            )
+        };
+
+        let image_normalize = create_pipeline(
+            device,
+            "runmat-image-normalize-layout",
+            "runmat-image-normalize-shader",
+            "runmat-image-normalize-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            image_norm_source,
+        );
+
+        let polyval = create_pipeline(
+            device,
+            "runmat-polyval-layout",
+            "runmat-polyval-shader",
+            "runmat-polyval-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_entry(1),
+                storage_read_write_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => POLYVAL_SHADER_F64,
+                NumericPrecision::F32 => POLYVAL_SHADER_F32,
+            },
+        );
+
+        let polyder = create_pipeline(
+            device,
+            "runmat-polyder-layout",
+            "runmat-polyder-shader",
+            "runmat-polyder-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => POLYDER_SHADER_F64,
+                NumericPrecision::F32 => POLYDER_SHADER_F32,
+            },
+        );
+
+        let polyint = create_pipeline(
+            device,
+            "runmat-polyint-layout",
+            "runmat-polyint-shader",
+            "runmat-polyint-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => POLYINT_SHADER_F64,
+                NumericPrecision::F32 => POLYINT_SHADER_F32,
+            },
+        );
+
+        let diag_from_vector = create_pipeline(
+            device,
+            "runmat-diag-from-vector-layout",
+            "runmat-diag-from-vector-shader",
+            "runmat-diag-from-vector-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => DIAG_FROM_VECTOR_SHADER_F64,
+                NumericPrecision::F32 => DIAG_FROM_VECTOR_SHADER_F32,
+            },
+        );
+
+        let diag_extract = create_pipeline(
+            device,
+            "runmat-diag-extract-layout",
+            "runmat-diag-extract-shader",
+            "runmat-diag-extract-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => DIAG_EXTRACT_SHADER_F64,
+                NumericPrecision::F32 => DIAG_EXTRACT_SHADER_F32,
+            },
+        );
+
+        let interp1 = create_pipeline(
+            device,
+            "runmat-interp1-layout",
+            "runmat-interp1-shader",
+            "runmat-interp1-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_entry(1),
+                storage_read_entry(2),
+                storage_read_write_entry(3),
+                uniform_entry(4),
+            ],
+            match precision {
+                NumericPrecision::F64 => INTERP1_SHADER_F64,
+                NumericPrecision::F32 => INTERP1_SHADER_F32,
+            },
+        );
+
+        let gather_linear = create_pipeline(
+            device,
+            "runmat-gather-linear-layout",
+            "runmat-gather-linear-shader",
+            "runmat-gather-linear-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_entry(1),
+                storage_read_write_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => LINEAR_GATHER_SHADER_F64,
+                NumericPrecision::F32 => LINEAR_GATHER_SHADER_F32,
+            },
+        );
+
+        let scatter_linear = create_pipeline(
+            device,
+            "runmat-scatter-linear-layout",
+            "runmat-scatter-linear-shader",
+            "runmat-scatter-linear-pipeline",
+            vec![
+                storage_read_write_entry(0),
+                storage_read_entry(1),
+                storage_read_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => LINEAR_SCATTER_SHADER_F64,
+                NumericPrecision::F32 => LINEAR_SCATTER_SHADER_F32,
+            },
+        );
+
+        let find = create_pipeline(
+            device,
+            "runmat-find-layout",
+            "runmat-find-shader",
+            "runmat-find-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                storage_read_write_entry(2),
+                storage_read_write_entry(3),
+                storage_read_write_entry(4),
+                storage_read_write_entry(5),
+                uniform_entry(6),
+            ],
+            match precision {
+                NumericPrecision::F64 => FIND_SHADER_F64,
+                NumericPrecision::F32 => FIND_SHADER_F32,
+            },
+        );
+
+        let bandwidth = create_pipeline(
+            device,
+            "runmat-bandwidth-layout",
+            "runmat-bandwidth-shader",
+            "runmat-bandwidth-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => BANDWIDTH_SHADER_F64,
+                NumericPrecision::F32 => BANDWIDTH_SHADER_F32,
+            },
+        );
+
+        let symmetry = create_pipeline(
+            device,
+            "runmat-symmetry-layout",
+            "runmat-symmetry-shader",
+            "runmat-symmetry-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => SYMMETRY_SHADER_F64,
+                NumericPrecision::F32 => SYMMETRY_SHADER_F32,
+            },
+        );
+
+        let reduce_nd_mean = create_pipeline(
+            device,
+            "runmat-reduce-nd-mean-layout",
+            "runmat-reduce-nd-mean-shader",
+            "runmat-reduce-nd-mean-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                uniform_entry(2),
+            ],
+            match precision {
+                NumericPrecision::F64 => REDUCE_ND_MEAN_SHADER_F64,
+                NumericPrecision::F32 => REDUCE_ND_MEAN_SHADER_F32,
+            },
+        );
+
+        let reduce_nd_moments = create_pipeline(
+            device,
+            "runmat-reduce-nd-moments-layout",
+            "runmat-reduce-nd-moments-shader",
+            "runmat-reduce-nd-moments-pipeline",
+            vec![
+                storage_read_entry(0),
+                storage_read_write_entry(1),
+                storage_read_write_entry(2),
+                uniform_entry(3),
+            ],
+            match precision {
+                NumericPrecision::F64 => REDUCE_ND_MOMENTS_SHADER_F64,
+                NumericPrecision::F32 => REDUCE_ND_MOMENTS_SHADER_F32,
+            },
+        );
+
+        Self {
+            binary,
+            binary_broadcast,
+            unary,
+            scalar,
+            transpose,
+            permute,
+            integer_permute,
+            flip,
+            integer_flip,
+            diff,
+            gradient,
+            gradient_coordinates,
+            conv1d,
+            filter,
+            moving_window,
+            cumsum,
+            trapezoid,
+            cumprod,
+            cummin,
+            cummax,
+            circshift,
+            integer_circshift,
+            fft_init,
+            fft_stage,
+            fft_reorder,
+            fft_direct,
+            fft_extract_real,
+            fft_stage3,
+            fft_reorder3,
+            fft_stage5,
+            fft_reorder5,
+            fft_reorder_mixed,
+            fft_bluestein_prep,
+            fft_bluestein_kernel,
+            fft_pointwise_broadcast,
+            fft_bluestein_finalize,
+            tril,
+            triu,
+            repmat,
+            integer_repmat,
+            kron,
+            matmul,
+            matmul_vec4,
+            matmul_smallk,
+            matmul_tall_skinny,
+            matmul_epilogue,
+            centered_gram,
+            qr_power_iter,
+            syrk,
+            reduce_global,
+            reduce_dim_sum_mean,
+            reduce_dim_minmax,
+            eye,
+            fill,
+            linspace,
+            window,
+            random_uniform,
+            random_normal,
+            random_exprnd,
+            random_normrnd,
+            random_unifrnd,
+            stochastic_evolution,
+            randperm,
+            fspecial,
+            peaks,
+            peaks_xy,
+            imfilter,
+            image_normalize,
+            polyval,
+            polyder,
+            polyint,
+            interp1,
+            diag_from_vector,
+            diag_extract,
+            gather_linear,
+            scatter_linear,
+            find,
+            bandwidth,
+            symmetry,
+            reduce_nd_mean,
+            reduce_nd_moments,
+        }
+    }
+}
+
+fn substitute_tokens(src: &str, wg: u32, tile: u32) -> Cow<'_, str> {
+    if src.contains("@WG@") || src.contains("@MT@") {
+        let mut s = src.to_string();
+        s = s.replace("@WG@", &wg.to_string());
+        s = s.replace("@MT@", &tile.to_string());
+        Cow::Owned(s)
+    } else {
+        Cow::Borrowed(src)
+    }
+}
+
+fn create_pipeline(
+    device: &Arc<wgpu::Device>,
+    layout_label: &'static str,
+    shader_label: &'static str,
+    pipeline_label: &'static str,
+    entries: Vec<wgpu::BindGroupLayoutEntry>,
+    shader_source: impl Into<Cow<'static, str>>,
+) -> PipelineBundle {
+    PipelineBundle {
+        compiled: OnceLock::new(),
+        device: Arc::clone(device),
+        layout_label,
+        shader_label,
+        pipeline_label,
+        entries,
+        shader_source: shader_source.into(),
+    }
+}
+
+fn compile_pipeline(
+    device: &wgpu::Device,
+    layout_label: &str,
+    shader_label: &str,
+    pipeline_label: &str,
+    entries: &[wgpu::BindGroupLayoutEntry],
+    shader_source: &str,
+) -> CompiledPipelineBundle {
+    let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+        label: Some(layout_label),
+        entries,
+    });
+    let wg = crate::backend::wgpu::config::effective_workgroup_size();
+    let mt = crate::backend::wgpu::config::effective_matmul_tile();
+    let patched = substitute_tokens(shader_source, wg, mt);
+    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: Some(shader_label),
+        source: wgpu::ShaderSource::Wgsl(patched),
+    });
+
+    let pipeline = device.create_compute_pipeline(
+        &crate::backend::wgpu::compat::wgpu_compute_pipeline_descriptor! {
+            label: Some(pipeline_label),
+            layout: Some(
+                &device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                    label: Some(&(pipeline_label.to_string() + "-layout")),
+                    bind_group_layouts: &[&layout],
+                    push_constant_ranges: &[],
+                }),
+            ),
+            module: &module,
+            entry_point: "main",
+        },
+    );
+
+    CompiledPipelineBundle { pipeline, layout }
+}
+
+pub fn create_shader_module(device: &wgpu::Device, label: &str, wgsl: &str) -> wgpu::ShaderModule {
+    let wg = crate::backend::wgpu::config::effective_workgroup_size();
+    let mt = crate::backend::wgpu::config::effective_matmul_tile();
+    let patched = substitute_tokens(wgsl, wg, mt);
+    device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: Some(label),
+        source: wgpu::ShaderSource::Wgsl(patched),
+    })
+}
+
+pub fn create_pipeline_layout(
+    device: &wgpu::Device,
+    label: &str,
+    bgl: &wgpu::BindGroupLayout,
+) -> wgpu::PipelineLayout {
+    device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+        label: Some(label),
+        bind_group_layouts: &[bgl],
+        push_constant_ranges: &[],
+    })
+}

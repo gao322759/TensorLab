@@ -1,0 +1,1446 @@
+//! WebGPU renderer integration for browser builds.
+//!
+//! This module owns the WGPU surface that backs a `<canvas>` element and
+//! exposes a light-weight wrapper around [`PlotRenderer`] so wasm callers can
+//! drive the full RunMat plotting stack without bouncing through JavaScript
+//! custom events.
+
+#![cfg(all(target_arch = "wasm32", feature = "web"))]
+
+use crate::context::SharedWgpuContext;
+use crate::core::plot_renderer::{PlotRenderConfig, PlotRenderer, RenderTarget};
+use crate::core::{camera::MouseButton as CameraMouseButton, CameraController, PlotEvent};
+use crate::geometry_scene::{
+    GeometryScenePickIndex, GeometryScenePickRequest, GeometryScenePickResult,
+    GeometryScenePresentation,
+};
+use crate::plots::Figure;
+#[cfg(feature = "egui-overlay")]
+use crate::styling::ModernDarkTheme;
+use crate::styling::PlotThemeConfig;
+use log::{debug, warn};
+use serde::{Deserialize, Serialize};
+use std::sync::Arc;
+use thiserror::Error;
+use web_sys::{HtmlCanvasElement, OffscreenCanvas};
+
+#[cfg(feature = "egui-overlay")]
+use crate::overlay::plot_overlay::{OverlayConfig, OverlayMetrics, PlotOverlay};
+#[cfg(feature = "egui-overlay")]
+use egui_wgpu::ScreenDescriptor;
+
+/// Canvas handle accepted by the web renderer.
+#[derive(Clone)]
+pub enum WebCanvas {
+    Html(HtmlCanvasElement),
+    Offscreen(OffscreenCanvas),
+}
+
+impl WebCanvas {
+    fn width(&self) -> u32 {
+        match self {
+            WebCanvas::Html(canvas) => canvas.width(),
+            WebCanvas::Offscreen(canvas) => canvas.width(),
+        }
+    }
+
+    fn height(&self) -> u32 {
+        match self {
+            WebCanvas::Html(canvas) => canvas.height(),
+            WebCanvas::Offscreen(canvas) => canvas.height(),
+        }
+    }
+
+    fn set_width(&self, width: u32) {
+        match self {
+            WebCanvas::Html(canvas) => canvas.set_width(width),
+            WebCanvas::Offscreen(canvas) => canvas.set_width(width),
+        }
+    }
+
+    fn set_height(&self, height: u32) {
+        match self {
+            WebCanvas::Html(canvas) => canvas.set_height(height),
+            WebCanvas::Offscreen(canvas) => canvas.set_height(height),
+        }
+    }
+}
+
+/// Configuration for the WebGPU renderer.
+#[derive(Debug, Clone)]
+pub struct WebRendererOptions {
+    /// Preferred surface width; falls back to the canvas dimensions.
+    pub width: Option<u32>,
+    /// Preferred surface height; falls back to the canvas dimensions.
+    pub height: Option<u32>,
+    /// Target power preference when selecting an adapter.
+    pub power_preference: wgpu::PowerPreference,
+    /// Requested present mode if the surface supports it.
+    pub present_mode: wgpu::PresentMode,
+    /// Requested MSAA sample count.
+    pub msaa_samples: u32,
+    /// Whether to enable egui overlay composition when the feature is compiled.
+    pub enable_overlay: bool,
+}
+
+impl Default for WebRendererOptions {
+    fn default() -> Self {
+        Self {
+            width: None,
+            height: None,
+            power_preference: wgpu::PowerPreference::HighPerformance,
+            present_mode: wgpu::PresentMode::AutoNoVsync,
+            msaa_samples: 4,
+            enable_overlay: false,
+        }
+    }
+}
+
+/// Errors produced while initializing or rendering with the web renderer.
+#[derive(Debug, Error)]
+pub enum WebRendererError {
+    #[error("canvas has zero area; ensure width/height attributes are set")]
+    CanvasZeroArea,
+    #[error("surface creation failed: {0}")]
+    Surface(#[from] wgpu::CreateSurfaceError),
+    #[error("no compatible WebGPU adapter was found")]
+    AdapterUnavailable,
+    #[error("device creation failed: {0}")]
+    RequestDevice(#[from] wgpu::RequestDeviceError),
+    #[error("plot renderer initialization failed: {0}")]
+    PlotInit(String),
+    #[error("surface error: {0}")]
+    SurfaceFrame(#[from] wgpu::SurfaceError),
+    #[error("rendering failed: {0}")]
+    Render(String),
+}
+
+/// Owns the WGPU instance/surface backing a `<canvas>` so wasm callers can
+/// render figures directly from Rust.
+pub struct WebRenderer {
+    canvas: WebCanvas,
+    surface: wgpu::Surface<'static>,
+    device: Arc<wgpu::Device>,
+    queue: Arc<wgpu::Queue>,
+    surface_config: wgpu::SurfaceConfiguration,
+    plot_renderer: PlotRenderer,
+    camera_controller: CameraController,
+    render_config: PlotRenderConfig,
+    options: WebRendererOptions,
+    msaa_texture: Option<wgpu::Texture>,
+    msaa_extent: (u32, u32),
+    pixels_per_point: f32,
+    last_axes_viewports_px: Vec<(u32, u32, u32, u32)>,
+    last_pointer_position: glam::Vec2,
+    background_policy: BackgroundPolicy,
+    has_active_figure: bool,
+    #[cfg(feature = "egui-overlay")]
+    pending_overlay_events: Vec<PlotEvent>,
+    #[cfg(feature = "egui-overlay")]
+    overlay: Option<WebOverlayState>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlotCameraState {
+    pub position: [f32; 3],
+    pub target: [f32; 3],
+    pub up: [f32; 3],
+    pub zoom: f32,
+    pub aspect_ratio: f32,
+    pub projection: PlotCameraProjection,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum PlotCameraProjection {
+    Perspective {
+        fov: f32,
+        near: f32,
+        far: f32,
+    },
+    Orthographic {
+        left: f32,
+        right: f32,
+        bottom: f32,
+        top: f32,
+        near: f32,
+        far: f32,
+    },
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlotSurfaceCameraState {
+    pub active_axes: usize,
+    pub axes: Vec<PlotCameraState>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum WebSurfaceHostAction {
+    CreateFeaStudy,
+}
+
+#[derive(Debug, Clone, Copy)]
+enum BackgroundPolicy {
+    ThemeDriven,
+    Explicit(glam::Vec4),
+}
+
+#[cfg(feature = "egui-overlay")]
+struct WebOverlayState {
+    egui_ctx: egui::Context,
+    egui_renderer: egui_wgpu::Renderer,
+    plot_overlay: PlotOverlay,
+    wants_pointer_input: bool,
+    capture_regions_px: Vec<[f32; 4]>,
+    host_actions: Vec<WebSurfaceHostAction>,
+    pointer_active: bool,
+}
+
+impl WebRenderer {
+    /// Initialize the renderer for the provided canvas element.
+    pub async fn new(
+        canvas: WebCanvas,
+        options: WebRendererOptions,
+    ) -> Result<Self, WebRendererError> {
+        Self::init(canvas, options, None).await
+    }
+
+    /// Initialize the renderer using a shared GPU context supplied by the host runtime.
+    pub async fn with_shared_context(
+        canvas: WebCanvas,
+        options: WebRendererOptions,
+        context: SharedWgpuContext,
+    ) -> Result<Self, WebRendererError> {
+        Self::init(canvas, options, Some(context)).await
+    }
+
+    async fn init(
+        canvas: WebCanvas,
+        options: WebRendererOptions,
+        shared: Option<SharedWgpuContext>,
+    ) -> Result<Self, WebRendererError> {
+        let (width, height) = desired_canvas_size(&canvas, options.width, options.height)?;
+        let (instance, shared_ctx) = if let Some(ctx) = shared {
+            (ctx.instance.clone(), Some(ctx))
+        } else {
+            (
+                Arc::new(crate::wgpu_compat::instance_new(wgpu::InstanceDescriptor {
+                    backends: wgpu::Backends::all(),
+                    ..Default::default()
+                })),
+                None,
+            )
+        };
+        let surface = match &canvas {
+            WebCanvas::Html(element) => {
+                instance.create_surface(wgpu::SurfaceTarget::Canvas(element.clone()))?
+            }
+            WebCanvas::Offscreen(element) => {
+                instance.create_surface(wgpu::SurfaceTarget::OffscreenCanvas(element.clone()))?
+            }
+        };
+
+        let (device, queue, adapter) = if let Some(ctx) = shared_ctx {
+            (ctx.device, ctx.queue, ctx.adapter)
+        } else {
+            let adapter_raw = instance
+                .request_adapter(&wgpu::RequestAdapterOptions {
+                    power_preference: options.power_preference,
+                    compatible_surface: Some(&surface),
+                    force_fallback_adapter: false,
+                })
+                .await
+                .ok_or(WebRendererError::AdapterUnavailable)?;
+            let adapter = Arc::new(adapter_raw);
+            let limits = adapter.limits();
+            let (device_raw, queue_raw) = adapter
+                .request_device(
+                    &crate::wgpu_compat::device_descriptor(
+                        Some("runmat-plot-web"),
+                        wgpu::Features::empty(),
+                        limits.clone(),
+                    ),
+                    None,
+                )
+                .await?;
+            (Arc::new(device_raw), Arc::new(queue_raw), adapter)
+        };
+
+        let capabilities = surface.get_capabilities(&adapter);
+        let format = pick_surface_format(&capabilities);
+        let present_mode = pick_present_mode(&capabilities, options.present_mode);
+        let alpha_mode = pick_alpha_mode(&capabilities);
+
+        let surface_config = wgpu::SurfaceConfiguration {
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            format,
+            width,
+            height,
+            present_mode,
+            alpha_mode,
+            view_formats: vec![],
+            desired_maximum_frame_latency: 1,
+        };
+
+        surface.configure(device.as_ref(), &surface_config);
+        let plot_renderer =
+            PlotRenderer::new(device.clone(), queue.clone(), surface_config.clone())
+                .await
+                .map_err(|err| WebRendererError::PlotInit(err.to_string()))?;
+
+        #[cfg(feature = "egui-overlay")]
+        let overlay = if options.enable_overlay {
+            let egui_ctx = egui::Context::default();
+            ModernDarkTheme::default().apply_to_egui(&egui_ctx);
+            let egui_renderer =
+                crate::wgpu_compat::egui_renderer_new(&device, surface_config.format, None, 1);
+            Some(WebOverlayState {
+                egui_ctx,
+                egui_renderer,
+                plot_overlay: PlotOverlay::new(),
+                wants_pointer_input: false,
+                capture_regions_px: Vec::new(),
+                host_actions: Vec::new(),
+                pointer_active: false,
+            })
+        } else {
+            None
+        };
+
+        let mut renderer = Self {
+            canvas,
+            surface,
+            device,
+            queue,
+            surface_config,
+            plot_renderer,
+            camera_controller: CameraController::new(),
+            render_config: PlotRenderConfig {
+                width,
+                height,
+                msaa_samples: options.msaa_samples,
+                ..Default::default()
+            },
+            options,
+            msaa_texture: None,
+            msaa_extent: (0, 0),
+            pixels_per_point: 1.0,
+            last_axes_viewports_px: vec![(0, 0, width.max(1), height.max(1))],
+            last_pointer_position: glam::Vec2::ZERO,
+            background_policy: BackgroundPolicy::ThemeDriven,
+            has_active_figure: false,
+            #[cfg(feature = "egui-overlay")]
+            pending_overlay_events: Vec::new(),
+            #[cfg(feature = "egui-overlay")]
+            overlay,
+        };
+        renderer.sync_renderer_config();
+        Ok(renderer)
+    }
+
+    fn pick_axes_index(&self, position: glam::Vec2) -> usize {
+        for (i, (x, y, w, h)) in self.last_axes_viewports_px.iter().enumerate() {
+            let x0 = *x as f32;
+            let y0 = *y as f32;
+            let x1 = (*x + *w) as f32;
+            let y1 = (*y + *h) as f32;
+            if position.x >= x0 && position.x <= x1 && position.y >= y0 && position.y <= y1 {
+                return i;
+            }
+        }
+        0
+    }
+
+    /// Apply a user interaction event (mouse/keyboard) to the renderer state.
+    /// Returns `true` when a re-render is recommended.
+    pub fn handle_event(&mut self, event: PlotEvent) -> bool {
+        #[cfg(feature = "egui-overlay")]
+        let overlay_pointer_captured = self
+            .overlay
+            .as_mut()
+            .map(|overlay| update_overlay_pointer_capture(overlay, &event))
+            .unwrap_or(false);
+
+        #[cfg(feature = "egui-overlay")]
+        if self.overlay.is_some()
+            && should_forward_event_to_overlay(
+                &event,
+                overlay_pointer_captured,
+                self.camera_controller.active_button.is_some(),
+            )
+        {
+            self.pending_overlay_events.push(event.clone());
+        }
+        #[cfg(feature = "egui-overlay")]
+        if overlay_pointer_captured && self.camera_controller.active_button.is_none() {
+            if let Some(position) = event_position(&event) {
+                self.last_pointer_position = position;
+            }
+            return true;
+        }
+        match event {
+            PlotEvent::MousePress {
+                position,
+                button,
+                modifiers,
+            } => {
+                #[cfg(target_arch = "wasm32")]
+                log::debug!(
+                    target: "runmat_plot",
+                    "web.handle_event MousePress pos=({:.1},{:.1}) button={:?}",
+                    position.x,
+                    position.y,
+                    button
+                );
+                self.camera_controller
+                    .mouse_press(position, map_mouse_button(button), modifiers);
+                self.last_pointer_position = position;
+                true
+            }
+            PlotEvent::MouseRelease {
+                position,
+                button,
+                modifiers,
+            } => {
+                #[cfg(target_arch = "wasm32")]
+                log::debug!(target: "runmat_plot", "web.handle_event MouseRelease button={:?}", button);
+                self.camera_controller
+                    .mouse_release(position, map_mouse_button(button), modifiers);
+                true
+            }
+            PlotEvent::MouseMove {
+                position,
+                delta,
+                buttons,
+                modifiers,
+            } => {
+                #[cfg(target_arch = "wasm32")]
+                log::debug!(
+                    target: "runmat_plot",
+                    "web.handle_event MouseMove pos=({:.1},{:.1}) delta=({:.2},{:.2})",
+                    position.x,
+                    position.y,
+                    delta.x,
+                    delta.y
+                );
+                if buttons != 0 && delta.length_squared() > f32::EPSILON {
+                    let axes_index = self.pick_axes_index(position);
+                    let (vx, vy, vw, vh) = self
+                        .last_axes_viewports_px
+                        .get(axes_index)
+                        .copied()
+                        .unwrap_or((
+                            0,
+                            0,
+                            self.render_config.width.max(1),
+                            self.render_config.height.max(1),
+                        ));
+                    let viewport = (vw.max(1), vh.max(1));
+                    if let Some(cam) = self.plot_renderer.axes_camera_mut(axes_index) {
+                        self.camera_controller.mouse_move(
+                            glam::Vec2::new(position.x - (vx as f32), position.y - (vy as f32)),
+                            delta,
+                            viewport,
+                            modifiers,
+                            cam,
+                        );
+                    }
+                    self.plot_renderer.note_axes_camera_interaction(axes_index);
+                }
+                self.last_pointer_position = position;
+                true
+            }
+            PlotEvent::MouseWheel {
+                position,
+                delta,
+                modifiers,
+            } => {
+                #[cfg(target_arch = "wasm32")]
+                {
+                    let (proj, pos, target) = match self.plot_renderer.camera().projection {
+                        crate::core::camera::ProjectionType::Perspective { .. } => (
+                            "Perspective",
+                            self.plot_renderer.camera().position,
+                            self.plot_renderer.camera().target,
+                        ),
+                        crate::core::camera::ProjectionType::Orthographic { .. } => (
+                            "Orthographic",
+                            self.plot_renderer.camera().position,
+                            self.plot_renderer.camera().target,
+                        ),
+                    };
+                    log::debug!(
+                        target: "runmat_plot",
+                        "web.handle_event MouseWheel delta={:.3} proj={} cam.pos=({:.2},{:.2},{:.2}) cam.target=({:.2},{:.2},{:.2})",
+                        delta,
+                        proj,
+                        pos.x,
+                        pos.y,
+                        pos.z,
+                        target.x,
+                        target.y,
+                        target.z
+                    );
+                }
+                let axes_index = self.pick_axes_index(position);
+                if let Some(cam) = self.plot_renderer.axes_camera_mut(axes_index) {
+                    let (vx, vy, vw, vh) = self
+                        .last_axes_viewports_px
+                        .get(axes_index)
+                        .copied()
+                        .unwrap_or((
+                            0,
+                            0,
+                            self.render_config.width.max(1),
+                            self.render_config.height.max(1),
+                        ));
+                    let local = glam::Vec2::new(position.x - (vx as f32), position.y - (vy as f32));
+                    self.camera_controller.mouse_wheel(
+                        delta,
+                        local,
+                        (vw.max(1), vh.max(1)),
+                        modifiers,
+                        cam,
+                    );
+                }
+                self.last_pointer_position = position;
+                self.plot_renderer.note_axes_camera_interaction(axes_index);
+                true
+            }
+            PlotEvent::Resize { .. } => true,
+            PlotEvent::KeyPress { .. } | PlotEvent::KeyRelease { .. } => false,
+        }
+    }
+
+    /// Explicitly resize the underlying surface to the provided dimensions (in
+    /// physical pixels). Returns early if the surface already matches the
+    /// requested size.
+    pub fn resize_surface(&mut self, width: u32, height: u32) -> Result<(), WebRendererError> {
+        if width == 0 || height == 0 {
+            return Err(WebRendererError::CanvasZeroArea);
+        }
+        if self.surface_config.width == width && self.surface_config.height == height {
+            return Ok(());
+        }
+        self.surface_config.width = width;
+        self.surface_config.height = height;
+        self.render_config.width = width;
+        self.render_config.height = height;
+        self.canvas.set_width(width);
+        self.canvas.set_height(height);
+        self.msaa_texture = None;
+        self.msaa_extent = (0, 0);
+        self.reconfigure_surface()?;
+        self.render_current_scene()
+    }
+
+    /// Update egui scaling (devicePixelRatio) used by the overlay.
+    pub fn set_pixels_per_point(&mut self, pixels_per_point: f32) {
+        if pixels_per_point.is_finite() && pixels_per_point > 0.0 {
+            self.pixels_per_point = pixels_per_point;
+        }
+    }
+
+    pub fn set_theme_config(&mut self, theme: PlotThemeConfig) {
+        self.plot_renderer.theme = theme.clone();
+        self.render_config.theme = theme;
+        self.apply_background_policy();
+    }
+
+    /// Render a [`Figure`] directly into the canvas.
+    pub fn render_figure(&mut self, figure: Figure) -> Result<(), WebRendererError> {
+        let bg = figure.background_color;
+        self.background_policy = if is_default_figure_bg(bg) {
+            BackgroundPolicy::ThemeDriven
+        } else {
+            BackgroundPolicy::Explicit(bg)
+        };
+        self.apply_background_policy();
+        self.has_active_figure = true;
+        self.plot_renderer.set_figure(figure);
+        self.render_current_scene()
+    }
+
+    /// Render a chunked geometry scene directly into the canvas.
+    pub fn render_geometry_scene(
+        &mut self,
+        scene: crate::GeometryScene,
+    ) -> Result<(), WebRendererError> {
+        self.render_geometry_scene_with_presentation(scene, None)
+    }
+
+    pub fn render_geometry_scene_with_presentation(
+        &mut self,
+        scene: crate::GeometryScene,
+        presentation: Option<GeometryScenePresentation>,
+    ) -> Result<(), WebRendererError> {
+        self.background_policy = BackgroundPolicy::ThemeDriven;
+        self.apply_background_policy();
+        self.has_active_figure = true;
+        if let Some(presentation) = presentation {
+            self.plot_renderer
+                .set_geometry_scene_with_presentation(scene, presentation);
+        } else {
+            self.plot_renderer.set_geometry_scene(scene);
+        }
+        self.render_current_scene()
+    }
+
+    pub fn set_geometry_scene_presentation(
+        &mut self,
+        presentation: GeometryScenePresentation,
+    ) -> Result<(), WebRendererError> {
+        self.plot_renderer
+            .set_geometry_scene_presentation(presentation);
+        self.render_current_scene()
+    }
+
+    pub fn pick_geometry_scene_region(
+        &self,
+        index: &GeometryScenePickIndex,
+        position: [f32; 2],
+    ) -> Option<GeometryScenePickResult> {
+        index.pick(GeometryScenePickRequest {
+            camera: self.plot_renderer.camera().clone(),
+            surface_size: [
+                self.surface_config.width.max(1) as f32,
+                self.surface_config.height.max(1) as f32,
+            ],
+            position,
+        })
+    }
+
+    /// Clear the canvas to the themed background and remove any bound plot scene.
+    pub fn clear_surface(&mut self) -> Result<(), WebRendererError> {
+        self.background_policy = BackgroundPolicy::ThemeDriven;
+        self.apply_background_policy();
+        self.has_active_figure = false;
+        self.last_axes_viewports_px = vec![(
+            0,
+            0,
+            self.surface_config.width.max(1),
+            self.surface_config.height.max(1),
+        )];
+        self.plot_renderer
+            .set_figure(Figure::new().with_grid(false).with_legend(false));
+        self.render_current_scene()
+    }
+
+    /// Fit the camera to the current figure extents (explicit user action).
+    pub fn fit_extents(&mut self) {
+        self.plot_renderer.fit_extents();
+    }
+
+    /// Reset camera orientation/position (explicit user action).
+    pub fn reset_camera_position(&mut self) {
+        self.plot_renderer.reset_camera_position();
+    }
+
+    pub fn camera_state(&self) -> PlotSurfaceCameraState {
+        let mut axes: Vec<PlotCameraState> = Vec::new();
+        let mut idx = 0;
+        while let Some(camera) = self.plot_renderer.axes_camera(idx) {
+            axes.push(camera_to_state(camera));
+            idx += 1;
+        }
+        if axes.is_empty() {
+            axes.push(camera_to_state(self.plot_renderer.camera()));
+        }
+        let active_axes = self
+            .pick_axes_index(self.last_pointer_position)
+            .min(axes.len().saturating_sub(1));
+        PlotSurfaceCameraState { active_axes, axes }
+    }
+
+    pub fn set_camera_state(&mut self, state: &PlotSurfaceCameraState) {
+        if state.axes.is_empty() {
+            return;
+        }
+        for (idx, camera_state) in state.axes.iter().enumerate() {
+            if let Some(camera) = self.plot_renderer.axes_camera_mut(idx) {
+                apply_camera_state(camera, camera_state);
+            }
+        }
+        for idx in 0..state.axes.len() {
+            self.plot_renderer.note_axes_camera_interaction(idx);
+        }
+    }
+
+    pub fn take_host_actions(&mut self) -> Vec<WebSurfaceHostAction> {
+        #[cfg(feature = "egui-overlay")]
+        {
+            self.overlay
+                .as_mut()
+                .map(|overlay| std::mem::take(&mut overlay.host_actions))
+                .unwrap_or_default()
+        }
+
+        #[cfg(not(feature = "egui-overlay"))]
+        {
+            Vec::new()
+        }
+    }
+
+    /// Redraw the last figure that was provided.
+    pub fn render_current_scene(&mut self) -> Result<(), WebRendererError> {
+        self.sync_canvas_extent()?;
+        self.plot_renderer
+            .wgpu_renderer
+            .ensure_msaa(self.options.msaa_samples);
+
+        let frame = match self.surface.get_current_texture() {
+            Ok(frame) => frame,
+            Err(wgpu::SurfaceError::Lost) | Err(wgpu::SurfaceError::Outdated) => {
+                debug!("runmat_plot/web: surface lost or outdated; reconfiguring");
+                self.reconfigure_surface()?;
+                self.surface.get_current_texture()?
+            }
+            Err(wgpu::SurfaceError::Timeout) => {
+                warn!("runmat_plot/web: surface acquisition timed out");
+                return Ok(());
+            }
+            Err(err) => return Err(WebRendererError::SurfaceFrame(err)),
+        };
+
+        let frame_view = frame
+            .texture
+            .create_view(&wgpu::TextureViewDescriptor::default());
+
+        #[cfg(feature = "egui-overlay")]
+        let use_overlay = self.overlay.is_some();
+        #[cfg(not(feature = "egui-overlay"))]
+        let use_overlay = false;
+
+        let requested_samples = self.render_config.msaa_samples.max(1);
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("runmat-plot-web-encoder"),
+            });
+
+        self.render_config.width = self.surface_config.width.max(1);
+        self.render_config.height = self.surface_config.height.max(1);
+        self.render_config.msaa_samples = self.options.msaa_samples.max(1);
+
+        if !self.has_active_figure {
+            let _ = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("runmat-plot-web-clear-empty"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &frame_view,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color {
+                            r: self.render_config.background_color.x as f64,
+                            g: self.render_config.background_color.y as f64,
+                            b: self.render_config.background_color.z as f64,
+                            a: self.render_config.background_color.w as f64,
+                        }),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+            });
+            self.queue.submit(Some(encoder.finish()));
+            frame.present();
+            return Ok(());
+        }
+
+        if !use_overlay {
+            // Existing fast path: full-surface render (clears).
+            let use_msaa = requested_samples > 1;
+            if use_msaa {
+                self.ensure_msaa_texture()?;
+            }
+            let msaa_view_holder = if use_msaa {
+                Some(
+                    self.msaa_texture
+                        .as_ref()
+                        .expect("MSAA texture missing")
+                        .create_view(&wgpu::TextureViewDescriptor::default()),
+                )
+            } else {
+                None
+            };
+            let render_target = if let Some(msaa_view) = msaa_view_holder.as_ref() {
+                RenderTarget {
+                    view: msaa_view,
+                    resolve_target: Some(&frame_view),
+                }
+            } else {
+                RenderTarget {
+                    view: &frame_view,
+                    resolve_target: None,
+                }
+            };
+
+            if msaa_view_holder.is_some() {
+                // Keep explicit MSAA resolve target wiring in the non-overlay web fast path.
+                self.plot_renderer
+                    .render(&mut encoder, render_target, &self.render_config)
+                    .map_err(|err| WebRendererError::Render(err.to_string()))?;
+            } else {
+                self.plot_renderer
+                    .render_scene_to_target(&mut encoder, &frame_view, &self.render_config)
+                    .map_err(|err| WebRendererError::Render(err.to_string()))?;
+            }
+        } else {
+            #[cfg(feature = "egui-overlay")]
+            {
+                // Clear background once per frame.
+                {
+                    debug!(
+                        target: "runmat_plot.theme",
+                        "plot-web clear pass bg=({:.3},{:.3},{:.3},{:.3}) policy={}",
+                        self.render_config.background_color.x,
+                        self.render_config.background_color.y,
+                        self.render_config.background_color.z,
+                        self.render_config.background_color.w,
+                        match self.background_policy {
+                            BackgroundPolicy::ThemeDriven => "theme",
+                            BackgroundPolicy::Explicit(_) => "explicit",
+                        }
+                    );
+                    let clear_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                        label: Some("runmat-plot-web-clear"),
+                        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                            view: &frame_view,
+                            resolve_target: None,
+                            ops: wgpu::Operations {
+                                load: wgpu::LoadOp::Clear(wgpu::Color {
+                                    r: self.render_config.background_color.x as f64,
+                                    g: self.render_config.background_color.y as f64,
+                                    b: self.render_config.background_color.z as f64,
+                                    a: self.render_config.background_color.w as f64,
+                                }),
+                                store: wgpu::StoreOp::Store,
+                            },
+                        })],
+                        depth_stencil_attachment: None,
+                        timestamp_writes: None,
+                        occlusion_query_set: None,
+                    });
+                    drop(clear_pass);
+                }
+
+                let Some(overlay) = self.overlay.as_mut() else {
+                    unreachable!("use_overlay implies overlay is Some");
+                };
+
+                // Ensure bounds are current before drawing overlay (keeps axes in sync with render).
+                let _ = self.plot_renderer.calculate_data_bounds();
+
+                let screen_rect = egui::Rect::from_min_size(
+                    egui::Pos2::new(0.0, 0.0),
+                    egui::Vec2::new(
+                        (self.surface_config.width.max(1) as f32) / self.pixels_per_point,
+                        (self.surface_config.height.max(1) as f32) / self.pixels_per_point,
+                    ),
+                );
+                let raw_input = crate::core::interaction::egui_raw_input_from_plot_events(
+                    screen_rect,
+                    self.pixels_per_point,
+                    std::mem::take(&mut self.pending_overlay_events),
+                );
+
+                // Build overlay UI and capture plot area.
+                let scene_stats = self.plot_renderer.scene.statistics();
+                let mut plot_area_points: Option<egui::Rect> = None;
+                let full_output = overlay.egui_ctx.run(raw_input, |ctx| {
+                    overlay
+                        .plot_overlay
+                        .set_theme_config(self.plot_renderer.theme.clone());
+                    overlay.plot_overlay.apply_theme(ctx);
+                    let overlay_config = OverlayConfig {
+                        // Let the plot pipeline draw grid under data (more efficient).
+                        show_grid: false,
+                        // Toolbar is handled by the host UI in the wasm IDE.
+                        show_toolbar: false,
+                        // CAD controls are also handled by host UI so no egui
+                        // controls overlap the hosted surface.
+                        show_cad_overlay: false,
+                        // Make overlay text more readable in the IDE.
+                        font_scale: 1.25,
+                        show_axes: true,
+                        show_title: self.plot_renderer.geometry_overlay().is_none(),
+                        title: self
+                            .plot_renderer
+                            .overlay_title()
+                            .cloned()
+                            .or(Some("Plot".to_string())),
+                        x_label: self
+                            .plot_renderer
+                            .overlay_x_label()
+                            .cloned()
+                            .or(Some("X".to_string())),
+                        y_label: self
+                            .plot_renderer
+                            .overlay_y_label()
+                            .cloned()
+                            .or(Some("Y".to_string())),
+                        // Disable the heavyweight sidebar in IDE surfaces for now.
+                        show_sidebar: false,
+                        ..Default::default()
+                    };
+                    let overlay_metrics = OverlayMetrics {
+                        vertex_count: scene_stats.total_vertices,
+                        triangle_count: scene_stats.total_triangles,
+                        render_time_ms: 0.0,
+                        fps: 60.0,
+                    };
+                    let frame_info = overlay.plot_overlay.render(
+                        ctx,
+                        &self.plot_renderer,
+                        &overlay_config,
+                        overlay_metrics,
+                    );
+                    plot_area_points = frame_info.plot_area;
+                });
+
+                let cad_actions = overlay.plot_overlay.take_cad_actions();
+                overlay.host_actions.extend(apply_cad_overlay_actions(
+                    &mut self.plot_renderer,
+                    cad_actions,
+                ));
+                overlay.wants_pointer_input = overlay.plot_overlay.overlay_pointer_captured();
+                overlay.capture_regions_px = overlay
+                    .plot_overlay
+                    .overlay_capture_regions()
+                    .into_iter()
+                    .map(|[x0, y0, x1, y1]| {
+                        [
+                            x0 * self.pixels_per_point,
+                            y0 * self.pixels_per_point,
+                            x1 * self.pixels_per_point,
+                            y1 * self.pixels_per_point,
+                        ]
+                    })
+                    .collect();
+
+                let paint_jobs = overlay
+                    .egui_ctx
+                    .tessellate(full_output.shapes, full_output.pixels_per_point);
+
+                for (id, image_delta) in &full_output.textures_delta.set {
+                    overlay.egui_renderer.update_texture(
+                        &self.device,
+                        &self.queue,
+                        *id,
+                        image_delta,
+                    );
+                }
+
+                let screen_descriptor = ScreenDescriptor {
+                    size_in_pixels: [
+                        self.surface_config.width.max(1),
+                        self.surface_config.height.max(1),
+                    ],
+                    pixels_per_point: full_output.pixels_per_point,
+                };
+
+                overlay.egui_renderer.update_buffers(
+                    &self.device,
+                    &self.queue,
+                    &mut encoder,
+                    &paint_jobs,
+                    &screen_descriptor,
+                );
+
+                // Determine plot viewport from overlay, defaulting to full canvas.
+                let ppp = self.pixels_per_point.max(0.5);
+                let (_vx, _vy, vw, vh) = if let Some(rect) = plot_area_points {
+                    let vx = (rect.min.x * ppp).round().max(0.0) as u32;
+                    let vy = (rect.min.y * ppp).round().max(0.0) as u32;
+                    let vw = (rect.width() * ppp).round().max(1.0) as u32;
+                    let vh = (rect.height() * ppp).round().max(1.0) as u32;
+                    (vx, vy, vw, vh)
+                } else {
+                    (
+                        0,
+                        0,
+                        self.surface_config.width.max(1),
+                        self.surface_config.height.max(1),
+                    )
+                };
+
+                // Align plot camera to the plot area aspect ratio (matching native behavior).
+                if vw > 0 && vh > 0 {
+                    self.plot_renderer
+                        .camera_mut()
+                        .update_aspect_ratio((vw as f32) / (vh as f32));
+                }
+
+                // Render plot content into the plot area viewport(s) using the camera-to-viewport path.
+                let (rows, cols) = self.plot_renderer.figure_axes_grid();
+                let expected_axes = self.plot_renderer.figure_axes_count().max(1);
+                let rect_points = plot_area_points.unwrap_or_else(|| {
+                    egui::Rect::from_min_size(
+                        egui::Pos2::new(0.0, 0.0),
+                        egui::Vec2::new(
+                            (self.surface_config.width.max(1) as f32) / ppp,
+                            (self.surface_config.height.max(1) as f32) / ppp,
+                        ),
+                    )
+                });
+                let axes_plot_rects = if rows * cols > 1 || expected_axes > 1 {
+                    if overlay.plot_overlay.axes_plot_rects().len() == expected_axes {
+                        overlay.plot_overlay.axes_plot_rects().to_vec()
+                    } else {
+                        overlay.plot_overlay.compute_subplot_plot_rects_snapped(
+                            rect_points,
+                            &self.plot_renderer,
+                            1.0,
+                            ppp,
+                        )
+                    }
+                } else {
+                    vec![PlotOverlay::snap_rect_to_pixels(rect_points, ppp)]
+                };
+                let axes_plot_sizes_px: Vec<(u32, u32)> = axes_plot_rects
+                    .iter()
+                    .map(|r| {
+                        (
+                            (r.width() * ppp).round().max(1.0) as u32,
+                            (r.height() * ppp).round().max(1.0) as u32,
+                        )
+                    })
+                    .collect();
+                self.plot_renderer
+                    .ensure_scene_viewport_dependent_geometry_for_axes(&axes_plot_sizes_px);
+                if axes_plot_rects.len() > 1 {
+                    let sw = self.surface_config.width as f32;
+                    let sh = self.surface_config.height as f32;
+                    let mut viewports: Vec<(u32, u32, u32, u32)> =
+                        Vec::with_capacity(axes_plot_rects.len());
+                    for (axes_index, r) in axes_plot_rects.into_iter().enumerate() {
+                        let rx = (r.min.x * ppp).round().max(0.0);
+                        let ry = (r.min.y * ppp).round().max(0.0);
+                        let mut rw = (r.width() * ppp).round().max(1.0);
+                        let mut rh = (r.height() * ppp).round().max(1.0);
+                        if rx + rw > sw {
+                            rw = (sw - rx).max(1.0);
+                        }
+                        if ry + rh > sh {
+                            rh = (sh - ry).max(1.0);
+                        }
+                        log::debug!(
+                            target: "runmat_plot.axes_viewport_web",
+                            "prepared web subplot viewport axes_index={} viewport=({}, {}, {}, {}) content=({}, {})..({}, {}) ppp={}",
+                            axes_index,
+                            rx as u32,
+                            ry as u32,
+                            rw as u32,
+                            rh as u32,
+                            r.min.x,
+                            r.min.y,
+                            r.max.x,
+                            r.max.y,
+                            ppp
+                        );
+                        viewports.push((rx as u32, ry as u32, rw as u32, rh as u32));
+                    }
+                    self.last_axes_viewports_px = viewports.clone();
+                    self.plot_renderer
+                        .render_axes_to_viewports(
+                            &mut encoder,
+                            &frame_view,
+                            &viewports,
+                            requested_samples,
+                            &self.render_config,
+                        )
+                        .map_err(|err| WebRendererError::Render(err.to_string()))?;
+                } else {
+                    let r = axes_plot_rects.first().copied().unwrap_or(rect_points);
+                    let rvx = (r.min.x * ppp).round().max(0.0) as u32;
+                    let rvy = (r.min.y * ppp).round().max(0.0) as u32;
+                    let rvw = (r.width() * ppp).round().max(1.0) as u32;
+                    let rvh = (r.height() * ppp).round().max(1.0) as u32;
+                    log::debug!(
+                        target: "runmat_plot.axes_viewport_web",
+                        "prepared web single-axes viewport axes_index=0 viewport=({}, {}, {}, {}) content=({}, {})..({}, {}) ppp={}",
+                        rvx,
+                        rvy,
+                        rvw,
+                        rvh,
+                        r.min.x,
+                        r.min.y,
+                        r.max.x,
+                        r.max.y,
+                        ppp
+                    );
+                    self.last_axes_viewports_px = vec![(rvx, rvy, rvw, rvh)];
+                    let mut cfg = self.render_config.clone();
+                    cfg.width = rvw.max(1);
+                    cfg.height = rvh.max(1);
+                    cfg.msaa_samples = requested_samples;
+                    let cam = self.plot_renderer.camera().clone();
+                    let _ = self
+                        .plot_renderer
+                        .render_camera_to_viewport(
+                            &mut encoder,
+                            &frame_view,
+                            (rvx, rvy, rvw, rvh),
+                            &cfg,
+                            &cam,
+                            0,
+                            true,
+                        )
+                        .map_err(|err| WebRendererError::Render(err.to_string()))?;
+                }
+
+                // Render egui on top.
+                {
+                    let render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                        label: Some("runmat-plot-web-egui"),
+                        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                            view: &frame_view,
+                            resolve_target: None,
+                            ops: wgpu::Operations {
+                                load: wgpu::LoadOp::Load,
+                                store: wgpu::StoreOp::Store,
+                            },
+                        })],
+                        depth_stencil_attachment: None,
+                        timestamp_writes: None,
+                        occlusion_query_set: None,
+                    });
+                    #[cfg(target_arch = "wasm32")]
+                    let mut render_pass = render_pass.forget_lifetime();
+                    #[cfg(not(target_arch = "wasm32"))]
+                    let mut render_pass = render_pass;
+                    overlay
+                        .egui_renderer
+                        .render(&mut render_pass, &paint_jobs, &screen_descriptor);
+                }
+
+                for id in &full_output.textures_delta.free {
+                    overlay.egui_renderer.free_texture(id);
+                }
+            }
+        }
+
+        self.queue.submit(Some(encoder.finish()));
+        frame.present();
+        Ok(())
+    }
+
+    fn sync_canvas_extent(&mut self) -> Result<(), WebRendererError> {
+        let (width, height) =
+            desired_canvas_size(&self.canvas, self.options.width, self.options.height)?;
+        if width == self.surface_config.width && height == self.surface_config.height {
+            return Ok(());
+        }
+
+        self.surface_config.width = width;
+        self.surface_config.height = height;
+        self.render_config.width = width;
+        self.render_config.height = height;
+        self.msaa_texture = None;
+        self.msaa_extent = (0, 0);
+        self.reconfigure_surface()
+    }
+
+    fn reconfigure_surface(&mut self) -> Result<(), WebRendererError> {
+        if self.surface_config.width == 0 || self.surface_config.height == 0 {
+            return Err(WebRendererError::CanvasZeroArea);
+        }
+        self.surface.configure(&self.device, &self.surface_config);
+        self.sync_renderer_config();
+        Ok(())
+    }
+
+    fn sync_renderer_config(&mut self) {
+        self.plot_renderer.wgpu_renderer.surface_config = self.surface_config.clone();
+        self.plot_renderer.on_surface_config_updated();
+        self.msaa_texture = None;
+        let _ = self.ensure_msaa_texture();
+    }
+
+    fn apply_background_policy(&mut self) {
+        self.render_config.background_color = match self.background_policy {
+            BackgroundPolicy::ThemeDriven => self
+                .plot_renderer
+                .theme
+                .build_theme()
+                .get_background_color(),
+            BackgroundPolicy::Explicit(color) => color,
+        };
+        debug!(
+            target: "runmat_plot.theme",
+            "plot-web apply_background policy={} bg=({:.3},{:.3},{:.3},{:.3}) variant={:?}",
+            match self.background_policy {
+                BackgroundPolicy::ThemeDriven => "theme",
+                BackgroundPolicy::Explicit(_) => "explicit",
+            },
+            self.render_config.background_color.x,
+            self.render_config.background_color.y,
+            self.render_config.background_color.z,
+            self.render_config.background_color.w,
+            self.plot_renderer.theme.variant
+        );
+    }
+
+    fn ensure_msaa_texture(&mut self) -> Result<(), WebRendererError> {
+        if self.render_config.msaa_samples <= 1 {
+            self.msaa_texture = None;
+            self.msaa_extent = (0, 0);
+            return Ok(());
+        }
+
+        let width = self.surface_config.width.max(1);
+        let height = self.surface_config.height.max(1);
+        if self.msaa_texture.is_some() && self.msaa_extent == (width, height) {
+            return Ok(());
+        }
+
+        let texture = self.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("runmat-plot-msaa-target"),
+            size: wgpu::Extent3d {
+                width,
+                height,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: self.render_config.msaa_samples,
+            dimension: wgpu::TextureDimension::D2,
+            format: self.surface_config.format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        });
+        self.msaa_texture = Some(texture);
+        self.msaa_extent = (width, height);
+        Ok(())
+    }
+}
+
+fn camera_to_state(camera: &crate::core::Camera) -> PlotCameraState {
+    let projection = match camera.projection {
+        crate::core::camera::ProjectionType::Perspective { fov, near, far } => {
+            PlotCameraProjection::Perspective { fov, near, far }
+        }
+        crate::core::camera::ProjectionType::Orthographic {
+            left,
+            right,
+            bottom,
+            top,
+            near,
+            far,
+        } => PlotCameraProjection::Orthographic {
+            left,
+            right,
+            bottom,
+            top,
+            near,
+            far,
+        },
+    };
+    PlotCameraState {
+        position: [camera.position.x, camera.position.y, camera.position.z],
+        target: [camera.target.x, camera.target.y, camera.target.z],
+        up: [camera.up.x, camera.up.y, camera.up.z],
+        zoom: camera.zoom,
+        aspect_ratio: camera.aspect_ratio,
+        projection,
+    }
+}
+
+fn apply_camera_state(camera: &mut crate::core::Camera, state: &PlotCameraState) {
+    camera.position = glam::Vec3::new(state.position[0], state.position[1], state.position[2]);
+    camera.target = glam::Vec3::new(state.target[0], state.target[1], state.target[2]);
+    camera.up = glam::Vec3::new(state.up[0], state.up[1], state.up[2]);
+    camera.zoom = state.zoom;
+    camera.aspect_ratio = state.aspect_ratio.max(0.000_1);
+    camera.projection = match state.projection {
+        PlotCameraProjection::Perspective { fov, near, far } => {
+            crate::core::camera::ProjectionType::Perspective {
+                fov,
+                near: near.max(1.0e-6),
+                far: far.max(near + 1.0e-6),
+            }
+        }
+        PlotCameraProjection::Orthographic {
+            left,
+            right,
+            bottom,
+            top,
+            near,
+            far,
+        } => crate::core::camera::ProjectionType::Orthographic {
+            left,
+            right,
+            bottom,
+            top,
+            near,
+            far,
+        },
+    };
+    camera.mark_dirty();
+}
+
+fn is_default_figure_bg(bg: glam::Vec4) -> bool {
+    const EPS: f32 = 1e-3;
+    (bg.x - 1.0).abs() <= EPS
+        && (bg.y - 1.0).abs() <= EPS
+        && (bg.z - 1.0).abs() <= EPS
+        && (bg.w - 1.0).abs() <= EPS
+}
+
+fn map_mouse_button(button: crate::core::interaction::MouseButton) -> CameraMouseButton {
+    match button {
+        crate::core::interaction::MouseButton::Left => CameraMouseButton::Left,
+        crate::core::interaction::MouseButton::Right => CameraMouseButton::Right,
+        crate::core::interaction::MouseButton::Middle => CameraMouseButton::Middle,
+    }
+}
+
+#[cfg(feature = "egui-overlay")]
+fn event_position(event: &PlotEvent) -> Option<glam::Vec2> {
+    match event {
+        PlotEvent::MousePress { position, .. }
+        | PlotEvent::MouseRelease { position, .. }
+        | PlotEvent::MouseMove { position, .. }
+        | PlotEvent::MouseWheel { position, .. } => Some(*position),
+        PlotEvent::Resize { .. } | PlotEvent::KeyPress { .. } | PlotEvent::KeyRelease { .. } => {
+            None
+        }
+    }
+}
+
+#[cfg(feature = "egui-overlay")]
+fn update_overlay_pointer_capture(overlay: &mut WebOverlayState, event: &PlotEvent) -> bool {
+    let hit = event_position(event)
+        .map(|position| point_in_capture_regions(position, &overlay.capture_regions_px))
+        .unwrap_or(false);
+    let captured = hit || overlay.pointer_active;
+    match event {
+        PlotEvent::MousePress { .. } if hit => {
+            overlay.pointer_active = true;
+        }
+        PlotEvent::MouseRelease { .. } => {
+            overlay.pointer_active = false;
+        }
+        _ => {}
+    }
+    captured
+}
+
+#[cfg(feature = "egui-overlay")]
+fn point_in_capture_regions(position: glam::Vec2, regions: &[[f32; 4]]) -> bool {
+    regions.iter().any(|[x0, y0, x1, y1]| {
+        position.x >= *x0 && position.x <= *x1 && position.y >= *y0 && position.y <= *y1
+    })
+}
+
+#[cfg(feature = "egui-overlay")]
+fn should_forward_event_to_overlay(
+    event: &PlotEvent,
+    overlay_pointer_captured: bool,
+    camera_drag_active: bool,
+) -> bool {
+    if overlay_pointer_captured {
+        return true;
+    }
+    match event {
+        PlotEvent::MouseMove { buttons, .. } => *buttons == 0 && !camera_drag_active,
+        PlotEvent::MousePress { .. } | PlotEvent::MouseRelease { .. } => true,
+        PlotEvent::MouseWheel { .. } => false,
+        PlotEvent::Resize { .. } | PlotEvent::KeyPress { .. } | PlotEvent::KeyRelease { .. } => {
+            false
+        }
+    }
+}
+
+#[cfg(feature = "egui-overlay")]
+fn apply_cad_overlay_actions(
+    renderer: &mut PlotRenderer,
+    actions: crate::overlay::cad_overlay::CadOverlayActions,
+) -> Vec<WebSurfaceHostAction> {
+    let mut host_actions = Vec::new();
+    if actions.reset_view {
+        renderer.reset_geometry_view();
+    }
+    if actions.create_fea_study {
+        host_actions.push(WebSurfaceHostAction::CreateFeaStudy);
+    }
+    if let Some(preset) = actions.view_preset {
+        renderer.set_camera_view_preset(preset);
+    }
+    if let Some(enabled) = actions.grid_enabled {
+        renderer.set_overlay_grid_enabled(enabled);
+    }
+    if let Some(enabled) = actions.xray_enabled {
+        renderer.set_geometry_xray_enabled(enabled);
+    }
+    for (owner_id, visible) in actions.owner_visibility {
+        renderer.set_geometry_owner_visible(owner_id, visible);
+    }
+    host_actions
+}
+
+fn desired_canvas_size(
+    canvas: &WebCanvas,
+    override_width: Option<u32>,
+    override_height: Option<u32>,
+) -> Result<(u32, u32), WebRendererError> {
+    let width = override_width.unwrap_or_else(|| canvas.width());
+    let height = override_height.unwrap_or_else(|| canvas.height());
+    if width > 0 && height > 0 {
+        return Ok((width, height));
+    }
+    match canvas {
+        WebCanvas::Html(element) => {
+            let rect = element.get_bounding_client_rect();
+            let w = rect.width().round() as u32;
+            let h = rect.height().round() as u32;
+            if w > 0 && h > 0 {
+                Ok((w, h))
+            } else {
+                Err(WebRendererError::CanvasZeroArea)
+            }
+        }
+        WebCanvas::Offscreen(_) => Err(WebRendererError::CanvasZeroArea),
+    }
+}
+
+fn pick_surface_format(capabilities: &wgpu::SurfaceCapabilities) -> wgpu::TextureFormat {
+    capabilities
+        .formats
+        .iter()
+        .copied()
+        .find(|format| format.is_srgb())
+        .unwrap_or_else(|| capabilities.formats[0])
+}
+
+fn pick_present_mode(
+    capabilities: &wgpu::SurfaceCapabilities,
+    preferred: wgpu::PresentMode,
+) -> wgpu::PresentMode {
+    if capabilities.present_modes.contains(&preferred) {
+        preferred
+    } else if capabilities
+        .present_modes
+        .contains(&wgpu::PresentMode::AutoNoVsync)
+    {
+        wgpu::PresentMode::AutoNoVsync
+    } else {
+        wgpu::PresentMode::Fifo
+    }
+}
+
+fn pick_alpha_mode(capabilities: &wgpu::SurfaceCapabilities) -> wgpu::CompositeAlphaMode {
+    capabilities
+        .alpha_modes
+        .iter()
+        .copied()
+        .find(|mode| {
+            matches!(
+                mode,
+                wgpu::CompositeAlphaMode::Opaque | wgpu::CompositeAlphaMode::Auto
+            )
+        })
+        .unwrap_or(wgpu::CompositeAlphaMode::Auto)
+}

@@ -1,0 +1,239 @@
+use anyhow::Result;
+use runmat_gc::{gc_configure, gc_stats, GcConfig};
+use runmat_value::Value;
+use tracing::{debug, info, info_span};
+
+use runmat_hir::{LoweringContext, LoweringResult, SourceId};
+use runmat_lexer::{tokenize_detailed, Token as LexToken};
+use runmat_parser::{parse_with_options, ParserOptions};
+use runmat_runtime::{build_runtime_error, gather_if_needed_async, RuntimeError};
+use runmat_runtime::{
+    runtime_export_workspace_state, runtime_import_workspace_state, WorkspaceReplayMode,
+};
+use runmat_time::Instant;
+use std::collections::{HashMap, HashSet};
+use std::future::Future;
+use std::path::PathBuf;
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc, Mutex,
+};
+use uuid::Uuid;
+
+use crate::execution::{
+    ExecutionStats, ExecutionStreamEntry, ExecutionStreamKind, InputRequest, InputRequestKind,
+    InputResponse, SharedAsyncInputHandler, StdinEvent, StdinEventKind,
+};
+use crate::fusion::{build_fusion_snapshot, FusionPlanSnapshot};
+use crate::profiling::{gather_profiling, reset_provider_telemetry};
+use crate::source_pool::{line_col_from_offset, SourcePool};
+use crate::telemetry::{TelemetryPlatformInfo, TelemetrySink};
+use crate::workspace::{
+    determine_display_label_from_context, execution_display_context, format_type_info,
+    gather_gpu_preview_values, gpu_dtype_label, gpu_size_bytes, last_emit_var_index,
+    last_store_var_index, slice_value_for_preview, workspace_entry, FinalStmtEmitDisposition,
+    MaterializedVariable, WorkspaceEntry, WorkspaceExportMode, WorkspaceMaterializeOptions,
+    WorkspaceMaterializeTarget, WorkspacePreview, WorkspaceResidency, WorkspaceSnapshot,
+    MATERIALIZE_DEFAULT_LIMIT,
+};
+use crate::{
+    approximate_size_bytes, matlab_class_name, numeric_dtype_label, preview_numeric_values,
+    value_shape, CompatMode, RunError,
+};
+
+fn runtime_language_mode(mode: CompatMode) -> runmat_runtime::context::RuntimeLanguageMode {
+    match mode {
+        CompatMode::Matlab => runmat_runtime::context::RuntimeLanguageMode::Matlab,
+        CompatMode::RunMat => runmat_runtime::context::RuntimeLanguageMode::RunMat,
+        CompatMode::Strict => runmat_runtime::context::RuntimeLanguageMode::Strict,
+    }
+}
+
+mod compile;
+mod config;
+mod executable;
+mod init;
+mod project;
+mod run;
+mod workspace;
+
+/// Host-agnostic RunMat execution session (parser + interpreter + optional JIT).
+pub struct RunMatSession {
+    /// Verbose output for debugging
+    verbose: bool,
+    /// Execution statistics
+    stats: ExecutionStats,
+    /// Current variable array for bytecode execution
+    variable_array: Vec<Value>,
+    /// Current workspace bindings with stable ABI identity and current VM slot.
+    workspace_bindings: HashMap<String, SessionWorkspaceBinding>,
+    /// Persistent workspace values keyed by variable name
+    workspace_values: HashMap<String, Value>,
+    /// Stable ABI identity for this interactive workspace.
+    abi_workspace_handle: crate::abi::WorkspaceHandle,
+    /// Source identity for the active execution request (if source-scoped).
+    active_source_identity: Option<crate::abi::SourceIdentity>,
+    /// Semantic function registry persisted across interactive inputs.
+    function_registry: runmat_vm::FunctionRegistry,
+    next_semantic_function_id: usize,
+    /// Canonically compiled functions discovered through the runtime search path.
+    dynamic_function_cache: Arc<Mutex<HashMap<PathBuf, DynamicFunctionCacheEntry>>>,
+    /// Session-scoped production native entry publication and invalidation.
+    #[cfg(not(target_arch = "wasm32"))]
+    generic_native_cache: crate::generic_native::GenericNativeCache,
+    #[cfg(not(target_arch = "wasm32"))]
+    native_tiering_enabled: bool,
+    /// Optional host-frozen project snapshot used by every compilation in this session.
+    project_handoff: Option<runmat_package::FrozenProjectHandoff>,
+    /// Interned source pool for user-defined functions
+    source_pool: SourcePool,
+    /// Cooperative cancellation flag shared with the runtime.
+    interrupt_flag: Arc<AtomicBool>,
+    /// Root-scoped execution authority inherited by every invocation.
+    runtime_context: runmat_runtime::context::RuntimeContext,
+    /// Typed handle retained alongside the executor-neutral runtime port so a
+    /// host may explicitly persist or restore this session's bounded profile.
+    placement_session: std::rc::Rc<runmat_accelerate::placement::PlacementSession>,
+    /// Tracks whether an execution is currently active.
+    is_executing: bool,
+    /// Optional async input handler (Phase 2). When set, stdin interactions are awaited
+    /// internally by `ExecuteFuture` rather than being surfaced as "pending requests".
+    async_input_handler: Option<SharedAsyncInputHandler>,
+    /// Maximum number of call stack frames to retain for diagnostics.
+    callstack_limit: usize,
+    /// Namespace prefix for runtime/semantic error identifiers.
+    error_namespace: String,
+    /// Active source name for diagnostics (set from execution requests).
+    active_source_name: String,
+    /// Resolved active source path for file-aware builtins and source discovery.
+    active_source_fullpath_name: Option<String>,
+    pub(crate) telemetry_consent: bool,
+    pub(crate) telemetry_client_id: Option<String>,
+    pub(crate) telemetry_platform: TelemetryPlatformInfo,
+    pub(crate) telemetry_sink: Option<Arc<dyn TelemetrySink>>,
+    workspace_preview_tokens: HashMap<Uuid, WorkspaceMaterializeTicket>,
+    workspace_version: u64,
+    emit_fusion_plan: bool,
+    compat_mode: CompatMode,
+    top_level_await_enabled: bool,
+    dynamic_eval_enabled: bool,
+    /// Persisted numeric display format for this session (survives across executions).
+    format_mode: runmat_value::FormatMode,
+    /// Persisted diary logging state for this session (survives across executions).
+    diary_state: runmat_runtime::console::DiaryStateSnapshot,
+    /// Preloaded companion statements discovered asynchronously by the request path.
+    pending_companion_source_discovery: Option<compile::CompanionSourceDiscovery>,
+}
+
+pub(crate) struct PreparedExecution {
+    ast: runmat_parser::Program,
+    lowering: LoweringResult,
+    mir: runmat_mir::MirAssembly,
+    analysis: runmat_mir::analysis::AnalysisStore,
+    pub(crate) bytecode: runmat_vm::Bytecode,
+    function_registry_after_success: runmat_vm::FunctionRegistry,
+    next_semantic_function_id_after_success: usize,
+}
+
+impl PreparedExecution {
+    #[cfg(test)]
+    pub(crate) fn lowering(&self) -> &LoweringResult {
+        &self.lowering
+    }
+
+    #[cfg(test)]
+    pub(crate) fn analysis(&self) -> &runmat_mir::analysis::AnalysisStore {
+        &self.analysis
+    }
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct SessionWorkspaceBinding {
+    pub(crate) key: crate::abi::WorkspaceBindingKey,
+    pub(crate) slot: usize,
+}
+
+#[derive(Debug, Clone)]
+struct WorkspaceMaterializeTicket {
+    name: String,
+}
+
+#[derive(Clone)]
+struct DynamicFunctionCacheEntry {
+    source_text: String,
+    project_revision: Option<runmat_package::ProjectRevision>,
+    registry: Arc<runmat_vm::FunctionRegistry>,
+}
+
+struct ActiveExecutionGuard {
+    flag: *mut bool,
+}
+
+impl ActiveExecutionGuard {
+    fn new(session: &mut RunMatSession) -> Result<Self> {
+        if session.is_executing {
+            Err(anyhow::anyhow!(
+                "RunMatSession is already executing another script"
+            ))
+        } else {
+            session.is_executing = true;
+            Ok(Self {
+                flag: &mut session.is_executing,
+            })
+        }
+    }
+}
+
+impl Drop for ActiveExecutionGuard {
+    fn drop(&mut self) {
+        unsafe {
+            if let Some(flag) = self.flag.as_mut() {
+                *flag = false;
+            }
+        }
+    }
+}
+
+impl Drop for RunMatSession {
+    fn drop(&mut self) {
+        self.runtime_context
+            .execution()
+            .drain_scope(runmat_execution::CancellationReason::Shutdown);
+    }
+}
+
+struct SessionDiaryStateGuard {
+    session_state: *mut runmat_runtime::console::DiaryStateSnapshot,
+    previous_state: Option<runmat_runtime::console::DiaryStateSnapshot>,
+}
+
+impl SessionDiaryStateGuard {
+    fn new(session: &mut RunMatSession) -> Self {
+        let previous_state =
+            runmat_runtime::console::replace_diary_state(session.diary_state.clone());
+        Self {
+            session_state: &mut session.diary_state,
+            previous_state: Some(previous_state),
+        }
+    }
+}
+
+impl Drop for SessionDiaryStateGuard {
+    fn drop(&mut self) {
+        let current_state = runmat_runtime::console::diary_state_snapshot();
+        unsafe {
+            if let Some(session_state) = self.session_state.as_mut() {
+                *session_state = current_state;
+            }
+        }
+        if let Some(previous_state) = self.previous_state.take() {
+            runmat_runtime::console::replace_diary_state(previous_state);
+        }
+    }
+}
+
+impl Default for RunMatSession {
+    fn default() -> Self {
+        Self::new().expect("Failed to create default RunMat session")
+    }
+}

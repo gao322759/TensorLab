@@ -1,0 +1,191 @@
+use crate::source_context;
+use runmat_thread_local::runmat_thread_local;
+use runmat_types::{SourceId, Span};
+use std::cell::RefCell;
+
+#[derive(Debug, Clone)]
+pub struct CallsiteInfo {
+    pub source_id: Option<SourceId>,
+    pub arg_spans: Vec<Span>,
+}
+
+runmat_thread_local! {
+    static CALLSITE_STACK: RefCell<Vec<CallsiteInfo>> = const { RefCell::new(Vec::new()) };
+    static FUNCTION_INPUT_CALLSITE_STACK: RefCell<Vec<CallsiteInfo>> = const { RefCell::new(Vec::new()) };
+}
+
+pub struct CallsiteGuard {
+    did_push: bool,
+    state: Option<std::rc::Rc<crate::context::RuntimeContextState>>,
+}
+
+impl Drop for CallsiteGuard {
+    fn drop(&mut self) {
+        if !self.did_push {
+            return;
+        }
+        if let Some(state) = &self.state {
+            state.call.borrow_mut().callsites.pop();
+        } else {
+            CALLSITE_STACK.with(|stack| {
+                let mut stack = stack.borrow_mut();
+                let _ = stack.pop();
+            });
+        }
+    }
+}
+
+pub struct FunctionInputCallsiteGuard {
+    did_push: bool,
+    state: Option<std::rc::Rc<crate::context::RuntimeContextState>>,
+}
+
+impl Drop for FunctionInputCallsiteGuard {
+    fn drop(&mut self) {
+        if !self.did_push {
+            return;
+        }
+        if let Some(state) = &self.state {
+            state.call.borrow_mut().function_input_callsites.pop();
+        } else {
+            FUNCTION_INPUT_CALLSITE_STACK.with(|stack| {
+                let mut stack = stack.borrow_mut();
+                let _ = stack.pop();
+            });
+        }
+    }
+}
+
+pub fn push_callsite(source_id: Option<SourceId>, arg_spans: Option<Vec<Span>>) -> CallsiteGuard {
+    let Some(arg_spans) = arg_spans else {
+        return CallsiteGuard {
+            did_push: false,
+            state: None,
+        };
+    };
+    let info = CallsiteInfo {
+        source_id,
+        arg_spans,
+    };
+    if let Some(state) = active_state() {
+        state.call.borrow_mut().callsites.push(info);
+        CallsiteGuard {
+            did_push: true,
+            state: Some(state),
+        }
+    } else {
+        CALLSITE_STACK.with(|stack| stack.borrow_mut().push(info));
+        CallsiteGuard {
+            did_push: true,
+            state: None,
+        }
+    }
+}
+
+pub fn push_function_input_callsite(
+    source_id: Option<SourceId>,
+    arg_spans: Option<Vec<Span>>,
+) -> FunctionInputCallsiteGuard {
+    let Some(arg_spans) = arg_spans else {
+        return FunctionInputCallsiteGuard {
+            did_push: false,
+            state: None,
+        };
+    };
+    let info = CallsiteInfo {
+        source_id,
+        arg_spans,
+    };
+    if let Some(state) = active_state() {
+        state.call.borrow_mut().function_input_callsites.push(info);
+        FunctionInputCallsiteGuard {
+            did_push: true,
+            state: Some(state),
+        }
+    } else {
+        FUNCTION_INPUT_CALLSITE_STACK.with(|stack| stack.borrow_mut().push(info));
+        FunctionInputCallsiteGuard {
+            did_push: true,
+            state: None,
+        }
+    }
+}
+
+pub fn current_callsite() -> Option<CallsiteInfo> {
+    if let Some(state) = active_state() {
+        return state.call.borrow().callsites.last().cloned();
+    }
+    CALLSITE_STACK.with(|stack| stack.borrow().last().cloned())
+}
+
+pub fn current_function_input_callsite() -> Option<CallsiteInfo> {
+    if let Some(state) = active_state() {
+        return state.call.borrow().function_input_callsites.last().cloned();
+    }
+    FUNCTION_INPUT_CALLSITE_STACK.with(|stack| stack.borrow().last().cloned())
+}
+
+fn active_state() -> Option<std::rc::Rc<crate::context::RuntimeContextState>> {
+    crate::context::legacy::active().map(|context| std::rc::Rc::clone(context.state()))
+}
+
+fn clamp_to_char_boundary(s: &str, mut idx: usize) -> usize {
+    if idx > s.len() {
+        idx = s.len();
+    }
+    while idx > 0 && !s.is_char_boundary(idx) {
+        idx -= 1;
+    }
+    idx
+}
+
+fn normalize_label_text(raw: &str) -> String {
+    let collapsed = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+    let trimmed = collapsed.trim();
+    const MAX_LEN: usize = 80;
+    if trimmed.len() <= MAX_LEN {
+        return trimmed.to_string();
+    }
+    // Conservative truncation: keep valid UTF-8 boundaries.
+    let mut end = MAX_LEN;
+    while end > 0 && !trimmed.is_char_boundary(end) {
+        end -= 1;
+    }
+    format!("{}…", &trimmed[..end])
+}
+
+pub fn arg_text(arg_index: usize) -> Option<String> {
+    let callsite = current_callsite()?;
+    arg_text_for_callsite(&callsite, arg_index)
+}
+
+pub fn function_input_arg_text(arg_index: usize) -> Option<String> {
+    let callsite = current_function_input_callsite()?;
+    arg_text_for_callsite(&callsite, arg_index)
+}
+
+fn source_for_callsite(callsite: &CallsiteInfo) -> Option<std::sync::Arc<str>> {
+    callsite
+        .source_id
+        .and_then(source_context::source_info)
+        .map(|source| source.text)
+        .or_else(source_context::current_source)
+}
+
+fn arg_text_for_callsite(callsite: &CallsiteInfo, arg_index: usize) -> Option<String> {
+    let source = source_for_callsite(callsite)?;
+    let span = callsite.arg_spans.get(arg_index)?;
+
+    let start = clamp_to_char_boundary(&source, span.start);
+    let end = clamp_to_char_boundary(&source, span.end);
+    if end <= start {
+        return None;
+    }
+    let raw = &source[start..end];
+    let text = normalize_label_text(raw);
+    if text.is_empty() {
+        None
+    } else {
+        Some(text)
+    }
+}
