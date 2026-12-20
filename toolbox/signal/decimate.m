@@ -2,10 +2,13 @@ function y = decimate(x, r)
 %DECIMATE Decimate by an integer factor with an anti-aliasing prefilter.
 %   Y = DECIMATE(X,R) lowpass-filters X and keeps every R-th sample.
 %
-%   Matching MATLAB's default, the anti-aliasing filter is an 8th-order
-%   Chebyshev Type I lowpass with 0.05 dB passband ripple and cutoff 0.8/R,
-%   applied zero-phase (filtfilt, odd padding + steady-state initial
-%   conditions).  See Oppenheim & Schafer, ch. 7.
+%   Matching MATLAB R2026a, the anti-aliasing filter is a Chebyshev Type I
+%   lowpass with 0.05 dB passband ripple at cutoff 0.8/R, applied zero-phase
+%   (filtfilt, odd padding + steady-state initial conditions).  The filter
+%   order is 8 for R <= 16 and drops to 7, 6, 5 for R > 16, 25, 46: for small
+%   cutoffs the 8th-order design becomes numerically ill-conditioned and
+%   R2026a reduces the order accordingly.  DECIMATE(X,1) returns X unchanged.
+%   See Oppenheim & Schafer, ch. 7.
     arguments
         x
         r double
@@ -13,22 +16,26 @@ function y = decimate(x, r)
     if r < 1 || r ~= round(r)
         error('decimate:invalidFactor', 'R must be a positive integer');
     end
+    if r == 1
+        y = x;
+        return;
+    end
     rowIn = 0;
     if size(x, 1) == 1 && numel(x) > 1
         rowIn = 1;
     end
     x = reshape(x, numel(x), 1);
-    % MATLAB 会在 8 阶滤波器不满足 -0.05 dB 通带边缘容差时逐阶降阶
-    wn = 0.8 / r;
+    % 阶数规则（实测 MATLAB R2026a：阶数只由 R 决定，与信号长度无关）。
+    % R2026a 在 8 阶设计随截止频率变窄而病态时逐级降阶；把断点 r=16/25/46
+    % 作为实测约束，可归纳为单一条件数上限 (r/0.8)^nfilt <= 3.7e10
+    % （等价于 nfilt*log10(r/0.8) <= 10.57，实测区间 [10.558, 10.583)）。
     nfilt = 8;
-    [b, a] = tl_cheby1(nfilt, 0.05, wn);
-    while tl_all_zero(b) || abs(tl_mag_db(b, a, wn) + 0.05) > 1e-6
+    lr = log10(r / 0.8);
+    while nfilt > 1 && nfilt * lr > 10.57
         nfilt = nfilt - 1;
-        if nfilt < 1
-            break
-        end
-        [b, a] = tl_cheby1(nfilt, 0.05, wn);
     end
+    wn = 0.8 / r;
+    [b, a] = tl_cheby1(nfilt, 0.05, wn);
     nf = numel(a);
     if numel(x) > 3 * (nf - 1)
         xf = tl_filtfilt(b, a, x);
@@ -43,30 +50,6 @@ function y = decimate(x, r)
     if rowIn
         y = reshape(y, 1, numel(y));
     end
-end
-
-function tf = tl_all_zero(v)
-%TL_ALL_ZERO True when every element of v is zero.
-    tf = 1;
-    for i = 1:numel(v)
-        if v(i) ~= 0
-            tf = 0;
-        end
-    end
-end
-
-function m = tl_mag_db(b, a, f)
-%TL_MAG_DB Magnitude response of H(z) in dB at frequency f (1 = Nyquist).
-    x = exp(-1i * pi * f);
-    num = 0;
-    for k = 1:numel(b)
-        num = num + b(k) * x ^ (k - 1);
-    end
-    den = 0;
-    for k = 1:numel(a)
-        den = den + a(k) * x ^ (k - 1);
-    end
-    m = 20 * log10(abs(num / den));
 end
 
 function [b, a] = tl_cheby1(n, rp, wn)

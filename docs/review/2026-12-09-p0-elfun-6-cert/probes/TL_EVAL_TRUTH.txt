@@ -1,0 +1,6 @@
+M1|eval-brace-inline|ERR|RunMat:DynamicWorkspaceRequiresVm
+M2a|assignin-call|OK
+M2b|evalin-readback|OK|1
+M3|evalin-brace-inline|ERR|RunMat:DynamicWorkspaceRequiresVm
+DONE
+[VM 31.0 ms]

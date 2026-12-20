@@ -1,0 +1,5 @@
+# fprintf newline probe on EXE=B3569631 (script-file form, cwd=repo root)
+# at=2026-12-09 04:23:24
+case | exit | stdout_bytes | stdout_hex | stdout_sha256 | stderr_bytes
+pf_a | 0 | 3 | 61 62 63 | BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD | 13
+pf_b | 0 | 3 | 61 62 63 | BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD | 13

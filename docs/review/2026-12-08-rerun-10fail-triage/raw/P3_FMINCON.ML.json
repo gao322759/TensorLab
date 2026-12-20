@@ -1,0 +1,45 @@
+{
+  "probe_id": "P3_FMINCON",
+  "side": "ML",
+  "label": "R2026a",
+  "bin_path": "D:\\Program Files\\MATLAB\\R2026a\\bin\\win64\\MATLAB.exe",
+  "cmd_argv": [
+    "-batch",
+    "run('docs/review/2026-12-08-rerun-10fail-triage/probes/p3_fmincon_flatdir.m')"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab",
+  "exit_code": 0,
+  "signal": null,
+  "elapsed_ms": 16923,
+  "stdout": {
+    "bytes": 426,
+    "sha256": "A88AD4940BB9F743B68A6A9939561CD14D9732DA8EDFA96C6E5C482DAEEE809A",
+    "lf": 11,
+    "crlf": 11,
+    "endsLF": true,
+    "hex": "0D0AE689BEE588B0E6BBA1E8B6B3E7BAA6E69D9FE79A84E5B180E983A8E69C80E5B08FE580BCE380820D0A0D0AE4BC98E58C96E5B7B2E5AE8CE68890EFBC8CE59BA0E4B8BAE79BAEE6A087E587BDE695B0E6B2BF0D0AE58FAFE8A18CE696B9E59091E59CA8E69C80E4BC98E680A7E5AEB9E5B7AEE580BCE88C83E59BB4E58685E59188E78EB0E99D9EE98092E5878FEFBC8C0D0AE5B9B6E4B894E59CA8E7BAA6E69D9FE5AEB9E5B7AEE580BCE88C83E59BB4E58685E6BBA1E8B6B3E7BAA6E69D9FE380820D0A0D0A464D494E20783D302E39393930383136353936373532313437382C302E3939393939393739393939383739363239206676616C3D312E303030303031323433333531333939342065663D310D0A464D494E20677261643D2D302E303031383336363830363439353730343332342C2D322E303030303030343030303032343037320D0A464D494E20665F61745F65786163745F315F313D310D0A464D494E2064665F666F725F6478313D382E34333335303039373836363835383236652D30372020665F61745F316D39652D343D312E303030303030383433333530303937380D0A",
+    "visibleLatin1": "\\r\\næ¾å°æ»¡è¶³çº¦æçå±é¨æå°å¼ã\\r\\n\\r\\nä¼åå·²å®æï¼å ä¸ºç®æ å½æ°æ²¿\\r\\nå¯è¡æ¹åå¨æä¼æ§å®¹å·®å¼èå´ååç°ééåï¼\\r\\nå¹¶ä¸å¨çº¦æå®¹å·®å¼èå´åæ»¡è¶³çº¦æã\\r\\n\\r\\nFMIN x=0.99908165967521478,0.99999979999879629 fval=1.0000012433513994 ef=1\\r\\nFMIN grad=-0.0018366806495704324,-2.0000004000024072\\r\\nFMIN f_at_exact_1_1=1\\r\\nFMIN df_for_dx1=8.4335009786685826e-07  f_at_1m9e-4=1.0000008433500978\\r\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "\\r\\n找到满足约束的局部最小值。\\r\\n\\r\\n优化已完成，因为目标函数沿\\r\\n可行方向在最优性容差值范围内呈现非递减，\\r\\n并且在约束容差值范围内满足约束。\\r\\n\\r\\nFMIN x=0.99908165967521478,0.99999979999879629 fval=1.0000012433513994 ef=1\\r\\nFMIN grad=-0.0018366806495704324,-2.0000004000024072\\r\\nFMIN f_at_exact_1_1=1\\r\\nFMIN df_for_dx1=8.4335009786685826e-07  f_at_1m9e-4=1.0000008433500978\\r\\n",
+    "first16Hex": "0D0AE689BEE588B0E6BBA1E8B6B3E7BA",
+    "last16Hex": "30303030383433333530303937380D0A"
+  },
+  "stderr": {
+    "bytes": 0,
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "lf": 0,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "",
+    "visibleLatin1": "",
+    "utf8Valid": true,
+    "visibleUtf8": "",
+    "first16Hex": "",
+    "last16Hex": ""
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-rerun-10fail-triage\\raw\\P3_FMINCON.ML.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-rerun-10fail-triage\\raw\\P3_FMINCON.ML.err.bin"
+  },
+  "judgement": null
+}

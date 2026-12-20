@@ -1,0 +1,588 @@
+{
+  "bin": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-verbatim-016b163e-20261208-065504.exe",
+  "which": "spot",
+  "tag": "spot",
+  "batches": [
+    {
+      "id": "S001",
+      "kind": "spot",
+      "n_items": 20,
+      "n_records": 20,
+      "exit_code": 0,
+      "elapsed_ms": 1908,
+      "stdout_bytes": 1106,
+      "stdout_sha256": "762436995C7C13A47357F0FB01C2ACA1CA1527727417D767E482BF0CD05E2424",
+      "stderr_visible": "[VM 1579.0 ms]\\n",
+      "capture_error": null
+    },
+    {
+      "id": "S002",
+      "kind": "spot",
+      "n_items": 20,
+      "n_records": 20,
+      "exit_code": 0,
+      "elapsed_ms": 963,
+      "stdout_bytes": 1107,
+      "stdout_sha256": "43C4B56B268D51B1ACBC1C391DB224AEC5212B6B42F4EBB72967B1AB153CB4BF",
+      "stderr_visible": "[VM 671.0 ms]\\n",
+      "capture_error": null
+    },
+    {
+      "id": "S003",
+      "kind": "spot",
+      "n_items": 20,
+      "n_records": 20,
+      "exit_code": 0,
+      "elapsed_ms": 1066,
+      "stdout_bytes": 1088,
+      "stdout_sha256": "1F9EB966829E814350D401E8388457BF30F812A949D7B1E44D5DAE84A7D907D7",
+      "stderr_visible": "[VM 711.0 ms]\\n",
+      "capture_error": null
+    }
+  ],
+  "records": [
+    {
+      "idx": 900000,
+      "name": "Inf",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "CAUGHT",
+      "msg": "Undefined function: Inf",
+      "cls": "UNIMPL"
+    },
+    {
+      "idx": 900001,
+      "name": "allbetween",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments.",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900002,
+      "name": "asin",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "CAUGHT",
+      "msg": "expected 1 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900003,
+      "name": "bar",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "CAUGHT",
+      "msg": "bar: invalid argument: expected at least one input",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900004,
+      "name": "bitget",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "CAUGHT",
+      "msg": "bitwise operation: invalid input: expected A, bit, and an optional assumedtype",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900005,
+      "name": "caldays",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "CAUGHT",
+      "msg": "expected 1 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900006,
+      "name": "cellfun",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 1 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900007,
+      "name": "cmdsep",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "NOERROR",
+      "msg": "",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900008,
+      "name": "contourf",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 1 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900009,
+      "name": "cotd",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments.",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900010,
+      "name": "dataTipTextRow",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "CAUGHT",
+      "msg": "dataTipTextRow: invalid argument: expected label, value, and optional format",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900011,
+      "name": "deal",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "NOERROR",
+      "msg": "",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900012,
+      "name": "diff",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 1 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900013,
+      "name": "ellipj",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments.",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900014,
+      "name": "evalc",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "CAUGHT",
+      "msg": "dynamic workspace builtin requires VM workspace context",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900015,
+      "name": "ferror",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "CAUGHT",
+      "msg": "expected 1 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900016,
+      "name": "filloutliers",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 1 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900017,
+      "name": "fminsearch",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments.",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900018,
+      "name": "fzero",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 2 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900019,
+      "name": "gobjects",
+      "group": "spot",
+      "batch": "S001",
+      "verdict": "NOERROR",
+      "msg": "",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900020,
+      "name": "h5writeatt",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "expected 4 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900021,
+      "name": "histcounts2",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 2 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900022,
+      "name": "ilu",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments.",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900023,
+      "name": "insertBefore",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 1 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900024,
+      "name": "ipermute",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "expected 2 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900025,
+      "name": "isdir",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments.",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900026,
+      "name": "isinteger",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments.",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900027,
+      "name": "isordinal",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "expected 1 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900028,
+      "name": "istabular",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments.",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900029,
+      "name": "ldivide",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 2 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900030,
+      "name": "logical",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 1 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900031,
+      "name": "matches",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "expected 2 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900032,
+      "name": "mfilename",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "NOERROR",
+      "msg": "",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900033,
+      "name": "movmad",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 2 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900034,
+      "name": "mustBeFinite",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "mustBeFinite: invalid number of inputs",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900035,
+      "name": "mustBeNonzeroLengthText",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "mustBeNonzeroLengthText: invalid number of inputs",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900036,
+      "name": "nargoutchk",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "nargoutchk: not enough output arguments",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900037,
+      "name": "normalize",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 1 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900038,
+      "name": "ode15i",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 4 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900039,
+      "name": "optimget",
+      "group": "spot",
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments.",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900040,
+      "name": "pagetranspose",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "CAUGHT",
+      "msg": "pagetranspose: expected exactly one input argument",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900041,
+      "name": "pink",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "NOERROR",
+      "msg": "",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900042,
+      "name": "polyval",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 2 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900043,
+      "name": "qrinsert",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments.",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900044,
+      "name": "rcond",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "CAUGHT",
+      "msg": "expected 1 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900045,
+      "name": "regexptranslate",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments.",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900046,
+      "name": "rmpath",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "CAUGHT",
+      "msg": "at least one folder must be specified",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900047,
+      "name": "schur",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments.",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900048,
+      "name": "sign",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "CAUGHT",
+      "msg": "expected 1 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900049,
+      "name": "spfun",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments.",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900050,
+      "name": "stackedplot",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "CAUGHT",
+      "msg": "stackedplot: expected table, timetable, vector, or matrix data",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900051,
+      "name": "strmatch",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments.",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900052,
+      "name": "substruct",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments.",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900053,
+      "name": "table2array",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "CAUGHT",
+      "msg": "expected 1 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900054,
+      "name": "timeit",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 1 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900055,
+      "name": "triplequad",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments.",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900056,
+      "name": "unique",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 1 args, got 0",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900057,
+      "name": "vectorize",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments.",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900058,
+      "name": "winqueryreg",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "CAUGHT",
+      "msg": "expected root, key, and optional value name",
+      "cls": "EXISTS"
+    },
+    {
+      "idx": 900059,
+      "name": "xscale",
+      "group": "spot",
+      "batch": "S003",
+      "verdict": "NOERROR",
+      "msg": "",
+      "cls": "EXISTS"
+    }
+  ],
+  "missing": [],
+  "duplicates": [],
+  "retry": []
+}

@@ -1,0 +1,83 @@
+WHICH atand -> \\?\F:\软件开发\TensorLab\docs\review\2026-12-09-p0-elfun-2\before\atand.m
+WHICH cotd -> \\?\F:\软件开发\TensorLab\docs\review\2026-12-09-p0-elfun-2\before\cotd.m
+WHICH cscd -> \\?\F:\软件开发\TensorLab\docs\review\2026-12-09-p0-elfun-2\before\cscd.m
+WHICH coth -> \\?\F:\软件开发\TensorLab\docs\review\2026-12-09-p0-elfun-2\before\coth.m
+WHICH reallog -> \\?\F:\软件开发\TensorLab\docs\review\2026-12-09-p0-elfun-2\before\reallog.m
+WHICH realpow -> \\?\F:\软件开发\TensorLab\docs\review\2026-12-09-p0-elfun-2\before\realpow.m
+a01 RE=[0 0] IM=[0 0]
+a02 RE=[45 -45 5.7295779513082324e-07 -5.7295779513082324e-07] IM=[0 0 0 0]
+a03 RE=[90 -90] IM=[0 0]
+a04 RE=NaN IM=Inf
+b01 RE=[Inf -Inf] IM=[0 0]
+b02 RE=[0.64209261593433076 -0.64209261593433076 1] IM=[0 0 0]
+b03 RE=100000000 IM=0
+b04 RE=[NaN NaN] IM=[0 0]
+b05 RE=0 IM=-1.3130352854993315
+c01 RE=[Inf Inf -Inf -Inf] IM=[0 0 0 0]
+c02 RE=[1 0 -1] IM=[0 0 0]
+c03 RE=5729577951.3082323 IM=0
+c04 RE=0 IM=-57.301597159112916
+d01 RE=[Inf -Inf] IM=[0 0]
+d02 RE=[1.3130352854993312 -1.3130352854993312 2.1639534137386525] IM=[0 0 0]
+d03 RE=[NaN NaN] IM=[0 0]
+d04 RE=0 IM=-0.64209261593433076
+e01 RE=[0 0] IM=[-1 1]
+e02 RE=[1 1 3] IM=[-2 2 0]
+e03 RE=[0 0 1 2] IM=[-1 1 0 0]
+f01 RE=[Inf -Inf] IM=[0 0]
+f02 RE=[1 -1 1.1883951057781212] IM=[0 0 0]
+f03 RE=[NaN NaN] IM=[0 0]
+f04 RE=0 IM=-0.85091812823932167
+g01 RE=[Inf Inf Inf Inf] IM=[0 0 0 0]
+g02 RE=[1 -1 2] IM=[0 0 0]
+g03 RE=5729577951.3082323 IM=0
+h01 RE=[Inf -Inf] IM=[0 0]
+h02 RE=[0.85091812823932156 -0.85091812823932156 1.9190347513349437] IM=[0 0 0]
+h03 RE=[0 0] IM=[0 0]
+h04 RE=0 IM=-1.1883951057781212
+i01 RE=[2 -2] IM=[0 0]
+i02 ERRID=MATLAB:nthroot:NegXNotOddIntegerN MSG=X must be nonnegative when N is an even integer.
+i03 RE=[0 -1] IM=[0 0]
+i04 ERRID=MATLAB:nthroot:NegXNotOddIntegerN MSG=X must be nonnegative when N is an even integer.
+j01 RE=[0 1] IM=[0 0]
+j02 RE=-Inf IM=0
+j03 RE=-690.77552789821368 IM=0
+j04 ERRID=MATLAB:reallog:negativeInput MSG=Input must be nonnegative. Use LOG for negative inputs.
+k01 RE=[8 -8] IM=[0 0]
+k02 RE=1.4142135623730951 IM=0
+k03 ERRID=MATLAB:realpow:negativeBaseNonInteger MSG=Negative base with non-integer exponent is not supported. Use POWER (.^) instead.
+k04 RE=[1 1] IM=[0 0]
+k05 ERRID=MATLAB:realpow:negativeBaseNonInteger MSG=Negative base with non-integer exponent is not supported. Use POWER (.^) instead.
+l01 RE=[1 -1 1] IM=[0 0 0]
+l02 RE=16331239353195370 IM=0
+l03 RE=[1.8508157176809255 1.8508157176809255 1.9999999999999996] IM=[0 0 0]
+l04 RE=[NaN NaN] IM=[0 0]
+l05 RE=0.64805427366388546 IM=0
+m01 RE=[NaN NaN] IM=[Inf -Inf]
+m02 RE=[90 -90] IM=[31.472923730945382 -31.472923730945382]
+m03 RE=[0 0] IM=[31.472923730945379 -31.472923730945379]
+m04 RE=[58.282525588538995 58.282525588538995] IM=[23.053499942704928 -23.053499942704928]
+m05 RE=[1 -1] IM=[0 0]
+m06 RE=[1 -1] IM=[0 0]
+m07 RE=[NaN NaN] IM=[0 0]
+m08 RE=[NaN NaN] IM=[0 0]
+m09 RE=[0.86801414289592493 0.86801414289592493] IM=[-0.21762156185440265 0.21762156185440265]
+m10 ERRID=MATLAB:reallog:complexInput MSG=Input must be real. Use LOG for complex inputs.
+m11 RE=[-1 1.2246467991473532e-16] IM=[1.2246467991473532e-16 2]
+m12 RE=[-0.125 4] IM=[0 0]
+m13 RE=[-2 -2] IM=[0 0]
+m14 RE=[Inf Inf] IM=[0 0]
+m15 RE=[-Inf -Inf] IM=[0 0]
+m16 RE=[0 0 1.5707963267948966 -1.5707963267948966] IM=[Inf -Inf 0.54930614433405489 -0.54930614433405489]
+n01 RE=[-Inf -Inf Inf Inf -Inf -Inf] IM=[0 0 0 0 0 0]
+n02 RE=[0 0 0 0] IM=[0 0 0 0]
+n03 RE=[Inf Inf] IM=[0 0]
+n04 RE=[NaN NaN] IM=[NaN NaN]
+n05 RE=[0 0] IM=[-0.64209261593433076 -0.64209261593433076]
+n06 RE=[0.76923890136397211 1.4142135623730951] IM=[0.63896127631363475 0]
+n07 RE=-1 IM=1.2246467991473532e-16
+n08 ERRID=MATLAB:reallog:complexInput MSG=Input must be real. Use LOG for complex inputs.
+n09 RE=[90 -90 90 -90] IM=[19.857204013738645 -19.857204013738645 46.106999885409856 -46.106999885409856]
+n10 RE=[Inf Inf Inf Inf] IM=[0 0 0 0]
+n11 RE=[1.7320508075688774 -1.7320508075688774 -1.7320508075688774 1.7320508075688774] IM=[0 0 0 0]
+[VM 27515.0 ms]

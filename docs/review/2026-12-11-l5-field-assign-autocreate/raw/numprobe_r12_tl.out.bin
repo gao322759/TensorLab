@@ -1,0 +1,10 @@
+NUMPROBE
+N1_num0 numel=1 class=double
+N2_bool numel=1 class=logical
+N3_emptychar numel=0 class=char
+N4_emptycell numel=0 class=cell
+N5_empty_literal numel=0 class=double
+N6_zeros03 numel=0 class=double
+N7_emptylogical numel=0 class=logical
+N8_true numel=1 class=logical
+NEND

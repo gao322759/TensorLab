@@ -1,0 +1,17 @@
+T01 acot_2args ERRID=MATLAB:maxrhs ERRMSG=输入参数太多。
+T02 asec_2args ERRID=MATLAB:maxrhs ERRMSG=输入参数太多。
+T03 atan2d_1arg ERRID=MATLAB:minrhs ERRMSG=输入参数的数目不足。
+T04 acot_0args ERRID=MATLAB:minrhs ERRMSG=输入参数的数目不足。
+T05 sum_0args ERRID=MATLAB:minrhs ERRMSG=输入参数的数目不足。
+T06 filesep_1arg ERRID=MATLAB:maxrhs ERRMSG=输入参数太多。
+T07 sin_2outs ERRID=MATLAB:maxlhs ERRMSG=输出参数太多。
+T08 acot_2outs ERRID=MATLAB:maxlhs ERRMSG=输出参数太多。
+T09 anon0_call1 ERRID=MATLAB:TooManyInputs ERRMSG=输入参数太多。
+T10 anon1_call2 ERRID=MATLAB:TooManyInputs ERRMSG=输入参数太多。
+T11 error_passthrough ERRID=MATLAB:maxrhs ERRMSG=probe-passthrough
+ML_ARGC_MAIN_DONE
+T12 userfn_2args ERRID=MATLAB:TooManyInputs ERRMSG=输入参数太多。
+T13 userfn_0args ERRID=MATLAB:minrhs ERRMSG=输入参数的数目不足。
+T14 argsblk_0args ERRID=MATLAB:minrhs ERRMSG=参数列表无效。 函数需要另外 1 个输入。
+T15 argsblk_2args ERRID=MATLAB:TooManyInputs ERRMSG=输入参数太多。
+ARGC_LOCALFN_DONE

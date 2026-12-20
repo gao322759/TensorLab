@@ -1,0 +1,57 @@
+# 用例判别力判定（本函数自身的变异体是否抓住该用例）
+# 判定口径：某用例被本函数某变异体抓红 => 该用例对该缺陷类有判别力（实测级）
+
+## cot
+cot|n1	判别(实测级) via cot_m1
+cot|n2	判别(实测级) via cot_m1
+cot|n3	判别(实测级) via cot_m1
+cot|b1	判别(实测级) via cot_m1
+cot|b2	判别(实测级) via cot_m1
+cot|a1	判别(实测级) via cot_m2
+cot|a2	判别(实测级) via cot_m2
+
+## csc
+csc|n1	判别(实测级) via csc_m1
+csc|n2	判别(实测级) via csc_m1
+csc|n3	判别(实测级) via csc_m1
+csc|b1	判别(实测级) via csc_m1
+csc|b2	判别(实测级) via csc_m1
+csc|a1	判别(实测级) via csc_m2
+csc|a2	判别(实测级) via csc_m2
+
+## csch
+csch|n1	判别(实测级) via csch_m1
+csch|n2	判别(实测级) via csch_m1
+csch|n3	判别(实测级) via csch_m1
+csch|b1	判别(实测级) via csch_m1
+csch|b2	判别(实测级) via csch_m3
+csch|a1	判别(实测级) via csch_m2
+csch|a2	判别(实测级) via csch_m2
+
+## nthroot
+nthroot|n1	判别(实测级) via nthroot_m1
+nthroot|n2	判别(实测级) via nthroot_m1
+nthroot|n3	判别(实测级) via nthroot_m1
+nthroot|b1	判别(实测级) via nthroot_m1
+nthroot|b2	判别(实测级) via nthroot_m1
+nthroot|a1	判别(实测级) via nthroot_m2
+nthroot|a2	判别(实测级) via nthroot_m3
+
+## sec
+sec|n1	判别(实测级) via sec_m1
+sec|n2	判别(实测级) via sec_m1
+sec|n3	判别(实测级) via sec_m1
+sec|b1	判别(实测级) via sec_m1
+sec|b2	判别(实测级) via sec_m1
+sec|a1	判别(实测级) via sec_m2
+sec|a2	判别(实测级) via sec_m2
+
+## cplxpair
+cplxpair|n1	判别(实测级) via cplxpair_m1,cplxpair_m4
+cplxpair|n2	判别(实测级) via cplxpair_m1,cplxpair_m4
+cplxpair|n3	判别(实测级) via cplxpair_m1,cplxpair_m4
+cplxpair|b1	判别(实测级) via cplxpair_m1,cplxpair_m4
+cplxpair|b2	判别(实测级) via cplxpair_m1,cplxpair_m4
+cplxpair|a1	判别(实测级) via cplxpair_m3
+cplxpair|a2	判别(实测级) via cplxpair_m2
+

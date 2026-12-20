@@ -336,42 +336,130 @@ fn atanh_complex_tensor(ct: ComplexTensor) -> BuiltinResult<Value> {
     let tensor = super::inverse_helpers::map_complex_tensor(
         ct,
         BUILTIN_NAME,
-        |(real, imag)| {
-            let result = Complex64::new(real, imag).atanh();
-            (zero_small(result.re), zero_small(result.im))
+        |(real, imag)| match atanh_complex_components(real, imag) {
+            Some(pair) => pair,
+            None => {
+                let result = Complex64::new(real, imag).atanh();
+                (zero_small(result.re), zero_small(result.im))
+            }
         },
-        |(real, imag)| {
-            let result = num_complex::Complex32::new(real, imag).atanh();
-            (zero_small_f32(result.re), zero_small_f32(result.im))
+        |(real, imag)| match atanh_complex_components_f32(real, imag) {
+            Some(pair) => pair,
+            None => {
+                let result = num_complex::Complex32::new(real, imag).atanh();
+                (zero_small_f32(result.re), zero_small_f32(result.im))
+            }
         },
     )?;
     Ok(crate::builtins::common::random_args::complex_tensor_into_value(tensor))
 }
 
 fn atanh_real_parts(value: f64) -> (f64, f64) {
+    // Interiour branch: no zero_small on the real part. R2026a truth
+    // (truth/truth_probe3.out.txt, sha256 BCA4C8E0...ECC39D6):
+    //   atanh(1e-16) = 9.9999999999999998e-17, atanh(-1e-16) = -9.9999999999999998e-17
     if value.is_finite() && value.abs() <= 1.0 {
-        return (zero_small(value.atanh()), 0.0);
+        return (value.atanh(), 0.0);
     }
     if value.is_finite() {
         return atanh_real_outside_domain(value);
     }
-    let result = Complex64::new(value, 0.0).atanh();
-    (zero_small(result.re), zero_small(result.im))
+    // R2026a truth (truth/truth_probe2.out.txt):
+    //   atanh(+Inf) = ( 0, +1.5707963267948966)
+    //   atanh(-Inf) = (-0, -1.5707963267948966)
+    let half_pi = std::f64::consts::FRAC_PI_2;
+    if value.is_sign_negative() {
+        (-0.0, -half_pi)
+    } else {
+        (0.0, half_pi)
+    }
 }
 
 fn atanh_real_parts_f32(value: f32) -> (f32, f32) {
     if value.is_finite() && value.abs() <= 1.0 {
-        return (zero_small_f32(value.atanh()), 0.0);
+        return (value.atanh(), 0.0);
     }
     if value.is_finite() {
         let real = 0.5 * ((value + 1.0) / (value - 1.0)).ln();
-        return (zero_small_f32(real), std::f32::consts::FRAC_PI_2);
+        return (
+            zero_small_f32(real),
+            std::f32::consts::FRAC_PI_2.copysign(value),
+        );
     }
-    let result = num_complex::Complex32::new(value, 0.0).atanh();
-    (zero_small_f32(result.re), zero_small_f32(result.im))
+    let half_pi = std::f32::consts::FRAC_PI_2;
+    if value.is_sign_negative() {
+        (-0.0, -half_pi)
+    } else {
+        (0.0, half_pi)
+    }
+}
+
+// R2026a truth, complex component forms. Cell names refer to
+// docs/review/2026-12-11-l2-cplx-inv-inf/CMP-RUN1-INV-INF-FIRST-BATCH.md §3 (table B) and
+// CMP-RUN2-INV-INF-SECOND-BATCH.md §2/§3, both measured on MATLAB R2026a:
+//   (0, +Inf)   -> (0, +1.5707963267948966)       CMP-B1c
+//   (0, -Inf)   -> (0, -1.5707963267948966)       CMP-B2c
+//   (Inf, Inf)  -> (0, +1.5707963267948966)       CMP-B3c
+//   (-Inf, 0)   -> (-0, -1.5707963267948966)      CMP-B4c
+//   (0, NaN)    -> (NaN, NaN)                     CMP-B5c
+//   (0, +1e16)  -> (0, +1.5707963267948966)       CMP-B6
+//   (0, -1e16)  -> (0, -1.5707963267948966)       CMP-B7
+//   (1, 1e16)   -> (0, +1.5707963267948966)       CMP-B8
+//   (Inf, 1)    -> (0, +1.5707963267948966)       CMP-B9
+//   (Inf, 1e16) -> (0, +1.5707963267948966)       CMP-B10
+// num-complex 0.4.6 has no Inf/NaN guard (`atanh = (ln(1 + z) - ln(1 - z)) / 2`, only +/-1
+// special-cased), so the infinite forms above collapse to NaN there. Only the forms with a
+// measured truth value are short-circuited; every other shape returns None and keeps the
+// num-complex path untouched. The short-circuited pair is final and is NOT passed through
+// zero_small: the -0 in CMP-B4c is a signed boundary value (same as atanh_real_parts above).
+const COMPONENT_LARGE_IM: f64 = 1.0e16;
+
+fn atanh_complex_components(re: f64, im: f64) -> Option<(f64, f64)> {
+    if re.is_nan() || im.is_nan() {
+        return Some((f64::NAN, f64::NAN));
+    }
+    let half_pi = std::f64::consts::FRAC_PI_2;
+    if re.is_infinite() {
+        if re.is_sign_negative() {
+            if im == 0.0 {
+                // Same values as the real-axis truth: atanh(-Inf) = (-0, -pi/2).
+                return Some((-0.0, -half_pi));
+            }
+            return None;
+        }
+        return Some((0.0, half_pi));
+    }
+    // Large |im| (measured at 1e16 and at +/-Inf): atanh(x + i*y) -> (0, sign(y) * pi/2).
+    if im.is_infinite() || im.abs() >= COMPONENT_LARGE_IM {
+        return Some((0.0, half_pi.copysign(im)));
+    }
+    None
+}
+
+fn atanh_complex_components_f32(re: f32, im: f32) -> Option<(f32, f32)> {
+    if re.is_nan() || im.is_nan() {
+        return Some((f32::NAN, f32::NAN));
+    }
+    let half_pi = std::f32::consts::FRAC_PI_2;
+    if re.is_infinite() {
+        if re.is_sign_negative() {
+            if im == 0.0 {
+                return Some((-0.0, -half_pi));
+            }
+            return None;
+        }
+        return Some((0.0, half_pi));
+    }
+    if im.is_infinite() || im.abs() >= COMPONENT_LARGE_IM as f32 {
+        return Some((0.0, half_pi.copysign(im)));
+    }
+    None
 }
 
 fn atanh_complex_scalar(re: f64, im: f64) -> Value {
+    if let Some((out_re, out_im)) = atanh_complex_components(re, im) {
+        return Value::Complex(out_re, out_im);
+    }
     let result = Complex64::new(re, im).atanh();
     Value::Complex(zero_small(result.re), zero_small(result.im))
 }
@@ -405,12 +493,12 @@ fn zero_small_f32(value: f32) -> f32 {
 }
 
 fn atanh_real_outside_domain(x: f64) -> (f64, f64) {
-    // MATLAB convention: for real x with |x| > 1, atanh returns a complex result
-    // with imaginary part always +π/2, regardless of the sign of x.
-    // The formula: atanh(x) = 0.5*ln((x+1)/(x-1)) + i*π/2
+    // The old comment here claimed "imaginary part always +pi/2, regardless of sign(x)".
+    // R2026a disproves it (truth/truth_probe2.out.txt): the imaginary part follows sign(x):
+    //   atanh(2)=(+0.5493...,+1.5708...), atanh(-2)=(-0.5493...,-1.5708...); same at +/-1.5.
     // This differs from the standard complex atanh branch cut convention.
     let re = 0.5 * ((x + 1.0) / (x - 1.0)).ln();
-    let im = std::f64::consts::FRAC_PI_2;
+    let im = std::f64::consts::FRAC_PI_2.copysign(x);
     (zero_small(re), im)
 }
 

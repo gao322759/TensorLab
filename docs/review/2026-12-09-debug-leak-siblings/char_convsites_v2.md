@@ -1,0 +1,8 @@
+- scanned_rs_files = 3272
+- shared_call_sites = 418  (tensor::-qualified)
+- local_def_call_sites = 76  (unqualified, file defines same name)
+- unknown_call_sites = 7
+- shared_distinct_files = 183
+- local_def_distinct_files = 16
+- files_with_both = 11
+- local_definition_count = 18

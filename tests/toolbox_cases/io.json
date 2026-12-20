@@ -1,0 +1,291 @@
+{
+  "category": "io",
+  "functions": [
+    {
+      "name": "filesep",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "f=filesep(); y=[double(f) 0];",
+        "f=filesep(); y=[numel(f) 0];",
+        "y=[double(filesep()) double(filesep())];"
+      ],
+      "boundary": [
+        "y=[double(filesep()) 0];",
+        "f=filesep(); y=[double(f) 0];"
+      ],
+      "abnormal": [
+        "y=filesep(1);",
+        "y=filesep(1,2);"
+      ],
+      "note": "Windows 文件分隔符 '\\'（ASCII 92），1×1 char。"
+    },
+    {
+      "name": "ftell",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "f=[tempname() '.bin']; fid=fopen(f,'w'); fwrite(fid,uint8([10 20 30]),'uint8'); fclose(fid); fid=fopen(f,'r'); y=[ftell(fid) 0]; fclose(fid);",
+        "f=[tempname() '.bin']; fid=fopen(f,'w'); fwrite(fid,uint8([10 20 30]),'uint8'); fclose(fid); fid=fopen(f,'r'); a=fread(fid,1,'uint8'); y=[ftell(fid) a]; fclose(fid);",
+        "f=[tempname() '.bin']; fid=fopen(f,'w'); fwrite(fid,uint8([10 20 30]),'uint8'); fclose(fid); fid=fopen(f,'r'); fseek(fid,2,'bof'); y=[ftell(fid) 0]; fclose(fid);"
+      ],
+      "boundary": [
+        "f=[tempname() '.bin']; fid=fopen(f,'w'); fwrite(fid,uint8([10 20 30]),'uint8'); fclose(fid); fid=fopen(f,'r'); fseek(fid,0,'eof'); y=[ftell(fid) 0]; fclose(fid);",
+        "y=[ftell(1) 0];"
+      ],
+      "abnormal": [
+        "y=ftell(9999);",
+        "y=ftell('x');"
+      ],
+      "note": "R2026a 实测：初始 0、读 1 字节后 1、fseek 后同步；fseek(0,'eof') 后为文件长度 3；**标准流 ftell(1) 返回 -1**；无效 fid 报 badfid_mx。"
+    },
+    {
+      "name": "fseek",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "f=[tempname() '.bin']; fid=fopen(f,'w'); fwrite(fid,uint8([10 20 30]),'uint8'); fclose(fid); fid=fopen(f,'r'); s=fseek(fid,1,'bof'); a=fread(fid,1,'uint8'); y=[s a]; fclose(fid);",
+        "f=[tempname() '.bin']; fid=fopen(f,'w'); fwrite(fid,uint8([10 20 30]),'uint8'); fclose(fid); fid=fopen(f,'r'); s=fseek(fid,0,'eof'); y=[s ftell(fid)]; fclose(fid);",
+        "f=[tempname() '.bin']; fid=fopen(f,'w'); fwrite(fid,uint8([10 20 30]),'uint8'); fclose(fid); fid=fopen(f,'r'); s=fseek(fid,-1,'eof'); a=fread(fid,1,'uint8'); y=[s a]; fclose(fid);"
+      ],
+      "boundary": [
+        "f=[tempname() '.bin']; fid=fopen(f,'w'); fwrite(fid,uint8([10 20 30]),'uint8'); fclose(fid); fid=fopen(f,'r'); s=fseek(fid,10,'cof'); y=[s ftell(fid)]; fclose(fid);",
+        "f=[tempname() '.bin']; fid=fopen(f,'w'); fwrite(fid,uint8([10 20 30]),'uint8'); fclose(fid); fid=fopen(f,'r'); fseek(fid,2,'bof'); s=fseek(fid,1,'cof'); y=[s ftell(fid)]; fclose(fid);"
+      ],
+      "abnormal": [
+        "f=[tempname() '.bin']; fid=fopen(f,'w'); fwrite(fid,uint8([1 2]),'uint8'); fclose(fid); fid=fopen(f,'r'); y=fseek(fid,0,'bad');",
+        "y=fseek(9999,0,'bof');"
+      ],
+      "note": "R2026a 实测：成功返回 0；目标越界（cof 超出 EOF）返回 -1 **且位置保持不变**；位置可停在 EOF（== 长度）；非法 origin 报 badorigin_mx、无效 fid 报 badfid_mx。"
+    },
+    {
+      "name": "ferror",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "f=[tempname() '.bin']; fid=fopen(f,'w'); fwrite(fid,uint8([10 20 30]),'uint8'); fclose(fid); fid=fopen(f,'r'); [m,e]=ferror(fid); y=[numel(m) e]; fclose(fid);",
+        "f=[tempname() '.bin']; fid=fopen(f,'w'); fwrite(fid,uint8([10 20 30]),'uint8'); fclose(fid); fid=fopen(f,'r'); a=fread(fid,10,'uint8'); [m,e]=ferror(fid); y=[e 0]; fclose(fid);",
+        "f=[tempname() '.bin']; fid=fopen(f,'w'); fwrite(fid,uint8([10 20 30]),'uint8'); fclose(fid); fid=fopen(f,'r'); fseek(fid,1,'bof'); [msg,err]=ferror(fid); y=[numel(msg) err]; fclose(fid);"
+      ],
+      "boundary": [
+        "[m,e]=ferror(1); y=[numel(m) e];",
+        "f=[tempname() '.bin']; fid=fopen(f,'w'); fwrite(fid,uint8([1]),'uint8'); fclose(fid); fid=fopen(f,'r'); m=ferror(fid); y=[numel(m) 0]; fclose(fid);"
+      ],
+      "abnormal": [
+        "y=ferror(9999);",
+        "y=ferror();"
+      ],
+      "note": "正常/标准流均返回空 char 与 0（R2026a 实测 `[] 0`）；单输出为消息 char；**读到 EOF 后 errnum=-4**（R2026a 实测，消息文本本地化不比较）；无效 fid 报 badfid_mx。内核把 I/O 失败抛为运行时错误，消息文本不复刻。"
+    },
+    {
+      "name": "isdir",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=[double(isdir(pwd)) 0];",
+        "y=[double(isdir(tempname())) 0];",
+        "f=[tempname() '.txt']; fid=fopen(f,'w'); fprintf(fid,'x'); fclose(fid); y=[double(isdir(f)) 0];"
+      ],
+      "boundary": [
+        "y=[double(isdir('')) 0];",
+        "y=[double(isdir(filesep())) 0];"
+      ],
+      "abnormal": [
+        "y=isdir(123);",
+        "y=isdir();"
+      ],
+      "note": "m 层包装内核 `isfolder`。R2026a 实测：目录→1、不存在→0、普通文件→0、空串→0、数值输入报 string:MustBeCharCellArrayOrString。"
+    },
+    {
+      "name": "zip",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "d=[tempname() '.txt']; fid=fopen(d,'w'); fprintf(fid,'hello'); fclose(fid); zf=[tempname() '.zip']; zip(zf,d); od=[tempname() '_z']; unzip(zf,od); [p,n,e]=fileparts(d); fid=fopen(fullfile(od,strcat(n,e)),'r'); c=fread(fid,100,'uint8'); fclose(fid); y=c';",
+        "d=[tempname() '.bin']; fid=fopen(d,'w'); fwrite(fid,uint8([1 2 3 255]),'uint8'); fclose(fid); zf=[tempname() '.zip']; zip(zf,d); od=[tempname() '_z']; unzip(zf,od); [p,n,e]=fileparts(d); fid=fopen(fullfile(od,strcat(n,e)),'r'); c=fread(fid,100,'uint8'); fclose(fid); y=c';",
+        "d1=[tempname() '.txt']; fid=fopen(d1,'w'); fprintf(fid,'ab'); fclose(fid); d2=[tempname() '.txt']; fid=fopen(d2,'w'); fprintf(fid,'cde'); fclose(fid); zf=[tempname() '.zip']; zip(zf,{d1,d2}); od=[tempname() '_z']; unzip(zf,od); [p,n1,e]=fileparts(d1); fid=fopen(fullfile(od,strcat(n1,e)),'r'); c1=fread(fid,100,'uint8'); fclose(fid); [p,n2,e]=fileparts(d2); fid=fopen(fullfile(od,strcat(n2,e)),'r'); c2=fread(fid,100,'uint8'); fclose(fid); y=[c1(1) c1(2) c2(1) c2(2) c2(3)];"
+      ],
+      "boundary": [
+        "d=[tempname() '.txt']; fid=fopen(d,'w'); fclose(fid); zf=[tempname() '.zip']; zip(zf,d); od=[tempname() '_z']; unzip(zf,od); [p,n,e]=fileparts(d); fid=fopen(fullfile(od,strcat(n,e)),'r'); c=fread(fid,100,'uint8'); fclose(fid); y=[numel(c) 0];",
+        "d=[tempname() '.bin']; fid=fopen(d,'w'); fwrite(fid,uint8(7),'uint8'); fclose(fid); zf=[tempname() '.zip']; zip(zf,d); od=[tempname() '_z']; unzip(zf,od); [p,n,e]=fileparts(d); fid=fopen(fullfile(od,strcat(n,e)),'r'); c=fread(fid,100,'uint8'); fclose(fid); y=[c(1) numel(c)];"
+      ],
+      "abnormal": [
+        "y=zip([tempname() '.zip'], tempname());",
+        "y=zip();"
+      ],
+      "note": "内核 builtin（`io/archive/zipwrite.rs`，复用 zip crate 与 unzip）：输入可为 char 或 cell；绝对路径按**基名**入档（R2026a 实测解压到 outdir/基名）；缺失输入报 fileDoesNotExist；整包解压后读回字节比较。gap：rootfolder 第三参、加密、ZIP64-only。"
+    },
+    {
+      "name": "tar",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "d=[tempname() '.txt']; fid=fopen(d,'w'); fprintf(fid,'hello'); fclose(fid); tf=[tempname() '.tar']; tar(tf,d); od=[tempname() '_t']; untar(tf,od); [p,n,e]=fileparts(d); fid=fopen(fullfile(od,strcat(n,e)),'r'); c=fread(fid,100,'uint8'); fclose(fid); y=c';",
+        "d=[tempname() '.bin']; fid=fopen(d,'w'); fwrite(fid,uint8([1 2 3 255]),'uint8'); fclose(fid); tf=[tempname() '.tar']; tar(tf,d); od=[tempname() '_t']; untar(tf,od); [p,n,e]=fileparts(d); fid=fopen(fullfile(od,strcat(n,e)),'r'); c=fread(fid,100,'uint8'); fclose(fid); y=c';",
+        "d1=[tempname() '.txt']; fid=fopen(d1,'w'); fprintf(fid,'ab'); fclose(fid); d2=[tempname() '.txt']; fid=fopen(d2,'w'); fprintf(fid,'cde'); fclose(fid); tf=[tempname() '.tar']; tar(tf,{d1,d2}); od=[tempname() '_t']; untar(tf,od); [p,n1,e]=fileparts(d1); fid=fopen(fullfile(od,strcat(n1,e)),'r'); c1=fread(fid,100,'uint8'); fclose(fid); [p,n2,e]=fileparts(d2); fid=fopen(fullfile(od,strcat(n2,e)),'r'); c2=fread(fid,100,'uint8'); fclose(fid); y=[c1(1) c1(2) c2(1) c2(2) c2(3)];"
+      ],
+      "boundary": [
+        "d=[tempname() '.txt']; fid=fopen(d,'w'); fclose(fid); tf=[tempname() '.tar']; tar(tf,d); od=[tempname() '_t']; untar(tf,od); [p,n,e]=fileparts(d); fid=fopen(fullfile(od,strcat(n,e)),'r'); c=fread(fid,100,'uint8'); fclose(fid); y=[numel(c) 0];",
+        "d=[tempname() '.bin']; fid=fopen(d,'w'); fwrite(fid,uint8(7),'uint8'); fclose(fid); tf=[tempname() '.tar']; tar(tf,d); od=[tempname() '_t']; untar(tf,od); [p,n,e]=fileparts(d); fid=fopen(fullfile(od,strcat(n,e)),'r'); c=fread(fid,100,'uint8'); fclose(fid); y=[c(1) numel(c)];"
+      ],
+      "abnormal": [
+        "y=tar([tempname() '.tar'], tempname());",
+        "y=tar();"
+      ],
+      "note": "内核 builtin（`io/archive/tarwrite.rs`，tar crate GNU 头）：输入可为 char 或 cell；文件夹递归且条目带**目录名前缀**（R2026a 实测 `pkg/x.txt`）；绝对路径按基名入档；`untar` 两参返回解压全路径、单参返回条目名（R2026a 实测）；缺失输入报 tar:fileDoesNotExist。gap：gzip 压缩流、verbose 参数。"
+    },
+    {
+      "name": "fscanf",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "f=[tempname() '.txt']; fid=fopen(f,'w'); fprintf(fid,'1 2 3 4 5'); fclose(fid); fid=fopen(f,'r'); a=fscanf(fid,'%d'); fclose(fid); y=a';",
+        "f=[tempname() '.txt']; fid=fopen(f,'w'); fprintf(fid,'1 2 3 4 5'); fclose(fid); fid=fopen(f,'r'); [a,c]=fscanf(fid,'%d'); fclose(fid); y=[a(1) a(5) c];",
+        "f=[tempname() '.txt']; fid=fopen(f,'w'); fprintf(fid,'alpha beta gamma'); fclose(fid); fid=fopen(f,'r'); s=fscanf(fid,'%s'); fclose(fid); y=[numel(s) 0];"
+      ],
+      "boundary": [
+        "f=[tempname() '.txt']; fid=fopen(f,'w'); fprintf(fid,'1 2 3 4 5'); fclose(fid); fid=fopen(f,'r'); a=fscanf(fid,'%d',3); fclose(fid); y=a';",
+        "f=[tempname() '.txt']; fid=fopen(f,'w'); fprintf(fid,'1 2 3 4 5 6 7 8 9 10'); fclose(fid); fid=fopen(f,'r'); a=fscanf(fid,'%d',[2 Inf]); fclose(fid); y=[size(a,1) size(a,2) a(2,5)];"
+      ],
+      "abnormal": [
+        "y=fscanf(9999,'%d');",
+        "y=fscanf();"
+      ],
+      "note": "内核 builtin（`io/filetext/scan.rs`）：`%d/%i/%u`、`%f/%e/%g`、`%s`、`%c`（宽度）与格式串字面量；sizeA 支持标量元素数 / `[m n]` / `[m Inf]`（列主序填充）。R2026a 实测：`%d` 返回 **n×1 double 列向量**，第二输出为**已转换元素数**；`%s` 返回**拼接后的 char 行向量**（不含分隔空格，`alpha beta gamma` → 14 字符）；`[2 2]` 为列主序 `[1 3;2 4]`；无效 fid 报 badfid_mx。gap：`%i` 的十六/八进制前缀、数值字段宽度、`%[` 扫描集、数值与字符混用。"
+    },
+    {
+      "name": "textread",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "f=[tempname() '.txt']; fid=fopen(f,'w'); fprintf(fid,'1 2\\n3 4\\n5 6\\n'); fclose(fid); [a,b]=textread(f,'%f %f'); y=[a(1) a(2) a(3) b(1) b(2) b(3)];",
+        "f=[tempname() '.txt']; fid=fopen(f,'w'); fprintf(fid,'1 2\\n3 4\\n5 6\\n'); fclose(fid); [a,b]=textread(f,'%f %f',2); y=[a(1) a(2) b(1) b(2)];",
+        "f=[tempname() '.txt']; fid=fopen(f,'w'); fprintf(fid,'alpha 10\\nbeta 20\\n'); fclose(fid); [names,vals]=textread(f,'%s %d'); y=[numel(names) double(isequal(char(names{1}),'alpha')) vals(1) vals(2)];"
+      ],
+      "boundary": [
+        "f=[tempname() '.csv']; fid=fopen(f,'w'); fprintf(fid,'1,2\\n3,4\\n'); fclose(fid); [a,b]=textread(f,'%f %f','delimiter',','); y=[a(1) a(2) b(1) b(2)];",
+        "f=[tempname() '.txt']; fid=fopen(f,'w'); fprintf(fid,'# header\\n7 8\\n'); fclose(fid); [a,b]=textread(f,'%f %f','headerlines',1); y=[a(1) b(1)];"
+      ],
+      "abnormal": [
+        "y=textread([tempname() '.txt'],'%f');",
+        "y=textread();"
+      ],
+      "note": "m 层 `toolbox/io_textread/textread.m`（legacy 接口）：空白分隔或 `'delimiter'` 指定分隔符；`'headerlines'` 跳过首行；FORMAT 之后可跟数值 N 限制行数；`%s` 返回 cell、数值返回列向量。R2026a 实测：3 行 `%f %f` → 两列 [1 3 5]/[2 4 6]；N=2 截断；`,` 分隔可用；`%s %d` 返回 cell + double；缺文件报 `MATLAB:textread:FileNotFound`。**内核坑**：`regexp(...,'split')` 与 `strsplit` 返回的 cell 元素是 **string**（不是 char），且对 string 再 strsplit 会得到 string 数组无法 `{}` 索引 → 必须 `char(...)` 归一。gap：FORMAT 中的字面量文本、`%c`、宽度、`whitespace`/`emptyvalue`/`commentstyle` 参数。"
+    },
+    {
+      "name": "openedFiles",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "f=[tempname() '.txt']; fid=fopen(f,'w'); s=openedFiles(); y=[double(any(s==fid)) double(numel(s)>=1)]; fclose(fid);",
+        "f1=[tempname() '.txt']; fid1=fopen(f1,'w'); f2=[tempname() '.txt']; fid2=fopen(f2,'w'); s=openedFiles(); y=[double(any(s==fid1)) double(any(s==fid2))]; fclose(fid1); fclose(fid2);",
+        "f=[tempname() '.txt']; fid=fopen(f,'w'); s=openedFiles(); y=[double(sum(s==fid)) double(numel(s)>=1)]; fclose(fid);"
+      ],
+      "boundary": [
+        "f1=[tempname() '.txt']; fid1=fopen(f1,'w'); f2=[tempname() '.txt']; fid2=fopen(f2,'w'); fclose(fid1); s=openedFiles(); y=[double(any(s==fid1)) double(any(s==fid2))]; fclose(fid2);",
+        "f=[tempname() '.txt']; fid=fopen(f,'w'); s=openedFiles(); y=[double(all(s>=3)) 0]; fclose(fid);"
+      ],
+      "abnormal": [
+        "y=openedFiles(1);",
+        "y=openedFiles(1,2);"
+      ],
+      "note": "内核 builtin（`io/filetext/opened.rs`）：返回当前 `fopen` 打开文件的 **fid 行向量**（升序，排除 stdin/stdout/stderr）。R2026a 实测：打开 2 个文件 → `[3 4]`；关掉第 1 个 → `[4]`；全部关闭 → **0×0 double**；带参数调用报 `MATLAB:maxrhs`。**用例只断言「刚打开的 fid 在列表里 / 已关闭的不在」**，因为 MATLAB 侧同一进程会累积前面用例遗留的句柄、fid 绝对值和总数都不可移植。"
+    },
+    {
+      "name": "writestruct",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "S=struct('z',2,'a',1); f=strcat(tempname(),'.xml'); writestruct(S,f); y=double(fileread(f));",
+        "T=struct('x',[1.234567890123456 2],'y','a&b<c>','l',true,'m',pi); f=strcat(tempname(),'.xml'); writestruct(T,f); y=double(fileread(f));",
+        "U=struct('c',struct('d',4.5),'e','','n',[]); f=strcat(tempname(),'.xml'); writestruct(U,f); y=double(fileread(f));"
+      ],
+      "boundary": [
+        "S=struct(); f=strcat(tempname(),'.xml'); writestruct(S,f); y=double(fileread(f));",
+        "V=struct('s','it''s','q',1.5e-8,'r',1000000000); f=strcat(tempname(),'.xml'); writestruct(V,f); y=double(fileread(f));"
+      ],
+      "abnormal": [
+        "y=writestruct(struct('a',1));",
+        "y=writestruct(5,strcat(tempname(),'.xml'));"
+      ],
+      "note": "m 层 toolbox/io_writestruct/writestruct.m：XML 输出与 R2026a 逐字节一致（UTF-8 头、4 空格缩进、字段按创建顺序、向量逐元素重复、空数值字段省略、空 char 输出 <e></e>、char 仅转义 & < >、logical 为 true/false、数值按 num2str 的 5 位有效数字）。gap：'FileType' JSON、struct 数组、矩阵字段（MATLAB 本身报错）。"
+    },
+    {
+      "name": "readvars",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "f=strcat(tempname(),'.csv'); fid=fopen(f,'w'); fprintf(fid,'a,b\\n1,2\\n3,4\\n'); fclose(fid); [a,b]=readvars(f); y=[a(1) a(2) b(1) b(2)];",
+        "f=strcat(tempname(),'.txt'); fid=fopen(f,'w'); fprintf(fid,'1 2 3\\n4 5 6\\n7 8 9\\n'); fclose(fid); [p,q,r]=readvars(f); y=[p(1) p(3) q(2) r(1)];",
+        "f=strcat(tempname(),'.csv'); fid=fopen(f,'w'); fprintf(fid,'1,2\\n3,4\\n'); fclose(fid); X=readvars(f); y=[X(1) X(2)];"
+      ],
+      "boundary": [
+        "f=strcat(tempname(),'.csv'); fid=fopen(f,'w'); fprintf(fid,'x,y\\n1,hello\\n3,world\\n'); fclose(fid); [m,n]=readvars(f); y=[m(1) m(2) numel(n) double(isequal(char(n{1}),'hello'))];",
+        "f=strcat(tempname(),'.txt'); fid=fopen(f,'w'); fprintf(fid,'5\\n6\\n7\\n'); fclose(fid); a=readvars(f); y=[a(1) a(3)];"
+      ],
+      "abnormal": [
+        "y=readvars(strcat(tempname(),'.csv'));",
+        "y=readvars();"
+      ],
+      "note": "m 层 toolbox/io_readvars/readvars.m：按逗号/空白自动分隔，跳过开头非数值表头；数值列→double 列向量，文本列→cell 列；单输出只取第一列。R2026a 实测：带表头 CSV 跳过表头、空白 3 列逐列返回、混列时文本列为 cell。gap：'VariableNames'/'OutputType' 等选项、变长行、文件不存在报错标识符不同（本实现统一 MATLAB:textio:textio:FileNotFound）。"
+    },
+    {
+      "name": "isSymbolicLink",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "f=strcat(tempname(),'.txt'); fid=fopen(f,'w'); fprintf(fid,'x'); fclose(fid); a=isSymbolicLink(f); d=tempname(); mkdir(d); b=isSymbolicLink(d); y=[double(a) double(b)];",
+        "a=isSymbolicLink('C:\\Windows\\notepad.exe'); b=isSymbolicLink('C:\\definitely_missing_zz'); y=[double(a) double(b)];",
+        "d=tempname(); mkdir(d); a=isSymbolicLink(d); y=[double(a) 0];"
+      ],
+      "boundary": [
+        "f=strcat(tempname(),'.txt'); fid=fopen(f,'w'); fprintf(fid,'x'); fclose(fid); a=isSymbolicLink(upper(f)); y=[double(a) 0];",
+        "a=isSymbolicLink(strcat(tempname(),'*')); y=[double(a) 0];"
+      ],
+      "abnormal": [
+        "y=isSymbolicLink(123);",
+        "y=isSymbolicLink();"
+      ],
+      "note": "内核 builtin（io/repl_fs/host.rs）：vfs::symlink_metadata_async + is_symlink；普通文件/目录/缺失/通配符→false（R2026a 实测）；数值输入报 MATLAB:string:MustBeCharCellArrayOrString、零参报错。gap：真实符号链接用例（Windows 需开发者模式，未纳入）。"
+    }
+  ]
+}

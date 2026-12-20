@@ -1,0 +1,2 @@
+ID=[RunMat:cross:InvalidInput]
+MSG=[cross: dimension 3 exceeds the number of array dimensions (2)]

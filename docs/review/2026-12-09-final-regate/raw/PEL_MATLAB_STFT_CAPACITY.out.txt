@@ -1,0 +1,11 @@
+C1|stft(sig,32)|ERR|signal:stft:InvalidWindowLength|输入信号长度必须大于或等于窗口长度 128。
+C2|stft(sig,32,'OverlapLength',8)|ERR|signal:stft:InvalidWindowLength|输入信号长度必须大于或等于窗口长度 128。
+C3|stft(sig,32,8)|ERR|signal:stft:TooManyValueOnlyInputs
+C4|CMD|[S4,F4,T4] = stft(sig, Window=hann(32), OverlapLength=8, FFTLength=32)
+C4|namevalue-3|OK|sizeS=[32 2]|numelF=32
+P|Window|ERR|MATLAB:stft:expectedNonempty
+P|OverlapLength|ERR|signal:stft:InvalidWindowLength
+P|FFTLength|ERR|signal:stft:InvalidWindowLength
+P|SampleRate|ERR|MATLAB:InputParser:UnmatchedParameter
+P|FrequencyRange|ERR|signal:stft:InvalidWindowLength
+DONE

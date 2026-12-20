@@ -1,0 +1,32 @@
+BEGIN ml_lastwarn
+MLVER|26.1.0.3203278 (R2026a)
+OUT|L01|msg_len=0|msg=[]|id_len=0|id=[]
+[警告: hello world] 
+[> 位置：ml_lastwarn (第 19 行)] 
+OUT|L02|msg_len=11|msg=[hello world]|id_len=11|id=[MyPkg:demo1]
+[警告: value 5 of x] 
+[> 位置：ml_lastwarn (第 29 行)] 
+OUT|L03|msg_len=12|msg=[value 5 of x]|id_len=9|id=[MyPkg:fmt]
+[警告: plain message] 
+[> 位置：ml_lastwarn (第 39 行)] 
+OUT|L04|msg_len=13|msg=[plain message]|id_len=0|id=[]
+OUT|L05|msg_len=14|msg=[suppressed msg]|id_len=10|id=[MyPkg:supp]
+[警告: restored msg] 
+[> 位置：ml_lastwarn (第 62 行)] 
+OUT|L06|msg_len=12|msg=[restored msg]|id_len=10|id=[MyPkg:supp]
+OUT|L07|msg_len=11|msg=[set by user]|id_len=6|id=[Set:Id]
+OUT|L08|msg_len=11|msg=[set by user]
+OUT|L09|msg_len=0|msg=[]|id_len=0|id=[]
+[警告: after clear] 
+[> 位置：ml_lastwarn (第 97 行)] 
+OUT|L10|msg_len=11|msg=[after clear]|id_len=11|id=[MyPkg:after]
+OUT|L11|msg_len=7|msg=[onlymsg]|id_len=0|id=[]
+OUT|L12|ERR|id=MATLAB:maxrhs|msg=[输入参数太多。]
+OUT|L13|ERR|id=MATLAB:string|msg=[消息文本 必须为文本标量。]
+OUT|L14|ERR|id=MATLAB:maxrhs|msg=[输入参数太多。]
+OUT|L15|ret_len=8|ret=[kept msg]|msg_len=0|msg=[]|id_len=0|id=[]
+[警告: from aux function] 
+[> 位置：aux_warn (第 2 行)
+位置: ml_lastwarn (第 150 行)] 
+OUT|L16|msg_len=17|msg=[from aux function]|id_len=7|id=[Aux:id1]
+END ml_lastwarn

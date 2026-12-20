@@ -9,6 +9,12 @@ function [h, p, ci] = vartest(x, v, alpha)
         v double
         alpha double = 0.05
     end
+    % R2026a: stats:vartest:BadAlpha — ALPHA must be a scalar strictly inside (0,1).
+    % V itself is not range-checked here: R2026a accepts V = 0 and returns
+    % p = 0 with an unbounded interval (see docs/review/2026-12-07-validation-19).
+    if numel(alpha) ~= 1 || ~(alpha > 0) || ~(alpha < 1)
+        error('vartest:BadAlpha', 'alpha must be a scalar strictly between 0 and 1');
+    end
     x = reshape(x, numel(x), 1);
     n = numel(x);
     df = n - 1;

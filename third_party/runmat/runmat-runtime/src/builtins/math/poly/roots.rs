@@ -280,7 +280,14 @@ fn solve_roots(coeffs: &[Complex64]) -> BuiltinResult<Vec<Complex64>> {
 
     let degree = coeffs.len() - 1;
     if degree == 3 {
-        return Ok(cubic_roots(coeffs[0], coeffs[1], coeffs[2], coeffs[3]));
+        // 2026-12-07 修复：旧实现用通用 Cardano（`powf(1/3)` 取复立方根）对
+        // 「一实根 + 一对共轭复根」会取错主值分支，返回**根本不是根**的值
+        // （`roots([1 -4 6 -4])` → 2.366+0.211i，polyval ≠ 0）。
+        // 现按判别式分情形：实系数走 `cubic_roots_real`（含 Δ=0 的精确重根分支）；
+        // 复系数判别式分支不可靠，落到下面统一的「伴随矩阵 + Schur」路径（与度 4+ 同源）。
+        if let Some((a, b, c, d)) = real_cubic_coefficients(coeffs) {
+            return Ok(cubic_roots_real(a, b, c, d));
+        }
     }
     let leading = coeffs[0];
     if leading.norm() <= LEADING_ZERO_TOL {
@@ -311,28 +318,64 @@ fn solve_roots(coeffs: &[Complex64]) -> BuiltinResult<Vec<Complex64>> {
     Ok(eigenvalues.iter().map(|&z| canonicalize_root(z)).collect())
 }
 
-fn cubic_roots(a: Complex64, b: Complex64, c: Complex64, d: Complex64) -> Vec<Complex64> {
-    // Depressed cubic via Cardano: x = y - b/(3a), y^3 + p y + q = 0
-    let three = 3.0;
-    let nine = 9.0;
-    let twenty_seven = 27.0;
-    let a2 = a * a;
-    let a3 = a2 * a;
-    let p = (three * a * c - b * b) / (three * a2);
-    let q = (twenty_seven * a2 * d - nine * a * b * c + Complex64::new(2.0, 0.0) * b * b * b)
-        / (twenty_seven * a3);
-    let half = Complex64::new(0.5, 0.0);
-    let disc = (q * q) * half * half + (p * p * p) / Complex64::new(27.0, 0.0);
-    let sqrt_disc = disc.sqrt();
-    let u = (-q * half + sqrt_disc).powf(1.0 / 3.0);
-    let v = (-q * half - sqrt_disc).powf(1.0 / 3.0);
-    let omega = Complex64::new(-0.5, (3.0f64).sqrt() * 0.5);
-    let omega2 = omega * omega;
-    let shift = b / (three * a);
-    let y0 = u + v;
-    let y1 = u * omega + v * omega.conj();
-    let y2 = u * omega2 + v * omega;
-    vec![y0 - shift, y1 - shift, y2 - shift]
+/// 三次多项式系数若全为实数，返回 `(a, b, c, d)`；任一系数有虚部则返回 `None`。
+fn real_cubic_coefficients(coeffs: &[Complex64]) -> Option<(f64, f64, f64, f64)> {
+    if coeffs.len() != 4 {
+        return None;
+    }
+    if coeffs.iter().any(|c| c.im != 0.0 || !c.re.is_finite()) {
+        return None;
+    }
+    Some((coeffs[0].re, coeffs[1].re, coeffs[2].re, coeffs[3].re))
+}
+
+/// 实系数三次 `a x^3 + b x^2 + c x + d` 求根（判别式三分支）。
+///
+/// 为什么稳定：先把多项式平移到无二次项形式 `y^3 + p y + q`（`y = x + b/(3a)`），
+/// 再按 `Δ = (q/2)^2 + (p/3)^3` 的符号选**实数**公式——
+/// - `Δ > 0`：一个实根 + 一对共轭复根，用实数立方根 `cbrt`（不再对复数取主值）；
+/// - `Δ = 0`：重根用闭式精确给出（`p=q=0` 为三重根），不引入迭代误差；
+/// - `Δ < 0`：三个实根用三角式 `2*sqrt(-p/3)*cos(acos(arg)/3 - 2πk/3)`，全程实数运算。
+/// 对比旧实现：旧实现无论 Δ 符号都对 `-q/2 ± sqrt(Δ)` 取复立方根主值，Δ<0 时三个分支
+/// 的立方根取值组合错误 ⇒ 返回非根值。
+fn cubic_roots_real(a: f64, b: f64, c: f64, d: f64) -> Vec<Complex64> {
+    let shift = b / (3.0 * a);
+    let p = (3.0 * a * c - b * b) / (3.0 * a * a);
+    let q = (27.0 * a * a * d - 9.0 * a * b * c + 2.0 * b * b * b) / (27.0 * a * a * a);
+    let half_q = 0.5 * q;
+    let third_p = p / 3.0;
+    let disc = half_q * half_q + third_p * third_p * third_p;
+
+    if disc > 0.0 {
+        let sqrt_disc = disc.sqrt();
+        let u = (-half_q + sqrt_disc).cbrt();
+        let v = (-half_q - sqrt_disc).cbrt();
+        let real_part = -0.5 * (u + v) - shift;
+        let imag_part = (3.0f64).sqrt() * 0.5 * (u - v);
+        vec![
+            Complex64::new(u + v - shift, 0.0),
+            Complex64::new(real_part, imag_part),
+            Complex64::new(real_part, -imag_part),
+        ]
+    } else if disc < 0.0 {
+        let m = 2.0 * (-third_p).sqrt();
+        let arg = ((3.0 * q) / (2.0 * p) * (-3.0 / p).sqrt()).clamp(-1.0, 1.0);
+        let theta = arg.acos() / 3.0;
+        let step = 2.0 * std::f64::consts::PI / 3.0;
+        (0..3)
+            .map(|k| Complex64::new(m * (theta - step * k as f64).cos() - shift, 0.0))
+            .collect()
+    } else if p == 0.0 && q == 0.0 {
+        vec![Complex64::new(-shift, 0.0); 3]
+    } else {
+        let y1 = 3.0 * q / p;
+        let y23 = -1.5 * q / p;
+        vec![
+            Complex64::new(y1 - shift, 0.0),
+            Complex64::new(y23 - shift, 0.0),
+            Complex64::new(y23 - shift, 0.0),
+        ]
+    }
 }
 
 fn canonicalize_root(z: Complex64) -> Complex64 {

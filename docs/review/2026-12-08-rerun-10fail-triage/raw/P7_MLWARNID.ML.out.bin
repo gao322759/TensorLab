@@ -1,0 +1,33 @@
+[警告: X 为病态或者模型过度参数化，并且
+某些系数不可识别。进行预测时
+要谨慎。] 
+[> 位置：glmfit (第 157 行)
+位置: p7_ml_warnids (第 5 行)
+位置: run (第 100 行)] 
+ID_GLM_NORMAL=stats:glmfit:IllConditioned
+[警告: X 为病态或者模型过度参数化，并且
+某些系数不可识别。进行预测时
+要谨慎。] 
+[> 位置：glmfit (第 157 行)
+位置: p7_ml_warnids (第 11 行)
+位置: run (第 100 行)] 
+[警告: 已达到迭代限制。] 
+[> 位置：glmfit (第 323 行)
+位置: p7_ml_warnids (第 11 行)
+位置: run (第 100 行)] 
+[警告: 估计系数完美区分了失败与成功。这意味着理论上的最佳估计值不是有限的。对于预测变量的拟合线性组合 XB，数据中 Y=N 的样本比例 P 满足:
+   XB<-7.01961: P=0
+   XB>-7.01961: P=1
+为了获得适当的估计值，请在 'LikelihoodPenalty' 设置为 'jeffreys-prior' 的情况下进行拟合。] 
+[> 位置：glmfit>diagnoseSeparation (第 554 行)
+位置: glmfit (第 332 行)
+位置: p7_ml_warnids (第 11 行)
+位置: run (第 100 行)] 
+ID_GLM_BINOM_SEP=stats:glmfit:PerfectSeparation
+[警告: 秩亏，秩 = 1，tol =  3.263376e-15。] 
+[> 位置：decomposition/warnIfIllConditioned (第 712 行)
+位置: \ (第 396 行)
+位置: lsqlin (第 259 行)
+位置: p7_ml_warnids (第 17 行)
+位置: run (第 100 行)] 
+ID_LSQLIN_RANK=MATLAB:rankDeficientMatrix

@@ -1,0 +1,23 @@
+VERIFY_FMT3_BUILD at=2026-12-09 03:19:17
+BUILD_EXIT=0  TIMED_OUT=False  ARTIFACT_FRESH=yes  ELAPSED_SEC=775  STARTED=2026-12-09 03:05:53  FINISHED=2026-12-09 03:18:47
+EXE=F:\软件开发\TensorLab\target\debug\tensorlab.exe
+EXE_BYTES=180759040
+EXE_MTIME=2026-12-09 03:18:23
+EXE_SHA256=B356963109DF5F2197FFBF0AA12103B99364EB4079D6FB2A74987AD3E625A929
+PATCHED_EXE_SHA256=D0286B78EB3FF1E33A277DF22AFA59CD870A30748ED1705F6A84DAB15C27A91B
+EXE_SHA_NE_PATCHED=True
+COMPILING_LINES=8
+RUNMAT_VM_COMPILING_HITS=1
+--- Compiling lines (原文整段, UTF-8) ---
+   Compiling runmat-vm v0.6.2 (F:\杞欢寮€鍙慭TensorLab\third_party\runmat\runmat-vm)
+   Compiling runmat-static-analysis v0.6.2 (F:\杞欢寮€鍙慭TensorLab\third_party\runmat\runmat-static-analysis)
+   Compiling runmat-core v0.6.2 (F:\杞欢寮€鍙慭TensorLab\third_party\runmat\runmat-core)
+   Compiling tl-kernel v0.7.0 (F:\杞欢寮€鍙慭TensorLab\crates\tl-kernel)
+   Compiling tl-toolbox v0.7.0 (F:\杞欢寮€鍙慭TensorLab\crates\tl-toolbox)
+   Compiling tl-interpreter v0.7.0 (F:\杞欢寮€鍙慭TensorLab\crates\tl-interpreter)
+   Compiling tl-commands v0.7.0 (F:\杞欢寮€鍙慭TensorLab\crates\tl-commands)
+   Compiling tl-cli v0.7.0 (F:\杞欢寮€鍙慭TensorLab\apps\tl-cli)
+--- log tail ---
+   Compiling tl-commands v0.7.0 (F:\杞欢寮€鍙慭TensorLab\crates\tl-commands)
+   Compiling tl-cli v0.7.0 (F:\杞欢寮€鍙慭TensorLab\apps\tl-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12m 53s

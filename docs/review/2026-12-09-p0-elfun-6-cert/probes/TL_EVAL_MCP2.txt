@@ -1,0 +1,13 @@
+# MCP：assignin 与读回拆成独立 tools/call（握手沿用已验证结构）
+
+## step1 eval(assignin)
+
+
+## step2 vars
+{"id":4,"jsonrpc":"2.0","result":[{"text":"[\n  {\n    \"name\": \"y\",\n    \"className\": \"double\",\n    \"shape\": [\n      1,\n      1\n    ],\n    \"bytes\": 8,\n    \"preview\": \"5\",\n    \"isGpu\": false\n  }\n]","type":"text"}]}
+
+## step3 eval(disp(y))
+{"id":5,"jsonrpc":"2.0","result":[{"text":"5\n","type":"text"}]}
+
+## step4 eval(disp(evalin))
+{"id":6,"jsonrpc":"2.0","result":[{"text":"5\n","type":"text"}]}

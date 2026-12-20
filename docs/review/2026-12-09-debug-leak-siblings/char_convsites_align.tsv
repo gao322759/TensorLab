@@ -1,0 +1,505 @@
+# reconcile align table: one row per recorded call site, evidence = verbatim source line
+# columns: file <TAB> line <TAB> name <TAB> class <TAB> enclosing_fn <TAB> evidence_source_line
+# source of rows: char_convsites_v2.tsv (unchanged); class re-used as-is, NOT re-derived
+# rows=501 skipped_malformed=0 source_files_cached=192
+runmat-runtime\src\builtins\acceleration\gpu\pagefun.rs	753	value_into_tensor_for	UNKNOWN	from_value	tensor_utils::value_into_tensor_for(BUILTIN_NAME, value).map_err(|error| {
+runmat-runtime\src\builtins\acceleration\gpu\pagefun.rs	948	value_into_tensor_for	UNKNOWN	tensor_matrix_storage	let tensor = tensor_utils::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\array\creation\colon.rs	447	value_into_tensor_for	SHARED	resident_integer_colon	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, result).map_err(|error| {
+runmat-runtime\src\builtins\array\creation\range.rs	606	value_into_tensor_for	SHARED	range_host	let tensor = tensor::value_into_tensor_for("range", value)
+runmat-runtime\src\builtins\array\indexing\find.rs	1719	value_into_tensor_for	SHARED	find_reads_mirrorless_typed_complex_integer_storage	let linear = tensor::value_into_tensor_for("find", eval.linear_value().expect("linear"))
+runmat-runtime\src\builtins\array\indexing\ind2sub.rs	226	value_into_tensor_for	SHARED	ind2sub_builtin	let indices_tensor = tensor::value_into_tensor_for("ind2sub", indices_value)
+runmat-runtime\src\builtins\array\indexing\sub2ind.rs	254	value_into_tensor_for	SHARED	sub2ind_builtin	let tensor = tensor::value_into_tensor_for("sub2ind", materialised)
+runmat-runtime\src\builtins\array\shape\cat.rs	841	value_into_tensor_for	SHARED	cat_numeric_tensors	let tensor = tensor::value_into_tensor_for("cat", value).map_err(cat_err)?;
+runmat-runtime\src\builtins\array\shape\cat.rs	1040	value_into_tensor_for	SHARED	cat_complex_arrays	let real = tensor::value_into_tensor_for("cat", other).map_err(cat_err)?;
+runmat-runtime\src\builtins\array\shape\cat.rs	1424	value_into_tensor_for	SHARED	cat_gpu_values	tensors.push(tensor::value_into_tensor_for("cat", value).map_err(cat_err)?);
+runmat-runtime\src\builtins\array\shape\circshift.rs	319	value_into_tensor_for	SHARED	circshift_builtin	tensor::value_into_tensor_for("circshift", value).map_err(circshift_internal)?;
+runmat-runtime\src\builtins\array\shape\flip.rs	297	value_into_tensor_for	SHARED	flip_builtin	let tensor = tensor::value_into_tensor_for("flip", Value::Num(n))
+runmat-runtime\src\builtins\array\shape\flip.rs	303	value_into_tensor_for	SHARED	flip_builtin	let tensor = tensor::value_into_tensor_for("flip", Value::Int(i))
+runmat-runtime\src\builtins\array\shape\flip.rs	309	value_into_tensor_for	SHARED	flip_builtin	let tensor = tensor::value_into_tensor_for("flip", Value::Bool(flag))
+runmat-runtime\src\builtins\array\shape\fliplr.rs	215	value_into_tensor_for	SHARED	fliplr_builtin	let tensor = tensor::value_into_tensor_for("fliplr", Value::Num(n))
+runmat-runtime\src\builtins\array\shape\fliplr.rs	222	value_into_tensor_for	SHARED	fliplr_builtin	let tensor = tensor::value_into_tensor_for("fliplr", Value::Int(i))
+runmat-runtime\src\builtins\array\shape\fliplr.rs	229	value_into_tensor_for	SHARED	fliplr_builtin	let tensor = tensor::value_into_tensor_for("fliplr", Value::Bool(flag))
+runmat-runtime\src\builtins\array\shape\flipud.rs	216	value_into_tensor_for	SHARED	flipud_builtin	let tensor = tensor::value_into_tensor_for("flipud", Value::Num(n))
+runmat-runtime\src\builtins\array\shape\flipud.rs	223	value_into_tensor_for	SHARED	flipud_builtin	let tensor = tensor::value_into_tensor_for("flipud", Value::Int(i))
+runmat-runtime\src\builtins\array\shape\flipud.rs	230	value_into_tensor_for	SHARED	flipud_builtin	let tensor = tensor::value_into_tensor_for("flipud", Value::Bool(flag))
+runmat-runtime\src\builtins\array\shape\ipermute.rs	222	value_into_tensor_for	SHARED	ipermute_builtin	let tensor = tensor::value_into_tensor_for("ipermute", value)
+runmat-runtime\src\builtins\array\shape\kron.rs	515	value_into_tensor_for	SHARED	restore_kron_residency	tensor::value_into_tensor_for(BUILTIN_NAME, host)
+runmat-runtime\src\builtins\array\shape\kron.rs	763	value_into_tensor_for	SHARED	value_into_kron_input	tensor::value_into_tensor_for("kron", value)
+runmat-runtime\src\builtins\array\shape\permute.rs	242	value_into_tensor_for	SHARED	permute_builtin	let tensor = tensor::value_into_tensor_for("permute", value)
+runmat-runtime\src\builtins\array\shape\permute.rs	270	value_into_tensor_for	SHARED	parse_order_argument	tensor::value_into_tensor_for(builtin, order).map_err(|e| permute_error(builtin, e))?
+runmat-runtime\src\builtins\array\shape\repelem.rs	348	value_into_tensor_for	SHARED	repelem_host_value	tensor::value_into_tensor_for("repelem", value).map_err(repelem_internal)?;
+runmat-runtime\src\builtins\array\shape\repmat.rs	364	value_into_tensor_for	SHARED	repmat_builtin	let tensor = tensor::value_into_tensor_for("repmat", value).map_err(repmat_internal)?;
+runmat-runtime\src\builtins\array\shape\repmat.rs	482	value_into_tensor_for	SHARED	parse_replication_vector	tensor::value_into_tensor_for("repmat", value.clone()).map_err(repmat_invalid_factors)?;
+runmat-runtime\src\builtins\array\shape\repmat.rs	530	value_into_tensor_for	SHARED	parse_replication_scalar	tensor::value_into_tensor_for("repmat", value.clone()).map_err(repmat_invalid_factors)?;
+runmat-runtime\src\builtins\array\shape\rot90.rs	273	value_into_tensor_for	SHARED	rot90_builtin	let tensor = tensor::value_into_tensor_for("rot90", v)
+runmat-runtime\src\builtins\array\shape\tril.rs	265	value_into_tensor_for	SHARED	tril_builtin	let tensor = tensor::value_into_tensor_for("tril", Value::Num(n))
+runmat-runtime\src\builtins\array\shape\tril.rs	270	value_into_tensor_for	SHARED	tril_builtin	let tensor = tensor::value_into_tensor_for("tril", Value::Int(i.clone()))
+runmat-runtime\src\builtins\array\shape\tril.rs	275	value_into_tensor_for	SHARED	tril_builtin	let tensor = tensor::value_into_tensor_for("tril", Value::Bool(flag))
+runmat-runtime\src\builtins\array\shape\triu.rs	277	value_into_tensor_for	SHARED	triu_builtin	let tensor = tensor::value_into_tensor_for("triu", Value::Num(n))
+runmat-runtime\src\builtins\array\shape\triu.rs	282	value_into_tensor_for	SHARED	triu_builtin	let tensor = tensor::value_into_tensor_for("triu", Value::Int(i.clone()))
+runmat-runtime\src\builtins\array\shape\triu.rs	287	value_into_tensor_for	SHARED	triu_builtin	let tensor = tensor::value_into_tensor_for("triu", Value::Bool(flag))
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	485	value_into_tensor_for	SHARED	intersect_gpu_mixed	let tensor_other = tensor::value_into_tensor_for("intersect", other)
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	557	value_into_tensor_for	SHARED	intersect_host	let tensor_a = tensor::value_into_tensor_for("intersect", left)
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	559	value_into_tensor_for	SHARED	intersect_host	let tensor_b = tensor::value_into_tensor_for("intersect", right)
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	1806	value_into_tensor_for	SHARED	value_into_complex_tensor	let tensor = tensor::value_into_tensor_for("intersect", other)
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	1951	value_into_tensor_for	SHARED	intersect_numeric_sorted	let values = tensor::value_into_tensor_for("intersect", eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	1953	value_into_tensor_for	SHARED	intersect_numeric_sorted	let ia = tensor::value_into_tensor_for("intersect", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	1954	value_into_tensor_for	SHARED	intersect_numeric_sorted	let ib = tensor::value_into_tensor_for("intersect", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2111	value_into_tensor_for	SHARED	intersect_numeric_stable	let values = tensor::value_into_tensor_for("intersect", eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2113	value_into_tensor_for	SHARED	intersect_numeric_stable	let ia = tensor::value_into_tensor_for("intersect", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2114	value_into_tensor_for	SHARED	intersect_numeric_stable	let ib = tensor::value_into_tensor_for("intersect", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2133	value_into_tensor_for	SHARED	intersect_numeric_handles_nan	let values = tensor::value_into_tensor_for("intersect", eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2136	value_into_tensor_for	SHARED	intersect_numeric_handles_nan	let ia = tensor::value_into_tensor_for("intersect", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2137	value_into_tensor_for	SHARED	intersect_numeric_handles_nan	let ib = tensor::value_into_tensor_for("intersect", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2164	value_into_tensor_for	SHARED	intersect_complex_with_real_inputs	let ia = tensor::value_into_tensor_for("intersect", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2165	value_into_tensor_for	SHARED	intersect_complex_with_real_inputs	let ib = tensor::value_into_tensor_for("intersect", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2183	value_into_tensor_for	SHARED	intersect_complex_real_alignment_reads_typed_integer_storage_exactly	let ia = tensor::value_into_tensor_for("intersect", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2184	value_into_tensor_for	SHARED	intersect_complex_real_alignment_reads_typed_integer_storage_exactly	let ib = tensor::value_into_tensor_for("intersect", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2203	value_into_tensor_for	SHARED	intersect_numeric_rows_default	let values = tensor::value_into_tensor_for("intersect", eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2206	value_into_tensor_for	SHARED	intersect_numeric_rows_default	let ia = tensor::value_into_tensor_for("intersect", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2207	value_into_tensor_for	SHARED	intersect_numeric_rows_default	let ib = tensor::value_into_tensor_for("intersect", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2237	value_into_tensor_for	SHARED	intersect_char_elements_basic	let ia = tensor::value_into_tensor_for("intersect", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2238	value_into_tensor_for	SHARED	intersect_char_elements_basic	let ib = tensor::value_into_tensor_for("intersect", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2272	value_into_tensor_for	SHARED	intersect_string_elements_stable	let ia = tensor::value_into_tensor_for("intersect", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2273	value_into_tensor_for	SHARED	intersect_string_elements_stable	let ib = tensor::value_into_tensor_for("intersect", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2381	value_into_tensor_for	SHARED	intersect_gpu_roundtrip	let values = tensor::value_into_tensor_for("intersect", eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2383	value_into_tensor_for	SHARED	intersect_gpu_roundtrip	let ia = tensor::value_into_tensor_for("intersect", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2384	value_into_tensor_for	SHARED	intersect_gpu_roundtrip	let ib = tensor::value_into_tensor_for("intersect", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2405	value_into_tensor_for	SHARED	intersect_two_outputs_from_evaluate	let ia_tensor = tensor::value_into_tensor_for("intersect", ia).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2408	value_into_tensor_for	SHARED	intersect_two_outputs_from_evaluate	let ia_tensor2 = tensor::value_into_tensor_for("intersect", ia2).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2409	value_into_tensor_for	SHARED	intersect_two_outputs_from_evaluate	let ib_tensor2 = tensor::value_into_tensor_for("intersect", ib2).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2434	value_into_tensor_for	SHARED	intersect_wgpu_matches_cpu	tensor::value_into_tensor_for("intersect", cpu_eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2435	value_into_tensor_for	SHARED	intersect_wgpu_matches_cpu	let cpu_ia = tensor::value_into_tensor_for("intersect", cpu_eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2436	value_into_tensor_for	SHARED	intersect_wgpu_matches_cpu	let cpu_ib = tensor::value_into_tensor_for("intersect", cpu_eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2452	value_into_tensor_for	SHARED	intersect_wgpu_matches_cpu	tensor::value_into_tensor_for("intersect", gpu_eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2453	value_into_tensor_for	SHARED	intersect_wgpu_matches_cpu	let gpu_ia = tensor::value_into_tensor_for("intersect", gpu_eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\intersect.rs	2454	value_into_tensor_for	SHARED	intersect_wgpu_matches_cpu	let gpu_ib = tensor::value_into_tensor_for("intersect", gpu_eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\ismember.rs	453	value_into_tensor_for	SHARED	ismember_host	let tensor_a = tensor::value_into_tensor_for("ismember", left)
+runmat-runtime\src\builtins\array\sorting_sets\ismember.rs	455	value_into_tensor_for	SHARED	ismember_host	let tensor_b = tensor::value_into_tensor_for("ismember", right)
+runmat-runtime\src\builtins\array\sorting_sets\ismembertol.rs	494	value_into_tensor_for	SHARED	evaluate_with_options	tensor::value_into_tensor_for(NAME, a).map_err(|_| error(&ERROR_INVALID_INPUT))?;
+runmat-runtime\src\builtins\array\sorting_sets\ismembertol.rs	496	value_into_tensor_for	SHARED	evaluate_with_options	tensor::value_into_tensor_for(NAME, b).map_err(|_| error(&ERROR_INVALID_INPUT))?;
+runmat-runtime\src\builtins\array\sorting_sets\issorted.rs	635	value_into_tensor_for	SHARED	normalize_host_input	let tensor = tensor::value_into_tensor_for("issorted", value)
+runmat-runtime\src\builtins\array\sorting_sets\setdiff.rs	437	value_into_tensor_for	SHARED	setdiff_gpu_mixed	tensor::value_into_tensor_for("setdiff", other).map_err(setdiff_internal_error)?;
+runmat-runtime\src\builtins\array\sorting_sets\setdiff.rs	494	value_into_tensor_for	SHARED	setdiff_host	let tensor_a = tensor::value_into_tensor_for("setdiff", left)
+runmat-runtime\src\builtins\array\sorting_sets\setdiff.rs	496	value_into_tensor_for	SHARED	setdiff_host	let tensor_b = tensor::value_into_tensor_for("setdiff", right)
+runmat-runtime\src\builtins\array\sorting_sets\setdiff.rs	1599	value_into_tensor_for	SHARED	into_numeric_setdiff_result	let values_tensor = tensor::value_into_tensor_for("setdiff", values)
+runmat-runtime\src\builtins\array\sorting_sets\setdiff.rs	1760	value_into_tensor_for	SHARED	setdiff_numeric_sorted_default	let ia = tensor::value_into_tensor_for("setdiff", eval.ia_value()).expect("ia tensor");
+runmat-runtime\src\builtins\array\sorting_sets\setdiff.rs	1855	value_into_tensor_for	SHARED	setdiff_preserves_exact_integer_elements_and_rows	let ia = tensor::value_into_tensor_for("setdiff", ia).expect("indices");
+runmat-runtime\src\builtins\array\sorting_sets\setdiff.rs	1879	value_into_tensor_for	SHARED	setdiff_preserves_exact_integer_elements_and_rows	let ia = tensor::value_into_tensor_for("setdiff", ia).expect("row indices");
+runmat-runtime\src\builtins\array\sorting_sets\setdiff.rs	1933	value_into_tensor_for	SHARED	setdiff_numeric_stable	let ia = tensor::value_into_tensor_for("setdiff", eval.ia_value()).expect("ia tensor");
+runmat-runtime\src\builtins\array\sorting_sets\setdiff.rs	1951	value_into_tensor_for	SHARED	setdiff_numeric_rows_sorted	let ia = tensor::value_into_tensor_for("setdiff", eval.ia_value()).expect("ia tensor");
+runmat-runtime\src\builtins\array\sorting_sets\setdiff.rs	1961	value_into_tensor_for	SHARED	setdiff_numeric_removes_nan	let values = tensor::value_into_tensor_for("setdiff", eval.values_value()).expect("values");
+runmat-runtime\src\builtins\array\sorting_sets\setdiff.rs	1963	value_into_tensor_for	SHARED	setdiff_numeric_removes_nan	let ia = tensor::value_into_tensor_for("setdiff", eval.ia_value()).expect("ia tensor");
+runmat-runtime\src\builtins\array\sorting_sets\setdiff.rs	1981	value_into_tensor_for	SHARED	setdiff_char_elements	let ia = tensor::value_into_tensor_for("setdiff", eval.ia_value()).expect("ia tensor");
+runmat-runtime\src\builtins\array\sorting_sets\setdiff.rs	2021	value_into_tensor_for	SHARED	setdiff_string_rows_stable	let ia = tensor::value_into_tensor_for("setdiff", eval.ia_value()).expect("ia tensor");
+runmat-runtime\src\builtins\array\sorting_sets\setdiff.rs	2106	value_into_tensor_for	SHARED	setdiff_gpu_roundtrip	let ia = tensor::value_into_tensor_for("setdiff", eval.ia_value()).expect("ia tensor");
+runmat-runtime\src\builtins\array\sorting_sets\setdiff.rs	2123	value_into_tensor_for	SHARED	setdiff_wgpu_matches_cpu	let cpu_values = tensor::value_into_tensor_for("setdiff", cpu_eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setdiff.rs	2124	value_into_tensor_for	SHARED	setdiff_wgpu_matches_cpu	let cpu_ia = tensor::value_into_tensor_for("setdiff", cpu_eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setdiff.rs	2139	value_into_tensor_for	SHARED	setdiff_wgpu_matches_cpu	let gpu_values = tensor::value_into_tensor_for("setdiff", gpu_eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setdiff.rs	2140	value_into_tensor_for	SHARED	setdiff_wgpu_matches_cpu	let gpu_ia = tensor::value_into_tensor_for("setdiff", gpu_eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	512	value_into_tensor_for	SHARED	setxor_gpu_mixed	tensor::value_into_tensor_for("setxor", other).map_err(setxor_internal_error)?;
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	592	value_into_tensor_for	SHARED	setxor_host	let tensor_a = tensor::value_into_tensor_for("setxor", left)
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	594	value_into_tensor_for	SHARED	setxor_host	let tensor_b = tensor::value_into_tensor_for("setxor", right)
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	607	value_into_tensor_for	SHARED	value_into_complex_tensor	let tensor = tensor::value_into_tensor_for("setxor", other)
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	672	value_into_tensor_for	SHARED	value_into_char_array	let tensor = tensor::value_into_tensor_for("setxor", value)
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	1913	value_into_tensor_for	SHARED	setxor_numeric_sorted_default_with_indices	let values = tensor::value_into_tensor_for("setxor", eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	1916	value_into_tensor_for	SHARED	setxor_numeric_sorted_default_with_indices	let ia = tensor::value_into_tensor_for("setxor", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	1918	value_into_tensor_for	SHARED	setxor_numeric_sorted_default_with_indices	let ib = tensor::value_into_tensor_for("setxor", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	1945	value_into_tensor_for	SHARED	setxor_preserves_exact_integer_elements_and_rows	let ia = tensor::value_into_tensor_for("setxor", ia).expect("indices");
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	1947	value_into_tensor_for	SHARED	setxor_preserves_exact_integer_elements_and_rows	let ib = tensor::value_into_tensor_for("setxor", ib).expect("indices");
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	1971	value_into_tensor_for	SHARED	setxor_preserves_exact_integer_elements_and_rows	let ia = tensor::value_into_tensor_for("setxor", ia).expect("row indices");
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	1973	value_into_tensor_for	SHARED	setxor_preserves_exact_integer_elements_and_rows	let ib = tensor::value_into_tensor_for("setxor", ib).expect("row indices");
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	1985	value_into_tensor_for	SHARED	setxor_numeric_integer_and_double_preserve_exact_target_storage	let values = tensor::value_into_tensor_for("setxor", values).expect("values");
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	1991	value_into_tensor_for	SHARED	setxor_numeric_integer_and_double_preserve_exact_target_storage	let ia = tensor::value_into_tensor_for("setxor", ia).expect("indices");
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	1993	value_into_tensor_for	SHARED	setxor_numeric_integer_and_double_preserve_exact_target_storage	let ib = tensor::value_into_tensor_for("setxor", ib).expect("indices");
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2006	value_into_tensor_for	SHARED	setxor_numeric_integer_and_double_preserve_exact_target_storage	let values = tensor::value_into_tensor_for("setxor", values).expect("row values");
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2012	value_into_tensor_for	SHARED	setxor_numeric_integer_and_double_preserve_exact_target_storage	let ia = tensor::value_into_tensor_for("setxor", ia).expect("row indices");
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2014	value_into_tensor_for	SHARED	setxor_numeric_integer_and_double_preserve_exact_target_storage	let ib = tensor::value_into_tensor_for("setxor", ib).expect("row indices");
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2038	value_into_tensor_for	SHARED	setxor_numeric_preserves_row_vector_shape_when_both_inputs_are_rows	let values = tensor::value_into_tensor_for("setxor", eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2041	value_into_tensor_for	SHARED	setxor_numeric_preserves_row_vector_shape_when_both_inputs_are_rows	let ia = tensor::value_into_tensor_for("setxor", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2043	value_into_tensor_for	SHARED	setxor_numeric_preserves_row_vector_shape_when_both_inputs_are_rows	let ib = tensor::value_into_tensor_for("setxor", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2052	value_into_tensor_for	SHARED	setxor_numeric_preserves_matching_dtype	let values = tensor::value_into_tensor_for("setxor", eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2106	value_into_tensor_for	SHARED	setxor_double_single_promotion_preserves_origin_and_single_class	let ia = tensor::value_into_tensor_for("setxor", ia).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2107	value_into_tensor_for	SHARED	setxor_double_single_promotion_preserves_origin_and_single_class	let ib = tensor::value_into_tensor_for("setxor", ib).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2124	value_into_tensor_for	SHARED	setxor_double_single_promotion_preserves_origin_and_single_class	let ia = tensor::value_into_tensor_for("setxor", ia).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2125	value_into_tensor_for	SHARED	setxor_double_single_promotion_preserves_origin_and_single_class	let ib = tensor::value_into_tensor_for("setxor", ib).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2174	value_into_tensor_for	SHARED	setxor_numeric_double_and_nondouble_returns_nondouble_dtype	let values = tensor::value_into_tensor_for("setxor", eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2199	value_into_tensor_for	SHARED	setxor_numeric_stable_order	let values = tensor::value_into_tensor_for("setxor", eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2201	value_into_tensor_for	SHARED	setxor_numeric_stable_order	let ia = tensor::value_into_tensor_for("setxor", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2203	value_into_tensor_for	SHARED	setxor_numeric_stable_order	let ib = tensor::value_into_tensor_for("setxor", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2212	value_into_tensor_for	SHARED	setxor_treats_nan_values_as_distinct	let values = tensor::value_into_tensor_for("setxor", eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2219	value_into_tensor_for	SHARED	setxor_treats_nan_values_as_distinct	let ia = tensor::value_into_tensor_for("setxor", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2221	value_into_tensor_for	SHARED	setxor_treats_nan_values_as_distinct	let ib = tensor::value_into_tensor_for("setxor", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2241	value_into_tensor_for	SHARED	setxor_numeric_rows_sorted	let values = tensor::value_into_tensor_for("setxor", eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2244	value_into_tensor_for	SHARED	setxor_numeric_rows_sorted	let ia = tensor::value_into_tensor_for("setxor", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2246	value_into_tensor_for	SHARED	setxor_numeric_rows_sorted	let ib = tensor::value_into_tensor_for("setxor", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2260	value_into_tensor_for	SHARED	setxor_complex_values	let ia = tensor::value_into_tensor_for("setxor", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2262	value_into_tensor_for	SHARED	setxor_complex_values	let ib = tensor::value_into_tensor_for("setxor", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2301	value_into_tensor_for	SHARED	setxor_char_elements	let ia = tensor::value_into_tensor_for("setxor", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2303	value_into_tensor_for	SHARED	setxor_char_elements	let ib = tensor::value_into_tensor_for("setxor", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2317	value_into_tensor_for	SHARED	setxor_char_and_numeric_compare_character_codes	let ia = tensor::value_into_tensor_for("setxor", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2319	value_into_tensor_for	SHARED	setxor_char_and_numeric_compare_character_codes	let ib = tensor::value_into_tensor_for("setxor", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2377	value_into_tensor_for	SHARED	setxor_string_rows_stable	let ia = tensor::value_into_tensor_for("setxor", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2379	value_into_tensor_for	SHARED	setxor_string_rows_stable	let ib = tensor::value_into_tensor_for("setxor", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2404	value_into_tensor_for	SHARED	setxor_gpu_roundtrip	let values = tensor::value_into_tensor_for("setxor", eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2406	value_into_tensor_for	SHARED	setxor_gpu_roundtrip	let ia = tensor::value_into_tensor_for("setxor", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2408	value_into_tensor_for	SHARED	setxor_gpu_roundtrip	let ib = tensor::value_into_tensor_for("setxor", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2430	value_into_tensor_for	SHARED	setxor_gpu_real_and_host_complex_match_host_promotion	let ia = tensor::value_into_tensor_for("setxor", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2432	value_into_tensor_for	SHARED	setxor_gpu_real_and_host_complex_match_host_promotion	let ib = tensor::value_into_tensor_for("setxor", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2483	value_into_tensor_for	SHARED	setxor_accepts_scalar_inputs	let values = tensor::value_into_tensor_for("setxor", eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2488	value_into_tensor_for	SHARED	setxor_accepts_scalar_inputs	let ia = tensor::value_into_tensor_for("setxor", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\setxor.rs	2490	value_into_tensor_for	SHARED	setxor_accepts_scalar_inputs	let ib = tensor::value_into_tensor_for("setxor", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\sort.rs	479	value_into_tensor_for	SHARED	sort_host	tensor::value_into_tensor_for("sort", other).map_err(sort_invalid_argument)?;
+runmat-runtime\src\builtins\array\sorting_sets\sortrows.rs	524	value_into_tensor_for	SHARED	sortrows_host_with_args	let tensor = tensor::value_into_tensor_for("sortrows", value)
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	472	value_into_tensor_for	SHARED	union_gpu_mixed	tensor::value_into_tensor_for("union", other).map_err(|e| union_internal_error(e))?;
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	529	value_into_tensor_for	SHARED	union_host	let tensor_a = tensor::value_into_tensor_for("union", left)
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	531	value_into_tensor_for	SHARED	union_host	let tensor_b = tensor::value_into_tensor_for("union", right)
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	1359	value_into_tensor_for	SHARED	into_numeric_union_result	tensor::value_into_tensor_for("union", values).map_err(|e| union_internal_error(e))?;
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2118	value_into_tensor_for	SHARED	union_numeric_sorted_default	let ia = tensor::value_into_tensor_for("union", eval.ia_value()).expect("ia tensor");
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2121	value_into_tensor_for	SHARED	union_numeric_sorted_default	let ib = tensor::value_into_tensor_for("union", eval.ib_value()).expect("ib tensor");
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2235	value_into_tensor_for	SHARED	union_preserves_exact_integer_elements_and_rows	let ia = tensor::value_into_tensor_for("union", ia).expect("indices");
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2237	value_into_tensor_for	SHARED	union_preserves_exact_integer_elements_and_rows	let ib = tensor::value_into_tensor_for("union", ib).expect("indices");
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2268	value_into_tensor_for	SHARED	union_preserves_exact_integer_elements_and_rows	let ia = tensor::value_into_tensor_for("union", ia).expect("row indices");
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2270	value_into_tensor_for	SHARED	union_preserves_exact_integer_elements_and_rows	let ib = tensor::value_into_tensor_for("union", ib).expect("row indices");
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2351	value_into_tensor_for	SHARED	union_numeric_stable_order	let ia = tensor::value_into_tensor_for("union", eval.ia_value()).expect("ia tensor");
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2353	value_into_tensor_for	SHARED	union_numeric_stable_order	let ib = tensor::value_into_tensor_for("union", eval.ib_value()).expect("ib tensor");
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2363	value_into_tensor_for	SHARED	union_numeric_sorted_places_nan_last	let values = tensor::value_into_tensor_for("union", eval.values_value()).expect("values");
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2368	value_into_tensor_for	SHARED	union_numeric_sorted_places_nan_last	let ia = tensor::value_into_tensor_for("union", eval.ia_value()).expect("ia tensor");
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2370	value_into_tensor_for	SHARED	union_numeric_sorted_places_nan_last	let ib = tensor::value_into_tensor_for("union", eval.ib_value()).expect("ib tensor");
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2388	value_into_tensor_for	SHARED	union_numeric_rows_sorted	let ia = tensor::value_into_tensor_for("union", eval.ia_value()).expect("ia tensor");
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2390	value_into_tensor_for	SHARED	union_numeric_rows_sorted	let ib = tensor::value_into_tensor_for("union", eval.ib_value()).expect("ib tensor");
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2413	value_into_tensor_for	SHARED	union_numeric_rows_stable_preserves_first_occurrence	let ia_tensor = tensor::value_into_tensor_for("union", ia).expect("ia tensor");
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2415	value_into_tensor_for	SHARED	union_numeric_rows_stable_preserves_first_occurrence	let ib_tensor = tensor::value_into_tensor_for("union", ib).expect("ib tensor");
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2433	value_into_tensor_for	SHARED	union_char_elements	let ia = tensor::value_into_tensor_for("union", eval.ia_value()).expect("ia tensor");
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2435	value_into_tensor_for	SHARED	union_char_elements	let ib = tensor::value_into_tensor_for("union", eval.ib_value()).expect("ib tensor");
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2485	value_into_tensor_for	SHARED	union_string_rows_stable	let ia = tensor::value_into_tensor_for("union", eval.ia_value()).expect("ia tensor");
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2487	value_into_tensor_for	SHARED	union_string_rows_stable	let ib = tensor::value_into_tensor_for("union", eval.ib_value()).expect("ib tensor");
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2513	value_into_tensor_for	SHARED	union_gpu_roundtrip	let values = tensor::value_into_tensor_for("union", eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2515	value_into_tensor_for	SHARED	union_gpu_roundtrip	let ia = tensor::value_into_tensor_for("union", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2517	value_into_tensor_for	SHARED	union_gpu_roundtrip	let ib = tensor::value_into_tensor_for("union", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2613	value_into_tensor_for	SHARED	union_accepts_scalar_inputs	let ia = tensor::value_into_tensor_for("union", eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2615	value_into_tensor_for	SHARED	union_accepts_scalar_inputs	let ib = tensor::value_into_tensor_for("union", eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2631	value_into_tensor_for	SHARED	union_wgpu_matches_cpu	let cpu_values = tensor::value_into_tensor_for("union", cpu_eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2632	value_into_tensor_for	SHARED	union_wgpu_matches_cpu	let cpu_ia = tensor::value_into_tensor_for("union", cpu_eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2633	value_into_tensor_for	SHARED	union_wgpu_matches_cpu	let cpu_ib = tensor::value_into_tensor_for("union", cpu_eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2648	value_into_tensor_for	SHARED	union_wgpu_matches_cpu	let gpu_values = tensor::value_into_tensor_for("union", gpu_eval.values_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2649	value_into_tensor_for	SHARED	union_wgpu_matches_cpu	let gpu_ia = tensor::value_into_tensor_for("union", gpu_eval.ia_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\union.rs	2650	value_into_tensor_for	SHARED	union_wgpu_matches_cpu	let gpu_ib = tensor::value_into_tensor_for("union", gpu_eval.ib_value()).unwrap();
+runmat-runtime\src\builtins\array\sorting_sets\unique.rs	1981	value_into_tensor_for	SHARED	into_numeric_unique_result	let values_tensor = tensor::value_into_tensor_for("unique", values)
+runmat-runtime\src\builtins\cells\core\mat2cell.rs	361	value_into_tensor_for	SHARED	try_new	let tensor = tensor::value_into_tensor_for("mat2cell", Value::Num(n))
+runmat-runtime\src\builtins\cells\core\mat2cell.rs	366	value_into_tensor_for	SHARED	try_new	let tensor = tensor::value_into_tensor_for("mat2cell", Value::Int(i.clone()))
+runmat-runtime\src\builtins\cells\core\mat2cell.rs	371	value_into_tensor_for	SHARED	try_new	let tensor = tensor::value_into_tensor_for("mat2cell", Value::Bool(b))
+runmat-runtime\src\builtins\common\tensor.rs	279	value_into_tensor	LOCAL_DEF	value_to_tensor	value_into_tensor(value.clone())
+runmat-runtime\src\builtins\control\db.rs	360	value_into_tensor_for	SHARED	magnitude_input	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, other)
+runmat-runtime\src\builtins\control\db.rs	405	value_into_tensor_for	SHARED	power_input	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, other)
+runmat-runtime\src\builtins\control\db.rs	435	value_into_tensor_for	SHARED	resistance_input	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, other)
+runmat-runtime\src\builtins\control\impulse.rs	730	value_into_tensor_for	SHARED	time_vector_from_value	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value).map_err(|err| {
+runmat-runtime\src\builtins\datetime\mod.rs	890	value_into_tensor_for	SHARED	tensor_from_numeric	tensor::value_into_tensor_for(context, value)
+runmat-runtime\src\builtins\deep_learning\autodiff.rs	303	value_into_tensor_for	SHARED	host_tensor_from_value	other => tensor::value_into_tensor_for(function, other.clone())
+runmat-runtime\src\builtins\deep_learning\model.rs	442	value_into_tensor_for	SHARED	input_tensor	other => crate::builtins::common::tensor::value_into_tensor_for(function, other)
+runmat-runtime\src\builtins\deep_learning\model.rs	1036	value_into_tensor_for	SHARED	tensor_property	crate::builtins::common::tensor::value_into_tensor_for(function, value)
+runmat-runtime\src\builtins\deep_learning\supervised.rs	276	value_into_tensor_for	SHARED	numeric_matrix	let tensor = crate::builtins::common::tensor::value_into_tensor_for(function, value)
+runmat-runtime\src\builtins\duration\mod.rs	475	value_into_tensor_for	SHARED	tensor_from_numeric	tensor::value_into_tensor_for(context, value)
+runmat-runtime\src\builtins\finance\macd.rs	408	value_into_tensor_for	SHARED	tensor_from_numeric_value	let tensor = tensor::value_into_tensor_for(NAME, value)
+runmat-runtime\src\builtins\image\color\common.rs	197	value_into_tensor_for	SHARED	restore_resident_numeric_result_for_sources	let tensor = match tensor::value_into_tensor_for(name, value.clone()) {
+runmat-runtime\src\builtins\image\color\common.rs	389	value_into_tensor_for	SHARED	gather_tensor	tensor::value_into_tensor_for(name, gathered).map_err(|err| builtin_error(name, err))
+runmat-runtime\src\builtins\image\color\gray2rgb.rs	213	value_into_tensor_for	SHARED	gray2rgb_numeric	let tensor = crate::builtins::common::tensor::value_into_tensor_for(NAME, gathered)
+runmat-runtime\src\builtins\image\filters\filter2.rs	383	value_into_tensor_for	SHARED	filter2_host	let kernel_tensor = tensor::value_into_tensor_for(FILTER2_BUILTIN, kernel_value)
+runmat-runtime\src\builtins\image\filters\filter2.rs	385	value_into_tensor_for	SHARED	filter2_host	let image_tensor = tensor::value_into_tensor_for(FILTER2_BUILTIN, image_value)
+runmat-runtime\src\builtins\image\filters\filter2.rs	465	value_into_tensor_for	SHARED	filter2_gpu	let tensor = tensor::value_into_tensor_for(FILTER2_BUILTIN, other)
+runmat-runtime\src\builtins\image\filters\imfilter.rs	491	value_into_tensor_for	SHARED	imfilter_host_value	let image_tensor = tensor::value_into_tensor_for(IMFILTER_BUILTIN, image_value)
+runmat-runtime\src\builtins\image\filters\imfilter.rs	698	value_into_tensor_for	SHARED	imfilter_gpu_host_fallback	let image_tensor = tensor::value_into_tensor_for(IMFILTER_BUILTIN, image)
+runmat-runtime\src\builtins\image\filters\imfilter.rs	1895	value_into_tensor_for	SHARED	specifying_numeric_pad_value_matches_manual_options	let via_tensor = tensor::value_into_tensor_for("imfilter", via_builtin).expect("tensor");
+runmat-runtime\src\builtins\io\tabular\csvwrite.rs	335	value_into_tensor_for	SHARED	from_value	value => tensor::value_into_tensor_for("csvwrite", value)
+runmat-runtime\src\builtins\io\tabular\dlmwrite.rs	428	value_into_tensor_for	SHARED	dlmwrite_builtin	let tensor = tensor::value_into_tensor_for("dlmwrite", gathered_data)
+runmat-runtime\src\builtins\io\tabular\writematrix.rs	638	value_into_tensor_for	SHARED	from_value	let tensor = tensor::value_into_tensor_for("writematrix", other)
+runmat-runtime\src\builtins\logical\bit\not.rs	567	value_to_tensor	SHARED	not_wgpu_matches_host_path	let cpu_tensor = tensor::value_to_tensor(&cpu).expect("cpu tensor");
+runmat-runtime\src\builtins\math\elementwise\abs.rs	158	value_into_tensor_for	SHARED	abs_gpu	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, host)
+runmat-runtime\src\builtins\math\elementwise\abs.rs	182	value_into_tensor_for	SHARED	abs_real	let tensor = tensor::value_into_tensor_for("abs", value)
+runmat-runtime\src\builtins\math\elementwise\angle.rs	209	value_into_tensor_for	SHARED	angle_real	let tensor = tensor::value_into_tensor_for("angle", value)
+runmat-runtime\src\builtins\math\elementwise\complex.rs	691	value_into_tensor_for	SHARED	value_into_real_input	other => tensor::value_into_tensor_for(BUILTIN_NAME, other)
+runmat-runtime\src\builtins\math\elementwise\conj.rs	254	value_into_tensor_for	SHARED	conj_real	let tensor = tensor::value_into_tensor_for("conj", value)
+runmat-runtime\src\builtins\math\elementwise\erf.rs	248	value_into_tensor_for	SHARED	erf_real	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\math\elementwise\erfcinv.rs	261	value_into_tensor_for	SHARED	erfcinv_real	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\math\elementwise\exp.rs	296	value_into_tensor_for	SHARED	exp_real	let tensor = tensor::value_into_tensor_for("exp", value)
+runmat-runtime\src\builtins\math\elementwise\expm1.rs	283	value_into_tensor_for	SHARED	expm1_real	let tensor = tensor::value_into_tensor_for("expm1", value)
+runmat-runtime\src\builtins\math\elementwise\factorial.rs	234	value_into_tensor_for	SHARED	factorial_builtin	let tensor = tensor::value_into_tensor_for("factorial", other)
+runmat-runtime\src\builtins\math\elementwise\factorial.rs	545	value_into_tensor_for	SHARED	convert_to_gpu_like	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, Value::Int(i))
+runmat-runtime\src\builtins\math\elementwise\gammaln.rs	369	value_into_tensor_for	SHARED	gammaln_real	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\math\elementwise\heaviside.rs	297	value_into_tensor_for	SHARED	heaviside_gpu	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, downloaded)
+runmat-runtime\src\builtins\math\elementwise\heaviside.rs	340	value_into_tensor_for	SHARED	heaviside_real	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\math\elementwise\hypot.rs	557	value_into_tensor_for	SHARED	value_into_hypot_tensor	tensor::value_into_tensor_for("hypot", other)
+runmat-runtime\src\builtins\math\elementwise\imag.rs	258	value_into_tensor_for	SHARED	imag_real	let tensor = tensor::value_into_tensor_for("imag", value)
+runmat-runtime\src\builtins\math\elementwise\ldivide.rs	376	value_into_tensor_for	SHARED	restore_ldivide_residency	tensor::value_into_tensor_for(BUILTIN_NAME, host)
+runmat-runtime\src\builtins\math\elementwise\log.rs	370	value_into_tensor_for	SHARED	log_real	let tensor = tensor::value_into_tensor_for("log", value)
+runmat-runtime\src\builtins\math\elementwise\log10.rs	322	value_into_tensor_for	SHARED	log10_real	let tensor = tensor::value_into_tensor_for("log10", value)
+runmat-runtime\src\builtins\math\elementwise\log1p.rs	358	value_into_tensor_for	SHARED	log1p_real	let tensor = tensor::value_into_tensor_for("log1p", value)
+runmat-runtime\src\builtins\math\elementwise\log2.rs	365	value_into_tensor_for	SHARED	log2_real	let tensor = tensor::value_into_tensor_for("log2", value)
+runmat-runtime\src\builtins\math\elementwise\nextpow2.rs	183	value_into_tensor_for	SHARED	nextpow2_host	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\math\elementwise\pow2.rs	402	value_into_tensor_for	SHARED	pow2_real	let tensor = tensor::value_into_tensor_for("pow2", value)
+runmat-runtime\src\builtins\math\elementwise\pow2.rs	676	value_into_tensor_for	SHARED	value_into_numeric_array	let tensor = tensor::value_into_tensor_for(name, other).map_err(|e| {
+runmat-runtime\src\builtins\math\elementwise\real.rs	199	value_into_tensor_for	SHARED	real_real	let tensor = tensor::value_into_tensor_for("real", value)
+runmat-runtime\src\builtins\math\elementwise\realsqrt.rs	237	value_into_tensor_for	SHARED	realsqrt_real	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\math\elementwise\sign.rs	231	value_into_tensor_for	SHARED	sign_real	let tensor = tensor::value_into_tensor_for("sign", value)
+runmat-runtime\src\builtins\math\elementwise\sqrt.rs	253	value_into_tensor_for	SHARED	sqrt_real	let tensor = tensor::value_into_tensor_for("sqrt", value)
+runmat-runtime\src\builtins\math\fft\fftshift.rs	291	value_into_tensor_for	SHARED	fftshift_builtin	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value).map_err(|detail| {
+runmat-runtime\src\builtins\math\fft\ifftshift.rs	317	value_into_tensor_for	SHARED	ifftshift_builtin	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value).map_err(|detail| {
+runmat-runtime\src\builtins\math\interpolation\interp2.rs	711	value_into_tensor_for	SHARED	z_tensor	tensor::value_into_tensor_for(NAME, gathered).map_err(|err| interp2_invalid_input(&err))?;
+runmat-runtime\src\builtins\math\interpolation\interp2.rs	741	value_into_tensor_for	SHARED	axis_from_value	let tensor_value = tensor::value_into_tensor_for(NAME, gathered.clone());
+runmat-runtime\src\builtins\math\interpolation\pp.rs	96	value_into_tensor_for	SHARED	query_points	let tensor = tensor::value_into_tensor_for(name, gathered)
+runmat-runtime\src\builtins\math\interpolation\pp.rs	111	value_into_tensor_for	SHARED	vector_from_value	let tensor = tensor::value_into_tensor_for(name, gathered)
+runmat-runtime\src\builtins\math\interpolation\pp.rs	129	value_into_tensor_for	SHARED	series_from_values	let y_tensor = tensor::value_into_tensor_for(name, y_host)
+runmat-runtime\src\builtins\math\interpolation\pp.rs	139	value_into_tensor_for	SHARED	implicit_series_from_values	let y_tensor = tensor::value_into_tensor_for(name, y_host)
+runmat-runtime\src\builtins\math\interpolation\pp.rs	339	value_into_tensor_for	SHARED	pp_from_value	let coefs_tensor = tensor::value_into_tensor_for(name, coefs_host)
+runmat-runtime\src\builtins\math\linalg\ops\cross.rs	431	value_into_tensor_for	SHARED	cross_builtin	tensor::value_into_tensor_for(CROSS_NAME, lhs_host).map_err(cross_invalid_input)?;
+runmat-runtime\src\builtins\math\linalg\ops\cross.rs	433	value_into_tensor_for	SHARED	cross_builtin	tensor::value_into_tensor_for(CROSS_NAME, rhs_host).map_err(cross_invalid_input)?;
+runmat-runtime\src\builtins\math\linalg\ops\dot.rs	342	value_into_tensor_for	SHARED	dot_builtin	tensor::value_into_tensor_for(DOT_NAME, lhs_host).map_err(dot_invalid_input)?;
+runmat-runtime\src\builtins\math\linalg\ops\dot.rs	344	value_into_tensor_for	SHARED	dot_builtin	tensor::value_into_tensor_for(DOT_NAME, rhs_host).map_err(dot_invalid_input)?;
+runmat-runtime\src\builtins\math\linalg\ops\mldivide.rs	406	value_into_tensor_for	SHARED	classify_numeric	tensor::value_into_tensor_for(NAME, other).map_err(mldivide_invalid_input)?;
+runmat-runtime\src\builtins\math\linalg\ops\mrdivide.rs	406	value_into_tensor_for	SHARED	classify_numeric	tensor::value_into_tensor_for(NAME, other).map_err(mrdivide_invalid_input)?;
+runmat-runtime\src\builtins\math\linalg\ops\trace.rs	218	value_into_tensor_for	SHARED	trace_numeric	let tensor = tensor::value_into_tensor_for(NAME, value).map_err(trace_invalid_input)?;
+runmat-runtime\src\builtins\math\linalg\solve\cond.rs	274	value_into_tensor_for	SHARED	cond_builtin	let tensor = tensor::value_into_tensor_for(NAME, other).map_err(builtin_error)?;
+runmat-runtime\src\builtins\math\linalg\solve\cond.rs	328	value_into_tensor_for	SHARED	cond_gpu	let tensor = tensor::value_into_tensor_for(NAME, gathered).map_err(builtin_error)?;
+runmat-runtime\src\builtins\math\linalg\solve\cond.rs	365	value_into_tensor_for	SHARED	cond_gpu	let tensor = tensor::value_into_tensor_for(NAME, other).map_err(builtin_error)?;
+runmat-runtime\src\builtins\math\linalg\solve\det.rs	229	value_into_tensor_for	SHARED	det_builtin	let tensor = tensor::value_into_tensor_for(NAME, other).map_err(builtin_error)?;
+runmat-runtime\src\builtins\math\linalg\solve\inv.rs	207	value_into_tensor_for	SHARED	inv_builtin	let tensor = tensor::value_into_tensor_for(NAME, other).map_err(builtin_error)?;
+runmat-runtime\src\builtins\math\linalg\solve\inv.rs	285	value_into_tensor_for	SHARED	inv_gpu	let tensor = tensor::value_into_tensor_for(NAME, gathered).map_err(builtin_error)?;
+runmat-runtime\src\builtins\math\linalg\solve\norm.rs	312	value_into_tensor_for	SHARED	norm_builtin	let tensor = tensor::value_into_tensor_for(NAME, other).map_err(builtin_error)?;
+runmat-runtime\src\builtins\math\linalg\solve\null.rs	303	value_into_tensor_for	SHARED	null_builtin	let tensor = tensor::value_into_tensor_for(NAME, other).map_err(input_error)?;
+runmat-runtime\src\builtins\math\linalg\solve\pinv.rs	316	value_into_tensor_for	SHARED	pinv_builtin	let tensor = tensor::value_into_tensor_for(NAME, other).map_err(builtin_error)?;
+runmat-runtime\src\builtins\math\linalg\solve\rank.rs	321	value_into_tensor_for	SHARED	rank_builtin	let tensor = tensor::value_into_tensor_for(NAME, other).map_err(builtin_error)?;
+runmat-runtime\src\builtins\math\linalg\solve\rank.rs	395	value_into_tensor_for	SHARED	rank_scalar_from_value	let tensor = tensor::value_into_tensor_for(NAME, other).map_err(builtin_error)?;
+runmat-runtime\src\builtins\math\linalg\solve\rcond.rs	217	value_into_tensor_for	SHARED	rcond_builtin	let matrix = tensor::value_into_tensor_for(NAME, other).map_err(builtin_error)?;
+runmat-runtime\src\builtins\math\linalg\solve\rcond.rs	301	value_into_tensor_for	SHARED	rcond_gpu	let tensor = tensor::value_into_tensor_for(NAME, other).map_err(builtin_error)?;
+runmat-runtime\src\builtins\math\linalg\solve\rref.rs	342	value_into_tensor_for	SHARED	rref_eval_from_value	let tensor = tensor::value_into_tensor_for(NAME, other).map_err(input_error)?;
+runmat-runtime\src\builtins\math\linalg\solve\vecnorm.rs	335	value_into_tensor_for	SHARED	vecnorm_builtin	let tensor = tensor::value_into_tensor_for(NAME, other).map_err(input_error)?;
+runmat-runtime\src\builtins\math\linalg\structure\bandwidth.rs	373	value_into_tensor_for	LOCAL_DEF	from_value	let tensor = value_into_tensor_for(NAME, other)?;
+runmat-runtime\src\builtins\math\linalg\structure\ishermitian.rs	377	value_into_tensor_for	LOCAL_DEF	from_value	let tensor = value_into_tensor_for(v)?;
+runmat-runtime\src\builtins\math\linalg\structure\issymmetric.rs	377	value_into_tensor_for	LOCAL_DEF	from_value	let tensor = value_into_tensor_for(value)?;
+runmat-runtime\src\builtins\math\linalg\structure\symrcm.rs	181	value_into_tensor_for	LOCAL_DEF	symrcm_builtin	let tensor = value_into_tensor_for(other)?;
+runmat-runtime\src\builtins\math\reduction\bounds.rs	223	value_into_tensor_for	SHARED	upload_bounds_value	let tensor = tensor::value_into_tensor_for("bounds", value)
+runmat-runtime\src\builtins\math\reduction\cummax.rs	585	value_into_tensor_for	SHARED	cummax_host_floating	let tensor = tensor::value_into_tensor_for("cummax", value)
+runmat-runtime\src\builtins\math\reduction\cummin.rs	585	value_into_tensor_for	SHARED	cummin_host_floating	let tensor = tensor::value_into_tensor_for("cummin", value)
+runmat-runtime\src\builtins\math\reduction\cumprod.rs	565	value_into_tensor_for	SHARED	cumprod_host_floating	let tensor = tensor::value_into_tensor_for("cumprod", value)
+runmat-runtime\src\builtins\math\reduction\cumsum.rs	529	value_into_tensor_for	SHARED	cumsum_host_floating	let tensor = tensor::value_into_tensor_for("cumsum", value)
+runmat-runtime\src\builtins\math\reduction\cumtrapz.rs	676	value_into_tensor_for	SHARED	cumtrapz_builtin	let tensor = crate::builtins::common::tensor::value_into_tensor_for(NAME, other)
+runmat-runtime\src\builtins\math\reduction\diff.rs	343	value_into_tensor_for	SHARED	diff_builtin	tensor::value_into_tensor_for("diff", value).map_err(diff_invalid_input)?;
+runmat-runtime\src\builtins\math\reduction\diff.rs	569	value_into_tensor_for	SHARED	diff_gpu	let tensor = tensor::value_into_tensor_for(NAME, Value::Bool(flag))
+runmat-runtime\src\builtins\math\reduction\gradient.rs	459	value_into_tensor_for	SHARED	evaluate_host_gradient_outputs	tensor::value_into_tensor_for(NAME, value).map_err(gradient_invalid_input)?;
+runmat-runtime\src\builtins\math\reduction\gradient.rs	756	value_into_tensor_for	SHARED	parse_host_spacing_argument	tensor::value_into_tensor_for(NAME, value.clone()).map_err(gradient_invalid_argument)?;
+runmat-runtime\src\builtins\math\reduction\integration_common.rs	202	value_into_tensor_for	SHARED	spacing_from_value	tensor::value_into_tensor_for(name, value).map_err(|err| integration_error(name, err))?;
+runmat-runtime\src\builtins\math\reduction\integration_common.rs	375	value_into_tensor_for	SHARED	value_into_complex_tensor	let tensor = tensor::value_into_tensor_for(name, other)
+runmat-runtime\src\builtins\math\reduction\mean.rs	1781	value_into_tensor_for	SHARED	mean_host	let tensor = tensor::value_into_tensor_for("mean", value).map_err(mean_invalid_input)?;
+runmat-runtime\src\builtins\math\reduction\median.rs	615	value_into_tensor_for	SHARED	median_host	tensor::value_into_tensor_for("median", other).map_err(median_invalid_input)?;
+runmat-runtime\src\builtins\math\reduction\moving.rs	919	value_into_tensor_for	SHARED	moving_builtin	let tensor = tensor::value_into_tensor_for(name, other)
+runmat-runtime\src\builtins\math\reduction\prod.rs	800	value_into_tensor_for	SHARED	prod_host	let tensor = tensor::value_into_tensor_for("prod", value)?;
+runmat-runtime\src\builtins\math\reduction\std.rs	651	value_into_tensor_for	SHARED	std_host	let tensor = tensor::value_into_tensor_for("std", value).map_err(std_invalid_input)?;
+runmat-runtime\src\builtins\math\reduction\sum.rs	766	value_into_tensor	SHARED	sum_host	let tensor = tensor::value_into_tensor(value).map_err(sum_invalid_input)?;
+runmat-runtime\src\builtins\math\reduction\trapz.rs	385	value_into_tensor_for	SHARED	trapz_builtin	let tensor = crate::builtins::common::tensor::value_into_tensor_for(NAME, other)
+runmat-runtime\src\builtins\math\reduction\var.rs	608	value_into_tensor_for	SHARED	var_host	let tensor = tensor::value_into_tensor_for("var", value).map_err(var_invalid_input)?;
+runmat-runtime\src\builtins\math\rounding\ceil.rs	215	value_into_tensor_for	SHARED	ceil_numeric	let tensor = tensor::value_into_tensor_for("ceil", value)
+runmat-runtime\src\builtins\math\rounding\fix.rs	281	value_into_tensor_for	SHARED	fix_numeric	let tensor = tensor::value_into_tensor_for("fix", other)
+runmat-runtime\src\builtins\math\rounding\floor.rs	232	value_into_tensor_for	SHARED	floor_numeric	let tensor = tensor::value_into_tensor_for("floor", value)
+runmat-runtime\src\builtins\math\rounding\mod.rs	475	value_into_tensor_for	SHARED	value_into_numeric_array	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, other)
+runmat-runtime\src\builtins\math\rounding\rem.rs	464	value_into_tensor_for	SHARED	value_into_numeric_array	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, other)
+runmat-runtime\src\builtins\math\rounding\round.rs	347	value_into_tensor_for	SHARED	round_numeric	let tensor = tensor::value_into_tensor_for("round", other)
+runmat-runtime\src\builtins\math\signal\filtfilt.rs	718	value_to_tensor	SHARED	gpu_filter_pass	other => tensor::value_to_tensor(&other)
+runmat-runtime\src\builtins\math\signal\gauspuls.rs	719	value_into_tensor_for	SHARED	gauspuls_real	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\math\signal\gauspuls.rs	748	value_into_tensor_for	SHARED	gauspuls_components_value	other => tensor::value_into_tensor_for(BUILTIN_NAME, other)
+runmat-runtime\src\builtins\math\signal\hilbert.rs	316	value_into_tensor_for	SHARED	hilbert_builtin	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, other).map_err(|detail| {
+runmat-runtime\src\builtins\math\signal\hilbert.rs	412	value_into_tensor_for	SHARED	hilbert_gpu_tensor	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, other).map_err(|detail| {
+runmat-runtime\src\builtins\math\signal\pulstran.rs	470	value_into_tensor_for	SHARED	real_tensor_arg	other => tensor::value_into_tensor_for(BUILTIN_NAME, other)
+runmat-runtime\src\builtins\math\signal\rectpuls.rs	352	value_into_tensor_for	SHARED	rectpuls_input_tensor	other => tensor::value_into_tensor_for(BUILTIN_NAME, other)
+runmat-runtime\src\builtins\math\signal\sample_rate.rs	1334	value_into_tensor_for	SHARED	parse_filter_vector	let tensor = tensor::value_into_tensor_for(RESAMPLE_NAME, value).map_err(|err| {
+runmat-runtime\src\builtins\math\signal\sawtooth.rs	376	value_into_tensor_for	SHARED	sawtooth_real	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\math\signal\sinc.rs	342	value_into_tensor_for	SHARED	sinc_real	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\math\signal\square.rs	329	value_into_tensor_for	SHARED	square_real	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\math\signal\tripuls.rs	433	value_into_tensor_for	SHARED	tripuls_real	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\math\signal\unwrap.rs	415	value_into_tensor_for	SHARED	unwrap_host	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\math\trigonometry\acos.rs	316	value_into_tensor_for	SHARED	acos_real	let tensor = tensor::value_into_tensor_for("acos", value)
+runmat-runtime\src\builtins\math\trigonometry\acosh.rs	284	value_into_tensor_for	SHARED	acosh_real	let tensor = tensor::value_into_tensor_for("acosh", value)
+runmat-runtime\src\builtins\math\trigonometry\asin.rs	315	value_into_tensor_for	SHARED	asin_real	let tensor = tensor::value_into_tensor_for("asin", value)
+runmat-runtime\src\builtins\math\trigonometry\asinh.rs	234	value_into_tensor_for	SHARED	asinh_real	let tensor = tensor::value_into_tensor_for("asinh", value)
+runmat-runtime\src\builtins\math\trigonometry\atan.rs	321	value_into_tensor_for	SHARED	atan_real	let tensor = tensor::value_into_tensor_for("atan", value)
+runmat-runtime\src\builtins\math\trigonometry\atan2.rs	368	value_into_tensor_for	SHARED	value_into_atan2_tensor	other => tensor::value_into_tensor_for("atan2", other)
+runmat-runtime\src\builtins\math\trigonometry\atanh.rs	321	value_into_tensor_for	SHARED	atanh_real	let tensor = tensor::value_into_tensor_for("atanh", value)
+runmat-runtime\src\builtins\math\trigonometry\cos.rs	400	value_into_tensor_for	SHARED	cos_real	let tensor = tensor::value_into_tensor_for("cos", value)
+runmat-runtime\src\builtins\math\trigonometry\cosd.rs	252	value_into_tensor_for	SHARED	cosd_real	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\math\trigonometry\cosh.rs	282	value_into_tensor_for	SHARED	cosh_real	let tensor = tensor::value_into_tensor_for("cosh", value)
+runmat-runtime\src\builtins\math\trigonometry\cospi.rs	208	value_into_tensor_for	SHARED	cospi_real_value	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\math\trigonometry\deg2rad.rs	246	value_into_tensor_for	SHARED	deg2rad_real	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\math\trigonometry\rad2deg.rs	245	value_into_tensor_for	SHARED	rad2deg_real	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\math\trigonometry\sin.rs	335	value_into_tensor_for	SHARED	sin_real	let tensor = tensor::value_into_tensor_for("sin", value)
+runmat-runtime\src\builtins\math\trigonometry\sind.rs	211	value_into_tensor_for	SHARED	sind_real	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\math\trigonometry\sinh.rs	231	value_into_tensor_for	SHARED	sinh_real	let tensor = tensor::value_into_tensor_for("sinh", value)
+runmat-runtime\src\builtins\math\trigonometry\sinpi.rs	202	value_into_tensor_for	SHARED	sinpi_real_value	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\math\trigonometry\tan.rs	344	value_into_tensor_for	SHARED	tan_real	let tensor = tensor::value_into_tensor_for("tan", value)
+runmat-runtime\src\builtins\math\trigonometry\tand.rs	252	value_into_tensor_for	SHARED	tand_real	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value)
+runmat-runtime\src\builtins\math\trigonometry\tanh.rs	253	value_into_tensor_for	SHARED	tanh_real	let tensor = tensor::value_into_tensor_for("tanh", value)
+runmat-runtime\src\builtins\plotting\core\common.rs	164	value_into_tensor_for	SHARED	from_value	let tensor = tensor::value_into_tensor_for(context, other)
+runmat-runtime\src\builtins\plotting\core\common.rs	230	value_into_tensor_for	SHARED	gather_tensor_from_gpu_async	tensor::value_into_tensor_for(context, gathered)
+runmat-runtime\src\builtins\plotting\core\gpu_helpers.rs	98	value_into_tensor_for	SHARED	gather_tensor_from_gpu_async	crate::builtins::common::tensor::value_into_tensor_for(name, gathered)
+runmat-runtime\src\builtins\plotting\core\properties.rs	6338	value_to_tensor	SHARED	binscatter_numeric_data	let tensor = tensor::value_to_tensor(value)
+runmat-runtime\src\builtins\plotting\core\properties.rs	6866	value_to_tensor	SHARED	line_numeric_data	let tensor = tensor::value_to_tensor(value)
+runmat-runtime\src\builtins\plotting\ops\common\surface_inputs.rs	84	value_into_tensor_for	UNKNOWN	inferred_grid_shape	let tensor = tensor_utils::value_into_tensor_for(builtin, other.clone())
+runmat-runtime\src\builtins\plotting\ops\hist.rs	533	value_into_tensor_for	UNKNOWN	from_value	let tensor = tensor_utils::value_into_tensor_for("hist Weights", other)
+runmat-runtime\src\builtins\plotting\ops\hist.rs	1820	value_into_tensor_for	UNKNOWN	from_value	let tensor = tensor_utils::value_into_tensor_for("hist", other)
+runmat-runtime\src\builtins\plotting\ops\histogram.rs	389	value_into_tensor_for	SHARED	histogram_builtin	crate::builtins::common::tensor::value_into_tensor_for(BUILTIN_NAME, data.clone()).ok()
+runmat-runtime\src\builtins\plotting\ops\histogram2.rs	667	value_into_tensor_for	SHARED	histogram2_data_value	_ => tensor::value_into_tensor_for(NAME, x.clone())
+runmat-runtime\src\builtins\plotting\ops\histogram2.rs	676	value_into_tensor_for	SHARED	histogram2_data_value	_ => tensor::value_into_tensor_for(NAME, y.clone())
+runmat-runtime\src\builtins\plotting\ops\image.rs	443	value_into_tensor_for	UNKNOWN	classify_image_input	tensor_utils::value_into_tensor_for(builtin, other.clone()).map_err(|e| {
+runmat-runtime\src\builtins\plotting\ops\image.rs	491	value_into_tensor_for	UNKNOWN	download_retained_cdata	tensor_utils::value_into_tensor_for(builtin, value)
+runmat-runtime\src\builtins\plotting\ops\text.rs	522	value_into_tensor_for	SHARED	scalar_numeric_tensor	crate::builtins::common::tensor::value_into_tensor_for(BUILTIN_NAME, value.clone())
+runmat-runtime\src\builtins\stats\hist\histc.rs	520	value_into_tensor_for	SHARED	host_to_real_tensor	other => tensor::value_into_tensor_for(NAME, other).map_err(invalid_argument),
+runmat-runtime\src\builtins\stats\hist\histcounts.rs	345	value_into_tensor_for	SHARED	histcounts_host	let tensor = tensor::value_into_tensor_for(BUILTIN_NAME, value).map_err(builtin_error)?;
+runmat-runtime\src\builtins\stats\hist\histcounts.rs	1155	value_to_tensor	SHARED	numeric_vector	let tensor = tensor::value_to_tensor(value)
+runmat-runtime\src\builtins\stats\hist\histcounts2.rs	499	value_into_tensor_for	SHARED	evaluate	other => tensor::value_into_tensor_for(NAME, other).map_err(builtin_error)?,
+runmat-runtime\src\builtins\stats\hist\histcounts2.rs	503	value_into_tensor_for	SHARED	evaluate	other => tensor::value_into_tensor_for(NAME, other).map_err(builtin_error)?,
+runmat-runtime\src\builtins\stats\hist\histcounts2.rs	1624	value_to_tensor	SHARED	numeric_vector	let tensor = tensor::value_to_tensor(value)
+runmat-runtime\src\builtins\stats\hist\histcounts2.rs	1669	value_to_tensor	SHARED	num_bins_vector	let tensor = tensor::value_to_tensor(value)
+runmat-runtime\src\builtins\stats\ml\classification.rs	604	value_into_tensor_for	SHARED	numeric_matrix	let tensor = tensor::value_into_tensor_for(CLASSIFY_NAME, value)
+runmat-runtime\src\builtins\stats\ml\classification_linear.rs	1549	value_into_tensor_for	SHARED	numeric_matrix_for_fit	other => tensor::value_into_tensor_for(FITCLINEAR_NAME, other)
+runmat-runtime\src\builtins\stats\ml\classification_linear.rs	1561	value_into_tensor_for	SHARED	numeric_matrix_for_predict	other => tensor::value_into_tensor_for(PREDICT_NAME, other)
+runmat-runtime\src\builtins\stats\ml\classification_tree.rs	487	value_into_tensor_for	SHARED	build_matrix_fit_spec	let x = tensor::value_into_tensor_for(FITCTREE_NAME, x_value)
+runmat-runtime\src\builtins\stats\ml\classification_tree.rs	616	value_into_tensor_for	SHARED	build_table_fit_spec	let tensor = tensor::value_into_tensor_for(FITCTREE_NAME, value.clone()).map_err(|_| {
+runmat-runtime\src\builtins\stats\ml\classification_tree.rs	1305	value_into_tensor_for	SHARED	predictors_for_prediction	tensor::value_into_tensor_for(PREDICT_NAME, raw.clone()).map_err(|_| {
+runmat-runtime\src\builtins\stats\ml\classification_tree.rs	1314	value_into_tensor_for	SHARED	predictors_for_prediction	let tensor = tensor::value_into_tensor_for(PREDICT_NAME, value)
+runmat-runtime\src\builtins\stats\ml\distance.rs	1107	value_into_tensor_for	SHARED	value_to_matrix	let tensor = tensor::value_into_tensor_for(name, gathered)
+runmat-runtime\src\builtins\stats\ml\kmeans.rs	636	value_into_tensor_for	SHARED	parse_start	let tensor = tensor::value_into_tensor_for(NAME, value.clone())
+runmat-runtime\src\builtins\stats\ml\kmeans.rs	802	value_into_tensor_for	SHARED	prepare_data	let tensor = tensor::value_into_tensor_for(NAME, value)
+runmat-runtime\src\builtins\stats\ml\linear_model.rs	754	value_into_tensor_for	SHARED	build_matrix_fit_spec	let x = tensor::value_into_tensor_for(FITLM_NAME, x_value)
+runmat-runtime\src\builtins\stats\ml\linear_model.rs	760	value_into_tensor_for	SHARED	build_matrix_fit_spec	let y_tensor = tensor::value_into_tensor_for(FITLM_NAME, y_value)
+runmat-runtime\src\builtins\stats\ml\linear_model.rs	910	value_into_tensor_for	SHARED	build_table_fit_spec	let y_tensor = tensor::value_into_tensor_for(FITLM_NAME, y_value.clone())
+runmat-runtime\src\builtins\stats\ml\linear_model.rs	924	value_into_tensor_for	SHARED	build_table_fit_spec	let tensor = tensor::value_into_tensor_for(FITLM_NAME, value.clone())
+runmat-runtime\src\builtins\stats\ml\linear_model.rs	1702	value_into_tensor_for	SHARED	predictors_for_prediction	tensor::value_into_tensor_for(PREDICT_NAME, raw.clone()).map_err(|_| {
+runmat-runtime\src\builtins\stats\ml\linear_model.rs	1720	value_into_tensor_for	SHARED	predictors_for_prediction	let tensor = tensor::value_into_tensor_for(PREDICT_NAME, value)
+runmat-runtime\src\builtins\stats\ml\linkage.rs	234	value_to_tensor	LOCAL_DEF	linkage_builtin	let tensor = value_to_tensor(input).await?;
+runmat-runtime\src\builtins\stats\ml\linkage.rs	284	value_into_tensor_for	SHARED	value_to_tensor	let tensor = tensor::value_into_tensor_for(NAME, gathered)
+runmat-runtime\src\builtins\stats\ml\lscov.rs	326	value_into_tensor_for	SHARED	gather_numeric_matrix	let tensor = tensor::value_into_tensor_for(NAME, other)
+runmat-runtime\src\builtins\stats\ml\lscov.rs	380	value_into_tensor_for	SHARED	parse_weighting	let tensor = tensor::value_into_tensor_for(NAME, gathered)
+runmat-runtime\src\builtins\stats\ml\mnrfit.rs	1111	value_into_tensor_for	SHARED	numeric_tensor	let tensor = tensor::value_into_tensor_for(label, value)
+runmat-runtime\src\builtins\stats\ml\regress.rs	423	value_into_tensor_for	SHARED	gather_tensor	tensor::value_into_tensor_for(NAME, gathered).map_err(|err| invalid(format!("regress: {err}")))
+runmat-runtime\src\builtins\stats\ml\ridge.rs	280	value_to_tensor	LOCAL_DEF	ridge_builtin	let y = value_to_tensor(y).await?;
+runmat-runtime\src\builtins\stats\ml\ridge.rs	281	value_to_tensor	LOCAL_DEF	ridge_builtin	let x = value_to_tensor(x).await?;
+runmat-runtime\src\builtins\stats\ml\ridge.rs	282	value_to_tensor	LOCAL_DEF	ridge_builtin	let k = value_to_tensor(k).await?;
+runmat-runtime\src\builtins\stats\ml\ridge.rs	295	value_into_tensor_for	SHARED	value_to_tensor	tensor::value_into_tensor_for(NAME, gathered)
+runmat-runtime\src\builtins\stats\ml\tsne.rs	300	value_into_tensor_for	SHARED	tsne_builtin	tensor::value_into_tensor_for(NAME, x).map_err(|err| invalid(format!("tsne: {err}")))?;
+runmat-runtime\src\builtins\stats\ml\tsne.rs	514	value_into_tensor_for	SHARED	parse_options	let tensor = tensor::value_into_tensor_for(NAME, value.clone())
+runmat-runtime\src\builtins\stats\random\distribution_random.rs	195	value_into_tensor_for	SHARED	value_to_tensor	tensor::value_into_tensor_for(name, gathered)
+runmat-runtime\src\builtins\stats\random\distribution_random.rs	215	value_to_tensor	LOCAL_DEF	parse_two_parameter_args	let first = value_to_tensor(name, &args[0]).await?;
+runmat-runtime\src\builtins\stats\random\distribution_random.rs	216	value_to_tensor	LOCAL_DEF	parse_two_parameter_args	let second = value_to_tensor(name, &args[1]).await?;
+runmat-runtime\src\builtins\stats\random\distribution_random.rs	471	value_to_tensor	LOCAL_DEF	parse_args	let first = value_to_tensor("gamrnd", &args[0]).await?;
+runmat-runtime\src\builtins\stats\random\distribution_random.rs	472	value_to_tensor	LOCAL_DEF	parse_args	let second = value_to_tensor("gamrnd", &args[1]).await?;
+runmat-runtime\src\builtins\stats\random\distribution_random.rs	560	value_into_tensor_for	SHARED	parse_shape_value	let tensor = tensor::value_into_tensor_for("gamrnd", gathered)
+runmat-runtime\src\builtins\stats\random\distribution_random.rs	810	value_to_tensor	LOCAL_DEF	parse_args	let first = value_to_tensor("binornd", &args[0]).await?;
+runmat-runtime\src\builtins\stats\random\distribution_random.rs	811	value_to_tensor	LOCAL_DEF	parse_args	let second = value_to_tensor("binornd", &args[1]).await?;
+runmat-runtime\src\builtins\stats\random\distribution_random.rs	932	value_into_tensor_for	SHARED	parse_shape_value	let tensor = tensor::value_into_tensor_for("binornd", gathered)
+runmat-runtime\src\builtins\stats\random\distribution_random.rs	1206	value_to_tensor	LOCAL_DEF	ensure_exact_integer_values	let tensor = value_to_tensor("wblrnd", value).await?;
+runmat-runtime\src\builtins\stats\random\mvnrnd.rs	363	value_to_tensor	LOCAL_DEF	parse_args	let mu = value_to_tensor(&args[0]).await?;
+runmat-runtime\src\builtins\stats\random\mvnrnd.rs	364	value_to_tensor	LOCAL_DEF	parse_args	let sigma = value_to_tensor(&args[1]).await?;
+runmat-runtime\src\builtins\stats\random\mvnrnd.rs	419	value_into_tensor_for	SHARED	value_to_tensor	let tensor = tensor::value_into_tensor_for(NAME, gathered)
+runmat-runtime\src\builtins\stats\random\mvnrnd.rs	540	value_to_tensor	LOCAL_DEF	parse_n	let tensor = value_to_tensor(value).await?;
+runmat-runtime\src\builtins\stats\random\sampling.rs	895	value_into_tensor_for	SHARED	parse_weights	let tensor = tensor::value_into_tensor_for(name, value)
+runmat-runtime\src\builtins\stats\random\sampling.rs	1721	value_into_tensor_for	SHARED	parse_unidrnd_args	let n = tensor::value_into_tensor_for("unidrnd", gathered(args[0].clone(), "unidrnd").await?)
+runmat-runtime\src\builtins\stats\random\sampling.rs	1857	value_into_tensor_for	SHARED	parse_nonnegative_usize	let tensor = tensor::value_into_tensor_for(name, value)
+runmat-runtime\src\builtins\stats\random\sampling.rs	1881	value_into_tensor_for	SHARED	parse_nonnegative_scalar_ratio	let tensor = tensor::value_into_tensor_for("dividerand", value)
+runmat-runtime\src\builtins\stats\random\trnd.rs	282	value_into_tensor_for	SHARED	parse_args	let nu = tensor::value_into_tensor_for(BUILTIN_NAME, nu_value)
+runmat-runtime\src\builtins\stats\summary\binscatter.rs	541	value_into_tensor_for	SHARED	numeric_data_from_value	let tensor = tensor::value_into_tensor_for(NAME, value)
+runmat-runtime\src\builtins\stats\summary\binscatter.rs	674	value_to_tensor	SHARED	parse_limits	let tensor = tensor::value_to_tensor(value)
+runmat-runtime\src\builtins\stats\summary\binscatter.rs	701	value_to_tensor	SHARED	numeric_vector	let tensor = tensor::value_to_tensor(value)
+runmat-runtime\src\builtins\stats\summary\boxplot.rs	714	value_into_tensor_for	SHARED	build_box_stats	tensor::value_into_tensor_for(NAME, x).map_err(|err| invalid(format!("{NAME}: {err}")))?;
+runmat-runtime\src\builtins\stats\summary\boxplot.rs	1195	value_into_tensor_for	SHARED	numeric_vector	let tensor = tensor::value_into_tensor_for(NAME, value.clone())
+runmat-runtime\src\builtins\stats\summary\boxplot.rs	1415	value_into_tensor_for	SHARED	parse_colors	let tensor = tensor::value_into_tensor_for(NAME, value.clone()).map_err(|err| {
+runmat-runtime\src\builtins\stats\summary\boxplot.rs	1527	value_into_tensor_for	SHARED	group_labels	let tensor = tensor::value_into_tensor_for(NAME, value.clone()).map_err(|err| {
+runmat-runtime\src\builtins\stats\summary\corr.rs	306	value_to_tensor	LOCAL_DEF	parse_args	let left = value_to_tensor(value).await?;
+runmat-runtime\src\builtins\stats\summary\corr.rs	315	value_to_tensor	LOCAL_DEF	parse_args	right = Some(value_to_tensor(first.clone()).await?);
+runmat-runtime\src\builtins\stats\summary\corr.rs	383	value_into_tensor_for	SHARED	value_to_tensor	tensor::value_into_tensor_for(NAME, gathered).map_err(|err| corr_error(format!("corr: {err}")))
+runmat-runtime\src\builtins\stats\summary\corr.rs	387	value_to_tensor	LOCAL_DEF	value_to_weights	let tensor = value_to_tensor(value).await?;
+runmat-runtime\src\builtins\stats\summary\corrcoef.rs	640	value_into_tensor_for	SHARED	value_to_numeric_input_gather	other => tensor::value_into_tensor_for("corrcoef", other)
+runmat-runtime\src\builtins\stats\summary\cov.rs	860	value_into_tensor_for	SHARED	value_to_tensor_gather	other => tensor::value_into_tensor_for("cov", other).map_err(cov_internal_error),
+runmat-runtime\src\builtins\stats\summary\cov.rs	870	value_into_tensor_for	SHARED	value_to_weight_vector	other => tensor::value_into_tensor_for("cov", other).map_err(cov_internal_error)?,
+runmat-runtime\src\builtins\stats\summary\descriptive.rs	635	value_into_tensor_for	SHARED	value_to_tensor	let tensor = tensor::value_into_tensor_for(name, gathered)
+runmat-runtime\src\builtins\stats\summary\descriptive.rs	656	value_into_tensor_for	SHARED	value_to_magnitude_tensor	other => tensor::value_into_tensor_for(name, other)
+runmat-runtime\src\builtins\stats\summary\descriptive.rs	762	value_into_tensor_for	SHARED	parse_reduce_options_with_weights	let tensor = tensor::value_into_tensor_for(name, rest[idx].clone())
+runmat-runtime\src\builtins\stats\summary\descriptive.rs	949	value_into_tensor_for	SHARED	value_to_complex_buffer	let tensor = tensor::value_into_tensor_for(name, other)
+runmat-runtime\src\builtins\stats\summary\descriptive.rs	1266	value_to_tensor	LOCAL_DEF	reduce_builtin	let input = value_to_tensor(name, value).await?;
+runmat-runtime\src\builtins\stats\summary\descriptive.rs	1282	value_to_tensor	LOCAL_DEF	flagged_reduce_builtin	let input = value_to_tensor(name, value).await?;
+runmat-runtime\src\builtins\stats\summary\descriptive.rs	1511	value_into_tensor_for	SHARED	tabulate_value	Value::Num(_) | Value::Bool(_) => tensor::value_into_tensor_for(name, value)
+runmat-runtime\src\builtins\stats\summary\distributions.rs	555	value_to_tensor	LOCAL_DEF	normal_value_to_tensor	async fn normal_value_to_tensor(name: &str, role: &str, value: Value) -> BuiltinResult<Tensor> {
+runmat-runtime\src\builtins\stats\summary\distributions.rs	559	value_into_tensor_for	SHARED	normal_value_to_tensor	let tensor = tensor::value_into_tensor_for(name, gathered)
+runmat-runtime\src\builtins\stats\summary\distributions.rs	746	value_into_tensor_for	SHARED	value_to_tensor	let tensor = tensor::value_into_tensor_for(name, gathered)
+runmat-runtime\src\builtins\stats\summary\distributions.rs	781	value_to_tensor	LOCAL_DEF	normal_args	let x = normal_value_to_tensor(name, "x or p", first).await?;
+runmat-runtime\src\builtins\stats\summary\distributions.rs	785	value_to_tensor	LOCAL_DEF	normal_args	normal_value_to_tensor(name, "mu", mu.clone()).await?,
+runmat-runtime\src\builtins\stats\summary\distributions.rs	789	value_to_tensor	LOCAL_DEF	normal_args	normal_value_to_tensor(name, "mu", mu.clone()).await?,
+runmat-runtime\src\builtins\stats\summary\distributions.rs	790	value_to_tensor	LOCAL_DEF	normal_args	normal_value_to_tensor(name, "sigma", sigma.clone()).await?,
+runmat-runtime\src\builtins\stats\summary\distributions.rs	890	value_to_tensor	LOCAL_DEF	t_args	let x = value_to_tensor(name, first).await?;
+runmat-runtime\src\builtins\stats\summary\distributions.rs	891	value_to_tensor	LOCAL_DEF	t_args	let nu = value_to_tensor(name, rest[0].clone()).await?;
+runmat-runtime\src\builtins\stats\summary\distributions.rs	905	value_to_tensor	LOCAL_DEF	three_args	value_to_tensor(name, a.clone()).await?,
+runmat-runtime\src\builtins\stats\summary\distributions.rs	906	value_to_tensor	LOCAL_DEF	three_args	value_to_tensor(name, b.clone()).await?,
+runmat-runtime\src\builtins\stats\summary\distributions.rs	915	value_to_tensor	LOCAL_DEF	three_args	let x = value_to_tensor(name, first).await?;
+runmat-runtime\src\builtins\stats\summary\distributions.rs	1449	value_to_tensor	LOCAL_DEF	tpdf_builtin	let x = super::normal_value_to_tensor("tpdf", "x", value).await?;
+runmat-runtime\src\builtins\stats\summary\distributions.rs	1450	value_to_tensor	LOCAL_DEF	tpdf_builtin	let nu = super::normal_value_to_tensor("tpdf", "nu", nu_value).await?;
+runmat-runtime\src\builtins\stats\summary\distributions.rs	1597	value_to_tensor	LOCAL_DEF	parse_args	let x = super::normal_value_to_tensor("tcdf", "x", value).await?;
+runmat-runtime\src\builtins\stats\summary\distributions.rs	1598	value_to_tensor	LOCAL_DEF	parse_args	let nu = super::normal_value_to_tensor("tcdf", "nu", nu_value).await?;
+runmat-runtime\src\builtins\stats\summary\distributions.rs	1711	value_to_tensor	LOCAL_DEF	tinv_builtin	let p = super::normal_value_to_tensor("tinv", "p", value).await?;
+runmat-runtime\src\builtins\stats\summary\distributions.rs	1712	value_to_tensor	LOCAL_DEF	tinv_builtin	let nu = super::normal_value_to_tensor("tinv", "nu", nu_value).await?;
+runmat-runtime\src\builtins\stats\summary\distributions.rs	1962	value_into_tensor_for	SHARED	gather_numeric	tensor::value_into_tensor_for("binocdf", gathered)
+runmat-runtime\src\builtins\stats\summary\distributions.rs	2219	value_into_tensor_for	SHARED	gather_numeric	tensor::value_into_tensor_for("chi2cdf", host)
+runmat-runtime\src\builtins\stats\summary\distributions.rs	2442	value_to_tensor	LOCAL_DEF	wblinv_builtin	super::normal_value_to_tensor("wblinv", "a", a.clone()).await?,
+runmat-runtime\src\builtins\stats\summary\distributions.rs	2443	value_to_tensor	LOCAL_DEF	wblinv_builtin	super::normal_value_to_tensor("wblinv", "b", b.clone()).await?,
+runmat-runtime\src\builtins\stats\summary\distributions.rs	2452	value_to_tensor	LOCAL_DEF	wblinv_builtin	let p = super::normal_value_to_tensor("wblinv", "p", value).await?;
+runmat-runtime\src\builtins\stats\summary\distributions.rs	2970	value_to_tensor	LOCAL_DEF	one_param_args	let x = super::value_to_tensor("icdf", p).await?;
+runmat-runtime\src\builtins\stats\summary\distributions.rs	2971	value_to_tensor	LOCAL_DEF	one_param_args	let param = super::value_to_tensor("icdf", rest[0].clone()).await?;
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	637	value_to_tensor	LOCAL_DEF	fitdist_builtin	let sample_tensor = fitdist_value_to_tensor(data, "x").await?;
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	708	value_to_tensor	LOCAL_DEF	evaluate_pdf	let x = value_to_tensor(PDF_NAME, input).await?;
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	723	value_to_tensor	LOCAL_DEF	evaluate_pdf	let x = value_to_tensor(PDF_NAME, input).await?;
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	824	value_to_tensor	LOCAL_DEF	evaluate_cdf	let x = cdf_value_to_tensor(input).await?;
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	841	value_to_tensor	LOCAL_DEF	evaluate_cdf	let x = cdf_value_to_tensor(input).await?;
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	918	value_to_tensor	LOCAL_DEF	cdf_value_to_tensor	async fn cdf_value_to_tensor(value: Value) -> BuiltinResult<Tensor> {
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	922	value_into_tensor_for	SHARED	cdf_value_to_tensor	tensor::value_into_tensor_for(CDF_NAME, gathered)
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	934	value_to_tensor	LOCAL_DEF	parse_cdf_parameter_tensors	cdf_value_to_tensor(mu.clone()).await?,
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	938	value_to_tensor	LOCAL_DEF	parse_cdf_parameter_tensors	cdf_value_to_tensor(mu.clone()).await?,
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	939	value_to_tensor	LOCAL_DEF	parse_cdf_parameter_tensors	cdf_value_to_tensor(sigma.clone()).await?,
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	959	value_to_tensor	LOCAL_DEF	parse_cdf_parameter_tensors	Ok(vec![cdf_value_to_tensor(rest[0].clone()).await?])
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	972	value_to_tensor	LOCAL_DEF	parse_cdf_parameter_tensors	cdf_value_to_tensor(rest[0].clone()).await?,
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	973	value_to_tensor	LOCAL_DEF	parse_cdf_parameter_tensors	cdf_value_to_tensor(rest[1].clone()).await?,
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	1145	value_to_tensor	LOCAL_DEF	icdf_probability_distribution	let x = value_to_tensor("icdf", p).await?;
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	1208	value_to_tensor	LOCAL_DEF	parse_parameter_tensors	value_to_tensor(builtin, mu.clone()).await?,
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	1212	value_to_tensor	LOCAL_DEF	parse_parameter_tensors	value_to_tensor(builtin, mu.clone()).await?,
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	1213	value_to_tensor	LOCAL_DEF	parse_parameter_tensors	value_to_tensor(builtin, sigma.clone()).await?,
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	1233	value_to_tensor	LOCAL_DEF	parse_parameter_tensors	Ok(vec![value_to_tensor(builtin, rest[0].clone()).await?])
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	1246	value_to_tensor	LOCAL_DEF	parse_parameter_tensors	value_to_tensor(builtin, rest[0].clone()).await?,
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	1247	value_to_tensor	LOCAL_DEF	parse_parameter_tensors	value_to_tensor(builtin, rest[1].clone()).await?,
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	1264	value_to_tensor	LOCAL_DEF	parse_fit_options	let tensor = fitdist_value_to_tensor(pair[1].clone(), "Frequency").await?;
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	1318	value_to_tensor	LOCAL_DEF	fitdist_value_to_tensor	async fn fitdist_value_to_tensor(value: Value, role: &str) -> BuiltinResult<Tensor> {
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	1322	value_into_tensor_for	SHARED	fitdist_value_to_tensor	let tensor = tensor::value_into_tensor_for(FITDIST_NAME, gathered)
+runmat-runtime\src\builtins\stats\summary\fitdist.rs	1350	value_into_tensor_for	SHARED	value_to_tensor	let tensor = tensor::value_into_tensor_for(name, gathered)
+runmat-runtime\src\builtins\stats\summary\hypothesis.rs	498	value_into_tensor_for	SHARED	kstest_builtin	let x = tensor::value_into_tensor_for(KSTEST_NAME, x).map_err(kstest_invalid_argument)?;
+runmat-runtime\src\builtins\stats\summary\hypothesis.rs	979	value_into_tensor_for	SHARED	gathered_tensor	tensor::value_into_tensor_for(BUILTIN_NAME, value).map_err(invalid_argument)
+runmat-runtime\src\builtins\stats\summary\mode.rs	606	value_into_tensor_for	SHARED	materialize_tensor	other => tensor::value_into_tensor_for(NAME, other)
+runmat-runtime\src\builtins\stats\summary\normalize.rs	976	value_into_tensor_for	SHARED	parse_center_spec	let tensor = tensor::value_into_tensor_for("normalize", other)
+runmat-runtime\src\builtins\stats\summary\normalize.rs	1002	value_into_tensor_for	SHARED	parse_scale_spec	let tensor = tensor::value_into_tensor_for("normalize", rest[*idx].clone())
+runmat-runtime\src\builtins\stats\summary\normalize.rs	1015	value_into_tensor_for	SHARED	parse_range_bounds	let tensor = tensor::value_into_tensor_for("normalize", rest[*idx].clone())
+runmat-runtime\src\builtins\stats\summary\order_stats.rs	345	value_into_tensor_for	SHARED	value_to_tensor	tensor::value_into_tensor_for(name, gathered)
+runmat-runtime\src\builtins\stats\summary\order_stats.rs	362	value_into_tensor_for	SHARED	parse_probabilities	let tensor = tensor::value_into_tensor_for(name, value)
+runmat-runtime\src\builtins\stats\summary\order_stats.rs	478	value_to_tensor	LOCAL_DEF	parse_quantile_args	let input = value_to_tensor(name, input).await?;
+runmat-runtime\src\builtins\stats\summary\order_stats.rs	825	value_to_tensor	LOCAL_DEF	tiedrank_builtin	let input = super::value_to_tensor("tiedrank", value).await?;
+runmat-runtime\src\builtins\stats\summary\outliers.rs	546	value_to_tensor	LOCAL_DEF	isoutlier_builtin	let tensor = value_to_tensor(ISOUTLIER_NAME, value).await?;
+runmat-runtime\src\builtins\stats\summary\outliers.rs	722	value_to_tensor	LOCAL_DEF	filloutliers_builtin	let tensor = value_to_tensor(FILLOUTLIERS_NAME, value).await?;
+runmat-runtime\src\builtins\stats\summary\outliers.rs	806	value_into_tensor_for	SHARED	value_to_tensor	tensor::value_into_tensor_for(builtin, value)
+runmat-runtime\src\builtins\stats\summary\outliers.rs	1605	value_into_tensor_for	SHARED	numeric_vector	let tensor = tensor::value_into_tensor_for(builtin, value.clone())
+runmat-runtime\src\builtins\stats\summary\qqplot.rs	335	value_to_tensor	LOCAL_DEF	parse_args	let x = value_to_tensor(args.into_iter().next().unwrap()).await?;
+runmat-runtime\src\builtins\stats\summary\qqplot.rs	343	value_to_tensor	LOCAL_DEF	parse_args	let x = value_to_tensor(iter.next().unwrap()).await?;
+runmat-runtime\src\builtins\stats\summary\qqplot.rs	344	value_to_tensor	LOCAL_DEF	parse_args	let second = value_to_tensor(iter.next().unwrap()).await?;
+runmat-runtime\src\builtins\stats\summary\qqplot.rs	352	value_to_tensor	LOCAL_DEF	parse_args	let x = value_to_tensor(iter.next().unwrap()).await?;
+runmat-runtime\src\builtins\stats\summary\qqplot.rs	353	value_to_tensor	LOCAL_DEF	parse_args	let y = value_to_tensor(iter.next().unwrap()).await?;
+runmat-runtime\src\builtins\stats\summary\qqplot.rs	354	value_to_tensor	LOCAL_DEF	parse_args	let p = probabilities_from_tensor(value_to_tensor(iter.next().unwrap()).await?)?;
+runmat-runtime\src\builtins\stats\summary\qqplot.rs	375	value_into_tensor_for	SHARED	value_to_tensor	let tensor = tensor::value_into_tensor_for(NAME, gathered)
+runmat-runtime\src\builtins\stats\summary\scatterhist.rs	452	value_into_tensor_for	SHARED	numeric_vector	let tensor = tensor::value_into_tensor_for(NAME, value)
+runmat-runtime\src\builtins\stats\summary\scatterhist.rs	501	value_to_tensor	SHARED	parse_bins	let tensor = tensor::value_to_tensor(value)
+runmat-runtime\src\builtins\stats\summary\scatterhist.rs	562	value_to_tensor	SHARED	parse_bandwidth_cycle	let tensor = tensor::value_to_tensor(value)
+runmat-runtime\src\builtins\stats\summary\scatterhist.rs	595	value_to_tensor	SHARED	nonnegative_scalar_cycle	let tensor = tensor::value_to_tensor(value)
+runmat-runtime\src\builtins\stats\summary\scatterhist.rs	620	value_to_tensor	SHARED	option_bool	let tensor = tensor::value_to_tensor(value)
+runmat-runtime\src\builtins\stats\summary\scatterhist.rs	829	value_to_tensor	SHARED	parse_color_cycle	let tensor = tensor::value_to_tensor(value)
+runmat-vm\src\accel\idioms\stochastic_evolution.rs	72	value_into_tensor_for	SHARED	execute_stochastic_evolution	other => runmat_runtime::builtins::common::tensor::value_into_tensor_for(
+runmat-vm\src\accel\idioms\stochastic_evolution.rs	193	value_into_tensor_for	SHARED	ensure_gpu_tensor_for_stochastic	let tensor = runmat_runtime::builtins::common::tensor::value_into_tensor_for(

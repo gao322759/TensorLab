@@ -1,0 +1,17 @@
+A1 Inf*1i         re=NaN im=Inf isreal=0 classd=1
+A2 -Inf*1i        re=NaN im=-Inf isreal=0 classd=1
+A3 Inf*0          re=NaN im=0 isreal=1
+A4 Inf+Inf*1i     re=NaN im=Inf isreal=0 classd=1
+A5 (Inf*1i)*1i    re=NaN im=NaN isreal=0 classd=1
+A6 NaN*1i         re=NaN im=NaN isreal=0 classd=1
+A7 complex(0,Inf) re=0 im=Inf isreal=0
+B1 asin(Inf*1i)   re=NaN im=NaN isreal=0 classd=1
+B2 atanh(Inf*1i)  re=NaN im=NaN isreal=0 classd=1
+B3 asin(complex(0,Inf))  re=NaN im=NaN isreal=0
+B4 atanh(complex(0,Inf)) re=NaN im=NaN isreal=0
+C1 ctrl 1/(-0)    re=-Inf
+C2 ctrl 1/(0)     re=Inf
+C3 ctrl Inf+0     re=Inf
+C4 ctrl Inf-Inf   re=NaN
+C5 ctrl 0*Inf     re=NaN
+MATLAB_VERSION=0.6.2

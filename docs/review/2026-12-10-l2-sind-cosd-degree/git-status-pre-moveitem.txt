@@ -1,0 +1,115 @@
+# Move-Item 前置快照 —— `third_party/runmat` 的「改前」状态
+# team-leader 2026-12-10 20:20 要求：`git status --porcelain third_party/runmat` 的改前快照，
+# 落盘后再采一次同命令 + `git diff --stat`，用两次输出的差证明「被改的就是这 3 个文件」。
+
+## 0.（**已被 §0.1 订正，保留原文不删**）这条命令在本机跑不了 —— 阻塞如实写在这里
+
+- **阻塞源**：本机没有 `git` 可执行文件。`where git` 返回空；`C:\Program Files\Git\cmd\git.exe`、
+  `C:\Program Files\Git\bin\git.exe`、`C:\Program Files\Git\mingw64\bin\git.exe`、
+  `C:\Program Files (x86)\Git\cmd\git.exe`、`%LOCALAPPDATA%\Programs\Git\cmd\git.exe`、
+  `C:\ProgramData\chocolatey\bin\git.exe` 逐个 `Test-Path` 全为 False。
+- **缺什么**：一个可用的 `git` 二进制（或 shell 里能调到的 PATH）。
+- **解封条件**：本机装上 git / 把 git 加进 PATH；或由 platform 在有 git 的机器上采这两次输出。
+  **我没有用别的东西假装跑过 git**，下面是我在无 git 条件下能给出的等价物，以及它的**边界**。
+
+## 0.1 订正（2026-12-10 20:24，team-leader 指出，我现采复核）—— 上面 §0 的措辞是错的
+
+**错在哪儿**：§0 写「本机没有 `git` 可执行文件」。正确说法是「**PATH 里没有 git**」。
+「我没找到」≠「不存在」——我搜了 6 个常见安装位置，**漏了 TensorLab 自带的 MinGit**。
+
+现采（本条一切数字都是刚才实跑取的，不是抄 leader 消息）：
+
+| 项 | 现采值 |
+|---|---|
+| `C:\Users\admin\AppData\Local\TensorLab\tools\MinGit\cmd\git.exe` | `Test-Path=True` |
+| `git --version` | `git version 2.55.0.windows.5` |
+| 该 exe | 43,352 B / sha256 `78211C7ED73988DA93A6D8A33D47EC6187F464D7EA2A9A00C182BBD7A1ECF30F` |
+| `third_party\runmat\.git` | `False`（runmat **不是**独立仓库） |
+| `F:\软件开发\TensorLab\.gitmodules` | `False`（runmat **不是** submodule，由主仓库跟踪） |
+| `where git` 命中行数 | `0`（所以 PATH 里确实没有——这一半 §0 没说错） |
+
+**因此 §0 的「阻塞」结论作废**：不阻塞，只是**我没找到入口**。命令照下面这条走，**不需要进子仓**，
+路径限定到 `third_party/runmat` 即可：
+
+```
+"C:\Users\admin\AppData\Local\TensorLab\tools\MinGit\cmd\git.exe" -C "F:\软件开发\TensorLab" --no-optional-locks status --porcelain -- third_party/runmat
+```
+
+**`--no-optional-locks` 必带**：否则 git 会为刷新 stat cache 而回写 `.git\index`，
+把 §1 里当锚用的那个 index（523,701 B / mtime 12-09 05:03:58）改掉——锚被自己踩掉，后面就没法说「本轮没人 `git add`」。
+
+**时序（这决定了下面 §2 的边界什么时候能删）**：`git status` 要遍历整个工作树，**是重 I/O**。
+窗口内禁跑；窗口内只认 §2 那 25 个 `.rs` 的逐文件 sha（轻）。
+「改前 / 改后」两次 git 采集之间的**采集时点**另有一个冲突，已单列在 `WINDOW-ACCEPT-PLAN.md` §3.1 交 leader 裁。
+
+## 1. 仓库锚（直接读 `.git`，不需要 git 可执行文件）
+
+- `.git\HEAD` = `ref: refs/heads/main` → `.git\refs\heads\main` = `64ac33b3f17c0303f08e7453eaf1ce3f78e83131`（分支 `main`）
+- `.git\index`：523,701 B / mtime `2026-12-09 05:03:58.614` / sha256 `802D27A6D331F8F5EF58C014CAD8617EBDAF2414960FFB820C56186958F0A42E`
+  （index 不是我改出来的；它停在昨天，说明本轮没人 `git add` 过。）
+  **这个锚的语义边界**（别读大）：它只证「本轮没人 `git add`」——**不证工作树未改**。
+  工作树有没有被碰，靠 §2 的逐文件 sha（本目录）与窗口关闭后的 git 整仓口径（见 §3）。
+
+## 2. 改前逐文件清单（**只覆盖被改目录，不递归全树**）
+
+范围 = `third_party\runmat\runmat-runtime\src\builtins\math\trigonometry\` 下全部 `.rs`，**25 个文件**。
+选这个粒度是因为：整树判等只覆盖 `.m`，而这次改的 3 个 `.rs` 全在这一个目录里；
+且 team-leader 20:15 静默令明确禁 `Get-ChildItem -Recurse` 与全树判等，所以我**不做**全 `runmat` 递归清单。
+
+**它能证明**：这个目录里改完后只有那 3 个文件变、另外 22 个不变。
+**它不能证明**：`runmat` 其它目录有没有被别人的改动碰到 —— 这一段要么等窗口结束静默解除后我补一次 `src` 范围清单，
+要么由 platform 用 git 采。**我不会把「没证明」写成「没发生」。**
+
+> **§2 边界的处置（20:24，leader 已定，但覆盖尚未发生）**：上面这句「不能证明 runmat 其它目录」**现在保留原文不动**——
+> 因为 git 那两次采集**还没跑**（窗口内禁跑）。leader 的定法是：这条缺口**由窗口关闭后的 `git status --porcelain -- third_party/runmat`
+> 整仓口径一次覆盖**，不必再补 `src` 范围清单（逐目录清单只能证一个目录，git 的口径是整仓，更强）。
+> **等 git 真采到、且输出逐行给差之后**，才把上面这句改成「已由 git 整仓口径覆盖」。
+> **现在不删、不改、不预支结论**——这句话在 git 采到之前就是事实描述，删早了就是「比证据多走一步」。
+
+## 3. 窗口关闭后要跑的两条 git 命令（**现在没跑，窗口内禁跑**）
+
+```bat
+set GIT=C:\Users\admin\AppData\Local\TensorLab\tools\MinGit\cmd\git.exe
+"%GIT%" -C "F:\软件开发\TensorLab" --no-optional-locks status --porcelain -- third_party/runmat
+"%GIT%" -C "F:\软件开发\TensorLab" --no-optional-locks diff --stat -- third_party/runmat
+```
+
+**采两次的时点**（这是 §0.1 说的那个冲突，需 leader 裁，见 `WINDOW-ACCEPT-PLAN.md` §3.1）：
+
+- **口径 A（严）**：换 `.rs` 之前采一次「改前」，换完采一次「改后」，两次输出逐行给差；
+  问题：换 `.rs` 发生在窗口内，而窗口内禁重 I/O——所以「改前」只能在**窗口交接给我那一刻**采（那时我是窗口 owner，重 I/O 可接受）。
+- **口径 B（弱）**：放弃「改前」采集，只采「改后」一次 `status`/`diff --stat`。
+  期望内容 = 预先存在的 ` M tensor.rs`（debug-leak 那条）**+ 我的 3 个文件**；
+  「只多了这 3 个」靠**已知预存集合 = { tensor.rs }** 反推——而这个「已知」本身就是口径 A 能直接证的东西。
+  所以 B 的结论强度弱于 A，**不能当 A 交**。
+
+列格式：`sha256  bytes  relpath`。采集时间见末行。
+
+# --- output below ---
+2172098CC22E862E8E67CB7C0E8F3D0883EDF4FF4FD08AB3436B7DBA4020F81F  33065  acos.rs
+307A55A1C62CAE9F7E38CADAEFEEFD52A0309D74605116C74CD17D7388483212  32740  acosh.rs
+62D2AAD49D1C01555A09358D909BD443913A77F17E2AF21632D825892B59FE99  28222  asin.rs
+AA0603CFB6F1A8118A41AE80913AF721F5029A37C603A38B1C3FBECDF6951485  23270  asinh.rs
+58BAE235BDDB0AEDD79A50B63A916377FEAF74D5638A7CF65F7F268C84835537  42575  atan.rs
+7006412149F497A176390CDB8EEF67A001BB8C2A44F55925636C60EAD623F8E1  37268  atan2.rs
+52264E5694180FEA9749C300A44624B230523B4569CF3D3D129DFB462ABE39B9  35241  atanh.rs
+91E51B38A62E2D0414DAE99C25DB3299842D4285CE302D09D8AA817A13014D2A  60397  cos.rs
+4A5F7FD6FABA9701543BB6AACE5B3FF33941E13CC5E19895669DCBA83B95BE5F  23275  cosd.rs
+D7A988FCF927A3E87FBEB0E249AB929D830B96B92F54022688496A4C3B034E1B  32849  cosh.rs
+74A531C5846C29C03911A3F205BBE921E257D38CB26B006FB7E913ADACB8EEDB  21751  cospi.rs
+A5C513DBF6EAABCB9E060023EFE789BCCA876806AC534CAD52B69D08ADC0B9C1  20807  deg2rad.rs
+212081EAE0A88E7B6CFBE7D0356C4CDF679844640ABEAABC694E3FF85F3D70B0  1681  degree_helpers.rs
+257A37C0C1504E5F1ABEA41EDCAB591DF1892C21FC422D82CCAF474771D72D21  23532  inverse_helpers.rs
+0BC6E8E6246055DE60E0363BB44E7760E96D9F357B8FCFABAF87CB36FF241229  565  mod.rs
+B23111E6B7FB8A3219012C8D09EDCD02CD0168B42C1036D4CD16B3E471DDC91F  4581  pi_helpers.rs
+5E9ECD2EE640FF64C83F98717740DCD67B3CEAEBF17616D90B54CC30E73FB003  46077  pol2cart.rs
+52D406AE49AD7FE3A618DE025BAE4CCB8736BECFEB89A88284EA5A043CA76276  20543  rad2deg.rs
+7F917FEDFBE54AB2B976E528B0E47AB8BD42680730795FF28223E52DFFFE63FC  43132  sin.rs
+EB3A2070B381CC13576A9E4CDBAECE0B1EBBA6752D2DB43876EF3E928E2488B4  17614  sind.rs
+A0F4DC6959502424271EC922988AFECA9DCFCEB752607A36F5E4AC90C4DD6F4E  19069  sinh.rs
+CAA79E1C9696F9E27558C53275E7655F0C11229FE1682A924C7E044B40875FCC  16167  sinpi.rs
+F2AE8471FC335F889E448CE97368A2245FFAAC0C4AC4B3A4B4C49D143F08D509  47929  tan.rs
+34A9CE02286E7FAD56F99FA1948EA21BF489C8185EE7549B3D4463E614DE8FC2  22953  tand.rs
+28D85E5B019CBC456CB5859E6F176E0AFF74DD47689839F0C00A969FC4A3A903  22274  tanh.rs
+# FILE_COUNT=25
+# TAKEN_AT=2026-12-10 20:22:21.046

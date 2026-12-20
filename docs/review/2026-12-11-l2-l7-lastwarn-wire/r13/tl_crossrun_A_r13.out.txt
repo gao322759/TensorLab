@@ -1,0 +1,9 @@
+BEGIN crossrun_A
+Warning: cross run msg
+identifier: cr:one
+INNER|hit
+Warning: cross run msg
+identifier: cr:one
+INNER|hit
+CROSSA|msg_len=13|msg=[cross run msg]|id_len=6|id=[cr:one]
+END crossrun_A

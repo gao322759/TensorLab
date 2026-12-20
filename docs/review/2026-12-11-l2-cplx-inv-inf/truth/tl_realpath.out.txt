@@ -1,0 +1,7 @@
+R1_asin_1e-16 lo=2547550652 hi=1016910514 isreal=1
+R2_asin_neg0 lo=0 hi=2147483648 isreal=1
+R3_atanh_1e-16 lo=2547550652 hi=1016910514 isreal=1
+R4_atanh_neg0 lo=0 hi=2147483648 isreal=1
+R5_asin_Inf re=1.5707963267948966 im=-Inf isreal=0
+R6_atanh_Inf re=0 im=1.5707963267948966 isreal=0
+REALPATH_END

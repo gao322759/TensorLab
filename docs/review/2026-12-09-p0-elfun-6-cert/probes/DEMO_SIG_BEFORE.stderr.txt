@@ -1,0 +1,2 @@
+Error: band edges must lie between 0 and fs/2
+[VM 4382.0 ms]

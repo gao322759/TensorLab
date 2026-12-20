@@ -1,0 +1,45 @@
+{
+  "probe_id": "R002",
+  "side": "TL",
+  "label": "parity-refresh-016b163e",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-verbatim-016b163e-20261208-065504.exe",
+  "cmd_argv": [
+    "run",
+    "docs/review/2026-12-08-parity-refresh/probes/R002.m"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab",
+  "exit_code": 0,
+  "signal": null,
+  "elapsed_ms": 661,
+  "stdout": {
+    "bytes": 229,
+    "sha256": "8043E63F1625B8CEF94C30C9A47BA9271CA83A40A67CF20229FAC6BEE1BCF536",
+    "lf": 5,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "404037333A646273746F700943415547485409556E646566696E65642066756E6374696F6E3A20646273746F700A404037363A656469740943415547485409556E646566696E65642066756E6374696F6E3A20656469740A404039333A6F70656E7661720943415547485409556E646566696E65642066756E6374696F6E3A206F70656E7661720A404039363A70726F66736176650943415547485409556E646566696E65642066756E6374696F6E3A2070726F66736176650A40403131333A6D6F72650943415547485409556E646566696E65642066756E6374696F6E3A206D6F72650A",
+    "visibleLatin1": "@@73:dbstop\\tCAUGHT\\tUndefined function: dbstop\\n@@76:edit\\tCAUGHT\\tUndefined function: edit\\n@@93:openvar\\tCAUGHT\\tUndefined function: openvar\\n@@96:profsave\\tCAUGHT\\tUndefined function: profsave\\n@@113:more\\tCAUGHT\\tUndefined function: more\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "@@73:dbstop\\tCAUGHT\\tUndefined function: dbstop\\n@@76:edit\\tCAUGHT\\tUndefined function: edit\\n@@93:openvar\\tCAUGHT\\tUndefined function: openvar\\n@@96:profsave\\tCAUGHT\\tUndefined function: profsave\\n@@113:more\\tCAUGHT\\tUndefined function: more\\n",
+    "first16Hex": "404037333A646273746F700943415547",
+    "last16Hex": "2066756E6374696F6E3A206D6F72650A"
+  },
+  "stderr": {
+    "bytes": 14,
+    "sha256": "829049D8D070022ABA6AFCF44C8A20E2903E14C96BA76FC6AABBA49291F8EED2",
+    "lf": 1,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "5B564D203337312E30206D735D0A",
+    "visibleLatin1": "[VM 371.0 ms]\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "[VM 371.0 ms]\\n",
+    "first16Hex": "5B564D203337312E30206D735D0A",
+    "last16Hex": "5B564D203337312E30206D735D0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-parity-refresh\\raw\\R002.TL.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-parity-refresh\\raw\\R002.TL.err.bin"
+  },
+  "judgement": null
+}

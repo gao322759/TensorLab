@@ -1,0 +1,5 @@
+@@938:inputdlg	CAUGHT	Undefined function: inputdlg
+@@940:inspect	CAUGHT	Undefined function: inspect
+@@943:listdlg	CAUGHT	Undefined function: listdlg
+@@946:menu	CAUGHT	Undefined function: menu
+@@953:questdlg	CAUGHT	Undefined function: questdlg

@@ -1,0 +1,7 @@
+c_atand RE=[0 -90 31.472923730945382 90 -31.472923730945382] IM=[0 0 0 0 0]
+c_cotd RE=[1 -1 -1 -1] IM=[0 0 0 0]
+c_coth RE=[1 -1 1 1] IM=[0 0 0 0]
+c_cscd RE=[-1 1 -1 1] IM=[0 0 0 0]
+c_reallog ERRID=MATLAB:validators:mustBeReal MSG=Value must be real. Use LOG for complex inputs.
+c_realpow ERRID=MATLAB:validators:mustBeReal MSG=Value must be real. Use POWER (.^) for complex inputs.
+[VM 2599.0 ms]

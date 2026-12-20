@@ -1,0 +1,73 @@
+四格基线原文索引 —— TL-L5-EMPTYARG-SINGLEOUT（B）
+=====================================================
+采集时间：2026-12-07 17:12–17:39（+08:00）
+现役 exe：F:\软件开发\TensorLab\target\debug\tensorlab.exe
+  sha256 = 20C8F6614EF49DDD50E06783A4C128138061F7AB4048060451ACA69862BFB7DA
+  mtime  = 2026-12-07 13:28:13
+（target\debug 会被后续构建覆盖，故本目录留脚本 + stdout/stderr 原文作为基线。）
+
+统一调用形态（每格一个独立进程，干净目录，目录内只有该 .m 脚本，无任何函数文件）：
+    F:\软件开发\TensorLab\target\debug\tensorlab.exe run <脚本>.m --timeout-ms <N>
+执行方式（PowerShell）：
+    Start-Process -FilePath $exe -ArgumentList 'run',"<脚本>.m",'--timeout-ms','<N>' -NoNewWindow `
+        -RedirectStandardOutput <out> -RedirectStandardError <err> -PassThru -Wait
+
+-----------------------------------------------------
+cell1：单输出 y= + lb/ub 非空
+  脚本  cell1-y-nonempty-N1.m
+  调用  y = simulannealbnd(fun,0,1,9,[]);
+  命令  ... run cell1-y-nonempty-N1.m --timeout-ms 3500
+  EXIT  124（超时被杀）  wall 26,741 ms  VM 3,470 ms
+  stdout cell1-n1.out  => 仅 "N1_START"，无任何报错
+  stderr cell1-n1.err  => "Error (line 7): Execution cancelled by user" / "Error: execution timed out after 3500 ms"
+  判定  **过元数闸 / 未跑完**：只证明穿过 isempty(lb) 进入 2000 次迭代后被超时杀掉，
+        不证明返回值正确（真实完成需 ~117 s，见 E1）。禁止写成"通过"。
+
+-----------------------------------------------------
+cell2：单输出 y= + lb/ub/options 全空
+  脚本  cell2-y-empty-M4.m
+  调用  y = simulannealbnd(fun,0,[],[],[]);
+  命令  ... run cell2-y-empty-M4.m --timeout-ms 8000
+  EXIT  0   wall 2,020 ms  VM 669 ms
+  stdout cell2-m4.out => "M4_ID RunMat:NotEnoughInputs" / "M4_MSG Not enough input arguments." / "M4_END"
+  stderr cell2-m4.err => "[VM 669.0 ms]"
+  判定  失败
+
+-----------------------------------------------------
+cell3：单输出 [x] + lb/ub/options 全空
+  脚本  cell3-xbracket-empty-N2.m
+  调用  [x] = simulannealbnd(fun,0,[],[],[]);
+  命令  ... run cell3-xbracket-empty-N2.m --timeout-ms 3500
+  EXIT  0   wall 4,039 ms  VM 2,965 ms
+  stdout cell3-n2.out => "N2_START" / "N2_ID RunMat:NotEnoughInputs" / "N2_MSG Not enough input arguments." / "N2_END"
+  stderr cell3-n2.err => "[VM 2965.0 ms]"
+  判定  失败
+
+-----------------------------------------------------
+cell4：双输出 [x,fval] + lb/ub/options 全空（对照，过）
+  脚本  cell4-twoout-empty-clean8case.m   （8586 B, sha256 A258C18340C85501ABFF7AA12668AA181E8464AEECEA94B7D4A779E94BE70591）
+        即 runner 生成的 8 用例块脚本；其 normal-1 行为
+        fun=@tl_testobj_quad2; [x,fval]=simulannealbnd(fun,[0;0],[],[],[]);
+  命令  ... run cell4-twoout-empty-clean8case.m --timeout-ms 180000
+        （原始采集见 .tmp\fseries\e1-*，2026-12-07 16:30；同目录干净、仅有该脚本）
+  EXIT  0   wall ~117 s
+  stdout cell4-e1.out （1841 B，sha256 EA2B806EFE6472F1215E1F5F7042AE81B0B7ADD44ACF82239B63AB02F51EB20D）
+        => normal-1/2/3、boundary-5/6、abnormal-7/8 全部出值；**只有 boundary-4**
+           （`[x,fval]=simulannealbnd(fun,0)`，2 实参）报
+           `ERR simulannealbnd-boundary-4 Not enough input arguments.`
+  stderr cell4-e1.err
+  判定  过（含 1 条已知 FAIL：boundary-4，属成因 A 的缺默认值，与本条 B 无关）
+
+-----------------------------------------------------
+cell5（参考，非四格之一）：2 实参 + 单输出 —— 属成因 A，不计入 B
+  脚本  cell5-2arg-singleout-M2.m   y=simulannealbnd(fun,0)
+  EXIT 0  wall 2,114 ms  VM 942 ms
+  stdout cell5-m2.out => "M2_ID RunMat:NotEnoughInputs" / "M2_MSG Not enough input arguments." / "M2_END"
+
+-----------------------------------------------------
+四格合起来的判据（B 的真实形状）
+  单输出 y=      + 非空实参  => 过元数闸（未跑完）      [cell1]
+  单输出 y=      + 空实参    => 失败                    [cell2]
+  单输出 [x]     + 空实参    => 失败                    [cell3]
+  双输出 [x,fval]+ 空实参    => 过                      [cell4]
+  ⇒ 单因子都不致失败；必须「单输出」且「实参含空数组 []」同时成立才失败。

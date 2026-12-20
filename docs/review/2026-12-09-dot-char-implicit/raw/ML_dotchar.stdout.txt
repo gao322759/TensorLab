@@ -1,0 +1,37 @@
+CASE|A1|dot(a,b)
+OK|9506|class=double|size=1x1
+CASE|A2|dot(ab,cd)
+OK|19403|class=double|size=1x1
+CASE|A3|dot(abc,def)
+OK|29696|class=double|size=1x1
+CASE|A4|dot(a b,c d) space
+OK|20427|class=double|size=1x1
+CASE|A5|dot(cjk2,cjk2)
+INPUT|codes=[20013 25991]|[23383 31526]
+OK|1287356245|class=double|size=1x1
+CASE|A6|dot(abc,[1 2 3]) char x double
+OK|590|class=double|size=1x1
+CASE|A7|dot(abc,def,1) with dim
+OK|9700|class=⚪❲|size=100x111
+OK|117|class=ble|size=1x3
+CASE|A8|dot(a,bc) length mismatch
+ERR|MATLAB:dot:InputSizeMismatch|A 和 B 的大小必须相同。
+CASE|A9|dot(,,) empty
+OK|0|class=double|size=1x1
+CASE|A10|dot(single char + numeric scalar)
+OK|9506|class=double|size=1x1
+CASE|A11|dot(b,c,2) digits via char
+OK|7952|class=double
+CASE|A12|cross(a,b) size2 char
+ERR|MATLAB:cross:InvalidDimAorBForCrossProd|在获取交叉乘积的维度中，A 和 B 的长度必须为 3。
+CASE|A13|cross(abc,def) size3 char
+OK|[-3 6 -3]|class=double
+CASE|A14|cross([1 2],[3 4]) numeric size2
+ERR|MATLAB:cross:InvalidDimAorBForCrossProd|在获取交叉乘积的维度中，A 和 B 的长度必须为 3。
+CASE|A15|cross([1 2 3],[4 5 6]) numeric size3
+OK|[-3 6 -3]|class=double
+CASE|A16|abs(char) / plus(char,char) / double(char) baseline
+SUBCASE|abs=97
+SUBCASE|plus=195
+SUBCASE|double=97
+DONE

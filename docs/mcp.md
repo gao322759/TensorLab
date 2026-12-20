@@ -73,6 +73,7 @@ cargo run -p tl-mcp-server      # 直接启动（读 stdin，写 stdout）
 
 返回控制台文本。表达式语句的内核回显形如 `ans = 14`，故文本中包含结果值。
 运行出错时文本内附 `ERROR: ...`、警告附 `WARNING: ...`。
+该 `WARNING: ` 前缀是 **MCP 出口自有形态**，与 CLI 的小写 `Warning: `、以及 MATLAB R2026a 的本地化 `警告: `（本地实测）三方不一致；已登记为缺口 [`gaps.md` K-MCP-WARN-PREFIX](gaps.md)，**下一版本处理，当前未修**（判据见该条目）。
 
 ### `plot`
 

@@ -1,0 +1,37 @@
+
+---
+
+### 坑 111：混合 EOL 的构建日志 —— 行数与行尾判定必须按 `0x0A` 切段（team-leader 2026-12-11T08:41 给条款；platform-eng 2026-12-11T08:42:13.521 独立复采）
+
+- **现场（我自己采的）**：`F:\tl_tmp\r13\build-r13b.log` ⇒ **5,093 B / LF 94 / CR 4**；team-leader 08:23:36 采得 2,100 B / LF 38 / CR 4（同一文件在增长，**历史值**）。
+- **4 个 CRLF 全是 cmd `echo` 写出的行**，cargo 自身输出**只有 LF**（所以 `CR=4` 而 `LF=94`）。四条原文（去 CR 后）：
+  - 原行 1：`LOG_MODE=FRESH `（行尾 0x20 之后才是 CR）
+  - 原行 2：`==== START 2026/12/11 …  8:13:06.76 ====`（行尾 0x20）
+  - 原行 3：`CARGO_ABS=C:\Users\admin\.cargo\bin\cargo.exe `（行尾 0x20）
+  - 原行 4：`CWD=…\TensorLab`（**无**尾随空格）
+- **后果**：① `-split "\r\n"` 会把连续纯 LF 行并成一条（成员首次报「Compiling 行 = 4」，**实为 5** 条，已订正）；② `(Get-Content).Count` 与 `ReadAllLines().Count` 对同一文件给出不同数；③ 用文本相等比 `EXIT=0 ` 会因行尾残留不同而**假失败**。
+- **判据**：行数一律「**按 `0x0A` 切段**」（`(0x0A 出现次数)` 与「尾段非空则 +1」两法互证）；判尾随空格必须「**去 CR、留 0x20**」；**禁** `-split "\r\n"`，**禁**用 `(Get-Content).Count` 报行数。
+- **同族补充（非独立观测点）**：该文件采读时正被 cargo 持有，`ReadAllBytes` 直接抛 `IOException` ⇒ 必须共享读（见坑 106）。
+
+### 坑 112：跨进程取中文输出必须显式 UTF-8，且 sha 只对原始字节算（team-leader 2026-12-11T08:41 给条款）
+
+- **现场**：`ProcessStartInfo` 未设 `StandardOutputEncoding` / `StandardErrorEncoding` ⇒ 框架按本机 ANSI（cp936）解码 MATLAB 的 UTF-8 输出 ⇒ mojibake，首次采集作废重采。
+- **后果**：**有输出、字节数不为 0、但算出的 sha256 与任何人算的都对不上** ⇒ 极易被当成「真值不一致」继续排查，**排查方向被彻底带偏**。
+- **判据**：跨进程取中文输出必须显式 UTF-8；落盘存原始 `.bin`；**sha 只对 `.bin` 原始字节算**，解码视图**另存**（两者不混用、不互相替代）。
+- **与坑 100 / 107 的关系**：100 是「读脚本时的解码」，本条是「取子进程输出时的解码」——**同族（解码器选择）不同位置，不合并**。
+
+### 坑 113：自检项/断言的名字本身就是证据 —— 名实不符会反向误导判断（静默反转型；platform-eng 2026-12-11T08:3x 自报，team-leader 2026-12-11T08:41 给号）
+
+- **现象**：`docs\review\2026-12-11-case-exempt6-impact\offline-red\append_pits104_110.ps1`（8,745 B / `88F19929903B9152FAD46CAE13A3D5960250371BA29896C59C8D17DCCA8B8FEB`）里有一条断言名叫 `READBACK_SAME_AS_WRITTEN`，读起来是「读回字节 vs 写入字节」的**字节比较**，实现却是计数比较。原文：
+  - 原行 140：`$Live1 = [regex]::Matches($LiveText, ('(?m)' + $RE_PIT)).Count`
+  - 原行 141：`$Live2 = [regex]::Matches($LiveText, ('(?m)' + $RE_ANNEX)).Count`
+  - 原行 142：`$Live3 = [regex]::Matches($LiveText, ('(?m)' + $RE_CITED)).Count`
+  - 原行 143：`'LIVE_HEADINGS|PIT_1xx=' + $Live1 + '|ANNEX=' + $Live2 + '|CITED=' + $Live3`（只打出来、**没有集合定义**，读者无从知道左侧是整份文件）
+  - 原行 144：`'READBACK_SAME_AS_WRITTEN=' + ($Live1 -eq $NewA -and $Live2 -eq $AnnA -and $Live3 -eq $CitA)`
+  - 原行 145：`if (-not ($Live1 -eq $NewA -and $Live2 -eq $AnnA -and $Live3 -eq $CitA)) { throw 'ABORT_LIVE_READBACK' }`
+  - 原行 64：`$NewA = [regex]::Matches($FragText, ('(?m)' + $RE_PIT)).Count`（右侧取的是**片段**）
+- **两侧到底是什么**：左 = **写盘后整份文件**里三种标题的**条数**；右 = **本次片段**里同样三种标题的**条数** ⇒ 输出 `False` 只表示「两个不同集合的计数不等（6 vs 5）」，**无任何字节成分，推不出写盘出错**。
+- **危险等级**：**它不会让门变红，只会让读到它的人得出相反结论** —— 比一次真正的红门更难发现。
+- **判据（三条）**：① 名字含 `SAME` / `EQUAL` / `MATCH` 的断言，注释里必须写清「**哪两个对象、按什么粒度（字节 / 行 / 条数）** 比」；② **禁止**把「不同集合的计数」命名为「内容相同」；③ 失败信息必须直接给出**两侧各是什么**（例：`EXPECT_N=6(=baseline 1+fragment 5) ACTUAL_N=6`），**禁止只打 `False`**。
+- **规避**：命名带粒度 —— `*_COUNT_SAME_ACROSS_SETS` / `*_BYTES_EQUAL`；断言输出同时打印**两侧的集合定义**；真正的字节相等另设一条（如 `TAIL_BYTES_EQUAL_TO_FRAGMENT`），不许与计数混在一起。
+- **真正的字节级证据长什么样（同批次的正例）**：`POST_EXPECT_BYTES=257,536 / ACTUAL_N=257,536`、`APPEND_ONLY Same=True / FIRST_DIFF=-1 / APPENDED=8,959`、`TAIL|Same_as_FRAGMENT=True`、`MTIME_ADVANCED=True` —— **字节相等与计数相等是两条独立断言**，任一为假都不得由另一条翻案。

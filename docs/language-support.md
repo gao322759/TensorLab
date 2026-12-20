@@ -73,7 +73,8 @@ RunMat 0.6.2 内核**没有** `help`；直接让内核执行会触发深递归�
 | `classdef` / OOP | 内核可能有部分实现；**不在 v0.x 目标内** |
 | Cell / struct 的字面量构造 | 内核存在类型（`Value::Cell` / `Value::Struct`），但未经脚本验证 |
 | 用户函数文件（`function` 定义） | 内核声明支持；本项目**未**做端到端验证 |
-| `try/catch`、`switch`、`while`、`for` 循环 | 内核声明支持；**未**在 demo/测试中验证 |
+| `try/catch`、`switch`、`while` 循环 | 内核声明支持；**未**在 demo/测试中验证 |
+| `for` 循环 | 已在 demos 中使用（`demos/image_toolbox.m:5`、`demos/signal_toolbox.m:9,30,36,59`）；**未单独跑 `for` 语义用例**。2026-12-03 拆分自原合并行——原行把 `try/catch`/`switch`/`while`/`for` 四构造写成一句，而其中只有 `for` 有 demo 覆盖，其余三者仍未见 demo/用例 |
 | 复杂控制流的 JIT 路径 | 未知（宿主只读到 `usedJit` 标志） |
 | `eval` / `feval` / 动态函数句柄 | 未验证 |
 | 文件 IO（`load` / `save` / `fopen`） | 未验证 |

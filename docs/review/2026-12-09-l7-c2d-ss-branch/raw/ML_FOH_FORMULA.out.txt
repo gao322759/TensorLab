@@ -1,0 +1,24 @@
+S1 Phi_is_Ad = 1  (max|Phi-Ad|=0)
+S1 F12 = 0.095162581964
+S1 F13 = 0.00483741803596
+S1 ML_Bd = 0.0905591700606 | ML_Dd = 0.0483741803596 | ML_Cd = 1
+  cand Bd F12              max|diff|=0.00460341
+  cand Bd F12+F13          max|diff|=0.00944083
+  cand Bd F12-F13          max|diff|=0.000234006
+  cand Bd Phi*F13          max|diff|=0.0861821
+  cand Bd F12-Phi*F13      max|diff|=0.000226335
+  cand Bd F12+F13-Phi*F13  max|diff|=0.00506375
+  cand Dd D+C*F13 max|diff|=0.0435368 ; D+C*Phi*F13 max|diff|=0.0439971 ; D+C*(F12+F13)-C*Bd max|diff|=0.0389334
+  cand Cd = C ? max|diff|=0
+S2 Phi_is_Ad = 1  (max|Phi-Ad|=0)
+S2 F12 = [0.00452795850303;0.086106664958]
+S2 F13 = [0.000154729766464;0.00452795850303]
+S2 ML_Bd = [0.00841282036144;0.0737335293378] | ML_Dd = 0.00154729766464 | ML_Cd = [1 0]
+  cand Bd F12              max|diff|=0.0123731
+  cand Bd F12+F13          max|diff|=0.0169011
+  cand Bd F12-F13          max|diff|=0.00784518
+  cand Bd Phi*F13          max|diff|=0.0704429
+  cand Bd F12-Phi*F13      max|diff|=0.00908249
+  cand Bd F12+F13-Phi*F13  max|diff|=0.0136104
+  cand Dd D+C*F13 max|diff|=0.00139257 ; D+C*Phi*F13 max|diff|=0.00100408 ; D+C*(F12+F13)-C*Bd max|diff|=0.00527743
+  cand Cd = C ? max|diff|=0

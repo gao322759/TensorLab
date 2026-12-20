@@ -1,0 +1,32 @@
+% truth probe v2 : R2026a originals + MANDATORY control group for the sign of -0
+% control: 1/(-0) must be -Inf, otherwise "-0 arrived at the function" is unproven
+x0 = -0;
+p0 = 0;
+fprintf('C1  ctrl 1/(-0 literal)  re=%.17g\n', 1/(-0));
+fprintf('C2  ctrl 1/(-0 variable) re=%.17g\n', 1/x0);
+fprintf('C3  ctrl 1/(0)           re=%.17g\n', 1/p0);
+fprintf('C4  ctrl angle(-0 var)   re=%.17g\n', angle(x0));
+fprintf('C5  ctrl atan2(0,-0 var) re=%.17g\n', atan2(0,x0));
+fprintf('M1  atanh(2)      re=%.17g im=%.17g\n', real(atanh(2)), imag(atanh(2)));
+fprintf('M2  atanh(-2)     re=%.17g im=%.17g\n', real(atanh(-2)), imag(atanh(-2)));
+fprintf('M3  atanh(1.5)    re=%.17g im=%.17g\n', real(atanh(1.5)), imag(atanh(1.5)));
+fprintf('M4  atanh(-1.5)   re=%.17g im=%.17g\n', real(atanh(-1.5)), imag(atanh(-1.5)));
+fprintf('M5  atanh(Inf)    re=%.17g im=%.17g\n', real(atanh(Inf)), imag(atanh(Inf)));
+fprintf('M6  atanh(-Inf)   re=%.17g im=%.17g\n', real(atanh(-Inf)), imag(atanh(-Inf)));
+fprintf('M7  atanh(1)      re=%.17g im=%.17g\n', real(atanh(1)), imag(atanh(1)));
+fprintf('M8  atanh(-1)     re=%.17g im=%.17g\n', real(atanh(-1)), imag(atanh(-1)));
+fprintf('M9  angle(0)      re=%.17g\n', angle(0));
+fprintf('M10 angle(-0)     re=%.17g\n', angle(-0));
+fprintf('M11 angle(-0-0i)  re=%.17g\n', angle(complex(-0,-0)));
+fprintf('M12 angle(-1e-320) re=%.17g\n', angle(-1e-320));
+fprintf('M13 atan2(0,-0)   re=%.17g\n', atan2(0,-0));
+fprintf('M14 atan(2i)      re=%.17g im=%.17g\n', real(atan(2i)), imag(atan(2i)));
+fprintf('M15 atan(-2i)     re=%.17g im=%.17g\n', real(atan(-2i)), imag(atan(-2i)));
+fprintf('M16 atan(1.5i)    re=%.17g im=%.17g\n', real(atan(1.5i)), imag(atan(1.5i)));
+fprintf('M17 atan(-1.5i)   re=%.17g im=%.17g\n', real(atan(-1.5i)), imag(atan(-1.5i)));
+fprintf('M18 asin(2)       re=%.17g im=%.17g\n', real(asin(2)), imag(asin(2)));
+fprintf('M19 asin(-2)      re=%.17g im=%.17g\n', real(asin(-2)), imag(asin(-2)));
+fprintf('M20 asin(Inf)     re=%.17g im=%.17g\n', real(asin(Inf)), imag(asin(Inf)));
+fprintf('M21 asin(-Inf)    re=%.17g im=%.17g\n', real(asin(-Inf)), imag(asin(-Inf)));
+fprintf('M22 asin(NaN)     re=%.17g im=%.17g\n', real(asin(NaN)), imag(asin(NaN)));
+fprintf('M23 isreal(asin(NaN)) re=%d\n', isreal(asin(NaN)));

@@ -1,0 +1,19 @@
+C1 bad_type_uint8
+  NOERR class=uint8 size=[4 4]
+C2 empty_double
+  NOERR class=double size=[0 0]
+C3 anchor_gaussian
+  NOERR class=double size=[4 4] min=0 max=0.18590889395443427
+C4 saltpepper_D0
+  NOERR class=double size=[4 4] changed=3
+C5 saltpepper_D1
+  NOERR class=double size=[4 4] changed=15 nzero=13 none=3
+C6 anchor_speckle
+  NOERR class=double size=[4 4] min=0 max=0.055221792608998073
+C7 char_image
+  NOERR class=double size=[1 3]
+C8 negative_variance
+  NOERR class=double size=[4 4] min=0.011764705882352941
+C9 case_insensitive
+  NOERR class=double size=[4 4] min=0 max=0.16610783643366639
+DONE

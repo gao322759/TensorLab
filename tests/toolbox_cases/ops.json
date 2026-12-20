@@ -1,0 +1,291 @@
+{
+  "category": "ops",
+  "functions": [
+    {
+      "name": "allunique",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=[allunique([1 2 3]) allunique([1 1])];",
+        "y=[allunique([4 5]) allunique([2 2 2])];",
+        "y=[allunique([0 -1 2]) allunique([3 1 3])];"
+      ],
+      "boundary": [
+        "y=[allunique([1]) allunique([1e-9 1e-9])];",
+        "y=[allunique([1 2 3 4 5 6]) allunique([1 2 3 4 5 5])];"
+      ],
+      "abnormal": [
+        "y=allunique();",
+        "y=allunique(1,2);"
+      ],
+      "note": "两两比较 (|a-b|==0, 支持复数), 返回 1/0。"
+    },
+    {
+      "name": "numunique",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=[numunique([1 2 2 3]) numunique([5 5])];",
+        "y=[numunique([1 1 1]) numunique([1 2 3])];",
+        "y=[numunique([4 5 6 4]) numunique([0])];"
+      ],
+      "boundary": [
+        "y=[numunique([1]) numunique([2 2 2 2])];",
+        "y=[numunique([1 2 3 4 5]) numunique([1 1 2 2 3])];"
+      ],
+      "abnormal": [
+        "y=numunique();",
+        "y=numunique(1,2);"
+      ],
+      "note": "统计首次出现的不同值个数 O(n^2)。"
+    },
+    {
+      "name": "uminus",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=uminus([1 -2 3]);",
+        "y=uminus([0 5]);",
+        "y=uminus([1+2i 3-4i]);"
+      ],
+      "boundary": [
+        "y=uminus([1e-8 -1e-8]);",
+        "y=uminus([2.5 -2.5]);"
+      ],
+      "abnormal": [
+        "y=uminus();",
+        "y=uminus(1,2);"
+      ],
+      "note": "一元负号的可调用形式 (0-A 实现, 避免再次分派到操作符)。"
+    },
+    {
+      "name": "uplus",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=uplus([1 -2 3]);",
+        "y=uplus([0.5 2.5]);",
+        "y=uplus([1+2i 3]);"
+      ],
+      "boundary": [
+        "y=uplus([-1e-8 1e-8]);",
+        "y=uplus([7 -7]);"
+      ],
+      "abnormal": [
+        "y=uplus();",
+        "y=uplus(1,2);"
+      ],
+      "note": "一元正号 = 恒等 (不转换数值类型)。"
+    },
+    {
+      "name": "uniquetol",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=uniquetol([1 2 2.0000001 3],1e-3);",
+        "y=uniquetol([3 1 1.05 2],0.1);",
+        "y=uniquetol([5 4 6],0);"
+      ],
+      "boundary": [
+        "y=uniquetol([1 1.0001],1e-3);",
+        "y=uniquetol([-2 2 -2],0);"
+      ],
+      "abnormal": [
+        "y=uniquetol();",
+        "y=uniquetol([1 2],-1);"
+      ],
+      "note": "升序插入排序 + 相对容差分组 |u-v| <= tol*max(|u|,|v|); 返回列向量; 复数输入为 RUN_REPORT gap。"
+    },
+    {
+      "name": "isapprox",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=isapprox([1 1],[1 2]);",
+        "y=isapprox([3 4],[3 5]);",
+        "y=[isapprox(2,2) isapprox(2,3)];"
+      ],
+      "boundary": [
+        "y=isapprox([1e6 5],[1e6 5]);",
+        "y=isapprox([0 0],[0 1]);"
+      ],
+      "abnormal": [
+        "y=isapprox(1);",
+        "y=isapprox([1 2],[1 2 3]);"
+      ],
+      "note": "相对容差 1e-6 (|A-B| <= 1e-6*max(|A|,|B|)); 容差级别 'verytight'/'tight'/'loose'/'veryloose' 因内核不能按入参个数分派, 记 RUN_REPORT gap; 用例只用无歧义的相等/相差 1 组合。"
+    },
+    {
+      "name": "pagectranspose",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=pagectranspose([1 2;3 4]);",
+        "y=pagectranspose([1 2 3;4 5 6]);",
+        "y=pagectranspose([-1 0;0 2]);"
+      ],
+      "boundary": [
+        "y=pagectranspose([1 2]);",
+        "y=pagectranspose([1 2 3]);"
+      ],
+      "abnormal": [
+        "y=pagectranspose(1,2);",
+        "y=pagectranspose();"
+      ],
+      "note": "2-D 页 = 共轭转置 (= X'); N-D 页与复数输入因内核无法在 m 层构造 N-D/求共轭, 为 RUN_REPORT gap (明确报错)。"
+    },
+    {
+      "name": "pagemldivide",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=pagemldivide(2*eye(2),[1;2]);",
+        "y=pagemldivide([2 0;0 4],[2;8]);",
+        "y=pagemldivide(eye(3),[1;2;3]);"
+      ],
+      "boundary": [
+        "y=pagemldivide(3*eye(2),[3 6;9 12]);",
+        "y=pagemldivide([1e6 0;0 1e6],[1e6;2e6]);"
+      ],
+      "abnormal": [
+        "y=pagemldivide('x',[1;2]);",
+        "y=pagemldivide(eye(2));"
+      ],
+      "note": "2-D 页 = X\\Y; N-D 页为 RUN_REPORT gap。"
+    },
+    {
+      "name": "pagemrdivide",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=pagemrdivide([1 2;3 4],2*eye(2));",
+        "y=pagemrdivide([2 4;6 8],[2 0;0 2]);",
+        "y=pagemrdivide([1 0;0 1],eye(2));"
+      ],
+      "boundary": [
+        "y=pagemrdivide([4 8],[2 0;0 2]);",
+        "y=pagemrdivide([1e6 0;0 1e6],eye(2)*1e6);"
+      ],
+      "abnormal": [
+        "y=pagemrdivide('x',eye(2));",
+        "y=pagemrdivide(eye(2));"
+      ],
+      "note": "2-D 页 = X/Y; N-D 页为 RUN_REPORT gap。"
+    },
+    {
+      "name": "tensorprod",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=tensorprod([1 2;3 4],[5 6;7 8],2,1);",
+        "y=tensorprod([1 2;3 4],[5 6;7 8],1,1);",
+        "y=tensorprod([1 2;3 4],[5 6;7 8],2,2);"
+      ],
+      "boundary": [
+        "y=tensorprod(ones(2,3),ones(4,3),2,2);",
+        "y=tensorprod([1 2;3 4],[1 0;0 1],2,1);"
+      ],
+      "abnormal": [
+        "y=tensorprod('x',[1 2;3 4],2,1);",
+        "y=tensorprod([1 2],[1 2],2,1);"
+      ],
+      "note": "四种 2-D 收缩 (2,1)/(1,1)/(2,2)/(1,2) 用矩阵乘+转置实现; 向量维度表与 N-D 为 RUN_REPORT gap。"
+    },
+    {
+      "name": "paren",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "ok=1;\ntry\n  y0=paren(1);\ncatch\n  ok=0;\nend\ny=ok;",
+        "ok=1;\ntry\n  y0=paren([1 2 3]);\ncatch\n  ok=0;\nend\ny=ok;",
+        "ok=1;\ntry\n  y0=paren('x');\ncatch\n  ok=0;\nend\ny=ok;"
+      ],
+      "boundary": [
+        "ok=1;\ntry\n  y0=paren();\ncatch\n  ok=0;\nend\ny=ok;",
+        "ok=1;\ntry\n  y0=paren(1,2,3);\ncatch\n  ok=0;\nend\ny=ok;"
+      ],
+      "abnormal": [
+        "ok=1;\ntry\n  y0=paren(struct());\ncatch\n  ok=0;\nend\ny=ok;",
+        "ok=1;\ntry\n  y0=paren({1,2});\ncatch\n  ok=0;\nend\ny=ok;"
+      ],
+      "note": "paren 是括号算子的方法钩子，作为普通函数调用在 MATLAB 中必报错；本用例断言『调用不成功』(y=ok=0)，不比较错误文本。"
+    },
+    {
+      "name": "punct",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "ok=1;\ntry\n  y0=punct(1);\ncatch\n  ok=0;\nend\ny=ok;",
+        "ok=1;\ntry\n  y0=punct([1 2 3]);\ncatch\n  ok=0;\nend\ny=ok;",
+        "ok=1;\ntry\n  y0=punct('x');\ncatch\n  ok=0;\nend\ny=ok;"
+      ],
+      "boundary": [
+        "ok=1;\ntry\n  y0=punct();\ncatch\n  ok=0;\nend\ny=ok;",
+        "ok=1;\ntry\n  y0=punct(1,2,3);\ncatch\n  ok=0;\nend\ny=ok;"
+      ],
+      "abnormal": [
+        "ok=1;\ntry\n  y0=punct(struct());\ncatch\n  ok=0;\nend\ny=ok;",
+        "ok=1;\ntry\n  y0=punct({1,2});\ncatch\n  ok=0;\nend\ny=ok;"
+      ],
+      "note": "punct 是标点算子的方法钩子，作为普通函数调用在 MATLAB 中必报错；断言『调用不成功』(y=ok=0)。"
+    },
+    {
+      "name": "subsindex",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "ok=1;\ntry\n  y0=subsindex(1);\ncatch\n  ok=0;\nend\ny=ok;",
+        "ok=1;\ntry\n  y0=subsindex([1 2 3]);\ncatch\n  ok=0;\nend\ny=ok;",
+        "ok=1;\ntry\n  y0=subsindex('x');\ncatch\n  ok=0;\nend\ny=ok;"
+      ],
+      "boundary": [
+        "ok=1;\ntry\n  y0=subsindex();\ncatch\n  ok=0;\nend\ny=ok;",
+        "ok=1;\ntry\n  y0=subsindex(1,2,3);\ncatch\n  ok=0;\nend\ny=ok;"
+      ],
+      "abnormal": [
+        "ok=1;\ntry\n  y0=subsindex(struct());\ncatch\n  ok=0;\nend\ny=ok;",
+        "ok=1;\ntry\n  y0=subsindex({1,2});\ncatch\n  ok=0;\nend\ny=ok;"
+      ],
+      "note": "subsindex 是下标转换算子钩子；对 double/char 输入在 MATLAB 中报错（本实现同）。断言『调用不成功』(y=ok=0)。"
+    }
+  ]
+}

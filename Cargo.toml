@@ -18,7 +18,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.7.0"
 edition = "2021"
 license = "MIT"
 authors = ["TensorLab Team"]
@@ -56,3 +56,51 @@ opt-level = 2
 [profile.release]
 lto = "thin"
 codegen-units = 1
+
+[patch.crates-io]
+runmat-accelerate = { path = "third_party/runmat/runmat-accelerate" }
+runmat-accelerate-api = { path = "third_party/runmat/runmat-accelerate-api" }
+runmat-analysis-core = { path = "third_party/runmat/runmat-analysis-core" }
+runmat-analysis-fea = { path = "third_party/runmat/runmat-analysis-fea" }
+runmat-async = { path = "third_party/runmat/runmat-async" }
+runmat-builtins = { path = "third_party/runmat/runmat-builtins" }
+runmat-canonical-codec = { path = "third_party/runmat/runmat-canonical-codec" }
+runmat-config = { path = "third_party/runmat/runmat-config" }
+runmat-core = { path = "third_party/runmat/runmat-core" }
+runmat-execution = { path = "third_party/runmat/runmat-execution" }
+runmat-execution-artifact = { path = "third_party/runmat/runmat-execution-artifact" }
+runmat-filesystem = { path = "third_party/runmat/runmat-filesystem" }
+runmat-gc = { path = "third_party/runmat/runmat-gc" }
+runmat-gc-api = { path = "third_party/runmat/runmat-gc-api" }
+runmat-geometry-core = { path = "third_party/runmat/runmat-geometry-core" }
+runmat-geometry-io = { path = "third_party/runmat/runmat-geometry-io" }
+runmat-geometry-ops = { path = "third_party/runmat/runmat-geometry-ops" }
+runmat-hir = { path = "third_party/runmat/runmat-hir" }
+runmat-jit = { path = "third_party/runmat/runmat-jit" }
+runmat-lexer = { path = "third_party/runmat/runmat-lexer" }
+runmat-macros = { path = "third_party/runmat/runmat-macros" }
+runmat-meshing = { path = "third_party/runmat/runmat-meshing" }
+runmat-meshing-cad = { path = "third_party/runmat/runmat-meshing-cad" }
+runmat-meshing-core = { path = "third_party/runmat/runmat-meshing-core" }
+runmat-meshing-curve = { path = "third_party/runmat/runmat-meshing-curve" }
+runmat-meshing-evidence = { path = "third_party/runmat/runmat-meshing-evidence" }
+runmat-meshing-opt = { path = "third_party/runmat/runmat-meshing-opt" }
+runmat-meshing-plc = { path = "third_party/runmat/runmat-meshing-plc" }
+runmat-meshing-size = { path = "third_party/runmat/runmat-meshing-size" }
+runmat-meshing-surface = { path = "third_party/runmat/runmat-meshing-surface" }
+runmat-meshing-tetrahedron = { path = "third_party/runmat/runmat-meshing-tetrahedron" }
+runmat-mir = { path = "third_party/runmat/runmat-mir" }
+runmat-native-codegen = { path = "third_party/runmat/runmat-native-codegen" }
+runmat-native-executor = { path = "third_party/runmat/runmat-native-executor" }
+runmat-package = { path = "third_party/runmat/runmat-package" }
+runmat-parser = { path = "third_party/runmat/runmat-parser" }
+runmat-plot = { path = "third_party/runmat/runmat-plot" }
+runmat-runtime = { path = "third_party/runmat/runmat-runtime" }
+runmat-static-analysis = { path = "third_party/runmat/runmat-static-analysis" }
+runmat-telemetry = { path = "third_party/runmat/runmat-telemetry" }
+runmat-test = { path = "third_party/runmat/runmat-test" }
+runmat-thread-local = { path = "third_party/runmat/runmat-thread-local" }
+runmat-time = { path = "third_party/runmat/runmat-time" }
+runmat-types = { path = "third_party/runmat/runmat-types" }
+runmat-value = { path = "third_party/runmat/runmat-value" }
+runmat-vm = { path = "third_party/runmat/runmat-vm" }

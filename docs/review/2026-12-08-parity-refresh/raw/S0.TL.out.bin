@@ -1,0 +1,8 @@
+S0	sqrt	str2func	CAUGHT	expected 1 args, got 0
+S0	sqrt	feval	CAUGHT	expected 1 args, got 0
+S0	innerNamespaces	str2func	CAUGHT	Undefined function: innerNamespaces
+S0	innerNamespaces	feval	CAUGHT	Undefined function: innerNamespaces
+S0	addPath	str2func	CAUGHT	Undefined function: addPath
+S0	addPath	feval	CAUGHT	Undefined function: addPath
+S0	particleswarm	str2func	CAUGHT	Not enough input arguments.
+S0	particleswarm	feval	CAUGHT	Not enough input arguments.

@@ -1,0 +1,33 @@
+patch/ status map (G6 unit: docs/review/2026-12-11-l2-cplx-exact0-rule)
+=====================================================================
+
+BOTH PATCHES ARE **NOT APPLIED**. times.rs is untouched in-tree:
+  68,067 B / LF 1,686 / CR 0 / E05AAD5FD578A058FEA29827D46EC9F324E75F631424590837E0D10593D5F51A
+
+  times-946-R.diff          VARIANT A -- 5,320 B / LF 101 / CR 0 / 67DE2DE6ABD91BC1036C159FC1AF682BD27A74D502D8612EA4FAD944DFF7FF3D
+                            changes :945-951 only (multiply_complex_f64/_f32 + g6_prod helpers).
+                            **DOES NOT FIX P7** -- P7 = complex(Inf,0)*complex(0,1) rides the scalar
+                            path and returns at :724 (see G6-PATH-DECISION.md). Still useful only for
+                            the tensor / single-precision paths.
+
+  times-724-946-R-B.diff    VARIANT B -- 5,068 B / LF 104 / CR 0 / 1191C443029321CC07E896A3775D4F4B837290BD04713D086FB9F56AA0D3D758
+                            changes :724 (inline four-term product) + :945-951 + the two helpers.
+                            HUNKS=2 / ADDED=41 / REMOVED=3 ; git apply --check = OK.
+                            Machine-proved by _make_patch_b.ps1 (_make_patch_b.out.txt):
+                              - the :726 real-branch line  `    Some(Value::Num(ar * br))`
+                                (30 B / 405DE9E8C674BD86CADDEDE3DFE6936127670C4A1131F116D49815B72DE398EB)
+                                still occurs EXACTLY ONCE in the patched copy (moved to line 732);
+                              - the old :724 inline line (75 B / B0A2EDC5...) occurs ZERO times
+                                -> B is genuinely not a no-op for P7.
+
+RED-LINE TOOLING
+  times_726_pre.txt   baseline of the single :726 line (30 B, sha above).
+  _times726_gate.ps1  -Capture -Phase pre  -> writes/refreshes the baseline;
+                      default              -> prints LINE_726 / BASELINE / BYTE_IDENTICAL_TO_PRE /
+                                              GATE_VERDICT. Its output for the untouched tree:
+                                              _times726_gate.out.txt (BYTE_IDENTICAL_TO_PRE=True).
+
+WHY THE OLD ":713-727 623 B unchanged" RULE HAD TO BE NARROWED
+  :724 lives inside that segment and is exactly the line that must change for P7. Keeping the whole
+  segment frozen = forbidding the fix. The narrowed rule (:726 single line byte-identical + N5/N8/
+  F3..F8/F13 behaviour unchanged) is what _times726_gate.ps1 and _make_patch_b.ps1 enforce.

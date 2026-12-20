@@ -1,0 +1,24 @@
+KIND	L05-EXPECTATION-TABLE (EXPECTED VALUES, NOT ACHIEVED RESULTS)
+SCOPE	tests/toolbox_cases/lang.json:105-123  the 7 gated `lastwarn` cells
+BASELINE	anchor tensorlab-E223E4F4.exe (180,822,528 B / E223E4F4...2396), measured 2026-12-11 03:03-03:05
+STATUS	all cells below are EXPECTED-after-change; nothing here is verified yet
+WHY_IDENTICAL	every cell clears state with lastwarn('') before reading, so the record condition is never exercised
+RULE_STDERR_SHA	凡 stderr 全文的 sha256 只能当「该次运行的快照」，不得当「文案指纹」；报 stderr 指纹时必须同时报 MSGLINE（首行 + 其 LF）的 sha256 与字节数。
+RULE_BYTES_SAME	bytes 相同 ≠ 内容相同（可能是同长不同内容）
+RULE_BYTES_DIFF	bytes 不同 ≠ 文案变了（首跑 83 B 只因 975.0 比 89.0 多一位数字）
+RULE_EVIDENCE	同一锚 tensorlab-E223E4F4.exe、同一脚本、4 次独立运行 -> 975.0 / 72.0 / 64.0 / 89.0 ms，stderr 83 / 82 / 82 / 82 B
+PRE_A1_MSGLINE	[m,id,j]=lastwarn(); -> EXIT=1 | MSGLINE 69 B / 5BB7353FEAC84F4BF4833D7E33A00C366796E38F0627871825AA7E1E781B4138 | 首行原文 Error (line 1): semantic function lastwarn expected 2 outputs, got 3
+PRE_A2_MSGLINE	y=lastwarn('a','b','c'); -> EXIT=1 | MSGLINE 68 B / 648D9BBD764503535D2179F8A645F12518D046826EEA04C643F5AE5A68A6ADEE | 首行原文 Error (line 1): semantic function lastwarn expected 1 inputs, got 3
+PRE_SOURCE	上述两行取自 L05-A1A2-pre-anchor.txt（3,825 B / LF38 / CR0 / B89B18D641AC81D1B4BE8BA03E2E207902A09B31EDCA6E663B9A62DA31942AD9）；窗后按 MSGLINE sha 比，两种结果（相同 / 不同+差异行）都必须如实报
+BAT_SPEC	.bat 必须按 ANSI/GBK 写（既有规格，本次为重复发现、不立新号：报错型「系统找不到指定的路径」属吵的错，非静默坑）；留证 L05-A1-repro-bat-utf8-FAILS.bat / L05-A2-repro-bat-utf8-FAILS.bat / L05-A1-repro-bat-gbk-WORKS.bat
+CELL_GROUP	CELL_ID	CODE	EXPECT_AFTER	EXPECT_FORM	DISCRIMINATIVE	RISK
+normal	N1	lastwarn(''); y=[numel(lastwarn()) isempty(lastwarn())];	[0 1]	y is 1x2 double, compared elementwise by compare:["y"] tol:0	NO	none
+normal	N2	lastwarn(''); [m,id]=lastwarn(); y=[numel(m) numel(id)];	[0 0]	both outputs empty char (numel 0)	NO	none
+normal	N3	lastwarn(''); o=lastwarn(''); y=[numel(o) strcmp(class(o),'char')];	[0 1]	empty return is char '' , class char	NO	old m stub returned char; builtin returns Value::String - class must still report char, otherwise this cell flips
+boundary	B1	warning('x:probe','x'); lastwarn(''); y=[numel(lastwarn()) isempty(lastwarn())];	[0 1]	same as N1 but a warning is emitted first, then cleared	NO	none
+boundary	B2	lastwarn(''); [m,id]=lastwarn(); y=[isempty(m) isempty(id)];	[1 1]	logical compares	NO	none
+abnormal	A1	[m,id,j]=lastwarn();	THROW	identifier RunMat:TooManyOutputs expected	NO	message text may change from "semantic function lastwarn expected 2 outputs, got 3" to "lastwarn: too many output arguments" - if the gate compares message text, it would flip; identifier is the part I intend to keep
+abnormal	A2	y=lastwarn('a','b','c');	THROW	identifier RunMat:TooManyInputs expected	NO	message text may change from "semantic function lastwarn expected 1 inputs, got 3" to "lastwarn: too many input arguments" - same caveat as A1
+SUMMARY	CELLS=7	DISCRIMINATIVE=0	CONCLUSION=the gate cannot witness the record-condition change; passing 7/7 says nothing about suppressed/AsError recording
+SUMMARY	REAL_DISCRIMINATOR	tl_lastwarn_semantics.m P1 (suppressed msg must be readable) and P7 (AsError must NOT be recorded) - those two are the acceptance, not these 7
+SUMMARY	IF_ANY_N_FLIPS	=> my builtin regressed scalar-output shaping or the empty-string class; STOP and report rather than adjust the gate

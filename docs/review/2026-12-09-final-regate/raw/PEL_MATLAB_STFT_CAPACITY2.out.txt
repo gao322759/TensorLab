@@ -1,0 +1,6 @@
+D1|stft(sig256,32)|OK|sizeS=[128 5]|numelF=128
+D2|stft(sig256,32,8)|ERR|signal:stft:TooManyValueOnlyInputs|仅包含值的输入太多。可选输入可以是包含采样率或采样持续时间形式的时间信息的值。
+D3|stft(sig256,32,8,4)|ERR|signal:stft:TooManyValueOnlyInputs|仅包含值的输入太多。可选输入可以是包含采样率或采样持续时间形式的时间信息的值。
+D4|stft(sig256,32,8,4,8)|ERR|signal:stft:TooManyValueOnlyInputs|仅包含值的输入太多。可选输入可以是包含采样率或采样持续时间形式的时间信息的值。
+D5|stft(sig256,32,NV,NV)|ERR|MATLAB:stft:notGreaterEqual|FFTLength 应为具有值 >= 128 的标量。
+DONE

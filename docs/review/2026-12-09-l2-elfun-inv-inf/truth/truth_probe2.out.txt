@@ -1,0 +1,28 @@
+C1  ctrl 1/(-0 literal)  re=-Inf
+C2  ctrl 1/(-0 variable) re=-Inf
+C3  ctrl 1/(0)           re=Inf
+C4  ctrl angle(-0 var)   re=0
+C5  ctrl atan2(0,-0 var) re=0
+M1  atanh(2)      re=0.54930614433405489 im=1.5707963267948966
+M2  atanh(-2)     re=-0.54930614433405489 im=-1.5707963267948966
+M3  atanh(1.5)    re=0.80471895621705014 im=1.5707963267948966
+M4  atanh(-1.5)   re=-0.80471895621705014 im=-1.5707963267948966
+M5  atanh(Inf)    re=0 im=1.5707963267948966
+M6  atanh(-Inf)   re=-0 im=-1.5707963267948966
+M7  atanh(1)      re=Inf im=0
+M8  atanh(-1)     re=-Inf im=0
+M9  angle(0)      re=0
+M10 angle(-0)     re=0
+M11 angle(-0-0i)  re=0
+M12 angle(-1e-320) re=3.1415926535897931
+M13 atan2(0,-0)   re=0
+M14 atan(2i)      re=-1.5707963267948966 im=0.54930614433405489
+M15 atan(-2i)     re=1.5707963267948966 im=-0.54930614433405489
+M16 atan(1.5i)    re=-1.5707963267948966 im=0.80471895621705014
+M17 atan(-1.5i)   re=1.5707963267948966 im=-0.80471895621705014
+M18 asin(2)       re=1.5707963267948966 im=-1.3169578969248166
+M19 asin(-2)      re=-1.5707963267948966 im=1.3169578969248166
+M20 asin(Inf)     re=1.5707963267948966 im=-Inf
+M21 asin(-Inf)    re=-1.5707963267948966 im=Inf
+M22 asin(NaN)     re=NaN im=0
+M23 isreal(asin(NaN)) re=1

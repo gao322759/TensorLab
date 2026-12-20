@@ -1,0 +1,68 @@
+{
+  "category": "numerics",
+  "functions": [
+    {
+      "name": "btri",
+      "setup": "",
+      "compare": ["x"],
+      "matlab": false,
+      "tol": 1e-10,
+      "normal": [
+        "D=[4 -1;-1 4]; El=-eye(2); Fu=-eye(2); A2=zeros(6,6); A2(1:2,1:2)=D; A2(1:2,3:4)=Fu; A2(3:4,1:2)=El; A2(3:4,3:4)=D; A2(3:4,5:6)=Fu; A2(5:6,3:4)=El; A2(5:6,5:6)=D; xe=(1:6)'; b2=A2*xe; x=btri(A2,b2,3); err=sqrt(sum((reshape(x,6,1)-xe).^2)); if err>1e-10; error('tl:test','btri block solve mismatch'); end;",
+        "D3=4*eye(3)-diag(ones(2,1),1)-diag(ones(2,1),-1); El=[1 0.5 0;0.5 1 0.5;0 0.5 1]; Fu=[-1 0.2 0;0.2 -1 0.2;0 0.2 -1]; A3=zeros(6,6); A3(1:3,1:3)=D3; A3(1:3,4:6)=Fu; A3(4:6,1:3)=El; A3(4:6,4:6)=D3; xe3=(2:2:12)'; b3=A3*xe3; x=btri(A3,b3,2); err=sqrt(sum((reshape(x,6,1)-xe3).^2)); if err>1e-10; error('tl:test','btri asymmetric block solve mismatch'); end;",
+        "D3=4*eye(3)-diag(ones(2,1),1)-diag(ones(2,1),-1); El=[1 0.5 0;0.5 1 0.5;0 0.5 1]; Fu=[-1 0.2 0;0.2 -1 0.2;0 0.2 -1]; A9=zeros(9,9); A9(1:3,1:3)=D3; A9(1:3,4:6)=Fu; A9(4:6,1:3)=El; A9(4:6,4:6)=D3; A9(4:6,7:9)=Fu; A9(7:9,4:6)=El; A9(7:9,7:9)=D3; xe9=(1:9)'; b9=A9*xe9; x=btri(A9,b9,3); err=sqrt(sum((reshape(x,9,1)-xe9).^2)); if err>1e-10; error('tl:test','btri three-block solve mismatch'); end;"
+      ],
+      "boundary": [
+        "A1=zeros(4,4); A1(1:2,1:2)=[4 -1;-1 4]; A1(1:2,3:4)=[0.5 0;0 0.5]; A1(3:4,1:2)=[0.5 0;0 0.5]; A1(3:4,3:4)=[3 1;1 3]; xe=(1:4)'; b1=A1*xe; x=btri(A1,b1,1); err=sqrt(sum((reshape(x,4,1)-xe).^2)); if err>1e-10; error('tl:test','btri single-block solve mismatch'); end;",
+        "Ab=zeros(4,4); Ab(1:2,1:2)=[4 -1;-1 4]; Ab(1:2,3:4)=[0.5 0;0 -1]; Ab(3:4,1:2)=[1 0.25;0 1]; Ab(3:4,3:4)=[3 2;2 3]; xe=(4:-1:1)'; bb=Ab*xe; x=btri(Ab,bb,2); err=sqrt(sum((reshape(x,4,1)-xe).^2)); if err>1e-10; error('tl:test','btri two-block solve mismatch'); end;"
+      ],
+      "abnormal": [
+        "A=ones(2,3); b=[1;1]; x=btri(A,b,1);",
+        "D=[4 -1;-1 4]; A=zeros(6,6); A(1:2,1:2)=D; A(3:4,3:4)=D; A(5:6,5:6)=D; b=ones(6,1); x=btri(A,b,4);"
+      ],
+      "note": "btri 是 TensorLab 专属函数（MATLAB 无对应实现），按 toolbox-testing-guide §0.2 置 matlab:false → 正常/临界用例判定 SKIP；用例自带解析解断言（b=A*xe ⇒ 精确解 xe，解错即抛 error 计 FAIL）。临界覆盖 nb=1（单块稠密回代）与 nb=2（最少多块）；nb=N（q=1）不可用：RunMat 0.6.2 的标量不是张量（K2），inv/切片读在 1x1 块上退化为标量后无法参与块区间读取，属内核限制，生产路径 solve_species 的 nb=nz、q=nr>1 不受影响。"
+    },
+    {
+      "name": "gmres",
+      "setup": "A4=4*eye(4)-diag(ones(3,1),1)-diag(ones(3,1),-1); b4=(1:4)'; A5=4*eye(5)-diag(ones(4,1),1)-diag(ones(4,1),-1); b5=ones(5,1); A6=4*eye(6)-diag(ones(5,1),1)-diag(ones(5,1),-1)-diag(ones(4,1),2)-diag(ones(4,1),-2); b6=(1:6)'; x0=0.5*ones(5,1);",
+      "compare": ["x", "fs", "iter"],
+      "matlab": true,
+      "tol": 1e-8,
+      "normal": [
+        "[x,flag,relres,iter]=gmres(A5,b5); fs=[flag,relres];",
+        "[x,flag,relres,iter]=gmres(A6,b6,6,1e-12); fs=[flag,relres];",
+        "[x,flag,relres,iter]=gmres(A4,b4,4); fs=[flag,relres];"
+      ],
+      "boundary": [
+        "[x,flag,relres,iter]=gmres(A6,b6,3,1e-10,1); fs=[flag,relres];",
+        "[x,flag,relres,iter]=gmres(A5,b5,3,1e-12,20,x0); fs=[flag,relres];"
+      ],
+      "abnormal": [
+        "[x,flag,relres,iter]=gmres([1 2 3;4 5 6],[1;2]);",
+        "[x,flag,relres,iter]=gmres(A5,[1;2;3]);"
+      ],
+      "note": "参数序覆盖 gmres(A,b) / (A,b,restart) / (A,b,restart,tol) / (A,b,restart,tol,maxit) / (A,b,restart,tol,maxit,x0)；flag 与 relres 合成 fs=[flag,relres] 进入比对（实测 RunMat 0.6.2 对标量做 v=x(:) 报 K2「Slicing only supported on tensors」，标量不能单独当 compare 变量），iter（1x2）单独比对。停止规则与 MATLAB 对齐：周期内用 Hessenberg QR（Givens）的最小二乘残差估计 |g(j+1)| ≤ tol*||b|| 立即切断当前周期，iter=[outer, 最后一个周期的内迭代数]；三条正常用例的 Krylov 维数为 3/6/4，双端在同一内迭代处停止（iter=[1 3] / [1 6] / [1 4]）。maxit=1 用例把 flag=1、relres≈8.8e-2、iter=[1 3] 钉死。第 6 位在本项目是 x0（MATLAB 同位是预条件子 M1，本版本未实现预条件子）→ MATLAB 侧预期报错，该例判定 WARN。"
+    },
+    {
+      "name": "pcg",
+      "setup": "A5=4*eye(5)-diag(ones(4,1),1)-diag(ones(4,1),-1); b5=ones(5,1); A6=4*eye(6)-diag(ones(5,1),1)-diag(ones(5,1),-1)-diag(ones(4,1),2)-diag(ones(4,1),-2); b6=(1:6)';",
+      "compare": ["x", "fs"],
+      "matlab": true,
+      "tol": 1e-8,
+      "normal": [
+        "[x,flag,relres,iter]=pcg(A5,b5); fs=[flag,relres,iter];",
+        "[x,flag,relres,iter]=pcg(A6,b6,1e-12); fs=[flag,relres,iter];",
+        "[x,flag,relres,iter]=pcg(A5,b5,1e-12,10); fs=[flag,relres,iter];"
+      ],
+      "boundary": [
+        "[x,flag,relres,iter]=pcg(A6,b6,1e-12,2); fs=[flag,relres,iter];",
+        "[x,flag,relres,iter]=pcg(eye(5),(1:5)'); fs=[flag,relres,iter];"
+      ],
+      "abnormal": [
+        "[x,flag,relres,iter]=pcg([1 2 3;4 5 6],[1;2]);",
+        "[x,flag,relres,iter]=pcg(A5,[1;2;3]);"
+      ],
+      "note": "签名覆盖 MATLAB 兼容的 (A,b) / (A,b,tol) / (A,b,tol,maxit)；本项目的 x0 在第 5 位（MATLAB 同位是预条件子 M1，未实现），不写进对比用例。flag/relres/iter 合成 fs=[flag,relres,iter] 进入比对（iter 是标量，K2 下不能单独走 v=x(:) 协议）。各用例的停止迭代数由残差历史唯一确定（A5+b=ones 的 Krylov 维数为 3、A6 为 6；maxit=2 用例在残差 3.9e-1 处被截断），故 x/relres/iter 可逐值比较；单位阵用例 CG 恰好 1 步精确收敛（x=b、relres=0、iter=1）。"
+    }
+  ]
+}

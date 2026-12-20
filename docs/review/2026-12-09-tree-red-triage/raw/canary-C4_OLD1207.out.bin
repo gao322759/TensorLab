@@ -1,0 +1,7 @@
+ss class: ss
+tf class: tf
+tf.Numerator ->
+1
+tf.Denominator ->
+     1       3       2
+now ss.Numerator ->

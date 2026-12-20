@@ -1,0 +1,7 @@
+SHAPE|4edge+2mag, last=0.9 (<fs/2)|ERR|signal:kaiserord:InvalidDimensionsLengthF
+SHAPE|4edge+2mag, last=1.0 (==fs/2)|ERR|signal:kaiserord:InvalidRange
+SHAPE|4edge+2mag, last=0.999 (<fs/2)|ERR|signal:kaiserord:InvalidDimensionsLengthF
+SHAPE|4edge+2mag, last=1.1 (>fs/2)|ERR|signal:kaiserord:InvalidRange
+SHAPE|5edge+3mag|ERR|signal:kaiserord:InvalidRange
+SHAPE|2edge+1mag|ERR|MATLAB:badsubscript
+DONE

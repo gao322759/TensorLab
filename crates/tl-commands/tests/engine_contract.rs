@@ -5,6 +5,7 @@
 //! 站在调用方（CLI / 桌面端 / MCP）视角断言可观测行为。
 
 use tl_commands::{host_command, repl_line, run_all_demos, CommandResult, Engine};
+use tl_types::{StreamEntryPayload, PAYLOAD_VERSION};
 
 fn engine() -> Engine {
     Engine::new().expect("engine init")
@@ -12,24 +13,146 @@ fn engine() -> Engine {
 
 // ---------------- RunReport JSON 契约 ----------------
 
-#[test]
-fn run_report_json_keys_are_camel_case() {
-    let mut e = engine();
-    let report = e.run("t", "x = 1:3;");
-    let v = serde_json::to_value(&report).expect("serialize RunReport");
+/// 冻结契约版本：改动它必须同时更新 `CHANGELOG.md` 并说明兼容性判断。
+const FROZEN_PAYLOAD_VERSION: &str = "v0.1";
 
-    for key in [
-        "events",
-        "resultText",
-        "error",
-        "warnings",
-        "variables",
-        "figures",
-        "durationMs",
-        "usedJit",
-    ] {
-        assert!(v.get(key).is_some(), "RunReport missing key `{key}`: {v}");
-    }
+/// `RunReport` 顶层字段集合（camelCase，已升序）。
+const RUN_REPORT_KEYS: &[&str] = &[
+    "durationMs",
+    "error",
+    "events",
+    "figures",
+    "resultText",
+    "usedJit",
+    "variables",
+    "warnings",
+];
+
+/// `VariableInfo` 字段集合（camelCase，已升序）。
+const VARIABLE_KEYS: &[&str] = &["bytes", "className", "isGpu", "name", "preview", "shape"];
+
+/// `FigurePayload` 字段集合（camelCase，已升序）。
+const FIGURE_KEYS: &[&str] = &["handle", "sceneJson"];
+
+/// `DiagnosticPayload` 字段集合（无 rename_all，键名与字段同名，已升序）。
+const DIAGNOSTIC_KEYS: &[&str] = &["callstack", "identifier", "line", "message", "severity"];
+
+fn sorted_keys(value: &serde_json::Value) -> Vec<String> {
+    let mut keys: Vec<String> = value
+        .as_object()
+        .unwrap_or_else(|| panic!("expected a JSON object, got {value}"))
+        .keys()
+        .cloned()
+        .collect();
+    keys.sort();
+    keys
+}
+
+/// 把期望字段表转成 `Vec<String>`，便于与 [`sorted_keys`] 直接比较。
+fn expected_keys(keys: &[&str]) -> Vec<String> {
+    keys.iter().map(|key| (*key).to_string()).collect()
+}
+
+#[test]
+fn payload_version_is_pinned() {
+    assert_eq!(
+        PAYLOAD_VERSION, FROZEN_PAYLOAD_VERSION,
+        "PAYLOAD_VERSION 变了：字段/流标签形状的任何变化都必须升版本，\
+         并在 CHANGELOG.md 记录兼容性判断（见 crates/tl-types/src/payload.rs）"
+    );
+}
+
+#[test]
+fn run_report_payload_snapshot_is_frozen() {
+    // 1) 字段集合：默认值序列化必须恰好包含这 8 个顶层键，
+    //    删字段 / 改 camelCase 名 / 加 flatten 字段都会在这里失败。
+    let default_report = tl_types::RunReport::default();
+    let default_json = serde_json::to_value(&default_report).expect("serialize RunReport");
+    assert_eq!(
+        sorted_keys(&default_json),
+        expected_keys(RUN_REPORT_KEYS),
+        "RunReport 字段集合漂移: {default_json}"
+    );
+
+    // 2) 真实运行同样只有这 8 个顶层键（防止运行期注入额外键）。
+    let mut e = engine();
+    let live_report = e.run("t", "x = 1:3;");
+    let live_json = serde_json::to_value(&live_report).expect("serialize RunReport");
+    assert_eq!(
+        sorted_keys(&live_json),
+        expected_keys(RUN_REPORT_KEYS),
+        "live RunReport 字段集合漂移: {live_json}"
+    );
+}
+
+#[test]
+fn stream_segment_payloads_are_frozen() {
+    // 三个流标签的 `kind` 值与各自字段形状逐字钉死：
+    // 改 tag 值、给 Output/Error 增删字段都会让断言失败。
+    let output_event = StreamEntryPayload::Output {
+        text: "hello".to_string(),
+    };
+    let output_json = serde_json::to_value(&output_event).expect("serialize output event");
+    assert_eq!(
+        output_json,
+        serde_json::json!({ "kind": "output", "text": "hello" })
+    );
+
+    let error_event = StreamEntryPayload::Error {
+        text: "boom".to_string(),
+    };
+    let error_json = serde_json::to_value(&error_event).expect("serialize error event");
+    assert_eq!(
+        error_json,
+        serde_json::json!({ "kind": "error", "text": "boom" })
+    );
+
+    let clear_event = StreamEntryPayload::ClearConsole;
+    let clear_json = serde_json::to_value(&clear_event).expect("serialize clearConsole");
+    assert_eq!(clear_json, serde_json::json!({ "kind": "clearConsole" }));
+}
+
+#[test]
+fn nested_payload_field_sets_are_frozen() {
+    let variable = tl_types::VariableInfo {
+        name: "x".to_string(),
+        class_name: "double".to_string(),
+        shape: vec![1, 3],
+        bytes: Some(24),
+        preview: "[1 2 3]".to_string(),
+        is_gpu: false,
+    };
+    let variable_json = serde_json::to_value(&variable).expect("serialize VariableInfo");
+    assert_eq!(
+        sorted_keys(&variable_json),
+        expected_keys(VARIABLE_KEYS),
+        "VariableInfo 字段集合漂移: {variable_json}"
+    );
+
+    let figure = tl_types::FigurePayload {
+        handle: 1,
+        scene_json: serde_json::json!({ "plots": [] }),
+    };
+    let figure_json = serde_json::to_value(&figure).expect("serialize FigurePayload");
+    assert_eq!(
+        sorted_keys(&figure_json),
+        expected_keys(FIGURE_KEYS),
+        "FigurePayload 字段集合漂移: {figure_json}"
+    );
+
+    let diagnostic = tl_types::DiagnosticPayload {
+        identifier: None,
+        message: "boom".to_string(),
+        line: Some(1),
+        callstack: Vec::new(),
+        severity: "error".to_string(),
+    };
+    let diag_json = serde_json::to_value(&diagnostic).expect("serialize DiagnosticPayload");
+    assert_eq!(
+        sorted_keys(&diag_json),
+        expected_keys(DIAGNOSTIC_KEYS),
+        "DiagnosticPayload 字段集合漂移: {diag_json}"
+    );
 }
 
 #[test]

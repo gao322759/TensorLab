@@ -1,0 +1,45 @@
+{
+  "probe_id": "P5B_ADD2",
+  "side": "ML",
+  "label": "R2026a",
+  "bin_path": "D:\\Program Files\\MATLAB\\R2026a\\bin\\win64\\MATLAB.exe",
+  "cmd_argv": [
+    "-batch",
+    "run('docs/review/2026-12-08-rerun-10fail-triage/probes/p5_addpref_state.m')"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab",
+  "exit_code": 1,
+  "signal": null,
+  "elapsed_ms": 12912,
+  "stdout": {
+    "bytes": 0,
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "lf": 0,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "",
+    "visibleLatin1": "",
+    "utf8Valid": true,
+    "visibleUtf8": "",
+    "first16Hex": "",
+    "last16Hex": ""
+  },
+  "stderr": {
+    "bytes": 294,
+    "sha256": "859A1E95E67BF1B17E9F171D41120AC76E4E16CAA346ACD0A5E4ABB8BC785FC9",
+    "lf": 10,
+    "crlf": 10,
+    "endsLF": true,
+    "hex": "7B08E99499E8AFAFE4BDBFE794A820616464707265662028E7ACAC20333720E8A18C290D0AE9A284E8AEBEE9A1B920226B2220E5B7B2E5AD98E59CA8E4BA8EE7BB842022746C5F646961675F616464707265665F323333342220E4B8ADE380820D0A0D0AE587BAE994992070355F616464707265665F73746174652028E7ACAC203520E8A18C290D0A6164647072656628672C276B272C3432293B0D0A5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E0D0AE587BAE994992072756E2028E7ACAC2031303020E8A18C290D0A6576616C696E282763616C6C6572272C20737472636174287363726970745374656D2C20273B2729293B0D0A5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E0D0A7D08200D0A",
+    "visibleLatin1": "{\\x08éè¯¯ä½¿ç¨ addpref (ç¬¬ 37 è¡)\\r\\né¢è®¾é¡¹ \"k\" å·²å­å¨äºç» \"tl_diag_addpref_2334\" ä¸­ã\\r\\n\\r\\nåºé p5_addpref_state (ç¬¬ 5 è¡)\\r\\naddpref(g,'k',42);\\r\\n^^^^^^^^^^^^^^^^^\\r\\nåºé run (ç¬¬ 100 è¡)\\r\\nevalin('caller', strcat(scriptStem, ';'));\\r\\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\r\\n}\\x08 \\r\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "{\\x08错误使用 addpref (第 37 行)\\r\\n预设项 \"k\" 已存在于组 \"tl_diag_addpref_2334\" 中。\\r\\n\\r\\n出错 p5_addpref_state (第 5 行)\\r\\naddpref(g,'k',42);\\r\\n^^^^^^^^^^^^^^^^^\\r\\n出错 run (第 100 行)\\r\\nevalin('caller', strcat(scriptStem, ';'));\\r\\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\r\\n}\\x08 \\r\\n",
+    "first16Hex": "7B08E99499E8AFAFE4BDBFE794A82061",
+    "last16Hex": "5E5E5E5E5E5E5E5E5E0D0A7D08200D0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-rerun-10fail-triage\\raw\\P5B_ADD2.ML.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-rerun-10fail-triage\\raw\\P5B_ADD2.ML.err.bin"
+  },
+  "judgement": null
+}

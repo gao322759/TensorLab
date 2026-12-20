@@ -1,0 +1,11 @@
+P1 MATLAB_prefix id=MATLAB:a:b
+P2 images_prefix id=images:c:d
+P3 Control_prefix id=Control:design:lqr2
+P4 nobodyns_prefix id=nosuchns:e:f
+P5 no_colon id=RunMat:compatibility:ErrorUnqualifiedIdentifierExtension
+P6 uint8_plus_doublerow
+  ERR id=plus
+  msg=integer arrays can only be combined with scalar double values
+P7 uint8_plus_scalar
+  NOERR class=uint8 vals=2 3
+DONE

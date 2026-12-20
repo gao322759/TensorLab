@@ -1,0 +1,47 @@
+{
+  "probe_id": "TL_E5_UNDEF",
+  "side": "TL",
+  "label": "index-overrun-2A1078CE",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-index-overrun-2a1078ce-20261208-195823.exe",
+  "cmd_argv": [
+    "run",
+    "q1_e5_undef_fn.m",
+    "--timeout-ms",
+    "60000"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\probes",
+  "exit_code": 1,
+  "signal": null,
+  "elapsed_ms": 2790,
+  "stdout": {
+    "bytes": 0,
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "lf": 0,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "",
+    "visibleLatin1": "",
+    "utf8Valid": true,
+    "visibleUtf8": "",
+    "first16Hex": "",
+    "last16Hex": ""
+  },
+  "stderr": {
+    "bytes": 111,
+    "sha256": "E30C0BDD09A9F483ECFF96B2499790BB73DB7C547A3FDDEEC3E17FA30AD6CE3E",
+    "lf": 3,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "4572726F7220286C696E652031293A20556E646566696E65642066756E6374696F6E3A206E6F73756368666E5F71310A5B564D20323231342E30206D735D0A4572726F7220286C696E652031293A20556E646566696E65642066756E6374696F6E3A206E6F73756368666E5F71310A",
+    "visibleLatin1": "Error (line 1): Undefined function: nosuchfn_q1\\n[VM 2214.0 ms]\\nError (line 1): Undefined function: nosuchfn_q1\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "Error (line 1): Undefined function: nosuchfn_q1\\n[VM 2214.0 ms]\\nError (line 1): Undefined function: nosuchfn_q1\\n",
+    "first16Hex": "4572726F7220286C696E652031293A20",
+    "last16Hex": "6F6E3A206E6F73756368666E5F71310A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\TL_E5_UNDEF.TL.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\TL_E5_UNDEF.TL.err.bin"
+  },
+  "judgement": null
+}

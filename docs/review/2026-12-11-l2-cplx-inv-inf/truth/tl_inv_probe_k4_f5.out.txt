@@ -1,0 +1,12 @@
+PROBE=inv_probe_k4_f5_tl
+K4a fn=asin xre=10000000000000000 xim=10000000000000000 | re=NaN im=Inf invre=NaN isreal=0 class=double
+K4b fn=asin xre=100000000 xim=100000000 | re=-0.78539816339744828 im=17.675253104278607 invre=-1.2732395447351628 isreal=0 class=double
+K4c fn=asin xre=10000000000000000 xim=-10000000000000000 | re=0.78539816339744828 im=-37.881082258744648 invre=1.2732395447351628 isreal=0 class=double
+K4d fn=atanh xre=10000000000000000 xim=10000000000000000 | re=0 im=1.5707963267948966 invre=Inf isreal=0 class=double
+K4e fn=atanh xre=100000000 xim=100000000 | re=5.000000413701855e-09 im=1.5707963217948966 invre=199999983.45192716 isreal=0 class=double
+F5a fn=asin xre=Inf xim=Inf | re=NaN im=NaN invre=NaN isreal=0 class=double
+F5b fn=asin xre=Inf xim=-Inf | re=NaN im=NaN invre=NaN isreal=0 class=double
+F5c fn=atanh xre=Inf xim=Inf | re=NaN im=NaN invre=NaN isreal=0 class=double
+F5d fn=atanh xre=Inf xim=-Inf | re=NaN im=NaN invre=NaN isreal=0 class=double
+R7 fn=atanh xre=2 xim=0 | re=0.54930614433405489 im=1.5707963267948966 invre=1.8204784532536746 isreal=0 class=double
+PROBE_END=inv_probe_k4_f5_tl

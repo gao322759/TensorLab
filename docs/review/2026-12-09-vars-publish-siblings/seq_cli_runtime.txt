@@ -1,0 +1,15 @@
+vars
+run('F:/软件开发/TensorLab/docs/review/2026-12-09-vars-publish-siblings/s3_runtime_error_after_assign.m')
+vars
+a3
+b3
+c3
+x3 = 11
+y3 = 12
+z3 = [1 2] * [1 2]
+vars
+run('F:/软件开发/TensorLab/docs/review/2026-12-09-vars-publish-siblings/s4_inner_runtime_error.m')
+vars
+p3
+q3
+exit

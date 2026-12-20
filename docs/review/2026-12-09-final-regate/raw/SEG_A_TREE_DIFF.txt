@@ -1,0 +1,17 @@
+SAMPLED_AT=2026-12-09 05:21:59.207
+BASELINE=F:\软件开发\TensorLab\docs\review\2026-12-09-format-compact-loose\mtree_T_FMT_post.tsv
+BASELINE_SHA256=7DFD4BFFA4858905B8231A7D38FD911FBF8230F060D8A0D07E0ED5699440B5AC
+BASELINE_FILES=956
+BASELINE_META=#meta at=2026-12-09 03:21:41 / #meta files=956
+ELAPSED_SEC=3.5
+
+IDENTICAL=954
+MISSING=0
+BYTES_DIFF=2
+SHA_DIFF_SAME_BYTES=0
+
+--- MISSING ---
+--- BYTES_DIFF ---
+toolbox\ml-elfun\secd.m | base=469 now=958
+toolbox\ml-elfun\sech.m | base=468 now=1669
+--- SHA_DIFF (bytes 相同但 sha 不同 = 内容变了) ---

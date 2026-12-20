@@ -1,0 +1,11 @@
+run('F:/软件开发/TensorLab/docs/review/2026-12-08-failed-run-vars-binding/v01_assign_then_undef_fn.m')
+vars
+x
+vars
+run('F:/软件开发/TensorLab/docs/review/2026-12-08-failed-run-vars-binding/v02_assign_then_undefined_var.m')
+vars
+a
+vars
+run('F:/软件开发/TensorLab/docs/review/2026-12-08-failed-run-vars-binding/vc_ok_assign.m')
+vars
+exit

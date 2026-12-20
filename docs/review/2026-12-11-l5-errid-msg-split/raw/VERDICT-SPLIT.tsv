@@ -1,0 +1,4 @@
+case	n	pristineB	first_colon_space	last_colon_space	idB	msgB	gapB	id_eq_first	id_eq_last
+g2	2	80	47	62	62	16	2	False	True
+g9	9	101	47	83	83	16	2	False	True
+g20	20	135	47	116	116	17	2	False	True

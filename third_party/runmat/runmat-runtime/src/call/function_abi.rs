@@ -97,6 +97,23 @@ pub async fn prepare_function_inputs_async(
         }
     }
 
+    // K44 (2026-12-07): MATLAB rejects a call that omits a REQUIRED argument at
+    // call time (`arguments x; end` called as `f()` -> MATLAB:minrhs "Not enough
+    // input arguments."). RunMat used to keep the slot as `None` (unassigned) and
+    // only failed later if the body happened to read it, so any function whose
+    // body never touches the missing argument silently succeeded. A declared
+    // argument with no default is required; enforce it here, after defaults and
+    // validation, so `f_typed` style blocks also reject the missing call.
+    if specs
+        .iter()
+        .any(|spec| spec.default_value.is_none() && fixed[spec.input_index].is_none())
+    {
+        return Err(semantic_error(
+            "NotEnoughInputs",
+            "Not enough input arguments.",
+        ));
+    }
+
     let varargin = if accepts_varargin {
         let values = supplied
             .get(fixed_input_count..)

@@ -1,0 +1,1 @@
+A8_histogram2_chary|ID=RunMat:histogram2:InvalidArgument|MSG=histogram2: cannot retain Y data: histogram2: unsupported input type char; expected numeric or logical values

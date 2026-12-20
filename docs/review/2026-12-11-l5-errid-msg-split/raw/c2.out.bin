@@ -1,0 +1,4 @@
+BEGIN c2
+ID=[RunMat:plus:InvalidInput]
+MSG=[plus: invalid input: unsupported operand type Cell(CellArray { data: [CharArray(CharArray { data: ['a', ':', 'b'], shape: [1, 3], rows: 1, cols: 3 })], shape: [1, 1], rows: 1, cols: 1 }); expected numeric or logical data]
+END c2

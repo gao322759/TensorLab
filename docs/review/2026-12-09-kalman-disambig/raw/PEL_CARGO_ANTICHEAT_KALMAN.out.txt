@@ -1,0 +1,9 @@
+=== CMD ===
+cargo test -p tl-commands --test adversarial anti_cheat_two_inputs_change_outputs
+=== STDOUT ===
+
+=== STDERR ===
+    Blocking waiting for file lock on build directory
+
+=== EXIT ===
+4294967295

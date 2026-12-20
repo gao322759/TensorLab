@@ -1,0 +1,4 @@
+BEGIN b4
+ID=[RunMat:compatibility:AbsLogicalInputExtension]
+MSG=[abs: abs with logical input is a RunMat extension; enable runmat compatibility mode to use it]
+END b4

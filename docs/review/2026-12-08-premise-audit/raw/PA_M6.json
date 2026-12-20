@@ -1,0 +1,43 @@
+{
+  "id": "PA_M6",
+  "premise": "匿名 fun + [0;0] + 三空实参 双输出",
+  "bin": {
+    "path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-index-overrun-2a1078ce-20261208-195823.exe",
+    "bytes": 180771328,
+    "sha256": "2A1078CEA45ABBC97090BF07CE96CDE856D053E8FCE24152BF552E6F86E9B61F"
+  },
+  "argv": [
+    "run",
+    "pa_m6_anon_vector_empty.m",
+    "--timeout-ms",
+    "120000"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-premise-audit\\probes",
+  "timeout_sec": 120,
+  "exit": 0,
+  "signal": null,
+  "wall_ms": 1278,
+  "stdout": {
+    "stream": "stdout",
+    "bytes": 177,
+    "sha256": "978DE39AB2EFCF478D4D0A8B3593F8F81054124F39CEA613CCBAA03C35E42F30",
+    "LF": 4,
+    "CRLF": 0,
+    "endsWithLF": true,
+    "lines_kjB": 4,
+    "utf8_valid": true,
+    "text": "M6_START\nM6_ID RunMat:minus:SizeMismatch\nM6_MSG minus: array sizes are not compatible for broadcasting: broadcast: non-singleton dimension mismatch (dimension 1: 2 vs 3)\nM6_END\n"
+  },
+  "stderr": {
+    "stream": "stderr",
+    "bytes": 14,
+    "sha256": "0D0160D709A83D048A50EC31E8704968FE8F73B08A43546DCC16D99894A11EAD",
+    "LF": 1,
+    "CRLF": 0,
+    "endsWithLF": true,
+    "lines_kjB": 1,
+    "utf8_valid": true,
+    "text": "[VM 944.0 ms]\n"
+  },
+  "selfcheck": "passed(C1/C2/C3)"
+}

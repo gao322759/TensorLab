@@ -1,0 +1,40 @@
+# Expectations v2 for TL-L5-INDEX-OVERRUN-MSG.
+#
+# WHY THIS FILE EXISTS (judge revision, disclosed not silent):
+#   v1 (index_overrun_expectations.tsv) is kept unchanged as the record of the run that was
+#   actually executed (verdict tag 20261208_1958). Two of its assumptions were falsified by
+#   that run, and both are judge errors, not implementation errors:
+#
+#   (R1) v1 marked o2 (x(1,2)) and o6 (x(2,2)) as `unchanged`, assuming multi-subscript scalar
+#        reads reach a different code path than x(2). MEASURED: they do not. Both the
+#        Value::Num|Int branch and the Value::Bool|Complex branch in
+#        runmat-runtime/src/builtins/common/indexing.rs serve 1-subscript AND multi-subscript
+#        scalar reads, so editing the message there necessarily changes o2/o6 as well. The
+#        scope lock given by the Leader was "only the msg literal in :584-595 / :596-608,
+#        identifier untouched" - which is exactly what was done. Re-kinded here as
+#        `changed_scalar_msg`: the change is EXPECTED, it is NOT a regression (the old string
+#        was equally wrong), and o2/o6 remain divergent from MATLAB truth => registered gap,
+#        second unit, not fixed here.
+#
+#   (R2) v1 judged `unchanged` rows by strict byte equality of stderr. MEASURED: TL writes a
+#        wall-clock line `[VM <n> ms]` to stderr on every run, so stderr bytes are NOT
+#        reproducible even for the SAME exe run twice (evidence: o4 24.0 ms vs 25.0 ms,
+#        c1 27.0 ms vs 36.0 ms, same exe 2A1078CE, two consecutive runs). A strict-byte rule
+#        is therefore unattainable by construction and must not be used to call a case FAIL.
+#        v2 masks exactly the lines matching ^\[VM [0-9.]+ ms\]\r?\n$ -> <TIMING> in both
+#        streams before comparing. Nothing else is masked.
+#
+# Truth source unchanged: MATLAB R2026a 26.1.0.3203278, byte-level capture, one -batch per
+# case (MATLAB_<case>.stdout.bin / MATLAB_<case>.stderr.bin in this directory). The truth text
+# below is the native-locale (Chinese) wording actually observed; it is registered as
+# "locale-observed value" and is NOT the target string (Leader ruling: English wording ships).
+#
+# ASCII only (PS 5.1 reads .ps1 as ANSI). Tabs separate columns.
+case	kind	expected_msg	matlab_truth	note
+o1_scalar_x2	align_msg	Index exceeds the number of array elements. Index must not exceed 1.	<x>索引超过数组元素的数量。索引不能超过 1。	scalar linear-index overrun; target string under change
+o2_scalar_x12	changed_scalar_msg	Index exceeds the number of array elements. Index must not exceed 1.	<x>位置 2 处的索引超出数组边界。索引不能超过 1。	multi-subscript; shares the edited branch, so it moves too; still divergent from truth => registered gap
+o6_scalar_x22	changed_scalar_msg	Index exceeds the number of array elements. Index must not exceed 1.	<x>位置 1 处的索引超出数组边界。索引不能超过 1。	multi-subscript; same reason; still divergent => registered gap
+o3_scalar_x0	unchanged			<x>数组索引必须为正整数或逻辑值。	zero index; other path ("Index out of bounds"), must not move
+o4_scalar_x11	unchanged			<x>ans = 5	legal control, exit 0
+o5_scalar_xend	unchanged			<x>ans = 5	legal control, exit 0
+c1_canary_legal	unchanged			<x>canary y=15	canary, exit 0

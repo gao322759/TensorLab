@@ -9,17 +9,114 @@ use runmat_builtins::{
     BuiltinParamArity, BuiltinParamDescriptor, BuiltinParamType, BuiltinSignatureDescriptor,
 };
 use runmat_macros::runtime_builtin;
-use runmat_value::{StructValue, Value};
+use runmat_value::{LogicalArray, StructValue, Tensor, Value};
 
 use crate::builtins::common::spec::{
     BroadcastSemantics, BuiltinFusionSpec, BuiltinGpuSpec, ConstantStrategy, GpuOpKind,
     ReductionNaN, ResidencyPolicy, ShapeRequirements,
 };
-use crate::builtins::math::optim::common::{canonical_option_name, field_name};
+use crate::builtins::common::tensor;
+use crate::builtins::math::optim::common::field_name;
 use crate::builtins::math::optim::type_resolvers::optim_options_type;
 use crate::{build_runtime_error, BuiltinResult, RuntimeError};
 
 const NAME: &str = "optimset";
+
+// MATLAB R2026a `optimset` field set, in `fieldnames` order (spec
+// doc/review/2026-12-07-optimset-55fields-spec.md section 2). Every form of
+// `optimset` starts from this ordered 55-field draft with every value `[]`
+// (double, 0x0) and then merges the caller's settings on top, so the field
+// count, the field names, and their order are never a function of the input.
+const OPTIMSET_FIELD_NAMES: [&str; 55] = [
+    "Display",
+    "MaxFunEvals",
+    "MaxIter",
+    "TolFun",
+    "TolX",
+    "FunValCheck",
+    "OutputFcn",
+    "PlotFcns",
+    "ActiveConstrTol",
+    "Algorithm",
+    "AlwaysHonorConstraints",
+    "DerivativeCheck",
+    "Diagnostics",
+    "DiffMaxChange",
+    "DiffMinChange",
+    "FinDiffRelStep",
+    "FinDiffType",
+    "GoalsExactAchieve",
+    "GradConstr",
+    "GradObj",
+    "HessFcn",
+    "Hessian",
+    "HessMult",
+    "HessPattern",
+    "HessUpdate",
+    "InitBarrierParam",
+    "InitTrustRegionRadius",
+    "Jacobian",
+    "JacobMult",
+    "JacobPattern",
+    "LargeScale",
+    "MaxNodes",
+    "MaxPCGIter",
+    "MaxProjCGIter",
+    "MaxSQPIter",
+    "MaxTime",
+    "MeritFunction",
+    "MinAbsMax",
+    "NoStopIfFlatInfeas",
+    "ObjectiveLimit",
+    "PhaseOneTotalScaling",
+    "Preconditioner",
+    "PrecondBandWidth",
+    "RelLineSrchBnd",
+    "RelLineSrchBndDuration",
+    "ScaleProblem",
+    "SubproblemAlgorithm",
+    "TolCon",
+    "TolConSQP",
+    "TolGradCon",
+    "TolPCG",
+    "TolProjCG",
+    "TolProjCGAbs",
+    "TypicalX",
+    "UseParallel",
+];
+
+/// Case-insensitive match of a caller-supplied field name against the R2026a
+/// field set. Returns the canonical spelling, which is also the only spelling
+/// ever stored, so `optimset(f,'maxiter',7)` stores `MaxIter` (E3) and
+/// `GradObj` stays `GradObj` instead of being renamed (E5).
+fn canonical_optimset_field(name: &str) -> Option<&'static str> {
+    OPTIMSET_FIELD_NAMES
+        .iter()
+        .copied()
+        .find(|field| field.eq_ignore_ascii_case(name))
+}
+
+fn empty_option_value() -> Value {
+    // MATLAB: every default optimset field is `[]` (double, 0x0).
+    Value::Tensor(Tensor::zeros(vec![0, 0]))
+}
+
+fn optimset_default_options() -> StructValue {
+    let mut fields = StructValue::new();
+    for name in OPTIMSET_FIELD_NAMES {
+        fields.insert(name.to_string(), empty_option_value());
+    }
+    fields
+}
+
+/// `optimset([])` is legal in MATLAB and returns the full default struct (N4).
+fn is_empty_options_argument(value: &Value) -> bool {
+    match value {
+        Value::Tensor(tensor) => tensor::tensor_element_len(tensor) == 0,
+        Value::LogicalArray(LogicalArray { data, .. }) => data.is_empty(),
+        _ => false,
+    }
+}
 
 const INTEGER_OPTION_EXTENSION: BuiltinExtensionDescriptor = BuiltinExtensionDescriptor {
     id: "optimset-integer-option",
@@ -127,9 +224,19 @@ const OPTIMSET_ERROR_INVALID_INPUT: BuiltinErrorDescriptor = BuiltinErrorDescrip
     message: "optimset: invalid input",
 };
 
-const OPTIMSET_ERRORS: [BuiltinErrorDescriptor; 2] = [
+/// MATLAB rejects option names outside the documented table instead of adding
+/// them silently (B1). Identifier kept verbatim, message text in English.
+const OPTIMSET_ERROR_INVALID_PARAM_NAME: BuiltinErrorDescriptor = BuiltinErrorDescriptor {
+    code: "RM.OPTIMSET.INVALID_PARAM_NAME",
+    identifier: Some("MATLAB:optimset:InvalidParamNameWithLink"),
+    when: "An option name is not part of the documented optimset table.",
+    message: "optimset: unrecognized option name",
+};
+
+const OPTIMSET_ERRORS: [BuiltinErrorDescriptor; 3] = [
     OPTIMSET_ERROR_INVALID_ARGUMENT,
     OPTIMSET_ERROR_INVALID_INPUT,
+    OPTIMSET_ERROR_INVALID_PARAM_NAME,
 ];
 
 pub const OPTIMSET_DESCRIPTOR: BuiltinDescriptor = BuiltinDescriptor {
@@ -196,16 +303,22 @@ pub const FUSION_SPEC: BuiltinFusionSpec = BuiltinFusionSpec {
 )]
 async fn optimset_builtin(rest: Vec<Value>) -> BuiltinResult<Value> {
     ensure_optimset_extensions(&rest)?;
-    let mut fields = StructValue::new();
+    let mut fields = optimset_default_options();
     let mut args = rest.into_iter();
 
     if let Some(first) = args.next() {
         match first {
             Value::Struct(existing) => {
+                // Merge semantics: names that are in the 55-field set overwrite the
+                // default draft in place (order untouched, E7); names outside it are
+                // dropped (E1).
                 for (name, value) in existing.fields {
-                    fields.insert(name, prepare_optimset_payload(value).await?);
+                    if let Some(canonical) = canonical_optimset_field(&name) {
+                        fields.insert(canonical.to_string(), prepare_optimset_payload(value).await?);
+                    }
                 }
             }
+            other if is_empty_options_argument(&other) => {}
             other => {
                 let second = args.next().ok_or_else(|| {
                     optimset_error_with_detail(
@@ -213,13 +326,8 @@ async fn optimset_builtin(rest: Vec<Value>) -> BuiltinResult<Value> {
                         "expected option name/value pairs",
                     )
                 })?;
-                let name = field_name(&other).map_err(|err| {
-                    optimset_error_with_detail(&OPTIMSET_ERROR_INVALID_INPUT, err.message())
-                })?;
-                fields.insert(
-                    canonical_option_name(&name),
-                    prepare_optimset_payload(second).await?,
-                );
+                let name = optimset_option_name(&other)?;
+                insert_optimset_option(&mut fields, name, second).await?;
             }
         }
     }
@@ -232,16 +340,35 @@ async fn optimset_builtin(rest: Vec<Value>) -> BuiltinResult<Value> {
         ));
     }
     for pair in remaining.chunks(2) {
-        let name = field_name(&pair[0]).map_err(|err| {
-            optimset_error_with_detail(&OPTIMSET_ERROR_INVALID_INPUT, err.message())
-        })?;
-        fields.insert(
-            canonical_option_name(&name),
-            prepare_optimset_payload(pair[1].clone()).await?,
-        );
+        let name = optimset_option_name(&pair[0])?;
+        insert_optimset_option(&mut fields, name, pair[1].clone()).await?;
     }
 
     Ok(Value::Struct(fields))
+}
+
+fn optimset_option_name(value: &Value) -> BuiltinResult<String> {
+    field_name(value)
+        .map_err(|err| optimset_error_with_detail(&OPTIMSET_ERROR_INVALID_INPUT, err.message()))
+}
+
+async fn insert_optimset_option(
+    fields: &mut StructValue,
+    name: String,
+    value: Value,
+) -> BuiltinResult<()> {
+    let Some(canonical) = canonical_optimset_field(&name) else {
+        return Err(optimset_error_with_detail(
+            &OPTIMSET_ERROR_INVALID_PARAM_NAME,
+            format!(
+                "optimset: unrecognized option name '{name}'. See the options table in the \
+                 documentation for a list of acceptable option parameters. Note that some \
+                 parameters are only supported by OPTIMOPTIONS."
+            ),
+        ));
+    };
+    fields.insert(canonical.to_string(), prepare_optimset_payload(value).await?);
+    Ok(())
 }
 
 fn ensure_optimset_extensions(args: &[Value]) -> BuiltinResult<()> {
@@ -337,8 +464,80 @@ mod tests {
             .collect();
         assert_eq!(
             codes,
-            vec!["RM.OPTIMSET.INVALID_ARGUMENT", "RM.OPTIMSET.INVALID_INPUT"]
+            vec![
+                "RM.OPTIMSET.INVALID_ARGUMENT",
+                "RM.OPTIMSET.INVALID_INPUT",
+                "RM.OPTIMSET.INVALID_PARAM_NAME",
+            ]
         );
+    }
+
+    // R2026a alignment: every form starts from the ordered 55-field draft whose
+    // values are all `[]`. These tests pin the parts a caller can observe through
+    // `fieldnames`/`struct` access, so a future edit cannot quietly shrink the
+    // field set back to "only what was set".
+    #[test]
+    fn optimset_defaults_to_ordered_55_fields_of_empty_double() {
+        let value = block_on(optimset_builtin(Vec::new())).unwrap();
+        let Value::Struct(options) = value else {
+            panic!("expected options struct")
+        };
+        let names: Vec<&str> = options.fields.keys().map(String::as_str).collect();
+        assert_eq!(names, OPTIMSET_FIELD_NAMES.to_vec());
+        for (name, field) in options.fields.iter() {
+            let Value::Tensor(tensor) = field else {
+                panic!("field {name} must be [] (double)")
+            };
+            assert_eq!(tensor::tensor_element_len(tensor), 0, "field {name}");
+        }
+    }
+
+    #[test]
+    fn optimset_empty_argument_is_the_default_struct() {
+        let empty = Tensor::new(Vec::new(), vec![0, 0]).unwrap();
+        let value = block_on(optimset_builtin(vec![Value::Tensor(empty)])).unwrap();
+        let Value::Struct(options) = value else {
+            panic!("expected options struct")
+        };
+        assert_eq!(options.fields.len(), OPTIMSET_FIELD_NAMES.len());
+    }
+
+    #[test]
+    fn optimset_merge_keeps_order_and_drops_unknown_struct_fields() {
+        let existing = block_on(optimset_builtin(vec![
+            Value::from("MaxIter"),
+            Value::Num(33.0),
+            Value::from("GradObj"),
+            Value::from("on"),
+        ]))
+        .unwrap();
+        let Value::Struct(existing) = existing else {
+            panic!("expected options struct")
+        };
+        let Value::Struct(merged) = block_on(optimset_builtin(vec![Value::Struct(existing)]))
+            .unwrap()
+        else {
+            panic!("expected options struct")
+        };
+        let names: Vec<&str> = merged.fields.keys().map(String::as_str).collect();
+        assert_eq!(names, OPTIMSET_FIELD_NAMES.to_vec());
+        assert!(matches!(merged.fields.get("MaxIter"), Some(Value::Num(n)) if *n == 33.0));
+        // E5: `GradObj` is its own field in R2026a, not an alias for
+        // SpecifyObjectiveGradient.
+        assert!(matches!(
+            merged.fields.get("GradObj"),
+            Some(Value::String(_))
+        ));
+    }
+
+    #[test]
+    fn optimset_rejects_names_outside_the_documented_table() {
+        let err = block_on(optimset_builtin(vec![
+            Value::from("Bogus"),
+            Value::Num(1.0),
+        ]))
+        .unwrap_err();
+        assert_eq!(err.identifier(), Some("MATLAB:optimset:InvalidParamNameWithLink"));
     }
 
     #[test]

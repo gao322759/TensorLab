@@ -6,6 +6,8 @@
 //! provide only their current function identity for access checks and attach
 //! their own frame/source context to returned runtime errors.
 
+use crate::builtins::common::shape::value_numel;
+use crate::builtins::introspection::class::class_name_for_value;
 use crate::builtins::introspection::dynamicprops;
 use crate::call::identity::external_qualified_display_name;
 use crate::object::dispatch::{
@@ -22,6 +24,19 @@ const IDENT_PROPERTY_READ_ONLY: &str = "RunMat:PropertyReadOnly";
 
 fn mex(identifier: &str, message: &str) -> RuntimeError {
     crate::runtime_error::semantic_error(identifier, message)
+}
+
+/// Error for `base.field = rhs` when `base` is a non-struct, non-empty value.
+/// Every emission point MUST call this helper: the identifier and the Chinese
+/// message template are single-sourced here (a second copy is a defect).
+fn struct_field_assign_error(base: &Value) -> RuntimeError {
+    mex(
+        "structAssToNonStruct",
+        &format!(
+            "无法执行赋值，因为类型为 {} 的变量不支持使用点进行索引。",
+            class_name_for_value(base)
+        ),
+    )
 }
 
 fn has_builtin_member_subsref_protocol(class_name: &str) -> bool {
@@ -400,6 +415,14 @@ pub async fn store_member<OnWrite>(
 where
     OnWrite: FnMut(&Value, &Value),
 {
+    if allow_init
+        && !matches!(&base, Value::ObjectArray(_))
+        && value_numel(&base).await? == 0
+    {
+        let mut st = StructValue::new();
+        st.fields.insert(field, rhs);
+        return Ok(Value::Struct(st));
+    }
     match base {
         Value::Object(mut obj) => {
             if let Some(cls) = crate::class_registry::get_class(&obj.class_name) {
@@ -526,20 +549,16 @@ where
             )
             .await
         }
-        Value::Num(0.0) if allow_init => {
-            let mut st = StructValue::new();
-            st.fields.insert(field, rhs);
-            Ok(Value::Struct(st))
-        }
         base @ (Value::Num(_) | Value::Int(_)) => {
             if !is_possible_graphics_handle_value(&base) {
-                return Err(mex("StoreMember", "StoreMember on non-object"));
+                return Err(struct_field_assign_error(&base));
             }
+            let error_base = base.clone();
             store_graphics_member(base, &field, rhs)
                 .await
                 .map_err(|err| {
                     if is_invalid_graphics_handle_error(&err) {
-                        mex("StoreMember", "StoreMember on non-object")
+                        struct_field_assign_error(&error_base)
                     } else {
                         err
                     }
@@ -552,8 +571,8 @@ where
             st.fields.insert(field, rhs);
             Ok(Value::Struct(st))
         }
-        Value::Cell(ca) => crate::object::cell::assign_cell_member(ca, field, rhs, on_write),
-        _ => Err(mex("StoreMember", "StoreMember on non-object")),
+        Value::Cell(ca) => Err(struct_field_assign_error(&Value::Cell(ca))),
+        other => Err(struct_field_assign_error(&other)),
     }
 }
 

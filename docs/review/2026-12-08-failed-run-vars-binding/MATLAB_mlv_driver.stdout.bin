@@ -1,0 +1,257 @@
+DRIVER_BEGIN
+MATLAB_VERSION=26.1.0.3203278 (R2026a)
+LOCALE=zh_CN
+=== CASE v01_assign_then_undef_fn BEGIN ===
+RESULT=ERROR
+ERR_ID=MATLAB:UndefinedFunction
+ERR_MSG=未定义与 'double' 类型的输入参数相对应的函数 'undefined_fn_xyz'。
+WHOS_BEGIN
+W ME|MException|[1 1]
+W cases|cell|[1 9]
+W cname|char|[1 24]
+W k|double|[1 1]
+W msg|char|[1 47]
+W x|double|[1 1]
+WHOS_END
+VAL x|double|1
+VAL a|ABSENT
+VAL b|ABSENT
+VAL c|ABSENT
+VAL y|ABSENT
+VAL z|ABSENT
+VAL s|ABSENT
+VAL A|ABSENT
+VAL B|ABSENT
+VAL v|ABSENT
+VAL p|ABSENT
+VAL q|ABSENT
+VAL w1|ABSENT
+VAL ans|ABSENT
+=== CASE v01_assign_then_undef_fn END ===
+=== CASE v02_assign_then_undefined_var BEGIN ===
+RESULT=ERROR
+ERR_ID=MATLAB:UndefinedFunction
+ERR_MSG=函数或变量 'missing_var_q' 无法识别。
+WHOS_BEGIN
+W ME|MException|[1 1]
+W a|double|[1 1]
+W b|double|[1 1]
+W cases|cell|[1 9]
+W cname|char|[1 29]
+W k|double|[1 1]
+W msg|char|[1 27]
+WHOS_END
+VAL x|ABSENT
+VAL a|double|5
+VAL b|double|6
+VAL c|ABSENT
+VAL y|ABSENT
+VAL z|ABSENT
+VAL s|ABSENT
+VAL A|ABSENT
+VAL B|ABSENT
+VAL v|ABSENT
+VAL p|ABSENT
+VAL q|ABSENT
+VAL w1|ABSENT
+VAL ans|ABSENT
+=== CASE v02_assign_then_undefined_var END ===
+=== CASE v03_dim_mismatch BEGIN ===
+RESULT=ERROR
+ERR_ID=MATLAB:innerdim
+ERR_MSG=用于矩阵乘法的维度不正确。请检查并确保第一个矩阵中的列数与第二个矩阵中的行数匹配。要单独对矩阵的每个元素进行运算，请使用 TIMES (.*)执行按元素相乘。
+WHOS_BEGIN
+W A|double|[2 2]
+W ME|MException|[1 1]
+W cases|cell|[1 9]
+W cname|char|[1 16]
+W k|double|[1 1]
+W msg|char|[1 79]
+WHOS_END
+VAL x|ABSENT
+VAL a|ABSENT
+VAL b|ABSENT
+VAL c|ABSENT
+VAL y|ABSENT
+VAL z|ABSENT
+VAL s|ABSENT
+VAL A|double|[1 2;3 4]
+VAL B|ABSENT
+VAL v|ABSENT
+VAL p|ABSENT
+VAL q|ABSENT
+VAL w1|ABSENT
+VAL ans|ABSENT
+=== CASE v03_dim_mismatch END ===
+=== CASE v04_error_first BEGIN ===
+RESULT=ERROR
+ERR_ID=MATLAB:UndefinedFunction
+ERR_MSG=函数或变量 'undefined_fn_abc' 无法识别。
+WHOS_BEGIN
+W ME|MException|[1 1]
+W cases|cell|[1 9]
+W cname|char|[1 15]
+W k|double|[1 1]
+W msg|char|[1 30]
+WHOS_END
+VAL x|ABSENT
+VAL a|ABSENT
+VAL b|ABSENT
+VAL c|ABSENT
+VAL y|ABSENT
+VAL z|ABSENT
+VAL s|ABSENT
+VAL A|ABSENT
+VAL B|ABSENT
+VAL v|ABSENT
+VAL p|ABSENT
+VAL q|ABSENT
+VAL w1|ABSENT
+VAL ans|ABSENT
+=== CASE v04_error_first END ===
+=== CASE v05_error_builtin BEGIN ===
+RESULT=ERROR
+ERR_ID=mlv:stop
+ERR_MSG=custom stop message
+WHOS_BEGIN
+W ME|MException|[1 1]
+W cases|cell|[1 9]
+W cname|char|[1 17]
+W k|double|[1 1]
+W msg|char|[1 19]
+W z|double|[1 1]
+WHOS_END
+VAL x|ABSENT
+VAL a|ABSENT
+VAL b|ABSENT
+VAL c|ABSENT
+VAL y|ABSENT
+VAL z|double|3
+VAL s|ABSENT
+VAL A|ABSENT
+VAL B|ABSENT
+VAL v|ABSENT
+VAL p|ABSENT
+VAL q|ABSENT
+VAL w1|ABSENT
+VAL ans|ABSENT
+=== CASE v05_error_builtin END ===
+=== CASE v06_struct_field BEGIN ===
+RESULT=ERROR
+ERR_ID=MATLAB:nonExistentField
+ERR_MSG=无法识别的字段名称 "b"。
+WHOS_BEGIN
+W ME|MException|[1 1]
+W cases|cell|[1 9]
+W cname|char|[1 16]
+W k|double|[1 1]
+W msg|char|[1 14]
+W s|struct|[1 1]
+WHOS_END
+VAL x|ABSENT
+VAL a|ABSENT
+VAL b|ABSENT
+VAL c|ABSENT
+VAL y|ABSENT
+VAL z|ABSENT
+VAL s|struct|<struct>
+VAL A|ABSENT
+VAL B|ABSENT
+VAL v|ABSENT
+VAL p|ABSENT
+VAL q|ABSENT
+VAL w1|ABSENT
+VAL ans|ABSENT
+=== CASE v06_struct_field END ===
+=== CASE v07_echo_then_error BEGIN ===
+
+y =
+
+     7
+
+RESULT=ERROR
+ERR_ID=MATLAB:UndefinedFunction
+ERR_MSG=函数或变量 'undefined_fn_zzz' 无法识别。
+WHOS_BEGIN
+W ME|MException|[1 1]
+W cases|cell|[1 9]
+W cname|char|[1 19]
+W k|double|[1 1]
+W msg|char|[1 30]
+W y|double|[1 1]
+WHOS_END
+VAL x|ABSENT
+VAL a|ABSENT
+VAL b|ABSENT
+VAL c|ABSENT
+VAL y|double|7
+VAL z|ABSENT
+VAL s|ABSENT
+VAL A|ABSENT
+VAL B|ABSENT
+VAL v|ABSENT
+VAL p|ABSENT
+VAL q|ABSENT
+VAL w1|ABSENT
+VAL ans|ABSENT
+=== CASE v07_echo_then_error END ===
+=== CASE v08_comma_line BEGIN ===
+
+p =
+
+     1
+
+RESULT=ERROR
+ERR_ID=MATLAB:UndefinedFunction
+ERR_MSG=函数或变量 'undefined_fn_qq' 无法识别。
+WHOS_BEGIN
+W ME|MException|[1 1]
+W cases|cell|[1 9]
+W cname|char|[1 14]
+W k|double|[1 1]
+W msg|char|[1 29]
+W p|double|[1 1]
+WHOS_END
+VAL x|ABSENT
+VAL a|ABSENT
+VAL b|ABSENT
+VAL c|ABSENT
+VAL y|ABSENT
+VAL z|ABSENT
+VAL s|ABSENT
+VAL A|ABSENT
+VAL B|ABSENT
+VAL v|ABSENT
+VAL p|double|1
+VAL q|ABSENT
+VAL w1|ABSENT
+VAL ans|ABSENT
+=== CASE v08_comma_line END ===
+=== CASE v09_if_block BEGIN ===
+RESULT=ERROR
+ERR_ID=MATLAB:UndefinedFunction
+ERR_MSG=函数或变量 'undefined_fn_www' 无法识别。
+WHOS_BEGIN
+W ME|MException|[1 1]
+W cases|cell|[1 9]
+W cname|char|[1 12]
+W k|double|[1 1]
+W msg|char|[1 30]
+W w1|double|[1 1]
+WHOS_END
+VAL x|ABSENT
+VAL a|ABSENT
+VAL b|ABSENT
+VAL c|ABSENT
+VAL y|ABSENT
+VAL z|ABSENT
+VAL s|ABSENT
+VAL A|ABSENT
+VAL B|ABSENT
+VAL v|ABSENT
+VAL p|ABSENT
+VAL q|ABSENT
+VAL w1|double|42
+VAL ans|ABSENT
+=== CASE v09_if_block END ===
+DRIVER_END

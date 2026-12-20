@@ -1,0 +1,8 @@
+#meta captured_at=2026-12-08 22:50:40
+#meta exe=F:\软件开发\TensorLab\target\artifacts\tensorlab-index-overrun-2a1078ce-20261208-195823.exe
+#meta exe_sha256=2A1078CEA45ABBC97090BF07CE96CDE856D053E8FCE24152BF552E6F86E9B61F
+#meta case=F:\软件开发\TensorLab\docs\review\2026-12-08-solver-zeroarg\dirQ\za21_stack.m
+#meta workdir=F:\软件开发\TensorLab\docs\review\2026-12-08-solver-zeroarg\dirQ
+run	exit	stdout_bytes	stdout_sha256	stderr_first_line	stdout_text
+1	0	98	C07311B8F5A1219EDFB457391275FD9CC67D21EB1CF07B4B9890B77F63292F38	[VM 1038.0 ms]<LF>	Z21_START<LF>Z21_ID RunMat:NotEnoughInputs<LF>Z21_MSG Not enough input arguments.<LF>Z21_STACK_N 0<LF>Z21_END<LF>
+2	0	98	C07311B8F5A1219EDFB457391275FD9CC67D21EB1CF07B4B9890B77F63292F38	[VM 965.0 ms]<LF>	Z21_START<LF>Z21_ID RunMat:NotEnoughInputs<LF>Z21_MSG Not enough input arguments.<LF>Z21_STACK_N 0<LF>Z21_END<LF>

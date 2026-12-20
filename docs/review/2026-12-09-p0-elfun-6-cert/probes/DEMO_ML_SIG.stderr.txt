@@ -1,0 +1,13 @@
+{错误使用 signal.internal.stft.stftParser (第 55 行)
+仅包含值的输入太多。可选输入可以是包含采样率或采样持续时间形式的时间信息的值。
+
+出错 stft (第 21 行)
+[data,opts] = signal.internal.stft.stftParser('stft',x,varargin{:});
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+出错 signal_toolbox (第 56 行)
+[S, F, T] = stft(sig, 32, 8, 4, 8);
+            ^^^^^^^^^^^^^^^^^^^^^^
+出错 run (第 100 行)
+evalin('caller', strcat(scriptStem, ';'));
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+} 

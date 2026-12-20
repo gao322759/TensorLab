@@ -1,0 +1,11 @@
+A1_corr|ID=RunMat:corr:InvalidArgument|MSG=corr: corr: unsupported input type char; expected numeric or logical values
+A2_histcounts|ID=histcounts|MSG=unsupported input type char; expected numeric or logical values
+A3_tsne|ID=RunMat:tsne:InvalidArgument|MSG=tsne: tsne: unsupported input type char; expected numeric or logical values
+A4_boxplot|ID=RunMat:boxplot:InvalidArgument|MSG=boxplot: boxplot: unsupported input type char; expected numeric or logical values
+A5_filter2_imagepos|ID=RunMat:filter2:InvalidInput|MSG=filter2: invalid input: filter2: unsupported input type char; expected numeric or logical values
+A6_filter2_kernelpos|ID=RunMat:filter2:InvalidInput|MSG=filter2: invalid input: filter2: unsupported input type char; expected numeric or logical values
+A7_histogram2_xpos|ID=RunMat:histogram2:InvalidArgument|MSG=histogram2: cannot retain X data: histogram2: unsupported input type char; expected numeric or logical values
+A8_histogram2_ypos|ID=RunMat:histogram2:InvalidArgument|MSG=histogram2: cannot retain Y data: histogram2: unsupported input type char; expected numeric or logical values
+A9_sub2ind|ID=RunMat:sub2ind:InvalidInput|MSG=sub2ind: unsupported input type char; expected numeric or logical values
+B1_qqplot|ID=RunMat:qqplot:InvalidArgument|MSG=qqplot: qqplot: unsupported input type char; expected numeric or logical values
+B2_mvnrnd|ID=RunMat:mvnrnd:InvalidArgument|MSG=mvnrnd: mvnrnd: unsupported input type char; expected numeric or logical values

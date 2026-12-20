@@ -1,0 +1,13 @@
+BEGIN tl_lastwarn_semantics
+TLVER|0.6.2
+OUT|P1|msg_len=14|msg=[suppressed msg]|id_len=8|id=[MyPkg:s1]
+OUT|P2|msg=[onlymsg]|id_len=0
+OUT|P3|prev=[kept msg]|after_msg_len=0|after_id_len=0
+OUT|P4|msg=[set by user]|id=[Set:Id]
+OUT|P5|ERR|id=RunMat:lastwarn:InvalidInput|msg=[lastwarn: message text must be a text scalar, got Num(5.0)]
+Warning: displayed msg
+identifier: D:one
+OUT|P6|msg=[displayed msg]|id=[D:one]
+OUT|P7|THROW|id=MyPkg:e1
+OUT|P7|QUERY|id=[]|state=[none]
+END tl_lastwarn_semantics

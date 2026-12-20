@@ -1,0 +1,11 @@
+#meta	key	value
+#meta	exe_path	F:\软件开发\TensorLab\target\debug\tensorlab.exe
+#meta	exe_bytes	180771840
+#meta	exe_mtime	2026-12-08 05:35:16
+#meta	exe_sha256	3EFAC5A29848FA63A35E6081B3DFFACE765333BD201AD084BB272C64825FC366
+#meta	ruler_path	F:\软件开发\TensorLab\docs\review\2026-12-08-cell-space-sep-precheck\verify_after.ps1
+#meta	ruler_bytes	14098
+#meta	ruler_sha256	19EA6BAABAEE80E78865515AEAEE75BFF909D8594FB104E9E3A5C2DC6F9E9D20
+#meta	denominators	judged=35 (accept 11 + hard 1 + regress 23); record_only=2; cases_run=37
+#meta	run_started	2026-12-08 05:37:32
+group	case	exit	expected_exit	verdict	stdout_norm	stderr_first

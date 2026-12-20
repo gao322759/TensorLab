@@ -1,0 +1,6 @@
+NV|hann32_ovl8_fft32|OK|size=[32 1]|class=double
+NV|hann32_ovl8|OK|size=[32 1]
+NV|hann32_only|OK|size=[32 1]
+NV|numeric_Window|ERR|MATLAB:stft:notGreater
+NV|plus_SampleRate|ERR|MATLAB:InputParser:UnmatchedParameter
+DONE

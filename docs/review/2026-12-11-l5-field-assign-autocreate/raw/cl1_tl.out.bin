@@ -1,0 +1,8 @@
+CL1BEGIN
+C1_double=double
+C2_int16=int16
+C3_char=char
+C4_cell=cell
+C5_funchandle=function_handle
+C6_complex=double
+CL1END

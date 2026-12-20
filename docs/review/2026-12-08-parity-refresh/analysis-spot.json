@@ -1,0 +1,426 @@
+{
+  "mode": "spot",
+  "results_file": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-parity-refresh\\probe-results-spot.json",
+  "bin": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-verbatim-016b163e-20261208-065504.exe",
+  "doc_baseline": {
+    "doc_path": "F:\\软件开发\\TensorLab\\docs\\parity-base-matlab.md",
+    "doc_bytes": 235821,
+    "doc_mtime": "2026-12-06T12:51:05.816Z",
+    "section4": {
+      "start_line": 243,
+      "end_line_exclusive": 2466,
+      "data_rows": 2214
+    },
+    "by_status": {
+      "内核命令": 872,
+      "未实现": 1028,
+      "toolbox-m": 314
+    },
+    "covered": 1186,
+    "unimplemented": 1028,
+    "coverage_pct": 53.6,
+    "unique_names": 2214,
+    "duplicate_names": [],
+    "malformed_rows": [],
+    "category_count": 81
+  },
+  "counts": {
+    "spot_probed": 60,
+    "spot_ok": 59,
+    "spot_regressed": 1
+  },
+  "x_names": [],
+  "y": [],
+  "z": [],
+  "prefix_census": {
+    "Undefined function: <name>": 1,
+    "Not enough input arguments.": 17,
+    "expected 1 args, got 0": 7,
+    "bar": 1,
+    "bitwise operation": 1,
+    "expected at least 1 args, got 0": 9,
+    "<NOERROR>": 6,
+    "dataTipTextRow": 1,
+    "dynamic workspace builtin requires VM workspace context": 1,
+    "expected at least 2 args, got 0": 5,
+    "expected 4 args, got 0": 1,
+    "expected 2 args, got 0": 2,
+    "mustBeFinite": 1,
+    "mustBeNonzeroLengthText": 1,
+    "nargoutchk": 1,
+    "expected at least 4 args, got 0": 1,
+    "pagetranspose": 1,
+    "at least one folder must be specified": 1,
+    "stackedplot": 1,
+    "expected root, key, and optional value name": 1
+  },
+  "unimpl_message_mismatch": [],
+  "spot_regressions": [
+    {
+      "name": "Inf",
+      "msg": "Undefined function: Inf"
+    }
+  ],
+  "spot_detail": [
+    {
+      "name": "Inf",
+      "cls": "UNIMPL",
+      "verdict": "CAUGHT",
+      "msg": "Undefined function: Inf"
+    },
+    {
+      "name": "allbetween",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments."
+    },
+    {
+      "name": "asin",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected 1 args, got 0"
+    },
+    {
+      "name": "bar",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "bar: invalid argument: expected at least one input"
+    },
+    {
+      "name": "bitget",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "bitwise operation: invalid input: expected A, bit, and an optional assumedtype"
+    },
+    {
+      "name": "caldays",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected 1 args, got 0"
+    },
+    {
+      "name": "cellfun",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 1 args, got 0"
+    },
+    {
+      "name": "cmdsep",
+      "cls": "EXISTS",
+      "verdict": "NOERROR",
+      "msg": ""
+    },
+    {
+      "name": "contourf",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 1 args, got 0"
+    },
+    {
+      "name": "cotd",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments."
+    },
+    {
+      "name": "dataTipTextRow",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "dataTipTextRow: invalid argument: expected label, value, and optional format"
+    },
+    {
+      "name": "deal",
+      "cls": "EXISTS",
+      "verdict": "NOERROR",
+      "msg": ""
+    },
+    {
+      "name": "diff",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 1 args, got 0"
+    },
+    {
+      "name": "ellipj",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments."
+    },
+    {
+      "name": "evalc",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "dynamic workspace builtin requires VM workspace context"
+    },
+    {
+      "name": "ferror",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected 1 args, got 0"
+    },
+    {
+      "name": "filloutliers",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 1 args, got 0"
+    },
+    {
+      "name": "fminsearch",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments."
+    },
+    {
+      "name": "fzero",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 2 args, got 0"
+    },
+    {
+      "name": "gobjects",
+      "cls": "EXISTS",
+      "verdict": "NOERROR",
+      "msg": ""
+    },
+    {
+      "name": "h5writeatt",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected 4 args, got 0"
+    },
+    {
+      "name": "histcounts2",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 2 args, got 0"
+    },
+    {
+      "name": "ilu",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments."
+    },
+    {
+      "name": "insertBefore",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 1 args, got 0"
+    },
+    {
+      "name": "ipermute",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected 2 args, got 0"
+    },
+    {
+      "name": "isdir",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments."
+    },
+    {
+      "name": "isinteger",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments."
+    },
+    {
+      "name": "isordinal",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected 1 args, got 0"
+    },
+    {
+      "name": "istabular",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments."
+    },
+    {
+      "name": "ldivide",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 2 args, got 0"
+    },
+    {
+      "name": "logical",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 1 args, got 0"
+    },
+    {
+      "name": "matches",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected 2 args, got 0"
+    },
+    {
+      "name": "mfilename",
+      "cls": "EXISTS",
+      "verdict": "NOERROR",
+      "msg": ""
+    },
+    {
+      "name": "movmad",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 2 args, got 0"
+    },
+    {
+      "name": "mustBeFinite",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "mustBeFinite: invalid number of inputs"
+    },
+    {
+      "name": "mustBeNonzeroLengthText",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "mustBeNonzeroLengthText: invalid number of inputs"
+    },
+    {
+      "name": "nargoutchk",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "nargoutchk: not enough output arguments"
+    },
+    {
+      "name": "normalize",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 1 args, got 0"
+    },
+    {
+      "name": "ode15i",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 4 args, got 0"
+    },
+    {
+      "name": "optimget",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments."
+    },
+    {
+      "name": "pagetranspose",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "pagetranspose: expected exactly one input argument"
+    },
+    {
+      "name": "pink",
+      "cls": "EXISTS",
+      "verdict": "NOERROR",
+      "msg": ""
+    },
+    {
+      "name": "polyval",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 2 args, got 0"
+    },
+    {
+      "name": "qrinsert",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments."
+    },
+    {
+      "name": "rcond",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected 1 args, got 0"
+    },
+    {
+      "name": "regexptranslate",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments."
+    },
+    {
+      "name": "rmpath",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "at least one folder must be specified"
+    },
+    {
+      "name": "schur",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments."
+    },
+    {
+      "name": "sign",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected 1 args, got 0"
+    },
+    {
+      "name": "spfun",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments."
+    },
+    {
+      "name": "stackedplot",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "stackedplot: expected table, timetable, vector, or matrix data"
+    },
+    {
+      "name": "strmatch",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments."
+    },
+    {
+      "name": "substruct",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments."
+    },
+    {
+      "name": "table2array",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected 1 args, got 0"
+    },
+    {
+      "name": "timeit",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 1 args, got 0"
+    },
+    {
+      "name": "triplequad",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments."
+    },
+    {
+      "name": "unique",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected at least 1 args, got 0"
+    },
+    {
+      "name": "vectorize",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments."
+    },
+    {
+      "name": "winqueryreg",
+      "cls": "EXISTS",
+      "verdict": "CAUGHT",
+      "msg": "expected root, key, and optional value name"
+    },
+    {
+      "name": "xscale",
+      "cls": "EXISTS",
+      "verdict": "NOERROR",
+      "msg": ""
+    }
+  ]
+}

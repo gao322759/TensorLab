@@ -1,0 +1,15 @@
+addpath('F:/软件开发/TensorLab/docs/review/2026-12-09-p0-elfun-3/before');
+disp(['which_secd|' which('secd')]);
+disp(['which_sech|' which('sech')]);
+y = secd([1e6 1e9 1e15]);
+disp(['R01|secd([1e6 1e9 1e15])|' mat2str(real(y), 17)]);
+y = sech([710+1i 715+1i 1000+1i]);
+disp(['R02|sech-real|' mat2str(real(y), 17)]);
+disp(['R03|sech-imag|' mat2str(imag(y), 17)]);
+y = sech([1+1i 2]);
+disp(['R04|sech([1+1i 2])-re|' mat2str(real(y), 17)]);
+disp(['R05|sech([1+1i 2])-im|' mat2str(imag(y), 17)]);
+y = secd([45+45i 60]);
+disp(['R06|secd([45+45i 60])-re|' mat2str(real(y), 17)]);
+disp(['R07|secd([45+45i 60])-im|' mat2str(imag(y), 17)]);
+disp('DONE');

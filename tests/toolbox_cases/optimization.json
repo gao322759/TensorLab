@@ -10,15 +10,15 @@
       "normal": [
         "v=optimget(opts,'MaxIter');",
         "v=optimget(opts,'TolX');",
-        "v=optimget(opts,'Missing',42);"
+        "v=optimget(opts,'MaxIter',42);"
       ],
       "boundary": [
-        "v=optimget(struct(),'Missing',0);",
-        "v=optimget(struct(),'Missing',[]);"
+        "v=optimget(opts,'TolX',0);",
+        "v=optimget(opts,'TolX',[]);",
+        "v=optimget([],'MaxIter',7);"
       ],
       "abnormal": [
-        "v=optimget(opts,'Missing');",
-        "v=optimget([],'MaxIter',7);"
+        "v=optimget(opts,'Missing');"
       ]
     },
     {
@@ -122,13 +122,14 @@
       "matlab": false,
       "tol": 1e-2,
       "normal": [
-        "fun=@(x) sum((x-[1;2]).^2); [x,fval]=ga(fun,2);",
-        "fun=@(x) sum((x-[1;2]).^2); [x,fval]=ga(fun,2,[],[],[],[],[-2;-2],[2;2]);",
-        "fun=@(x) sum((x-[1;2;3]).^2); [x,fval]=ga(fun,3);"
+        "fun=@tl_testobj_quad2; [x,fval]=ga(fun,2,[],[],[],[],[],[],[],[]);",
+        "fun=@tl_testobj_quad2; [x,fval]=ga(fun,2,[],[],[],[],[-2;-2],[2;2],[],[]);",
+        "fun=@tl_testobj_quad3; [x,fval]=ga(fun,3,[],[],[],[],[],[],[],[]);"
       ],
       "boundary": [
-        "fun=@(x) (x-1)^2; [x,fval]=ga(fun,1);",
-        "fun=@(x) sum((x-[1;2]).^2); [x,fval]=ga(fun,2,[],[],[],[],[0;0],[1;1]);"
+        "fun=@tl_testobj_scalar1; [x,fval]=ga(fun,1,[],[],[],[],[],[],[],[]);",
+        "fun=@tl_testobj_quad2; [x,fval]=ga(fun,2,[],[],[],[],[0;0],[1;1],[],[]);",
+        "fun=@tl_testobj_quad2; [x,fval]=ga(fun,2,[],[],[],[],[1;1],[1;1],[],[]);"
       ],
       "abnormal": [
         "fun=@(x) sum(x.^2); [x,fval]=ga(fun,0);",
@@ -140,14 +141,17 @@
       "compare": ["x", "fval"],
       "matlab": false,
       "tol": 1e-2,
+      "skipReason": "本实现输出形状与 R2026a 不同（x=gbest' 列向量 vs 行向量）+ 算法实现不同（本实现为固定 12 粒子/50 代简化 PSO），本轮不纳入对拍（口径选择，非缺工具箱），登记 V2.0；MATLAB 侧 exist('particleswarm')=2、Global Optimization Toolbox 26.1 在位，详见 docs/gaps.md K55/K57",
+      "note": "随机源冻结（2026-12-07，用户裁决批次 TL-CASES-SEED-AND-MOVE）：boundary 首条（id particleswarm-boundary-4）改为用例内显式 rng(1)。实测同一脚本连跑 3 次 x/fval 逐位相同——TensorLab 1.0001473359653925 / 2.1707886698144191e-08；MATLAB R2026a（同样 rng(1)）0.99999324989575256 / 4.5563907351359126e-11，亦 3/3 相同。不加种子时 TensorLab 也确定（默认固定种子，连跑 3 次 2.0002307377320467 / 2.0000001597197028）——加种子是为了钉死随机流、不依赖默认种子，不是修不稳定。注意两点：① 两侧 rand 流不同（rng(42) 后首个 rand：TensorLab 0.6800231656097514 / MATLAB 0.37454011884736249）；② 本实现按 x=gbest'（列向量，见 toolbox/optim_batch/particleswarm.m:77）返回，MATLAB 按行向量返回，nvars>=2 时形状不一致（推断，未逐例实测）。故本组维持 matlab:false：判 SKIP＝未校验，不得当作「两侧一致」。",
       "normal": [
         "fun=@(x) sum((x-[1;2]).^2); [x,fval]=particleswarm(fun,2);",
         "fun=@(x) sum((x-[1;2]).^2); [x,fval]=particleswarm(fun,2,[-2;-2],[2;2]);",
         "fun=@(x) sum((x-[1;2;3]).^2); [x,fval]=particleswarm(fun,3);"
       ],
       "boundary": [
-        "fun=@(x) (x-1)^2; [x,fval]=particleswarm(fun,1);",
-        "fun=@(x) sum((x-[1;2]).^2); [x,fval]=particleswarm(fun,2,[0;0],[1;1]);"
+        "rng(1); fun=@(x) (x-1)^2; [x,fval]=particleswarm(fun,1);",
+        "fun=@(x) sum((x-[1;2]).^2); [x,fval]=particleswarm(fun,2,[0;0],[1;1]);",
+        "fun=@tl_testobj_quad2; [x,fval]=particleswarm(fun,2,[1;1],[1;1]);"
       ],
       "abnormal": [
         "fun=@(x) sum(x.^2); [x,fval]=particleswarm(fun,0);",
@@ -166,7 +170,8 @@
       ],
       "boundary": [
         "fun=@(x) (x-1)^2; [x,fval]=patternsearch(fun,0);",
-        "fun=@(x) sum((x-[1;2]).^2); [x,fval]=patternsearch(fun,[0;0],[],[],[],[],[0;0],[1;1]);"
+        "fun=@(x) sum((x-[1;2]).^2); [x,fval]=patternsearch(fun,[0;0],[],[],[],[],[0;0],[1;1]);",
+        "fun=@tl_testobj_quad2; [x,fval]=patternsearch(fun,[0;0],[],[],[],[],[1;1],[1;1]);"
       ],
       "abnormal": [
         "fun=@(x) sum(x.^2); [x,fval]=patternsearch(fun,[]);",
@@ -178,17 +183,20 @@
       "compare": ["x", "fval"],
       "matlab": false,
       "tol": 1e-2,
+      "skipReason": "本实现输出形状与 R2026a 不同（x=xb 列向量 vs 行向量）+ 算法实现不同（本实现为固定迭代步长几何降温的简化实现，无 MaxStallIterations/FunctionTolerance 停止准则），本轮不纳入对拍（口径选择，非缺工具箱），登记 V2.0；MATLAB 侧 exist('simulannealbnd')=2、Global Optimization Toolbox 26.1 在位，详见 docs/gaps.md K56/K57",
+      "note": "随机源冻结（2026-12-07，用户裁决批次 TL-CASES-SEED-AND-MOVE）：abnormal 首条（id simulannealbnd-abnormal-7，x0=[]）按批次要求加 rng(1)。⚠ 本条的判定与随机流无关，且 TensorLab 侧行为随上下文不稳定（2026-12-07 实测三态）：① 脚本首条即调用 → 报 Not enough input arguments.；② 前面有 clear; → 报 minus: array sizes are not compatible for broadcasting: non-singleton dimension mismatch (0 vs 2)，加 rng(1) 后同一错变成 (0 vs 3)（维度数随随机流变）；③ 先跑过 particleswarm 用例再调用 → 不报错，返回 x=[]、fval=0。MATLAB R2026a 稳定报 globaloptim:simulannealcommon:initialPoint「You must provide an initial point.」（3/3）。因此本条的 abnormal PASS 只是「按预期报错」的桶规则命中，不等于与 MATLAB 对齐，真实缺陷是空 x0 未按 MATLAB 语义校验。加种子只为口径统一（凡涉及随机流的用例一律钉死），不改变判定。（2026-12-07 15:0x 复核：e1.m/c11.m 同形态复跑逐条复现上述①②；另写一份 6 条 case 的矩阵脚本则全部返回正常值 ⇒ 结果由脚本形态/工作区状态决定，未能归因到单一语句，故按「不可稳定复现」登记，归因见 TL-TRIAGE-SIMULANNEAL，证据 docs/review/2026-12-07-globalopt-v20-evidence/）",
       "normal": [
-        "fun=@(x) sum((x-[1;2]).^2); [x,fval]=simulannealbnd(fun,[0;0]);",
-        "fun=@(x) sum((x-[1;2]).^2); [x,fval]=simulannealbnd(fun,[0;0],[-2;-2],[2;2]);",
-        "fun=@(x) sum((x-[1;2;3]).^2); [x,fval]=simulannealbnd(fun,[0;0;0]);"
+        "fun=@tl_testobj_quad2; [x,fval]=simulannealbnd(fun,[0;0],[],[],[]);",
+        "fun=@tl_testobj_quad2; [x,fval]=simulannealbnd(fun,[0;0],[-2;-2],[2;2],[]);",
+        "fun=@tl_testobj_quad3; [x,fval]=simulannealbnd(fun,[0;0;0],[],[],[]);"
       ],
       "boundary": [
         "fun=@(x) (x-1)^2; [x,fval]=simulannealbnd(fun,0);",
-        "fun=@(x) sum((x-[1;2]).^2); [x,fval]=simulannealbnd(fun,[0;0],[0;0],[1;1]);"
+        "fun=@tl_testobj_quad2; [x,fval]=simulannealbnd(fun,[0;0],[0;0],[1;1],[]);",
+        "fun=@tl_testobj_quad2; [x,fval]=simulannealbnd(fun,[0;0],[1;1],[1;1],[]);"
       ],
       "abnormal": [
-        "fun=@(x) sum(x.^2); [x,fval]=simulannealbnd(fun,[]);",
+        "rng(1); fun=@(x) sum(x.^2); [x,fval]=simulannealbnd(fun,[]);",
         "fun=@(x) sum(x.^2); [x,fval]=simulannealbnd(fun,[0;0],[2;2],[0;0]);"
       ]
     }

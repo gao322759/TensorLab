@@ -1,0 +1,10 @@
+@MATLAB_VER 26.1.0.3203278 (R2026a)
+@CASE t8_cell_imag
+size=1 2 numel=2
+e1 class=double numel=1 val=1
+e2 class=double numel=1 val=0-2i
+@CASE t9_mat_imag
+mat_size=1 2 class=double
+m11=1
+m12=0-2i
+@DONE

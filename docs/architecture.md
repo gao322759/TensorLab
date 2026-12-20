@@ -24,7 +24,7 @@
                             │  help/vars/clear/... │  ⚠ 只收宿主命令，不收 m 内置函数
                             └──────────┬───────────┘
                                        ▼
-                       L6   tl-mex      │  原生库加载/入口探测桥（透明调用待内核注册 API）
+                       L6   tl-mex      │  原生库加载/入口探测桥（透明调用按 ADR-014 走编译期包装）
                        L5   tl-jit      │  桩（JIT 由内核承担，v0.3 暴露统计）
                                        ▼
                             ┌──────────────────────┐
@@ -39,6 +39,7 @@
                             └──────────┬───────────┘
                             ┌──────────────────────┐
                        L1   │  tl-linalg           │  纯 Rust 数值工具（LU/det/solve/inv）
+                            │  tl-mesh             │  柱坐标 3D FVM 网格（r,θ,z；无内部依赖）
                             └──────────┬───────────┘
                             ┌──────────────────────┐
                        L0   │  tl-types            │  显示格式化 + 跨 IPC serde 载荷
@@ -65,7 +66,9 @@
 cargo run -p xtask -- layers     # 也作为 tools/xtask/tests/layers.rs 纳入 cargo test
 ```
 
-当前状态：**OK（43 条依赖边）**。
+当前状态：**历史值 43（v0.3 前）；实跑已核实 = 54 条依赖边 / 13 manifests / 退出码 0**（2026-12-06 用真实二进制 `target\debug\xtask.exe layers` 实跑，输出 `xtask layers: OK (13 manifests, 54 dependency edges checked)` + `layering invariants hold`；与 `docs/facts.md` 同口径）。（历史背景：早前容器无 Rust 工具链、`cargo: command not found`，故当时只能写「待实跑」；现工具链在 `C:\Users\admin\.cargo\bin`，只是不在 PATH。若此后边数 ≠54，说明依赖已变。）
+
+> **`tl-mesh` 已归 L1（2026-12-07 裁决，TL-ARCH-VERSION）**。此前它在工作区 `members` 内但**不在** `tools/xtask/src/main.rs` 的 `LAYERS` 表中，被 `is_app()` 误判为 app。现已在 `LAYERS` 显式登记为 L1：其 `Cargo.toml` 无 `[dependencies]`（不依赖任何内部 crate），且工作区内**无任何 crate 依赖它**（`grep` 全仓 manifest 仅命中最外层 `members` 声明），故与 `tl-linalg` 同层不产生同层互依。`cargo run -p xtask -- layers` 复跑为 13 manifests / 54 edges / 违规边 0 —— **边数与归层前一致**（因为它本来就没有依赖边），差异仅在「member 是否受分层规则约束」。
 
 ## 三、引擎边界（关键设计）
 
@@ -169,7 +172,7 @@ pub trait Command: Sync + Send {
 
 | App | 形态 | 关键实现细节 |
 |---|---|---|
-| `tl-cli` | 二进制 `tensorlab` | 引擎跑在 **64 MiB 大栈线程**上（内核 parser/eval 深递归会爆主线程栈）；REPL 读到 EOF 或 `exit`/`quit` 退出；脚本运行出错 → 退出码 1 |
+| `tl-cli` | 二进制 `tensorlab` | 引擎跑在 **64 MiB 大栈线程**上（内核 parser/eval 深递归会爆主线程栈）；REPL 读到 EOF 或 `exit`/`quit` 退出；脚本运行出错 → 退出码 1；**REPL 会话内出错是否影响退出码取决于 stdin 是不是终端**：非 TTY（管道/重定向/CI）有未捕获错误 → 退出码 1，TTY 交互 → 仍为 0（判据见 `docs/cli.md` 的「REPL 退出码与交互模式」） |
 | `tl-mcp-server` | 二进制 `tl-mcp-server` | stdio 逐行 JSON-RPC 2.0；通知不回包；坏 JSON 静默跳过；同样跑在大栈线程 |
 | `tl-desktop` | 二进制 `tensorlab-desktop` | Tauri 2；UI 为静态 HTML（`apps/tl-desktop/ui/`，`frontendDist` 内嵌，无 CDN）；Rust 侧把请求经 mpsc 交给**独占的引擎线程**（64 MiB 栈），避免阻塞 UI 线程 |
 

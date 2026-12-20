@@ -1,0 +1,45 @@
+{
+  "probe_id": "Z001",
+  "side": "TL",
+  "label": "parity-refresh-016b163e",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-verbatim-016b163e-20261208-065504.exe",
+  "cmd_argv": [
+    "run",
+    "docs/review/2026-12-08-parity-refresh/probes/Z001.m"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab",
+  "exit_code": 0,
+  "signal": null,
+  "elapsed_ms": 433,
+  "stdout": {
+    "bytes": 43,
+    "sha256": "91A167BFAEEB48ACB7180100D44AB56C27D324268393817140B47E27DA686118",
+    "lf": 1,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "40403237303A657869740943415547485409556E646566696E65642066756E6374696F6E3A20657869740A",
+    "visibleLatin1": "@@270:exit\\tCAUGHT\\tUndefined function: exit\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "@@270:exit\\tCAUGHT\\tUndefined function: exit\\n",
+    "first16Hex": "40403237303A65786974094341554748",
+    "last16Hex": "2066756E6374696F6E3A20657869740A"
+  },
+  "stderr": {
+    "bytes": 14,
+    "sha256": "8C3F79F536E58438549DE3685EBAFA35B70B1D307CDB4E27E5A42DD7C321D1AF",
+    "lf": 1,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "5B564D203130342E30206D735D0A",
+    "visibleLatin1": "[VM 104.0 ms]\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "[VM 104.0 ms]\\n",
+    "first16Hex": "5B564D203130342E30206D735D0A",
+    "last16Hex": "5B564D203130342E30206D735D0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-parity-refresh\\raw\\Z001.TL.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-parity-refresh\\raw\\Z001.TL.err.bin"
+  },
+  "judgement": null
+}

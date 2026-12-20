@@ -1,0 +1,10 @@
+IA1BEGIN
+I1 id=[MATLAB:structAssToNonStruct]
+I1 msg=[无法执行赋值，因为类型为 int16 的变量不支持使用点进行索引。]
+I2 id=[MATLAB:structAssToNonStruct]
+I2 msg=[无法执行赋值，因为类型为 char 的变量不支持使用点进行索引。]
+I3 id=[MATLAB:structAssToNonStruct]
+I3 msg=[无法执行赋值，因为类型为 cell 的变量不支持使用点进行索引。]
+I4 id=[MATLAB:noPublicFieldForClass]
+I4 msg=[类 'string' 的属性 'a' 无法识别。]
+IA1END

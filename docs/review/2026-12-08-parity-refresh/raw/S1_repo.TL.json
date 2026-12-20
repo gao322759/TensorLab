@@ -1,0 +1,45 @@
+{
+  "probe_id": "S1_repo",
+  "side": "TL",
+  "label": "parity-refresh-cwd-root",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-verbatim-016b163e-20261208-065504.exe",
+  "cmd_argv": [
+    "run",
+    "docs\\review\\2026-12-08-parity-refresh\\probes\\S1.m"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab",
+  "exit_code": 0,
+  "signal": null,
+  "elapsed_ms": 374,
+  "stdout": {
+    "bytes": 336,
+    "sha256": "30CAAE4648197D39CA673EEEFD651F2B939D285B07BCE5EFE301203FA95129AC",
+    "lf": 5,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "5331096C6963656E73655F68616E646C650943415547485409436F756C64206E6F742070617273652066756E6374696F6E20736F757263652027463A5CE8BDAFE4BBB6E5BC80E58F915C54656E736F724C61625C6C6963656E7365273A2053796E746178206572726F7220617420706F736974696F6E203135373A20556E65787065637465642061646A6163656E63793A20696E746572707265742061732066756E6374696F6E2063616C6C3F2055736520706172656E7468657365732028652E672E2C20666F6F286228312929292E2028666F756E643A2027646F63756D656E746174696F6E27290A533109496E665F61735F76616C756509496E660A533109496E665F68616E646C650943415547485409556E646566696E65642066756E6374696F6E3A20496E660A533109496E665F61727261795F73697A65093209320A533109496E665F6973696E6609310A",
+    "visibleLatin1": "S1\\tlicense_handle\\tCAUGHT\\tCould not parse function source 'F:\\è½¯ä»¶å¼å\\TensorLab\\license': Syntax error at position 157: Unexpected adjacency: interpret as function call? Use parentheses (e.g., foo(b(1))). (found: 'documentation')\\nS1\\tInf_as_value\\tInf\\nS1\\tInf_handle\\tCAUGHT\\tUndefined function: Inf\\nS1\\tInf_array_size\\t2\\t2\\nS1\\tInf_isinf\\t1\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "S1\\tlicense_handle\\tCAUGHT\\tCould not parse function source 'F:\\软件开发\\TensorLab\\license': Syntax error at position 157: Unexpected adjacency: interpret as function call? Use parentheses (e.g., foo(b(1))). (found: 'documentation')\\nS1\\tInf_as_value\\tInf\\nS1\\tInf_handle\\tCAUGHT\\tUndefined function: Inf\\nS1\\tInf_array_size\\t2\\t2\\nS1\\tInf_isinf\\t1\\n",
+    "first16Hex": "5331096C6963656E73655F68616E646C",
+    "last16Hex": "0A533109496E665F6973696E6609310A"
+  },
+  "stderr": {
+    "bytes": 13,
+    "sha256": "13C88005A12E6235B8DC8CDF4611E5EC016A554BD5AC657E299BBCCAD63DDF10",
+    "lf": 1,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "5B564D2035342E30206D735D0A",
+    "visibleLatin1": "[VM 54.0 ms]\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "[VM 54.0 ms]\\n",
+    "first16Hex": "5B564D2035342E30206D735D0A",
+    "last16Hex": "5B564D2035342E30206D735D0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-parity-refresh\\raw\\S1_repo.TL.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-parity-refresh\\raw\\S1_repo.TL.err.bin"
+  },
+  "judgement": null
+}

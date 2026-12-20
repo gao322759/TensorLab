@@ -1,0 +1,9 @@
+S1=294
+S1_sum_char|ID=RunMat:CellIndexType|MSG=Unsupported cell index type
+S2=97,98,99
+S2_double_char|ID=RunMat:CellIndexType|MSG=Unsupported cell index type
+S3=3
+S3_numel_char|ID=RunMat:CellIndexType|MSG=Unsupported cell index type
+S4=98
+S4_mean_char|ID=RunMat:CellIndexType|MSG=Unsupported cell index type
+S5_max_char|ID=RunMat:max:InvalidInput|MSG=max: invalid input: max: expected numeric or logical input, received non-numeric value

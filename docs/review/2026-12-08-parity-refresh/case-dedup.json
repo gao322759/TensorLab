@@ -1,0 +1,37 @@
+{
+  "doc": "F:\\软件开发\\TensorLab\\docs\\parity-base-matlab.md",
+  "section4_data_rows": 2214,
+  "caliber_A_case_sensitive_unique_names": 2214,
+  "caliber_A_exact_duplicate_names": [],
+  "caliber_B_case_insensitive_unique_names": 2213,
+  "caliber_B_duplicate_groups": [
+    {
+      "lower_key": "addpath",
+      "rows": [
+        {
+          "ln": 1004,
+          "name": "addpath",
+          "category": "general",
+          "status": "内核命令",
+          "impl": "`runmat-runtime-0.6.2:src/builtins/io/repl_fs/addpath.rs::addpath`",
+          "note": ""
+        },
+        {
+          "ln": 1005,
+          "name": "addPath",
+          "category": "general",
+          "status": "未实现",
+          "impl": "—",
+          "note": "RunMat 大小写敏感：`addpath`（小写）已实现并注册，`addPath` 未注册（MATLAB 侧大小写不敏感）"
+        }
+      ],
+      "raw_lines": [
+        "| `addpath` | general | 内核命令 | `runmat-runtime-0.6.2:src/builtins/io/repl_fs/addpath.rs::addpath` |  |",
+        "| `addPath` | general | 未实现 | — | RunMat 大小写敏感：`addpath`（小写）已实现并注册，`addPath` 未注册（MATLAB 侧大小写不敏感） |"
+      ]
+    }
+  ],
+  "unimpl_rows": 1028,
+  "unimpl_unique_lower": 1028,
+  "diff_rows": 1
+}

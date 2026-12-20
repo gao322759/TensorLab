@@ -1,0 +1,140 @@
+# TL-L5-NO-FAKE-ECHO — 逐行改动记录（git diff 等价物）· 修订 3（2026-12-07 12:2x）
+#
+# 说明：`third_party/runmat` 不含 `.git`（见 PATCHES.md §1 溯源局限），无法 `git diff`，
+# 故以 unified-diff 形式手工记录本任务的全部改动，供 numeric-core-lead 复核与上游升级重放。
+#
+# 本次修订相对修订 2 的变化：
+#   - 删除 `runmat-core/tests/semicolon_suppression.rs` 的 5 例 hunk（该文件已恢复原状）。
+#     原因：`runmat-core` 非 TensorLab 工作区成员，「单独 cargo test -p runmat-core」不可执行且
+#     会解析到未打补丁的 crates.io 依赖 ⇒ 测试无法作为证据；同日另试的
+#     `crates/tl-interpreter/tests/no_fake_echo.rs`（6 例）3 红已删除（`Engine::run` 路径语义与
+#     REPL 不同，其中 2 条红暴露的正是 `TL-L5-RUN-PATH-STALE-SLOT` 的值错 bug，断言它=固化 bug）。
+#     ⇒ 验收 = 真二进制三组 REPL（纯失败 / partial / 成功）+ 跨 crate 语义 canary。
+#   - 补入 `:1350-1356`（无标签兜底分支失败时静默）与 `:1452-1460`（失败时不产出 public_value）。
+#   - 新增跨 crate canary（**本工作区可执行**）：`crates/tl-kernel/tests/no_fake_echo_semantics.rs`
+#     6 例，断言**语义**而非打印形态：失败 ⇒ `SessionExecutionResult.value == None`
+#     （该字段来自 `ExecutionOutcome.flow.durable_workspace_value()`，即 `public_value` 公共取值口），
+#     成功 ⇒ `Some(Num(1))`，分号抑制 ⇒ `None`。文件本体见仓库，此处不重复贴 6 KB 内容。
+#
+# 改动文件：仅 1 个源码文件 + 1 个 canary + 台账
+#   1) runmat-core/src/session/run.rs —— 修复本体（5 处）
+#   2) crates/tl-kernel/tests/no_fake_echo_semantics.rs —— P7 语义 canary（6 例，新增文件）
+#   3) PATCHES.md                     —— 台账 P7 条目（文档，非代码）
+#
+# 未改动：runmat-vm/**（一行未动）、runmat-core/src/workspace/emit.rs（display_var_ids 静态收集保持原样）、
+#         apps/tl-cli（退出码语义归 TL-L8-REPL-EXIT）。
+
+diff --git a/third_party/runmat/runmat-core/src/session/run.rs b/third_party/runmat/runmat-core/src/session/run.rs
+--- a/third_party/runmat/runmat-core/src/session/run.rs
++++ b/third_party/runmat/runmat-core/src/session/run.rs
+@@ -786,8 +786,13 @@
+             debug!(?assigned_snapshot, "[repl] assigned snapshot");
+         }
+         let _pending_workspace_guard =
+             runmat_vm::push_pending_workspace(execution_vars.clone(), assigned_snapshot.clone());
++        // P7 (TL-L5-NO-FAKE-ECHO): drop any workspace-assignment report left behind by a
++        // previous execution, so the failure-side echo filter below can only ever observe
++        // slots that this very execution really wrote (no publish happened => empty set =>
++        // nothing is echoed, which is the conservative outcome).
++        let _ = runmat_vm::take_updated_workspace_assigned_report();
+         if self.verbose {
+             debug!("HIR generated successfully");
+         }
+
+@@ -1321,7 +1326,21 @@
+-        if !is_semicolon_suppressed
++        // P7 (TL-L5-NO-FAKE-ECHO): `display_var_ids` is collected statically from the HIR
++        // assignment targets, so it also lists slots of a statement that failed before it could
++        // store anything. Those slots still hold the `Value::Num(0.0)` placeholder, so echoing
++        // them invents results MATLAB never shows. When execution failed, only echo slots that
++        // the VM actually wrote during this execution (`assigned_ids_this_execution`).
++        // A successful execution keeps the previous behaviour untouched.
++        let failed_execution_assigned_ids: Option<HashSet<usize>> = if error.is_some() {
++            Some(
++                runmat_vm::take_updated_workspace_assigned_report()
++                    .map(|report| report.ids)
++                    .unwrap_or_default(),
++            )
++        } else {
++            None
++        };
++
++        if !is_semicolon_suppressed
+             && (!display_var_ids.is_empty()
+                 || matches!(final_stmt_emit, FinalStmtEmitDisposition::NeedsFallback)
+                 || display_context.single_assign_var.is_some()
+
+@@ -1350,6 +1365,12 @@
+             if display_var_ids.is_empty() {
+                 if let Some(value) = result_value.as_ref() {
++                    // P7: with a failed execution there is no per-slot assignment information for
++                    // this label-less fallback, so it must stay silent too (see the filter below).
++                    if failed_execution_assigned_ids.is_none() {
+                         let label = last_emit_var_index(&bytecode)
+                             .and_then(|var_id| id_to_name.get(&var_id).cloned())
+                             .or_else(|| {
+                                 determine_display_label_from_context(
+                                     display_context.single_assign_var,
+                                     &id_to_name,
+                                     is_expression_stmt,
+                                     display_context.single_stmt_non_assign,
+                                 )
+                             });
+                         runmat_runtime::console::record_value_output(label.as_deref(), value);
++                    }
+                 }
+             } else {
+ 
+@@ -1368,6 +1389,11 @@
+             } else {
+                 for var_id in display_var_ids {
++                    if let Some(assigned_ids) = failed_execution_assigned_ids.as_ref() {
++                        if !assigned_ids.contains(&var_id) {
++                            continue;
++                        }
++                    }
+                     if let (Some(label), Some(display_value)) =
+                         (id_to_name.get(&var_id), self.variable_array.get(var_id))
+                     {
+
+@@ -1450,7 +1476,12 @@
+         let suppress_public_value =
+             is_expression_stmt && matches!(final_stmt_emit, FinalStmtEmitDisposition::Suppressed);
+-        let public_value = if is_semicolon_suppressed || suppress_public_value {
++        // P7 (TL-L5-NO-FAKE-ECHO): a failed execution has no public value. Leaving the
++        // `Value::Num(0.0)` placeholder here is the *second* leak channel: it becomes
++        // `display_events[Anonymous]`, and `tl-kernel::outcome_to_report` renders
++        // `body_text` = bare `0` when this execution produced no console output at all.
++        // Suppressing it also removes the placeholder from `RuntimeFlow` (failure ⇒ NoValue).
++        let public_value = if error.is_some() || is_semicolon_suppressed || suppress_public_value {
+             None
+         } else {
+             result_value
+         };
+
+diff --git a/third_party/runmat/PATCHES.md b/third_party/runmat/PATCHES.md
+--- a/third_party/runmat/PATCHES.md
++++ b/third_party/runmat/PATCHES.md
+@@ §2 P7
+- ### P7 — （**保留号**，2026-12-07 由 Leader 分配给 runtime…）
+- > …本条**尚未落地**…（占位说明约 3 行）
++ ### P7 — 失败语句不得回显未赋值槽的占位 0（`TL-L5-NO-FAKE-ECHO`，2026-12-07；**team-leader 特批 runtime 落地，非内核 owner 常规路径**）
++ | 文件:行号 / 动机 / 改动前 / 改动后 / canary / 边界 / 验证状态 |（7 行表格，见文件本体）
+@@ §3 速查表
+- | P7（保留号，未落地） | `runmat-core/src/session/run.rs:1321-1354`（runtime 的 `TL-L5-NO-FAKE-ECHO`） | 由 runtime 补 |
++ | P7 回显守卫（`TL-L5-NO-FAKE-ECHO`） | `runmat-core/src/session/run.rs:790-794` / `:1326-1340` / `:1350-1356` / `:1368-1374` / `:1452-1460` | `crates/tl-kernel/tests/no_fake_echo_semantics.rs`（6 例，断言语义；无 in-crate canary） |
+
+# 复核要点（给 numeric-core-lead）
+# 1. 只用了 runmat-vm 的既有公开 API：runmat_vm::take_updated_workspace_assigned_report()
+#    （runmat-vm/src/lib.rs:42 已导出，report.ids: HashSet<usize>），runmat-vm 未改一行。
+# 2. 语义依赖：WorkspaceStateGuard drop 时发布 report，Err 也 drop（workspace.rs:159-188）；
+#    REPL/脚本路径在 run.rs 已 push_pending_workspace ⇒ publish_on_drop=true。
+# 3. 成功路径 error.is_none() ⇒ failed_execution_assigned_ids == None ⇒ 回显逻辑与改动前逐字等价。
+# 4. `public_value` 的消费面（已核，全树）：
+#    - run.rs:1498-1506 → display_events(Anonymous)  ← 本任务要堵的通道
+#    - run.rs:1510-1513 → flow: Single(v) | NoValue
+#      · apply_requested_output_policy（run.rs:1600-1638）显式处理 NoValue（:1628 ⇒ OutputList(vec![])），无 unwrap
+#      · runmat-core/src/lib.rs:80 execute_text_request_for_testing → SessionExecutionResult.value（本就 Option<Value>，
+#        TensorLab crates/apps/tools 零调用，runmat-core 测试内无 .value 断言）
+#    - session/executable.rs:91/262/355 的 .value 属 NativeExecution，不经本路径
+#    - L2 tl-kernel 只读 streams/display_events/diagnostics，不读 flow

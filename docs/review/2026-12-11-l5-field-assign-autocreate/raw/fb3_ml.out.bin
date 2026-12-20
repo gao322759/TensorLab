@@ -1,0 +1,11 @@
+FB3BEGIN
+G1 before class=double size=[0 0]
+G1 after class=struct numel=1 fields=a a=1
+G2 before class=double size=[0 0]
+G2 after class=struct fields=a
+G3 class=double size=[1 2] val=[0 3]
+G4 id=[MATLAB:structAssToNonStruct] msg=[无法执行赋值，因为类型为 double 的变量不支持使用点进行索引。]
+G5 after class=struct fields=a
+G6 after class=struct fields=a
+G7 after class=struct
+FB3END

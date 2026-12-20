@@ -1,0 +1,5 @@
+T12 userfn_2args ERRID=RunMat:TooManyInputs ERRMSG=semantic function f_plain expected 1 inputs, got 2
+T13 userfn_0args ERRID=RunMat:NotEnoughInputs ERRMSG=Not enough input arguments.
+T14 argsblk_0args ERRID=RunMat:NotEnoughInputs ERRMSG=Not enough input arguments.
+T15 argsblk_2args ERRID=RunMat:TooManyInputs ERRMSG=semantic function f_argsblk expected 1 inputs, got 2
+ARGC_LOCALFN_DONE

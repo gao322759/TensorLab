@@ -1,0 +1,25 @@
+{
+  "category": "images_nongraphics",
+  "functions": [
+    {
+      "name": "dither",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=double(dither(uint8([0 64 128;192 255 32])));",
+        "y=double(dither([0.1 0.9;0.3 0.7]));",
+        "y=double(dither(uint8([10 20 30 40;200 210 220 230])));"
+      ],
+      "boundary": [
+        "y=double(dither(zeros(2,2)));",
+        "y=double(dither(ones(2,2)));"
+      ],
+      "abnormal": [
+        "y=dither();",
+        "y=dither([1 2],[3 4],5);"
+      ],
+      "note": "Floyd-Steinberg 误差扩散二值化；uint8 按 /255 归一；返回 0/1 数值（MATLAB 为 logical）。"
+    }
+  ]
+}

@@ -16,7 +16,10 @@ pub use array::{
     StringArray, SymbolicArray, Tensor,
 };
 pub use callable::Closure;
-pub use display::{format_number, get_display_format, set_display_format, FormatMode};
+pub use display::{
+    format_number, get_display_format, get_display_spacing, set_display_format, set_display_spacing,
+    DisplaySpacing, FormatMode,
+};
 pub use exception::MException;
 pub use foreign::ForeignRef;
 pub use numeric::{

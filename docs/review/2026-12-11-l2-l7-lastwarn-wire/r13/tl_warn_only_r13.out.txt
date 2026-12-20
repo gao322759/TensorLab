@@ -1,0 +1,25 @@
+WARNONLY begin
+Warning: first message
+identifier: r12:one
+W1 returned
+W2 off-set
+W2 warned-while-off
+W3 on-set
+Warning: visible text
+identifier: r12:sup
+W3 warned-while-on
+W4 query-numel=3
+W5 ERR id=[fprintf: fprintf]
+W6 error-set
+W6b ERR id=[r12:e2]
+W7 single-arg-error returned
+W7b ERR id=[r12:e9]
+W8 restored
+Warning: after restore
+identifier: r12:e4
+W8b warned-after-restore
+W9b warned-while-off-all
+Warning: visible again
+identifier: r12:all2
+W9c warned-after-on-all
+WARNONLY done

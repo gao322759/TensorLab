@@ -1,0 +1,43 @@
+{
+  "id": "PA_DIRA_BASIC",
+  "premise": "子目录里基础 disp/算术是否正常",
+  "bin": {
+    "path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-index-overrun-2a1078ce-20261208-195823.exe",
+    "bytes": 180771328,
+    "sha256": "2A1078CEA45ABBC97090BF07CE96CDE856D053E8FCE24152BF552E6F86E9B61F"
+  },
+  "argv": [
+    "run",
+    "pa_try5_basic.m",
+    "--timeout-ms",
+    "120000"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-premise-audit\\probes\\dirA",
+  "timeout_sec": 120,
+  "exit": 0,
+  "signal": null,
+  "wall_ms": 348,
+  "stdout": {
+    "stream": "stdout",
+    "bytes": 16,
+    "sha256": "C6DF5E8B3A695D25AC9A972E98349F32A1460BBA51D3C5F569A883379050EA69",
+    "LF": 2,
+    "CRLF": 0,
+    "endsWithLF": true,
+    "lines_kjB": 2,
+    "utf8_valid": true,
+    "text": "DIRA_BASIC_OK\n2\n"
+  },
+  "stderr": {
+    "stream": "stderr",
+    "bytes": 13,
+    "sha256": "6AC3A845A5562D9DBEAA32582BF773AAFAB6CF7AB6128F55D7CE44FE915C0112",
+    "LF": 1,
+    "CRLF": 0,
+    "endsWithLF": true,
+    "lines_kjB": 1,
+    "utf8_valid": true,
+    "text": "[VM 28.0 ms]\n"
+  },
+  "selfcheck": "passed(C1/C2/C3)"
+}

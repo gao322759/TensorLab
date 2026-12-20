@@ -1,0 +1,1 @@
+### K89【状态：待确认·自报级】（**2026-12-11T06:09 platform-eng 定号**；提出者 toolbox-lead，证据 `docs\review\2026-12-11-imnoise-int16-poisson-truth\WIRING2-LOC-R4.md`；team-leader 2026-12-11 06:09 令立号）：**logical 基 `~=` 在全部 5 种操作数形态上报错**；同基 `==` 在 1×1 上是否同样报错 **待 6 格清单确认**

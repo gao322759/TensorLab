@@ -1,0 +1,7 @@
+EXE=F:\软件开发\TensorLab\docs\review\2026-12-08-imag-juxt-truth\exe-frozen\tensorlab-DC88B52C.exe
+EXE_BYTES=180822528
+EXE_SHA256=dc88b52c25492a4b836b6c63b6251340fb2956dc3f26292161a0c00eba443862
+P1_POSITIVE_ABSENT_REQUIRED='lastwarn: too many input arguments' => False
+P2_POSITIVE_CONTROL_PRESENT_REQUIRED='warning: invalid input arguments' => True
+P3_NEGATIVE_ABSENT_REQUIRED='ZZ_NO_SUCH_STRING_9f3a1c' => False
+VERDICT=CLEAN

@@ -1,0 +1,8 @@
+BEGIN tl_querylast
+OUT|D|id=[]|state=[none]
+OUT|A|id=[]|state=[none]
+OUT|C|id=[]|state=[none]
+Warning: displayed msg
+identifier: d:1
+OUT|B|id=[d:1]|state=[last]
+END tl_querylast

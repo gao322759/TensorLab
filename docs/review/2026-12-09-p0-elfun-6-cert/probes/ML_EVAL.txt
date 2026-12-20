@@ -1,0 +1,5 @@
+P1|eval-literal|OK|2
+P2|evalin-base-read|OK|42
+P3|assignin-base-write|OK|y=1
+P4|eval-sees-var|OK|43
+DONE

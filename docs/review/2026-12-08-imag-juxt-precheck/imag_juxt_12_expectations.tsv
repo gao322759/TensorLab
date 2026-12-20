@@ -1,0 +1,21 @@
+#meta generated_at=2026-12-08 06:24:24
+#meta transcribed_from=docs\review\2026-12-08-imag-juxt-truth-table.md
+#meta truth_md_sha256=414CC7F74821340E8477B1C7254797FC03F49BFA3D352CAFB8C73186A25D663E
+#meta source_run_a=docs\review\2026-12-08-imag-juxt-precheck\matlab_imag_juxt.out.txt sha256=484EF2ECDDA8D503A323EDDC8DDB81EF8FD99AEA00584F86409A14A50F752D4D
+#meta source_run_b=docs\review\2026-12-08-imag-juxt-precheck\matlab_imag_juxt2.out.txt sha256=4C2865C2E65F1ABDB9F6CC4268E8FC2DA20217B7CE6A3511C4BFE6D37282ADBF
+#meta matlab_version=26.1.0.3203278 (R2026a)
+#meta normalization=before compare, rewrite token re=-0 to re=0 on BOTH sides (signed-zero display only; no other normalization allowed)
+#meta buckets=should_fix(i1,i5,i8) must_not_change(the other 9) denominator=12
+case	bucket	expected_line_count	expected_stdout_joined
+i1_mat_one_minus2i	should_fix	3	size=1 2 numel=2 class=double || e1 class=double re=1 im=0 || e2 class=double re=-0 im=-2
+i2_mat_one_minus_space_2i	must_not_change	2	size=1 1 numel=1 class=double || e1 class=double re=1 im=-2
+i3_mat_one_minus2	must_not_change	3	size=1 2 numel=2 class=double || e1 class=double re=1 im=0 || e2 class=double re=-2 im=0
+i4_mat_one_minus_space_2	must_not_change	2	size=1 1 numel=1 class=double || e1 class=double re=-1 im=0
+i5_mat_one_minus2i_3	should_fix	4	size=1 3 numel=3 class=double || e1 class=double re=1 im=0 || e2 class=double re=-0 im=-2 || e3 class=double re=3 im=0
+i6_imag_only	must_not_change	2	size=1 1 numel=1 class=double || re=0 im=2
+i7_vars_nospace	must_not_change	8	c1_bracket_space size=1 2 numel=2 class=double ||   e1 re=1 im=0 ||   e2 re=-2 im=0 || c2_bracket_bothspace size=1 1 numel=1 class=double ||   e1 re=-1 im=0 || c3_bracket_nospace size=1 1 numel=1 class=double ||   e1 re=-1 im=0 || c4_bare_nospace size=1 1 numel=1 re=-1
+i8_cell_one_minus2i	should_fix	5	size=1 2 numel=2 class=cell || e1 class=double numel=1 ||   v1 re=1 im=0 || e2 class=double numel=1 ||   v1 re=-0 im=-2
+i9_mat_one_minus2_star_i	must_not_change	3	size=1 2 numel=2 class=double || e1 class=double re=1 im=0 || e2 class=double re=-0 im=-2
+i10_mat_bracket_2i_and_2_space_i	must_not_change	5	size=1 1 numel=1 class=double || e1 class=double re=0 im=2 || q_bracket_two_i size=1 2 numel=2 class=double ||   e1 class=double re=2 im=0 ||   e2 class=double re=0 im=1
+i11_vars_a_minus2_1_a_i	must_not_change	4	size=1 3 numel=3 class=double || e1 class=double re=1 im=0 || e2 class=double re=-2 im=0 || e3 class=double re=0 im=1
+i12_mat_one_minus2_i_space	must_not_change	4	size=1 3 numel=3 class=double || e1 class=double re=1 im=0 || e2 class=double re=-2 im=0 || e3 class=double re=0 im=1

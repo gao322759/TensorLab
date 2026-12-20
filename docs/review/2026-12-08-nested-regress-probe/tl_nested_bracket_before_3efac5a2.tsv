@@ -1,0 +1,23 @@
+#meta captured_at=2026-12-08 07:02:21
+#meta exe=F:\软件开发\TensorLab\target\artifacts\tensorlab-build4-preserved-20261208-053516.exe
+#meta exe_sha256=3EFAC5A29848FA63A35E6081B3DFFACE765333BD201AD084BB272C64825FC366
+#meta exe_bytes=180771840
+case	exit	stdout_joined	stderr_first	dir
+n1_var_brace_nospace	1		Error (line 3): Cell indexing on non-cell	2026-12-08-cell-nested-brace-precheck
+n1b_cell_var_brace_nospace	0	size=1 1 numel=1 || e1 class=double || e1 val=7		2026-12-08-cell-nested-brace-precheck
+n2_comma_nested	0	size=1 2 numel=2 || inner_size=1 2		2026-12-08-cell-nested-brace-precheck
+n3_number_brace_nospace	1		Error: Syntax error at position 53: expected '}' (found: '3') (expected: '}')	2026-12-08-cell-nested-brace-precheck
+n4_index_control	0	v=1		2026-12-08-cell-nested-brace-precheck
+m1_matrix_then_cells	1		Error: Syntax error at position 111: expected '}' (found: '3') (expected: '}')	2026-12-08-cell-nested-brace-precheck
+m2_alternating	1		Error: Syntax error at position 82: expected ']' (found: '4') (expected: ']')	2026-12-08-cell-nested-brace-precheck
+p1_leading_nested_only	0	size=1 1		2026-12-08-nested-regress-probe
+p2_nested_then_matrix	1		Error: Syntax error at position 14: expected ']' (found: '4') (expected: ']')	2026-12-08-nested-regress-probe
+p3_nested_then_bracket3	1		Error (line 1): Index out of bounds	2026-12-08-nested-regress-probe
+p4_matrix_only	0	size=1 1		2026-12-08-nested-regress-probe
+p5_full_m2	1		Error: Syntax error at position 14: expected ']' (found: '4') (expected: ']')	2026-12-08-nested-regress-probe
+p6_nested_then_num	0	size=1 2		2026-12-08-nested-regress-probe
+p7_matrix_then_nested	1		Error: Syntax error at position 14: expected '}' (found: '2') (expected: '}')	2026-12-08-nested-regress-probe
+p8_num_then_matrix	1		Error: Syntax error at position 10: expected ']' (found: '4') (expected: ']')	2026-12-08-nested-regress-probe
+p9_str_then_matrix	1		Error: Syntax error at position 12: expected ']' (found: '4') (expected: ']')	2026-12-08-nested-regress-probe
+p10_matrix_then_matrix	1		Error: Syntax error at position 14: expected ']' (found: '4') (expected: ']')	2026-12-08-nested-regress-probe
+p11_num_then_bracket1	1		Error (line 1): Slicing only supported on tensors	2026-12-08-nested-regress-probe

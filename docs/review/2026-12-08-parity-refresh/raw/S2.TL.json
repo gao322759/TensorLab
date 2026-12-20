@@ -1,0 +1,45 @@
+{
+  "probe_id": "S2",
+  "side": "TL",
+  "label": "parity-refresh-const-blindspot",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-verbatim-016b163e-20261208-065504.exe",
+  "cmd_argv": [
+    "run",
+    "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-parity-refresh\\probes\\S2.m"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-parity-refresh\\sandbox",
+  "exit_code": 0,
+  "signal": null,
+  "elapsed_ms": 734,
+  "stdout": {
+    "bytes": 369,
+    "sha256": "6C7FC951C2B37B1A9BE05BB618CEDEE3342E3BA14BB8655BA46684E2F73DC859",
+    "lf": 15,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "53320970690943415547485409556E646566696E65642066756E6374696F6E3A2070690A5332096570730943415547485409556E646566696E65642066756E6374696F6E3A206570730A5332094E614E0943415547485409556E646566696E65642066756E6374696F6E3A204E614E0A5332096E616E094E4F4552524F520A533209496E660943415547485409556E646566696E65642066756E6374696F6E3A20496E660A533209696E66094E4F4552524F520A533209690943415547485409556E646566696E65642066756E6374696F6E3A20690A5332096A0943415547485409556E646566696E65642066756E6374696F6E3A206A0A53320974727565094E4F4552524F520A53320966616C7365094E4F4552524F520A53320976616C75655F706909332E3134313539330A53320976616C75655F65707309322E323230652D31360A53320976616C75655F6E616E09310A53320976616C75655F7472756509310A53320976616C75655F6909310A",
+    "visibleLatin1": "S2\\tpi\\tCAUGHT\\tUndefined function: pi\\nS2\\teps\\tCAUGHT\\tUndefined function: eps\\nS2\\tNaN\\tCAUGHT\\tUndefined function: NaN\\nS2\\tnan\\tNOERROR\\nS2\\tInf\\tCAUGHT\\tUndefined function: Inf\\nS2\\tinf\\tNOERROR\\nS2\\ti\\tCAUGHT\\tUndefined function: i\\nS2\\tj\\tCAUGHT\\tUndefined function: j\\nS2\\ttrue\\tNOERROR\\nS2\\tfalse\\tNOERROR\\nS2\\tvalue_pi\\t3.141593\\nS2\\tvalue_eps\\t2.220e-16\\nS2\\tvalue_nan\\t1\\nS2\\tvalue_true\\t1\\nS2\\tvalue_i\\t1\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "S2\\tpi\\tCAUGHT\\tUndefined function: pi\\nS2\\teps\\tCAUGHT\\tUndefined function: eps\\nS2\\tNaN\\tCAUGHT\\tUndefined function: NaN\\nS2\\tnan\\tNOERROR\\nS2\\tInf\\tCAUGHT\\tUndefined function: Inf\\nS2\\tinf\\tNOERROR\\nS2\\ti\\tCAUGHT\\tUndefined function: i\\nS2\\tj\\tCAUGHT\\tUndefined function: j\\nS2\\ttrue\\tNOERROR\\nS2\\tfalse\\tNOERROR\\nS2\\tvalue_pi\\t3.141593\\nS2\\tvalue_eps\\t2.220e-16\\nS2\\tvalue_nan\\t1\\nS2\\tvalue_true\\t1\\nS2\\tvalue_i\\t1\\n",
+    "first16Hex": "53320970690943415547485409556E64",
+    "last16Hex": "09310A53320976616C75655F6909310A"
+  },
+  "stderr": {
+    "bytes": 14,
+    "sha256": "60FA1D39FDA9862E67E0A6D547F9736E3E1019A4153E6478BAE0B351F3392EF6",
+    "lf": 1,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "5B564D203338312E30206D735D0A",
+    "visibleLatin1": "[VM 381.0 ms]\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "[VM 381.0 ms]\\n",
+    "first16Hex": "5B564D203338312E30206D735D0A",
+    "last16Hex": "5B564D203338312E30206D735D0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-parity-refresh\\raw\\S2.TL.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-parity-refresh\\raw\\S2.TL.err.bin"
+  },
+  "judgement": null
+}

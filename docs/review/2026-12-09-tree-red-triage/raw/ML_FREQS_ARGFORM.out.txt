@@ -1,0 +1,6 @@
+CASE1 numel_h=2 numel_w=2 w_full=[0 1] h_abs_full=[1 0.7071067812]
+CASE2 numel_h=1 numel_w=1 w_full=10 h_abs_full=0.1961161351
+CASE3 numel_h=1 numel_w=1 w_full=10 h_abs_full=0.09950371902
+CASE4_VEC numel_h=1 numel_w=1 w_full=10 h_abs_full=0.09950371902
+CASE5_N2 numel_h=2 numel_w=2 w_full=[0.01;10] h_abs_full=[0.9999500037;0.09950371902]
+CASE6_DEFAULT numel_h=200 numel_w=200 w_first=0.01 w_last=10 h_abs_first=0.9999500037 h_abs_last=0.09950371902

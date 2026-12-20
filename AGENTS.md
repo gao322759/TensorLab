@@ -21,7 +21,8 @@
 |----|-------|------|
 | L0 | `tl-types` | 基础类型：Value / 复数 Matrix / Cell / Struct / 错误 / 图窗状态 / 显示引擎 |
 | L1 | `tl-linalg` | 线性代数：矩阵乘 / LU 求解 / inv / det / 对称特征分解 / 范数 |
-| L2 | `tl-runtime` | 运行时：Workspace / Session / 事件通道 / **Command 注册表** |
+| L1 | `tl-mesh` | 结构化柱坐标 3D FVM 网格（r, theta, z）。无内部依赖，也无任何 crate 依赖它，故与 `tl-linalg` 同层互不影响 |
+| L2 | `tl-kernel` | RunMat 门面层：Workspace / Session / 事件通道 / 图窗导出 + 调试器（本行此前误写一个 `crates/` 下并不存在的 L2 crate 名，已按 [ADR-002](docs/decisions.md) 更正） |
 | L3 | `tl-parser` | 词法 + 递归下降解析 → AST |
 | L4 | `tl-interpreter` | 求值器：运算 / 索引 / 控制流 / 用户函数 / 多输出 |
 | L5 | `tl-jit` | JIT 桥接（v0.3 启用 Cranelift；当前桩） |
@@ -37,11 +38,11 @@
 **分层规则**：
 1. 层 L 只能依赖层号 **小于** L 的 crate；同层禁止互依。
 2. Apps 可依赖任何 crate，crate 禁止依赖 App。
-3. 外部依赖不受限制，但 `tl-types`（L0）只允许 `serde` / `num-*` / `std`。
+3. 外部依赖不受限制，但 `tl-types`（L0）的外部依赖白名单**以 `tools/xtask/src/main.rs` 的 `L0_ALLOWED_EXTERNAL` 为唯一判据**（当前为 `serde` / `serde_json` / `runmat-value`）。本文件不再另写一份白名单，以免三处口径漂移；改白名单 = 改源码常量 + 升版本。
 
 ## 三、核心哲学（PhotoCraft 风格）
 
-1. **Everything is a command.** 每个内置函数（`sin`、`fft`、`plot`、`who`……）都是一个实现 `tl_runtime::Command` 的类型，经 `inventory` 自动注册。解释器、CLI、Tauri IPC、MCP 共享同一个注册表。
+1. **Everything is a command（宿主侧）.** 宿主命令（`help`/`vars`/`clear`/`figures`/`version`/`mex` 共 6 个）实现为 `tl_toolbox` 中经 `inventory` 注册的 `Command`，解释器 / CLI / 桌面端经门面共享这张注册表（MCP 侧当前直调 Engine，尚未收敛，见 [ADR-008](docs/decisions.md)）；数学与绘图内置函数（`sin`/`fft`/`plot`…）由 RunMat 内核提供，**不在本仓实现**。
 2. **Engine-first / headless-first.** 一切功能先在无头 Engine（`tl-commands::Engine`）里可用，桌面 UI 只是 Engine 的一个视图。
 3. **Demos are the spec.** `demos/*.m` 是 v0.1 的验收标准，任何时候它们必须零错误运行。
 4. **Layered, enforced.** 违反分层的 PR 无法通过 `cargo xtask layers`。
@@ -50,22 +51,22 @@
 
 ```bash
 cargo check                       # 全工作区编译检查
-cargo test                        # 全量测试（含 5 个 demo 脚本验收）
+cargo test                        # 全量测试（含 10 个 demo 脚本验收，见 docs/facts.md）
 cargo xtask layers                # 分层规则校验
 cargo run -p tl-cli -- run demos/fft_demo.m    # 运行演示脚本
 cargo run -p tl-cli               # 进入 REPL
 cargo build -p tl-desktop         # 构建桌面端（Tauri 2）
 cargo run -p tl-mcp-server        # 启动 MCP stdio 服务器
-node tests/toolbox_compare.mjs --category signal   # toolbox 白盒：与 MATLAB R2023b 逐例对比
+node tests/toolbox_compare.mjs --category signal   # toolbox 白盒：与 MATLAB R2026a 逐例对比（--no-matlab 可只跑 TensorLab）
 ```
 
 ## 五、改动检查清单（每次提交前）
 
 - [ ] `cargo check` 零警告新增
-- [ ] `cargo test` 全绿（含 `tl-commands` 的 5 个 demo 验收测试）
+- [ ] `cargo test` 全绿（含 `tl-commands` 的 10 个 demo 验收测试，见 docs/facts.md）
 - [ ] `cargo xtask layers` 通过
 - [ ] `cargo fmt` 已格式化
-- [ ] 新增内置函数 = 新增一个 `Command` 实现（name / category / description 必填，`help <name>` 依赖它）
+- [ ] 新增**宿主命令** = 新增一个 `Command` 实现并经 `inventory` 注册（name / category / description 必填，`help <name>` 依赖它）；内核内置函数由 RunMat 提供，**不在本仓新增**
 - [ ] 新增/修改 `toolbox/*.m` 自写函数 = **同步维护白盒用例**（`tests/toolbox_cases/<分类>.json`：3 正常 + 2 临界 + 2 异常），且 `node tests/toolbox_compare.mjs --category <分类>` 无新增 FAIL（方法论与经验库见 [docs/testing/toolbox-testing-guide.md](docs/testing/toolbox-testing-guide.md)）
 - [ ] 不引入同层依赖、不向下依赖
 
@@ -85,7 +86,7 @@ node tests/toolbox_compare.mjs --category signal   # toolbox 白盒：与 MATLAB
 | v0.2 | 5 个 MVP 工具箱（锚定 MATLAB R2026a）+ MEX 加载桥 + GUI 自动化测试 | 🔒 **已冻结**（v0.2.0，2026-10-17，102 测试全绿 + 10 demo；安装包不在本次范围） |
 | v0.2.1 | Windows MSI 打包 + 测试提速（< 15 分钟目标）+ 对抗性/golden/GUI 结构测试 | ✅ **已发行**（2026-10-18 重建，122 Rust 测试 + 11 GUI 断言；MSI 84.41 MiB） |
 | v0.3.0 | 桌面 UI 对齐 MATLAB R2026a + **脚本调试器**（断点/单步/继续/停止）+ 错误处理 | ✅ **已发行**（2026-11-12；20 内核调试测试 + 11 tl-commands + 19 GUI 断言） |
-| v0.3 | Cranelift JIT 启用 + 性能对标 MATLAB 0.5x（耗时 ≤ 2× MATLAB） | 进行中（2026-10-17 启动；release 对标 MATLAB R2023b：matmul 68x、FFT 30x、向量数学 8.7x、标量循环 10125x、函数调用 39870x，0.5x 未达成；见 docs/jit-benchmarks.md） |
+| v0.3 | Cranelift JIT 启用 + 性能对标 MATLAB 0.5x（耗时 ≤ 2× MATLAB） | 进行中（2026-10-17 启动；对标基线 2026-11-15 起统一为 **MATLAB R2026a**，此前 release 数据为 R2023b 历史基线：matmul 68x、FFT 30x、向量数学 8.7x、标量循环 10125x、函数调用 39870x，0.5x 未达成，待在 R2026a 重测；见 docs/jit-benchmarks.md） |
 
 > v0.1.0 的契约快照与冻结范围见 [docs/releases/v0.1.md](docs/releases/v0.1.md)；
 > 冻结后对 IPC 载荷、分层、对外名称、控制台输出语义的变更必须走新版本。

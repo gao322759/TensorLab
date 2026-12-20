@@ -1,0 +1,48 @@
+#meta	key	value
+#meta	exe_path	F:\软件开发\TensorLab\target\artifacts\tensorlab-verbatim-016b163e-20261208-065504.exe
+#meta	exe_bytes	180771328
+#meta	exe_mtime	2026-12-08 06:47:39
+#meta	exe_sha256	016B163ECC159932C4B66E5095B038C3C5513DCDAAF4E386D39564A7FED044FE
+#meta	ruler_path	F:\软件开发\TensorLab\docs\review\2026-12-08-cell-space-sep-precheck\verify_after.ps1
+#meta	ruler_bytes	14098
+#meta	ruler_sha256	19EA6BAABAEE80E78865515AEAEE75BFF909D8594FB104E9E3A5C2DC6F9E9D20
+#meta	denominators	judged=35 (accept 11 + hard 1 + regress 23); record_only=2; cases_run=37
+#meta	run_started	2026-12-08 06:56:00
+group	case	exit	expected_exit	verdict	stdout_norm	stderr_first
+accept	s1_min_two	0	0	PASS	size=1 2 numel=2 | e1=1 e2=2	[VM 26.0 ms]
+accept	s2_three	0	0	PASS	size=1 3 numel=3	[VM 22.0 ms]
+accept	s3_space_rows	0	0	PASS	size=2 2 numel=4	[VM 27.0 ms]
+accept	s4_strings	0	0	PASS	size=1 2 numel=2 | e1=a e2=b	[VM 26.0 ms]
+accept	s5_nested	0	0	PASS	size=1 2 numel=2 | inner_size=1 2	[VM 28.0 ms]
+accept	s6_mixed_sep	0	0	PASS	size=1 3 numel=3	[VM 28.0 ms]
+accept	s8_unary_minus	0	0	PASS	size=1 2 numel=2 | e1=1 e2=-2	[VM 29.0 ms]
+accept	t1_nospace	0	0	PASS	size=1 1 numel=1 | e1 class=double numel=1 val=-1	[VM 30.0 ms]
+accept	t3_bothspace	0	0	PASS	size=1 1 numel=1 | e1 class=double numel=1 val=-1	[VM 31.0 ms]
+accept	t4_mixed_len	0	0	PASS	size=1 3 numel=3 | e1 class=double numel=1 val=1 | e2 class=double numel=1 val=-2 | e3 class=double numel=1 val=3	[VM 37.0 ms]
+accept	t5_vars_frontsp	0	0	PASS	size=1 2 numel=2 | e1 class=double numel=1 val=1 | e2 class=double numel=1 val=-2	[VM 38.0 ms]
+regress	c01_comma_lf	0	0	PASS	2 2	[VM 28.0 ms]
+regress	c01_comma_crlf	0	0	PASS	2 2	[VM 27.0 ms]
+regress	c02_space_lf	0	0	PASS	2 2	[VM 24.0 ms]
+regress	c02_space_crlf	0	0	PASS	2 2	[VM 21.0 ms]
+regress	c03_str_lf	0	0	PASS	2 2	[VM 36.0 ms]
+regress	c03_str_crlf	0	0	PASS	2 2	[VM 18.0 ms]
+regress	c04_singleline_space_lf	0	0	PASS	1 2	[VM 22.0 ms]
+regress	c05_singleline_semi_lf	0	0	PASS	2 2	[VM 18.0 ms]
+regress	c06_singleline_comma_lf	0	0	PASS	1 2	[VM 25.0 ms]
+regress	m01_nl_lf	0	0	PASS	2 2	[VM 24.0 ms]
+regress	m01_nl_crlf	0	0	PASS	2 2	[VM 23.0 ms]
+regress	m02_semi_lf	0	0	PASS	2 2	[VM 26.0 ms]
+regress	m02_semi_crlf	0	0	PASS	2 2	[VM 23.0 ms]
+regress	m03_mix_lf	0	0	PASS	3 2	[VM 26.0 ms]
+regress	m04_blank_lf	0	0	PASS	2 2	[VM 25.0 ms]
+regress	m05_multispace_lf	0	0	PASS	2 2	[VM 25.0 ms]
+regress	m06_tab_lf	0	0	PASS	2 2	[VM 35.0 ms]
+regress	k01_cont_matrix_lf	0	0	PASS	1 4	[VM 27.0 ms]
+regress	k02_cont_expr_lf	0	0	PASS	3	[VM 26.0 ms]
+regress	n01_comment_then_nl_lf	0	0	PASS	3	[VM 25.0 ms]
+regress	n02_comment_in_matrix_lf	0	0	PASS	2 2	[VM 27.0 ms]
+regress	i01_index_lf	0	0	PASS	3	[VM 31.0 ms]
+regress	i01_index_crlf	0	0	PASS	3	[VM 25.0 ms]
+hard	s7_ragged	1	nonzero	PASS-ERRORS-AS-EXPECTED		Error: cell literal rows must have consistent column counts
+r7-record-only	t8_cell_imag	0	(no-expectation)	RECORD-ONLY	size=1 1 numel=1 | e1 class=double numel=1 val=1 - 2i	[VM 32.0 ms]
+r7-record-only	t9_mat_imag	0	(no-expectation)	RECORD-ONLY	mat_size=1 1 class=double | m11=1 - 2i | m12=<none, numel=1>	[VM 39.0 ms]

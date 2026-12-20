@@ -1,0 +1,45 @@
+{
+  "probe_id": "Q3_E5_ML_UNDEF",
+  "side": "ML",
+  "label": "matlab-R2026a",
+  "bin_path": "D:\\Program Files\\MATLAB\\R2026a\\bin\\win64\\MATLAB.exe",
+  "cmd_argv": [
+    "-batch",
+    "run('q1_e5_undef_fn.m')"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\probes",
+  "exit_code": 1,
+  "signal": null,
+  "elapsed_ms": 12257,
+  "stdout": {
+    "bytes": 0,
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "lf": 0,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "",
+    "visibleLatin1": "",
+    "utf8Valid": true,
+    "visibleUtf8": "",
+    "first16Hex": "",
+    "last16Hex": ""
+  },
+  "stderr": {
+    "bytes": 247,
+    "sha256": "21A5A308DD18B72D95891E1D1782F3D1ED087193884D6A8173CB06D4580339BC",
+    "lf": 9,
+    "crlf": 9,
+    "endsLF": true,
+    "hex": "7B08E587BDE695B0E68896E58F98E9878F20276E6F73756368666E5F71312720E697A0E6B395E8AF86E588ABE380820D0A0D0AE587BAE994992071315F65355F756E6465665F666E2028E7ACAC203120E8A18C290D0A7A203D206E6F73756368666E5F71312831293B0D0A5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E0D0AE587BAE994992072756E2028E7ACAC2031303020E8A18C290D0A6576616C696E282763616C6C6572272C20737472636174287363726970745374656D2C20273B2729293B0D0A5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E0D0A7D08200D0A",
+    "visibleLatin1": "{\\x08å½æ°æåé 'nosuchfn_q1' æ æ³è¯å«ã\\r\\n\\r\\nåºé q1_e5_undef_fn (ç¬¬ 1 è¡)\\r\\nz = nosuchfn_q1(1);\\r\\n^^^^^^^^^^^^^^^^^^^\\r\\nåºé run (ç¬¬ 100 è¡)\\r\\nevalin('caller', strcat(scriptStem, ';'));\\r\\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\r\\n}\\x08 \\r\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "{\\x08函数或变量 'nosuchfn_q1' 无法识别。\\r\\n\\r\\n出错 q1_e5_undef_fn (第 1 行)\\r\\nz = nosuchfn_q1(1);\\r\\n^^^^^^^^^^^^^^^^^^^\\r\\n出错 run (第 100 行)\\r\\nevalin('caller', strcat(scriptStem, ';'));\\r\\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\r\\n}\\x08 \\r\\n",
+    "first16Hex": "7B08E587BDE695B0E68896E58F98E987",
+    "last16Hex": "5E5E5E5E5E5E5E5E5E0D0A7D08200D0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\Q3_E5_ML_UNDEF.ML.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\Q3_E5_ML_UNDEF.ML.err.bin"
+  },
+  "judgement": null
+}

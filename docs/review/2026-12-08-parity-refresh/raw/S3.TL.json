@@ -1,0 +1,45 @@
+{
+  "probe_id": "S3",
+  "side": "TL",
+  "label": "parity-refresh-addpath-case",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-verbatim-016b163e-20261208-065504.exe",
+  "cmd_argv": [
+    "run",
+    "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-parity-refresh\\probes\\S3.m"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-parity-refresh\\sandbox",
+  "exit_code": 0,
+  "signal": null,
+  "elapsed_ms": 48474,
+  "stdout": {
+    "bytes": 148,
+    "sha256": "E6ED790A857EB708BB66879EEBD258BC9035D3E54E726AB77D317F92F1443D4B",
+    "lf": 3,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "5333096164647061746809434155474854096174206C65617374206F6E6520666F6C646572206D757374206265207370656369666965640A533309616464506174680943415547485409556E646566696E65642066756E6374696F6E3A20616464506174680A533309414444504154480943415547485409556E646566696E65642066756E6374696F6E3A20414444504154480A",
+    "visibleLatin1": "S3\\taddpath\\tCAUGHT\\tat least one folder must be specified\\nS3\\taddPath\\tCAUGHT\\tUndefined function: addPath\\nS3\\tADDPATH\\tCAUGHT\\tUndefined function: ADDPATH\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "S3\\taddpath\\tCAUGHT\\tat least one folder must be specified\\nS3\\taddPath\\tCAUGHT\\tUndefined function: addPath\\nS3\\tADDPATH\\tCAUGHT\\tUndefined function: ADDPATH\\n",
+    "first16Hex": "53330961646470617468094341554748",
+    "last16Hex": "6E6374696F6E3A20414444504154480A"
+  },
+  "stderr": {
+    "bytes": 14,
+    "sha256": "1A724E0E035CFAAE21D844D8B64C2A798BB7AB72104695A6B9425D7E98D324D7",
+    "lf": 1,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "5B564D203932382E30206D735D0A",
+    "visibleLatin1": "[VM 928.0 ms]\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "[VM 928.0 ms]\\n",
+    "first16Hex": "5B564D203932382E30206D735D0A",
+    "last16Hex": "5B564D203932382E30206D735D0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-parity-refresh\\raw\\S3.TL.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-parity-refresh\\raw\\S3.TL.err.bin"
+  },
+  "judgement": null
+}

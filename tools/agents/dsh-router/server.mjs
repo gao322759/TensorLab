@@ -7,58 +7,19 @@ import {
   emit,
   mutate,
   readState,
+  slotDispatchQueue,
+  slotGrant,
+  slotGrantable,
+  slotReleaseAll,
+  sweepWorkers,
   taskTypePriority,
 } from "../shared/state.mjs";
 
-const VERSION = "0.1.0";
-
-/** 判断某任务此刻能否获得资源（不落地） */
-function grantable(state, taskId, tag) {
-  if (state.slots.holders.some((h) => h.taskId === taskId)) return { ok: false, reason: "already-held" };
-  if (state.slots.holders.length >= state.slots.max) {
-    return { ok: false, reason: "concurrency-full", detail: `${state.slots.holders.length}/${state.slots.max}` };
-  }
-  if (POLICY.kernelTags.includes(tag) && state.kernel.holders.length >= state.kernel.limit) {
-    return { ok: false, reason: "kernel-throttled", detail: `${state.kernel.holders.length}/${state.kernel.limit}` };
-  }
-  if (POLICY.gpuTags.includes(tag) && state.gpu.holder) {
-    return { ok: false, reason: "gpu-busy", detail: state.gpu.holder.taskId };
-  }
-  return { ok: true };
-}
-
-function grant(state, taskId, tag, owner) {
-  const now = new Date().toISOString();
-  state.slots.holders.push({ taskId, tag, owner, since: now });
-  if (POLICY.kernelTags.includes(tag)) state.kernel.holders.push({ taskId, since: now });
-  if (POLICY.gpuTags.includes(tag)) state.gpu.holder = { taskId, owner, since: now };
-  state.queue = state.queue.filter((q) => q.taskId !== taskId);
-  emit(state, "slot.granted", taskId, { tag, owner });
-}
-
-function releaseAll(state, taskId) {
-  const before = state.slots.holders.length;
-  state.slots.holders = state.slots.holders.filter((h) => h.taskId !== taskId);
-  state.kernel.holders = state.kernel.holders.filter((h) => h.taskId !== taskId);
-  if (state.gpu.holder?.taskId === taskId) state.gpu.holder = null;
-  const released = before !== state.slots.holders.length;
-  if (released) emit(state, "slot.released", taskId, {});
-  return released;
-}
-
-/** 尝试按优先级把队列中的任务派发出去 */
-function dispatchQueue(state) {
-  const granted = [];
-  const sorted = [...state.queue].sort((a, b) => b.priority - a.priority || a.enqueuedAt - b.enqueuedAt);
-  for (const item of sorted) {
-    const g = grantable(state, item.taskId, item.tag);
-    if (g.ok) {
-      grant(state, item.taskId, item.tag, "queue");
-      granted.push(item.taskId);
-    }
-  }
-  return granted;
-}
+const VERSION = "0.2.0";
+/** 自动看门狗巡检周期（毫秒），可用 TL_WATCHDOG_MS 覆盖；设为 0 关闭 */
+const WATCHDOG_MS = Number(process.env.TL_WATCHDOG_MS ?? 60_000);
+/** 无 pid 记录的 worker 的心跳兜底超时（毫秒） */
+const WATCHDOG_STALE_MS = Number(process.env.TL_WATCHDOG_STALE_MS ?? 120_000);
 
 const str = (description) => ({ type: "string", description });
 const obj = (properties, required = []) => ({ type: "object", properties, required });
@@ -102,9 +63,9 @@ const tools = [
       if (!taskId) throw new Error("taskId is required");
       if (!tag) throw new Error("tag is required");
       return mutate((state) => {
-        const g = grantable(state, taskId, tag);
+        const g = slotGrantable(state, taskId, tag);
         if (g.ok) {
-          grant(state, taskId, tag, owner);
+          slotGrant(state, taskId, tag, owner);
           return { granted: true, taskId, tag, ...snapshot(state) };
         }
         // 入队（去重，保留最高优先级）
@@ -138,8 +99,8 @@ const tools = [
     handler: ({ taskId }) => {
       if (!taskId) throw new Error("taskId is required");
       return mutate((state) => {
-        const released = releaseAll(state, taskId);
-        const granted = dispatchQueue(state);
+        const released = slotReleaseAll(state, taskId);
+        const granted = slotDispatchQueue(state);
         return { released, taskId, dispatchedFromQueue: granted, ...snapshot(state) };
       });
     },
@@ -186,27 +147,11 @@ const tools = [
   {
     name: "watchdog_sweep",
     description:
-      "看门狗巡检：把心跳超时的 worker 标记为 zombie、回收其任务槽位与 GPU 配额，并发出 worker.timeout 事件。",
+      "看门狗巡检（也会按 TL_WATCHDOG_MS 周期自动执行）：worker 进程确实已退出（pid 存活判定 alive === false）时标记 exited 并回收槽位/GPU 配额、派发等待队列；进程仍存活时心跳再旧也不动它（长编译不会误杀）。没有 pid 记录（从未拉起）的条目才回退按心跳超时判定。注意：进程退出 ≠ 任务失败（hermes 跑完也会退出），是否把任务回炉由编排层仲裁。",
     inputSchema: obj({
-      staleMs: { type: "number", description: "心跳超时阈值（毫秒），默认 120000" },
+      staleMs: { type: "number", description: "心跳超时阈值（毫秒），默认 120000；仅对无 pid 的条目生效" },
     }),
-    handler: ({ staleMs = 120_000 }) =>
-      mutate((state) => {
-        const now = Date.now();
-        const zombies = [];
-        for (const [id, w] of Object.entries(state.workers)) {
-          if (w.status === "zombie" || w.status === "exited") continue;
-          const beat = w.lastHeartbeat || w.startedAt || 0;
-          if (now - beat > staleMs) {
-            w.status = "zombie";
-            zombies.push(id);
-            releaseAll(state, w.taskId);
-            emit(state, "worker.timeout", w.taskId, { workerId: id, idleMs: now - beat });
-          }
-        }
-        const granted = dispatchQueue(state);
-        return { sweptAt: new Date().toISOString(), zombies, dispatchedFromQueue: granted, ...snapshot(state) };
-      }),
+    handler: ({ staleMs = WATCHDOG_STALE_MS }) => runWatchdogSweep(staleMs),
   },
   {
     name: "killed_worker",
@@ -216,13 +161,18 @@ const tools = [
       mutate((state) => {
         const w = state.workers[workerId];
         if (!w) throw new Error(`unknown worker: ${workerId}`);
-        releaseAll(state, w.taskId);
+        slotReleaseAll(state, w.taskId);
         delete state.workers[workerId];
         emit(state, "worker.recycled", w.taskId, { workerId });
         return { recycled: workerId, taskId: w.taskId, ...snapshot(state) };
       }),
   },
 ];
+
+/** 看门狗巡检主体（工具与自动定时器共用；实现在 shared/state.mjs sweepWorkers） */
+function runWatchdogSweep(staleMs = WATCHDOG_STALE_MS) {
+  return mutate((state) => ({ ...sweepWorkers(state, staleMs), ...snapshot(state) }));
+}
 
 function snapshot(s) {
   return {
@@ -243,3 +193,15 @@ serve({
     `并发上限 ${POLICY.maxConcurrentChildren}；gpu_sim 任务独占 GPU（信号量 1）；solver_kernel 任务优先级最低且并发限 ${POLICY.kernelLimit}。`,
   tools,
 });
+
+// 自动看门狗：按 WATCHDOG_MS 周期巡检 worker（进程退出→回收槽位→派发队列）。
+// 只是记账与回收；是否把退出的任务回炉重派由编排层仲裁（poll_events 里看 worker.exited）。
+if (WATCHDOG_MS > 0) {
+  setInterval(() => {
+    try {
+      runWatchdogSweep();
+    } catch {
+      /* 状态锁竞争等瞬时失败由下一轮巡检覆盖 */
+    }
+  }, WATCHDOG_MS);
+}

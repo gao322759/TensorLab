@@ -1,0 +1,276 @@
+﻿cargo.exe : warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_updat
+e` for consistency
+所在位置 行:14 字符: 1
++ & cargo test -p tl-commands -j 2 --no-fail-fast 2>&1 | Out-File -Lite ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: use of...for consistency:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   --> third_party\runmat\runmat-gc\src\allocator.rs:186:18
+    |
+186 |                 .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+    |                  ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+186 -                 .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+186 +                 .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+    |
+
+warning: `runmat-gc` (lib) generated 1 warning (run `cargo fix --lib -p runmat-gc` to apply 1 suggestion)
+warning: use of deprecated associated function `sha2::digest::generic_array::GenericArray::<T, N>::from_slice`: please 
+upgrade to generic-array 1.x
+   --> third_party\runmat\runmat-execution-artifact\src\encryption\run_key.rs:179:24
+    |
+179 |                 Nonce::from_slice(&nonce),
+    |                        ^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: use of deprecated associated function `sha2::digest::generic_array::GenericArray::<T, N>::from_slice`: please 
+upgrade to generic-array 1.x
+   --> third_party\runmat\runmat-execution-artifact\src\encryption\run_key.rs:214:24
+    |
+214 |                 Nonce::from_slice(&nonce),
+    |                        ^^^^^^^^^^
+
+warning: `runmat-execution-artifact` (lib) generated 2 warnings
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consist
+ency
+    --> third_party\runmat\runmat-accelerate\src\simple_provider.rs:1925:14
+     |
+1925 |             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+     |              ^^^^^^^^^^^^
+     |
+     = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+     |
+1925 -             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+1925 +             .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+     |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consist
+ency
+    --> third_party\runmat\runmat-accelerate\src\simple_provider.rs:1951:14
+     |
+1951 |             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+     |              ^^^^^^^^^^^^
+     |
+help: replace the use of the deprecated method
+     |
+1951 -             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+1951 +             .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+     |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consist
+ency
+    --> third_party\runmat\runmat-accelerate\src\simple_provider.rs:1974:14
+     |
+1974 |             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+     |              ^^^^^^^^^^^^
+     |
+help: replace the use of the deprecated method
+     |
+1974 -             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+1974 +             .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+     |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consist
+ency
+    --> third_party\runmat\runmat-accelerate\src\simple_provider.rs:2056:14
+     |
+2056 |             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+     |              ^^^^^^^^^^^^
+     |
+help: replace the use of the deprecated method
+     |
+2056 -             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+2056 +             .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+     |
+
+warning: `runmat-accelerate` (lib) generated 4 warnings (run `cargo fix --lib -p runmat-accelerate` to apply 4 suggesti
+ons)
+   Compiling tl-commands v0.7.0 (F:\杞欢寮€鍙慭TensorLab\crates\tl-commands)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 22m 31s
+     Running unittests src\lib.rs (target\debug\deps\tl_commands-988bb24ac5e891d3.exe)
+
+running 11 tests
+test tests::figure_payload_serializes_camel_case ... ok
+test tests::toolbox_m_scripts_are_mounted ... ok
+test tests::host_commands_dispatch ... ok
+test tests::repl_routes_host_and_m ... ok
+test tests::demo_reports_have_expected_shape has been running for over 60 seconds
+test tests::help_resolves_host_commands_before_builtin_topics has been running for over 60 seconds
+test tests::help_topics_intercepted_at_host_layer has been running for over 60 seconds
+test tests::toolbox_covers_image_and_control_batches has been running for over 60 seconds
+test tests::toolbox_mounts_control_optimization_and_signal_batches has been running for over 60 seconds
+test tests::toolbox_struct_based_image_functions_are_usable has been running for over 60 seconds
+test tests::variable_preview_is_populated has been running for over 60 seconds
+test tests::demo_reports_have_expected_shape ... FAILED
+test tests::help_resolves_host_commands_before_builtin_topics ... ok
+test tests::toolbox_covers_image_and_control_batches ... ok
+test tests::help_topics_intercepted_at_host_layer ... ok
+test tests::toolbox_mounts_control_optimization_and_signal_batches ... ok
+test tests::toolbox_struct_based_image_functions_are_usable ... ok
+test tests::variable_preview_is_populated ... ok
+
+failures:
+
+---- tests::demo_reports_have_expected_shape stdout ----
+
+thread 'tests::demo_reports_have_expected_shape' (9432) panicked at crates\tl-commands\src\lib.rs:474:13:
+demo signal_toolbox failed: Some("band edges must lie between 0 and fs/2")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::demo_reports_have_expected_shape
+
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 105.93s
+
+error: test failed, to rerun pass `-p tl-commands --lib`
+     Running tests\adversarial.rs (target\debug\deps\adversarial-a7ac79e749dc3174.exe)
+
+running 11 tests
+test kalman_scalar_analytic_and_singular_r ... ok
+test batch_optimizers_track_a_second_target ... FAILED
+test stats_degenerate_cases ... ok
+test anti_cheat_two_inputs_change_outputs ... FAILED
+test c2d_d2c_d2d_degenerate_cases has been running for over 60 seconds
+test control_misc_degenerate_cases has been running for over 60 seconds
+test fmincon_rejects_scalar_and_handles_infeasible_constraints has been running for over 60 seconds
+test intlinprog_bounds_and_invalid_intcon has been running for over 60 seconds
+test lsqlin_handles_singular_and_infeasible_constraints has been running for over 60 seconds
+test optimget_reads_field_and_falls_back_to_default has been running for over 60 seconds
+test signal_degenerate_and_anti_cheat_cases has been running for over 60 seconds
+test fmincon_rejects_scalar_and_handles_infeasible_constraints ... FAILED
+test c2d_d2c_d2d_degenerate_cases ... FAILED
+test control_misc_degenerate_cases ... ok
+test lsqlin_handles_singular_and_infeasible_constraints ... ok
+test optimget_reads_field_and_falls_back_to_default ... ok
+test signal_degenerate_and_anti_cheat_cases ... FAILED
+test intlinprog_bounds_and_invalid_intcon ... ok
+
+failures:
+
+---- batch_optimizers_track_a_second_target stdout ----
+
+thread 'batch_optimizers_track_a_second_target' (2024) panicked at crates\tl-commands\tests\adversarial.rs:50:5:
+batch optimizers: unexpected error: Some("minus: array sizes are not compatible for broadcasting: broadcast: non-singleton dimension mismatch (dimension 1: 2 vs 3)")
+console:
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- anti_cheat_two_inputs_change_outputs stdout ----
+
+thread 'anti_cheat_two_inputs_change_outputs' (11032) panicked at crates\tl-commands\tests\adversarial.rs:866:5:
+freqs must depend on the system
+
+---- fmincon_rejects_scalar_and_handles_infeasible_constraints stdout ----
+
+thread 'fmincon_rejects_scalar_and_handles_infeasible_constraints' (11584) panicked at crates\tl-commands\tests\adversarial.rs:78:5:
+fmincon infeasible x1: expected -0.5 卤 0.01, got 0
+
+---- c2d_d2c_d2d_degenerate_cases stdout ----
+
+thread 'c2d_d2c_d2d_degenerate_cases' (14248) panicked at crates\tl-commands\tests\adversarial.rs:78:5:
+c2d den2: expected -1.80952 卤 0.0001, got -1.809675
+
+---- signal_degenerate_and_anti_cheat_cases stdout ----
+
+thread 'signal_degenerate_and_anti_cheat_cases' (9224) panicked at crates\tl-commands\tests\adversarial.rs:78:5:
+freqs second system: expected 0.89443 卤 0.00001, got 0.19612
+
+
+failures:
+    anti_cheat_two_inputs_change_outputs
+    batch_optimizers_track_a_second_target
+    c2d_d2c_d2d_degenerate_cases
+    fmincon_rejects_scalar_and_handles_infeasible_constraints
+    signal_degenerate_and_anti_cheat_cases
+
+test result: FAILED. 6 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 146.28s
+
+error: test failed, to rerun pass `-p tl-commands --test adversarial`
+     Running tests\engine_contract.rs (target\debug\deps\engine_contract-39f1dcf79a50d73a.exe)
+
+running 20 tests
+test payload_version_is_pinned ... ok
+test demo_declaration_matches_the_demos_directory ... ok
+test nested_payload_field_sets_are_frozen ... ok
+test event_kinds_use_lowercase_camel_tags ... ok
+test run_file_on_missing_path_is_an_error ... ok
+test host_command_dispatch_known_and_unknown ... ok
+test stream_segment_payloads_are_frozen ... ok
+test repl_routes_host_commands_and_m_code ... ok
+test figure_payload_is_envelope_and_dedup_free ... ok
+test help_topics_are_intercepted_by_the_host_layer ... ok
+test console_output_reaches_the_report ... ok
+test clc_emits_clear_console_event ... ok
+test run_file_executes_from_disk ... ok
+test run_file_loads_sibling_classdef ... ok
+test error_diagnostics_carry_message_severity_and_line ... ok
+test run_report_payload_snapshot_is_frozen ... ok
+test successful_run_has_no_error_and_reports_timing ... ok
+test variable_entries_expose_camel_case_fields ... ok
+test statement_echo_is_not_duplicated ... ok
+test all_demos_run_without_errors has been running for over 60 seconds
+test all_demos_run_without_errors ... FAILED
+
+failures:
+
+---- all_demos_run_without_errors stdout ----
+
+thread '<unnamed>' (2924) panicked at crates\tl-commands\tests\engine_contract.rs:433:17:
+demo `signal_toolbox` failed: Some("band edges must lie between 0 and fs/2")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'all_demos_run_without_errors' (6212) panicked at crates\tl-commands\tests\engine_contract.rs:491:10:
+demo sweep panicked: Any { .. }
+
+
+failures:
+    all_demos_run_without_errors
+
+test result: FAILED. 19 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 65.79s
+
+error: test failed, to rerun pass `-p tl-commands --test engine_contract`
+     Running tests\jit_tiering.rs (target\debug\deps\jit_tiering-b3705ac01fabc49d.exe)
+
+running 2 tests
+test jit_can_be_disabled_for_vm_baseline ... ok
+test repeated_script_loop_reaches_jit_tier ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.51s
+
+     Running tests\sicpvt.rs (target\debug\deps\sicpvt-86962ce77a2f0850.exe)
+
+running 1 test
+test sicpvt_benchmark_regression ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.84s
+
+     Running tests\timeout_stop.rs (target\debug\deps\timeout_stop-3a13088a9df10316.exe)
+
+running 3 tests
+test timeout_does_not_fire_for_short_runs ... ok
+test stop_interrupts_infinite_loop_within_two_seconds ... ok
+test timeout_returns_instead_of_hanging ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+
+   Doc-tests tl_commands
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 3 targets failed:
+    `-p tl-commands --lib`
+    `-p tl-commands --test adversarial`
+    `-p tl-commands --test engine_contract`
+
+EXIT=101
+ELAPSED_SEC=1710.7
+ENDED=2026-12-09 05:02:36.291

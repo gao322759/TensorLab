@@ -163,6 +163,12 @@ struct DynamicFunctionCacheEntry {
     source_text: String,
     project_revision: Option<runmat_package::ProjectRevision>,
     registry: Arc<runmat_vm::FunctionRegistry>,
+    // TensorLab fork (TL-L2-FILENAME-FUNC-VISIBILITY, v2): MATLAB resolves a call to an m-file
+    // against the names DECLARED IN THAT FILE and runs the file's first declaration when no
+    // declaration carries the called name. Both facts have to survive caching; without them a
+    // cache hit fell back to the shared registry (v1 defect: 2nd call / feval lost the fallback).
+    entry_function_name: Option<String>,
+    primary_function_names: std::collections::HashSet<String>,
 }
 
 struct ActiveExecutionGuard {

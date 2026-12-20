@@ -1,0 +1,7 @@
+{错误: 文件: F:\软件开发\TensorLab\docs\review\2026-12-08-stderr-double-write\probes\q3_e1_syntax.m 行: 2 列: 1
+语句不完整或为空。
+
+出错 run (第 100 行)
+evalin('caller', strcat(scriptStem, ';'));
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+} 

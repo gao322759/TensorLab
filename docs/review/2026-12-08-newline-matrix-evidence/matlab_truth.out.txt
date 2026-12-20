@@ -1,0 +1,83 @@
+@MATLAB_VER 26.1.0.3203278 (R2026a)
+@CASE c01_comma_crlf
+     2     2
+
+@CASE c01_comma_lf
+     2     2
+
+@CASE c02_space_crlf
+     2     2
+
+@CASE c02_space_lf
+     2     2
+
+@CASE c03_str_crlf
+     2     2
+
+@CASE c03_str_lf
+     2     2
+
+@CASE f01_arg_crlf
+@ERR Error: 文件: F:\软件开发\TensorLab\docs\review\2026-12-08-newline-matrix-evidence\f01_arg_crlf.m 行: 1 列: 12
+Unexpected end of line. Check for missing or extra characters.
+@CASE f01_arg_lf
+@ERR Error: 文件: F:\软件开发\TensorLab\docs\review\2026-12-08-newline-matrix-evidence\f01_arg_lf.m 行: 1 列: 12
+Unexpected end of line. Check for missing or extra characters.
+@CASE f02_mat_in_call_crlf
+     2     2
+
+@CASE f02_mat_in_call_lf
+     2     2
+
+@CASE i01_index_crlf
+     3
+
+@CASE i01_index_lf
+     3
+
+@CASE k01_cont_matrix_lf
+     1     4
+
+@CASE k02_cont_expr_lf
+     3
+
+@CASE m01_nl_crlf
+     2     2
+
+@CASE m01_nl_lf
+     2     2
+
+@CASE m02_semi_crlf
+     2     2
+
+@CASE m02_semi_lf
+     2     2
+
+@CASE m03_mix_lf
+     3     2
+
+@CASE m04_blank_lf
+     2     2
+
+@CASE m05_multispace_lf
+     2     2
+
+@CASE m06_tab_lf
+     2     2
+
+@CASE n01_comment_then_nl_lf
+     3
+
+@CASE n02_comment_in_matrix_lf
+     2     2
+
+@CASE c04_singleline_space_lf
+     1     2
+
+@CASE c05_singleline_semi_lf
+     2     2
+
+@CASE c06_singleline_comma_lf
+     1     2
+
+@DONE

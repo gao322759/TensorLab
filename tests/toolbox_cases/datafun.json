@@ -1,0 +1,517 @@
+{
+  "category": "datafun",
+  "functions": [
+    {
+      "name": "allbetween",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=allbetween([1 5 10 0],2,8); y=[a a];",
+        "a=allbetween([2 5 8],2,8); y=[a a];",
+        "a=allbetween([1 2 3;4 5 6],0,10); y=[a a];"
+      ],
+      "boundary": [
+        "a=allbetween([2 8],2,8); y=[a a];",
+        "a=allbetween([1.999 8.001],2,8); y=[a a];"
+      ],
+      "abnormal": [
+        "a=allbetween([1 2]);",
+        "a=allbetween();"
+      ],
+      "note": "R2026a 返回标量 logical（全部元素在 [lower,upper] 内），不是逐元素数组。"
+    },
+    {
+      "name": "clip",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=clip([-1 0.5 2 5],0,2);",
+        "y=clip([1 2 3;4 5 6;7 8 9],3,7);",
+        "y=clip([1 2 3],2.5,2.5);"
+      ],
+      "boundary": [
+        "y=clip([0 1],0,1);",
+        "y=clip([-5 5],-2,2);"
+      ],
+      "abnormal": [
+        "y=clip([1 2 3],2);",
+        "y=clip();"
+      ],
+      "note": "三参必填（R2026a 的 clip(A,lower) 报 minrhs）；逐元素钳制。"
+    },
+    {
+      "name": "del2",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "u=[0 1 0 1 0]; y=del2(u); y(1)=0; y(5)=0;",
+        "u=[1 4 9]; y=del2(u); y(1)=0; y(3)=0;",
+        "A=[0 1 4;1 2 5;4 5 8]; y=del2(A); y(1,:)=0; y(3,:)=0; y(:,1)=0; y(:,3)=0;"
+      ],
+      "boundary": [
+        "u=[0 4 0]; y=del2(u,2); y(1)=0; y(3)=0;",
+        "A=[0 0 0;0 1 0;0 0 0]; y=del2(A); y(1,:)=0; y(3,:)=0; y(:,1)=0; y(:,3)=0;"
+      ],
+      "abnormal": [
+        "y=del2();",
+        "y=del2('abc');"
+      ],
+      "note": "MATLAB del2 = 标准五点格式/4；内部点逐例对齐。gap: 边界单侧差分格式未复刻，用例在两侧把边界置零后只比较内部点。"
+    },
+    {
+      "name": "detrend",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=detrend([1 2 4 8]);",
+        "y=detrend([1 2 4 8],'constant');",
+        "y=detrend([1 2;3 6]);"
+      ],
+      "boundary": [
+        "y=detrend([5 5 5]);",
+        "y=detrend([1 3]);"
+      ],
+      "abnormal": [
+        "y=detrend();",
+        "y=detrend([1 2 3],'bogus');"
+      ],
+      "note": "默认去线性最小二乘拟合（矩阵按列）；'constant' 去均值。"
+    },
+    {
+      "name": "islocalmax",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=islocalmax([1 3 2 4 4 1]);",
+        "y=islocalmax([1 3 2]);",
+        "y=islocalmax([5 1 5 1 5]);"
+      ],
+      "boundary": [
+        "y=islocalmax([1 2 2 1]);",
+        "y=islocalmax([4 4 4]);"
+      ],
+      "abnormal": [
+        "y=islocalmax();",
+        "y=islocalmax([1 2 3],'bogus');"
+      ],
+      "note": "端点恒 false；平台在『平台起点』标记（首元素），紧贴端点的平台不标记（R2026a 实测）。"
+    },
+    {
+      "name": "islocalmin",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=islocalmin([1 3 2 0 0 1]);",
+        "y=islocalmin([3 1 3]);",
+        "y=islocalmin([5 1 5 1 5]);"
+      ],
+      "boundary": [
+        "y=islocalmin([1 0 0 1]);",
+        "y=islocalmin([0 0 0]);"
+      ],
+      "abnormal": [
+        "y=islocalmin();",
+        "y=islocalmin([1 2 3],'bogus');"
+      ],
+      "note": "端点恒 false；平台在平台起点标记，紧贴端点的平台不标记。"
+    },
+    {
+      "name": "islocalmax2",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "M=[0 0 0 0 0;0 1 2 1 0;0 2 9 2 0;0 1 2 1 0;0 0 0 0 0]; y=islocalmax2(M);",
+        "y=islocalmax2([0 0 0;0 5 0;0 0 0]);",
+        "y=islocalmax2([1 2 1;2 9 2;1 2 1]);"
+      ],
+      "boundary": [
+        "y=islocalmax2([1 2;3 4]);",
+        "y=islocalmax2([0 0 0;0 5 5;0 0 0]);"
+      ],
+      "abnormal": [
+        "y=islocalmax2();",
+        "y=islocalmax2([1 2;3 4],1);"
+      ],
+      "note": "严格大于 8 邻域；边界恒 false；平台未处理（gap，用例避开平台）。"
+    },
+    {
+      "name": "islocalmin2",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "M=[0 0 0 0 0;0 1 2 1 0;0 2 9 2 0;0 1 2 1 0;0 0 0 0 0]; y=islocalmin2(-M);",
+        "y=islocalmin2([1 1 1;1 0 1;1 1 1]);",
+        "y=islocalmin2([9 1 9;1 0 1;9 1 9]);"
+      ],
+      "boundary": [
+        "y=islocalmin2([1 2;3 4]);",
+        "y=islocalmin2([5 5 5;5 5 5;5 5 5]);"
+      ],
+      "abnormal": [
+        "y=islocalmin2();",
+        "y=islocalmin2([1 2;3 4],1);"
+      ],
+      "note": "严格小于 8 邻域；边界恒 false；平台未处理（gap，用例避开平台）。"
+    },
+    {
+      "name": "isuniform",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=isuniform([1 2 3 4]); y=[a a];",
+        "a=isuniform([1 2 4]); y=[a a];",
+        "a=isuniform([0 0.5 1]); y=[a a];"
+      ],
+      "boundary": [
+        "a=isuniform([-1 0 1 2]); y=[a a];",
+        "a=isuniform([0 1 2 3]); y=[a a];"
+      ],
+      "abnormal": [
+        "a=isuniform();",
+        "a=isuniform([1 2],[1 2]);"
+      ],
+      "note": "等距判定返回标量 logical；容差 1e-10 相对。"
+    },
+    {
+      "name": "mape",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "m=mape([1 2 3],[1.1 1.9 3.3]); y=[m m];",
+        "m=mape([1 2],[2 4]); y=[m m];",
+        "m=mape([1 2],[3 2]); y=[m m];"
+      ],
+      "boundary": [
+        "m=mape([5 5],[5 5]); y=[m m];",
+        "m=mape([1],[2]); y=[m m];"
+      ],
+      "abnormal": [
+        "m=mape();",
+        "m=mape([1 2],[1 2 3]);"
+      ],
+      "note": "R2026a 实测 mape(F,A)=mean(|(F-A)./A|)*100（分母为第二个参数）。"
+    },
+    {
+      "name": "rmoutliers",
+      "compare": [
+        "y",
+        "tflag"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "[y,tflag]=rmoutliers([1 2 3 4 5 100]);",
+        "[y,tflag]=rmoutliers([1 2 3 4 5 100]);",
+        "[y,tflag]=rmoutliers([-50 1 2 3 4 5]);"
+      ],
+      "boundary": [
+        "[y,tflag]=rmoutliers([10 10 10]);",
+        "[y,tflag]=rmoutliers([-100 1 2 3 4 5]);"
+      ],
+      "abnormal": [
+        "y=rmoutliers();",
+        "y=rmoutliers([1 2 3],'bogus');"
+      ],
+      "note": "默认 median/MAD 检测（阈值 3*1.4826*MAD）；第二输出为异常标记。仅向量。"
+    },
+    {
+      "name": "smoothdata",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=smoothdata([1 2 3 4 5 6 7],'movmean',3);",
+        "y=smoothdata([1 2 3 4 5 6 7],'movmean',5);",
+        "y=smoothdata([1 2 3],'movmean',3);"
+      ],
+      "boundary": [
+        "y=smoothdata([5 5 5],'movmean',3);",
+        "y=smoothdata([1 2 3 4 5],'movmean',5);"
+      ],
+      "abnormal": [
+        "y=smoothdata();",
+        "y=smoothdata([1 2 3],'bogus',3);"
+      ],
+      "note": "移动平均 + 端点收缩窗（R2026a 的 W3/W5 逐点一致）；仅 movmean、向量输入；默认窗口近似为 5（gap，用例只用显式窗口）。"
+    },
+    {
+      "name": "smoothdata2",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=smoothdata2([1 2 3;4 5 6;7 8 9],'movmean',3);",
+        "y=smoothdata2([1 1 1;1 1 1;1 1 1],'movmean',3);",
+        "y=smoothdata2([0 0 0;0 9 0;0 0 0],'movmean',3);"
+      ],
+      "boundary": [
+        "y=smoothdata2([1 2;3 4],'movmean',3);",
+        "y=smoothdata2([1 2 3;4 5 6;7 8 9],'movmean',5);"
+      ],
+      "abnormal": [
+        "y=smoothdata2();",
+        "y=smoothdata2([1 2;3 4],'bogus',3);"
+      ],
+      "note": "二维移动平均 + 边界收缩窗（R2026a W3 逐点一致）；仅 movmean；默认窗口近似为 5（gap，用例只用显式窗口）。"
+    },
+    {
+      "name": "subspace",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "a=subspace([1;0;0],[0;1;0]); y=[a a];",
+        "a=subspace([1;0;0],[1;1;0]); y=[a a];",
+        "a=subspace([1;0;0],[1;0;0]); y=[a a];"
+      ],
+      "boundary": [
+        "a=subspace([1 1;0 1],[1 1;0 1]); y=[a a];",
+        "a=subspace([1 0;0 1],[0 1;1 0]); y=[a a];"
+      ],
+      "abnormal": [
+        "a=subspace();",
+        "a=subspace([1;0]);"
+      ],
+      "note": "主子角公式 acos(σmax(QA'*QB))，基于 orth + svd。"
+    },
+    {
+      "name": "topkrows",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=topkrows([3 1;1 3;2 2],2);",
+        "y=topkrows([3 1;1 3;2 2],2,1);",
+        "y=topkrows([5 1;9 2;1 3],2);"
+      ],
+      "boundary": [
+        "y=topkrows([3 1;1 3;2 2],5);",
+        "y=topkrows([2 1;2 3;1 9],2);"
+      ],
+      "abnormal": [
+        "y=topkrows();",
+        "y=topkrows([3 1;1 3],2,5);"
+      ],
+      "note": "按列（默认 1..n）降序稳定排序后取前 K 行；K 大于行数时返回全部。"
+    },
+    {
+      "name": "tail",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "A=[1 1;2 2;3 3;4 4;5 5;6 6;7 7;8 8;9 9;10 10]; y=tail(A);",
+        "A=[1 1;2 2;3 3;4 4;5 5;6 6;7 7;8 8;9 9;10 10]; y=tail(A,2);",
+        "y=tail([1 2;3 4;5 6],1);"
+      ],
+      "boundary": [
+        "y=tail([1 2;3 4],5);",
+        "y=tail([1 2 3]);"
+      ],
+      "abnormal": [
+        "y=tail();",
+        "y=tail([1 2;3 4],1,2);"
+      ],
+      "note": "默认取最后 8 行（不足则全部），可选 N；数值矩阵按行切片。"
+    },
+    {
+      "name": "fillmissing2",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "A=[1 NaN 3;4 5 6;7 NaN 9]; B=fillmissing2(A,'linear'); y=[B(1,2) B(3,2)];",
+        "A=[1 NaN 3;NaN 5 NaN;7 NaN 9]; B=fillmissing2(A,'linear'); y=[B(1,2) B(2,1) B(2,3) B(3,2)];",
+        "A=[NaN 2 3;4 5 6;7 8 NaN]; B=fillmissing2(A,'linear'); y=[B(1,2) B(3,2)];"
+      ],
+      "boundary": [
+        "A=[NaN 2;3 4]; B=fillmissing2(A,'linear'); y=[double(isnan(B(1,1))) B(2,2)];",
+        "A=[10 20;30 NaN]; B=fillmissing2(A,'linear'); y=[double(isnan(B(2,2))) B(1,1)];"
+      ],
+      "abnormal": [
+        "y=fillmissing2([1 2]);",
+        "y=fillmissing2([1 2],'linear',1);"
+      ],
+      "note": "m 层 toolbox/datafun_fillmissing2/fillmissing2.m：对已知点做 griddata 线性插值，凸包外保持 NaN（R2026a 实测内部即 griddata 三角剖分：C1=[NaN 2;3 4] 的 (1,1) 保持 NaN、C6 内部 NaN 填 2/4/6/8）。必须 2 个输入（fillmissing2(A) 报 minrhs，第三参报 TooManyInputs）。gap：nearest/natural/cubic/v4/movmean/movmedian。"
+    },
+    {
+      "name": "nufft",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-09,
+      "normal": [
+        "y=nufft([1 2 3],[0 0.25 0.5],[0 1 -1]);",
+        "y=nufft([1 2 3]);",
+        "y=nufft([1+1i 2-3i 4],[0 0.2 0.9],[0 0.5]);",
+        "y=nufft([1 2; 3 4],[0 1],[0 1]);"
+      ],
+      "boundary": [
+        "y=nufft([1 2 3],[0 0.25 0.5],[]);",
+        "y=nufft([1; 2; 3],[0 0.25 0.5],[0 1]);"
+      ],
+      "abnormal": [
+        "y=nufft([1 2 3],[0 1 2 3],[0 1]);",
+        "y=nufft([1 2 3],[0 1],[0 1]);"
+      ],
+      "note": "m 层 toolbox/datafun_nufft/nufft.m：沿第一个非单例维做 X(k)=sum(Y.*exp(-2i*pi*T*f(k)))；行向量→1×M、列向量→M×1、矩阵→M×size(Y,2)。默认 T=0:N-1、F=(0:N-1)/N；F 为空取默认。R2026a 黑盒实测逐值一致（含复输入、矩阵输入）。T 长度不匹配报 MATLAB:nufft:nufftSamplePointsMismatch。gap：3-D 输入。"
+    },
+    {
+      "name": "nufftn",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-09,
+      "normal": [
+        "y=nufftn([1 2; 3 4],{[0 0.4],[0.1 0.5]});",
+        "y=nufftn([1 2 3; 4 5 6],{[0 0.2],[0.1 0.9 0.4]});",
+        "y=nufftn([1 2; 3 4],{[0 0.4],[0.1 0.5]},{[0 1],[0 1]});"
+      ],
+      "boundary": [
+        "y=nufftn(reshape(1:8,[2 2 2]),{[0 0.4],[0.1 0.5],[0 0.2]});",
+        "y=nufftn([1 2; 3 4],{[0 0.4],[0.1 0.5]},[]);"
+      ],
+      "abnormal": [
+        "y=nufftn([1 2; 3 4],{[0 1]});",
+        "y=nufftn([1 2; 3 4],[0 1]);"
+      ],
+      "note": "m 层 toolbox/datafun_nufftn/nufftn.m：N-D 非均匀 DFT，按维做可分离变换；默认频率网格每维 max(size(Y)) 点、f=(0:M-1)/M（R2026a 黑盒实测），输出为列向量且第 1 维变化最快；T 为各维坐标 cell，F 为空/缺省取默认。T 非 cell 或 cell 数不匹配报 MATLAB:nufft:nufftnSamplePointsMismatch。gap：散点矩阵形式、1-D 向量输入的默认网格语义。"
+    },
+    {
+      "name": "fftw",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "fftw('planner','estimate'); a=fftw('planner'); y=[double(isequal(a,'estimate')) numel(a)];",
+        "fftw('planner','measure'); fftw('planner','estimate'); a=fftw('planner'); y=[double(isequal(a,'estimate')) 0];",
+        "fftw('planner','patient'); fftw('planner','estimate'); a=fftw('planner'); y=[double(isequal(a,'estimate')) 0];"
+      ],
+      "boundary": [
+        "fftw('planner','exhaustive'); fftw('planner','estimate'); a=fftw('planner'); y=[double(isequal(a,'estimate')) 0];",
+        "fftw('planner','estimate'); a=fftw('planner'); y=[numel(a) double(ischar(a))];"
+      ],
+      "abnormal": [
+        "y=fftw();",
+        "y=fftw('threads');"
+      ],
+      "note": "m 层 toolbox/datafun_fftw/fftw.m：R2026a 实测 `fftw('planner')` 返回 char 当前规划器（默认 'estimate'），`fftw('planner',MODE)` 返回**上一个**规划器并设置新值（有状态）；本实现查询恒返回 'estimate'，故用例每例先用 'estimate' 复位再查询（避免跨用例状态串扰）。未知命令报 MATLAB:fftfcn:FirstInputInvalidString、零参报 MATLAB:minrhs。gap：规划器状态的跨调用记忆、'dwisdom'/'swisdom'（含机器相关 wisdom 哈希）。"
+    },
+    {
+      "name": "kde",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-06,
+      "normal": [
+        "[fA,xA,bA]=kde(1:5); y=[bA xA(1) xA(end)];",
+        "fB=kde(1:5); y=[fB(1) fB(25) fB(50) fB(100)];",
+        "fC=kde([1 2 3],'Kernel','box'); y=[fC(50) 0];"
+      ],
+      "boundary": [
+        "fD=kde(ones(1,4)); y=[fD(1) fD(50)];",
+        "fE=kde([1 2 3],'ProbabilityFcn','cdf'); y=[fE(1) fE(end)];",
+        "fF=kde([1 2 3],'Weight',[1 2 1]); y=[fF(50) 0];"
+      ],
+      "abnormal": [
+        "y=kde('abc');",
+        "y=kde([1 2 3],'Bandwidth',-1);",
+        "y=kde([1 2 3],'NumPoints',0);"
+      ],
+      "note": "**m 实现（新增，批 47）**：默认带宽 = 1.570383752·n^(-1/5)·MAD（黑盒拟合 R2026a 的 normal-approx 稳健尺度，多组数据逐位一致）；核为方差标准化（box 支撑 ±√3 高 1/(2√3)、triangle ±√6、parabolic(Epanechnikov) ±√5）；默认网格 = [min−k·bw, max+k·bw] 共 100 点（k 取核支撑半径，normal/自定义核 k=3）；cdf 用 erfc 分段保尾精度。用例 tol=1e-6：cdf 尾部与 MATLAB 差 ~7.5e-7（MATLAB normcdf 内部实现差异），其余点 ~1e-11。所有 `y` 均为向量（标量 Num 走 harness 的 `y(:)` 会触发 K2 “Slicing only supported on tensors”）。gap：Support 非 unbounded、'plug-in' 带宽、NaN 处理。"
+    },
+    {
+      "name": "trenddecomp",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-06,
+      "normal": [
+        "ltA=trenddecomp((1:12)'); y=[ltA(1) ltA(6) ltA(12)];",
+        "xA=(1:20)'; zA=0.5*xA+sin(2*pi*xA/5)+0.01*(-1).^(xA+1); [ltB,stB,rB]=trenddecomp(zA); y=[ltB(10) stB(1) max(abs(ltB+stB+rB-zA))];",
+        "xB=(1:20)'; zB=0.5*xB+sin(2*pi*xB/5)+0.01*(-1).^(xB+1); ltC=trenddecomp(zB,'ssa',5); y=[ltC(10) 0];"
+      ],
+      "boundary": [
+        "ltD=trenddecomp((1:6)'); y=[ltD(1) ltD(6)];",
+        "xC=(1:20)'; zC=0.5*xC+sin(2*pi*xC/5)+0.01*(-1).^(xC+1); [ltE,stE]=trenddecomp(zC,'NumSeasonal',2); y=[stE(1,1) stE(1,2)];",
+        "xD=(1:20)'; zD=0.5*xD+sin(2*pi*xD/5); ltF=trenddecomp(zD); y=[size(ltF,1) 0];"
+      ],
+      "abnormal": [
+        "y=trenddecomp(ones(3,3));",
+        "y=trenddecomp((1:5)');",
+        "y=trenddecomp((1:20)','bogus');"
+      ],
+      "note": "**m 实现（新增，批 47）**：SSA（轨迹矩阵 X（L×K，L=floor(N/2) 默认，按行构建规避 K40）→ C=X'X 对称特征分解 → 第 1 主成分对角平均得 LT → 第 2/3 成分为 ST 第 1 列，NumSeasonal=k>1 时第 k 列取第 2k 主成分）。已与 R2026a 逐点核对（N=6..30、lag 显式、NumSeasonal=2）。所有 `y` 均为向量（标量 Num 触发 K2）。gap：'stl' 方法、NumSeasonal>2 的分组规则、表格输入。"
+    },
+    {
+      "name": "sortrowsc",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "A=[3 1;1 2;2 1]; y=sortrowsc(A,'ascend');",
+        "A=[3 1;1 2;2 1]; y=sortrowsc(A,'descend');",
+        "A=[2 5;1 3;2 1]; y=sortrowsc(A,{'ascend','descend'});"
+      ],
+      "boundary": [
+        "A=[7 8]; y=sortrowsc(A,'ascend');",
+        "A=[2 9;1 4;2 1]; y=sortrowsc(A,'ascend');"
+      ],
+      "abnormal": [
+        "ok=1;\ntry\n  y0=sortrowsc([1 2],'up');\ncatch\n  ok=0;\nend\ny=ok;",
+        "ok=1;\ntry\n  y0=sortrowsc([1 2],3);\ncatch\n  ok=0;\nend\ny=ok;"
+      ],
+      "note": "逐列方向的稳定行排序。注：parity-base-matlab.md:482 记录 MATLAB 对数值矩阵报 ColNotNumeric（期望列元胞输入，约定未探明），故前 5 例与 MATLAB 对比预期为 WARN/待核实。"
+    }
+  ]
+}

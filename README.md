@@ -18,7 +18,7 @@ TensorLab 提供 m-script 解释器、命令行工具、Tauri 桌面应用与 MC
 - **桌面端**：Tauri 2 + 自研编辑器（overlay 高亮）+ 变量面板 + 控制台 REPL + 自研 SVG 图窗渲染器（离线、无 CDN）
   + **脚本调试器**（断点 / 单步 / 继续 / 停止，对齐 MATLAB `dbstop`/`dbstep`/`dbcont`/`dbquit`）
 - **MCP-first**：`tl-mcp-server` 让 Claude / Cursor 等 AI Agent 直接运行 m 代码并取回图窗数据
-- **MEX 加载桥**：`mex load <path>` 真实加载动态库并探测 `mexFunction` 入口
+- **MEX 加载桥**：`mex load <path>` 真实加载动态库并探测 `mexFunction` 入口；透明 m 调用按「编译期通用包装」路线推进（[ADR-014](docs/decisions.md)）
 - **Everything is a command**：命令注册表让 GUI / CLI / MCP 共享同一语义
 
 ## 安装

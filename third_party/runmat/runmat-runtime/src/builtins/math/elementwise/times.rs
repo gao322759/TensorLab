@@ -721,9 +721,28 @@ fn scalar_times_value(lhs: &Value, rhs: &Value) -> Option<Value> {
     let (ar, ai) = left;
     let (br, bi) = right;
     if ai != 0.0 || bi != 0.0 {
-        return Some(Value::Complex(ar * br - ai * bi, ar * bi + ai * br));
+        if (ar == 0.0 && ai == 0.0) || (br == 0.0 && bi == 0.0) {
+            return Some(Value::Complex(ar * br - ai * bi, ar * bi + ai * br));
+        }
+        return Some(Value::Complex(
+            g6_prod(ar, br) - g6_prod(ai, bi),
+            g6_prod(ar, bi) + g6_prod(ai, br),
+        ));
     }
     Some(Value::Num(ar * br))
+}
+
+// G6 rule R (evidence-backed revision, see docs/review/2026-12-11-l2-cplx-exact0-rule/
+// G6-UNIFIED-RULE-DESIGN.md / G6-PATH-DECISION.md)
+// P(x,y) = 0 iff exactly one side is an exact zero and the other side is +/-Inf
+// NaN is NOT absorbed (0*NaN stays NaN); the guard above closes the gate when either operand
+// is exactly (0,0); Inf-Inf inside the subtraction is untouched (another mechanism).
+fn g6_prod(x: f64, y: f64) -> f64 {
+    if (x == 0.0 && y.is_infinite()) || (y == 0.0 && x.is_infinite()) {
+        0.0
+    } else {
+        x * y
+    }
 }
 
 pub(crate) fn times_host(lhs: Value, rhs: Value) -> BuiltinResult<Value> {

@@ -1,0 +1,7 @@
+{错误使用 t3_semicolon_then_bare_error (第 2 行)
+boom3
+
+出错 run (第 100 行)
+evalin('caller', strcat(scriptStem, ';'));
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+} 

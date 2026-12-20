@@ -1,0 +1,6 @@
+w01|which(secd)|\\?\F:\软件开发\TensorLab\toolbox\ml-elfun\secd.m
+w02|which(sech)|\\?\F:\软件开发\TensorLab\toolbox\ml-elfun\sech.m
+w03|which(cosd)|built-in (RunMat builtin: cosd)
+w04|which(cosh)|built-in (RunMat builtin: cosh)
+DONE
+[VM 6522.0 ms]

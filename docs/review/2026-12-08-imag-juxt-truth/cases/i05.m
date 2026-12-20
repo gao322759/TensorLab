@@ -1,0 +1,1 @@
+disp('CASE:i05');x = [1 -2i 3];disp(class(x));disp(size(x));disp(x);

@@ -1,0 +1,2 @@
+Error (line 1): ishermitian: invalid input: unsupported input type string; expected numeric or logical matrix
+[VM 25.0 ms]

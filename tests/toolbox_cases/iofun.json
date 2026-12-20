@@ -1,0 +1,115 @@
+{
+  "category": "iofun",
+  "functions": [
+    {
+      "name": "filemarker",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "f=filemarker(); y=[double(f) 0];",
+        "f=filemarker(); y=[numel(f) 0];",
+        "y=[double(filemarker()) double(filemarker())];"
+      ],
+      "boundary": [
+        "y=[double(filemarker()) 0];",
+        "y=[numel(filemarker()) 0];"
+      ],
+      "abnormal": [
+        "y=filemarker(1);",
+        "y=filemarker('x');"
+      ],
+      "note": "文件/局部函数分隔符 '>'（ASCII 62）。"
+    },
+    {
+      "name": "matfinfo",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "txt='MATLAB 5.0 MAT-file, Platform: PCWIN64, Created on: Sat Nov 25 10:00:00 2026'; n=numel(txt); h=zeros(1,128); h(1:n)=double(txt); h(126)=1; h(127)=double('I'); h(128)=double('M'); f=[tempname() '.mat']; fid=fopen(f,'w'); fwrite(fid,uint8(h),'uint8'); fwrite(fid,uint8([1 2 3]),'uint8'); fclose(fid); t=matfinfo(f); y=[double(isequal(t,'MAT-file')) 0];",
+        "txt='MATLAB 5.0 MAT-file, Platform: PCWIN64, Created on: Sat Nov 25 10:00:00 2026'; n=numel(txt); h=zeros(1,128); h(1:n)=double(txt); h(125)=1; h(127)=double('M'); h(128)=double('I'); f=[tempname() '.mat']; fid=fopen(f,'w'); fwrite(fid,uint8(h),'uint8'); fclose(fid); t=matfinfo(f); y=[double(isequal(t,'MAT-file')) 0];",
+        "f=[tempname() '.txt']; fid=fopen(f,'w'); fprintf(fid,'hello'); fclose(fid); t=matfinfo(f); y=[numel(t) double(isempty(t))];"
+      ],
+      "boundary": [
+        "f=[tempname() '.mat']; fid=fopen(f,'w'); fclose(fid); t=matfinfo(f); y=[numel(t) 0];",
+        "t=matfinfo(tempname()); y=[numel(t) 0];"
+      ],
+      "abnormal": [
+        "y=matfinfo(1,2);",
+        "y=matfinfo('a','b');"
+      ],
+      "note": "MATLAB R2026a 实测：合法 MAT 头（前 19 字节 'MATLAB 5.0 MAT-file' + 版本 0x0100 + 端序 'IM'/'MI'）返回 **char 'MAT-file'（8 字符）**；纯文本/空文件/不存在路径/目录/数值输入/**零参**一律返回**空 char**（不报错）；仅参数过多报 narginchk。v7.3 的 HDF5 userblock 头版本为 0x0200，一并接受。**内核限制**：CharArray 不支持 `t(1)` 索引 → 用例用 `isequal(t,'MAT-file')`/`isempty(t)` 判定。"
+    },
+    {
+      "name": "prefdir",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "d=prefdir(); y=[double(isdir(d)) 0];",
+        "d=prefdir(); y=[double(numel(d)>0) 0];",
+        "d=prefdir(); y=[double(ischar(d)) 0];"
+      ],
+      "boundary": [
+        "d=prefdir(1); y=[double(isdir(d)) 0];",
+        "d=prefdir(); y=[double(isdir(d)) double(ischar(d))];"
+      ],
+      "abnormal": [
+        "y=prefdir(1,2);",
+        "y=prefdir('m');"
+      ],
+      "note": "m 层 `toolbox/iofun_prefdir/prefdir.m`：返回 `fullfile(tempdir,'TensorLabPrefs')`（必要时创建）。R2026a 实测：返回 char 且 `isdir` 为 true；`prefdir(1)` 同样有效；`prefdir('m')` 报「输入必须为数值或逻辑标量」。**gap**：具体路径与 MATLAB 的版本化偏好目录不同（用例只断言 isdir/ischar/非空）。"
+    },
+    {
+      "name": "isfilePathInclusive",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "f=strcat(tempname(),'.txt'); fid=fopen(f,'w'); fprintf(fid,'x'); fclose(fid); a=isfilePathInclusive(f); b=isfilePathInclusive(strcat(f,'zz')); y=[double(a) double(b)];",
+        "d=tempname(); mkdir(d); a=isfilePathInclusive(d); b=isfilePathInclusive('C:\\definitely_missing_zz'); y=[double(a) double(b)];",
+        "a=isfilePathInclusive('C:\\Windows\\notepad.exe'); b=isfilePathInclusive('C:\\Windows'); y=[double(a) double(b)];"
+      ],
+      "boundary": [
+        "f=strcat(tempname(),'.txt'); fid=fopen(f,'w'); fprintf(fid,'x'); fclose(fid); a=isfilePathInclusive(strcat(f,'*')); y=[double(a) 0];",
+        "a=isfilePathInclusive(upper('C:\\Windows\\notepad.exe')); y=[double(a) 0];"
+      ],
+      "abnormal": [
+        "y=isfilePathInclusive();",
+        "y=isfilePathInclusive(123);"
+      ],
+      "note": "m 层 toolbox/iofun_isfilePathInclusive/isfilePathInclusive.m：单参，等价 isfile（文件→1，目录/缺失/通配符→0）；R2026a 实测两参报 MATLAB:maxrhs、数值输入报 MATLAB:string:MustBeCharCellArrayOrString（本实现走内核 isfile 报错，标识符不同但同为报错）。"
+    },
+    {
+      "name": "home",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=[1 2]; home; y=a;",
+        "a=[3 4]; home(); y=a;",
+        "home; a=[5 6]; y=a;"
+      ],
+      "boundary": [
+        "a=[7 8]; home; home; y=a;",
+        "a=[9 10]; home(); home; y=a;"
+      ],
+      "abnormal": [
+        "y=home(1);",
+        "home('x');"
+      ],
+      "note": "内核 builtin（io/repl_fs/host.rs，sink + suppress_auto_output）：清屏 no-op（本机 R2026a home 在 -batch 下无输出正常返回）；带参数报 MATLAB:maxrhs。"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+CASE:j1
+double
+     1     1
+
+   0.0000 + 2.0000i
+
+CASE:j2
+double
+     1     1
+
+   0.0000 + 3.0000i
+
+CASE:j3
+ERR MATLAB:m_missing_operator

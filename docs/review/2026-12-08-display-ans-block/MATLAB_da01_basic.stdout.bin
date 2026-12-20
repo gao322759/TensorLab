@@ -1,0 +1,116 @@
+D01_SCALAR_BEGIN
+
+ans =
+
+     2
+
+D01_SCALAR_END
+D02_ROW_BEGIN
+
+ans =
+
+     1     2     3
+
+D02_ROW_END
+D03_COL_BEGIN
+
+ans =
+
+     1
+     2
+     3
+
+D03_COL_END
+D04_MAT2_BEGIN
+
+ans =
+
+     1     2
+     3     4
+
+D04_MAT2_END
+D05_WIDE_BEGIN
+
+ans =
+
+     1     2     3     4     5     6     7     8     9    10    11    12
+
+D05_WIDE_END
+D06_INT32_BEGIN
+
+ans =
+
+  int32
+
+   5
+
+D06_INT32_END
+D07_SINGLE_BEGIN
+
+ans =
+
+  single
+
+    1.5000
+
+D07_SINGLE_END
+D08_COMPLEX_BEGIN
+
+ans =
+
+   1.0000 + 2.0000i
+
+D08_COMPLEX_END
+D09_INF_BEGIN
+
+ans =
+
+   Inf
+
+D09_INF_END
+D10_NAN_BEGIN
+
+ans =
+
+   NaN
+
+D10_NAN_END
+D11_CHAR_BEGIN
+
+ans =
+
+    'hello'
+
+D11_CHAR_END
+D12_STRING_BEGIN
+
+ans = 
+
+    "hello"
+
+D12_STRING_END
+D13_CELL_BEGIN
+
+ans =
+
+  1×2 cell 数组
+
+    {[1]}    {'a'}
+
+D13_CELL_END
+D14_DISP_BEGIN
+     2
+
+     1     2     3
+
+hello
+D14_DISP_END
+D15_VAR_BEGIN
+
+v =
+
+     7
+
+D15_VAR_END
+D16_SUPPRESS_BEGIN
+D16_SUPPRESS_END

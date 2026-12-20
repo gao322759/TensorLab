@@ -1,0 +1,41 @@
+{
+  "id": "PA_ANS_ML",
+  "premise": "MATLAB R2026a 的 ans 回显形态（同一探针 pa_e3_single.m）",
+  "bin": {
+    "path": "D:\\Program Files\\MATLAB\\R2026a\\bin\\win64\\MATLAB.exe",
+    "bytes": 136920,
+    "sha256": "7D9B6DCC3295142C762FB92CDDBFB56E2752393503FECFF3465828B0BC93C381"
+  },
+  "argv": [
+    "-batch",
+    "run('pa_e3_single.m')"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-premise-audit\\probes",
+  "timeout_sec": 300,
+  "exit": 0,
+  "signal": null,
+  "wall_ms": 10407,
+  "stdout": {
+    "stream": "stdout",
+    "bytes": 21,
+    "sha256": "F07FB8FB1EF501A0BFED4F00CB6837644309E6E53E6DC6A4FD5AB016683D08A6",
+    "LF": 5,
+    "CRLF": 5,
+    "endsWithLF": true,
+    "lines_kjB": 5,
+    "utf8_valid": true,
+    "text": "\r\nans =\r\n\r\n     2\r\n\r\n"
+  },
+  "stderr": {
+    "stream": "stderr",
+    "bytes": 0,
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "LF": 0,
+    "CRLF": 0,
+    "endsWithLF": false,
+    "lines_kjB": 0,
+    "utf8_valid": true,
+    "text": ""
+  },
+  "selfcheck": "passed(C1/C2/C3)"
+}

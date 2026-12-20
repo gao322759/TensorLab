@@ -1,0 +1,3 @@
+Warning: display-msg-one
+Warning: promoted-msg-three
+[VM 26.0 ms]

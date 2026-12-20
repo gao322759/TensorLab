@@ -6,6 +6,9 @@
 /dist/
 *.msi
 
+# Frozen test executables (large binary blobs in docs/review/**/exe-frozen/)
+docs/review/**/exe-frozen/*.exe
+
 # Historical snapshots (kept out of the public source tree)
 /frozen/
 
@@ -24,8 +27,21 @@ node_modules/
 .DS_Store
 Thumbs.db
 
+# Ad-hoc probe scripts / shell crash dumps dropped at repo root (K13 hygiene item)
+# Convention: put temp scripts under .tmp/ (ignored) or %TEMP%, never at repo root
+/.tmp_*.m
+*.stackdump
+/build_*.txt
+
+# Local backup copies (*.bak, *.bak-<tag>): keep the working file, not the backup
+*.bak
+*.bak-*
+
 # Local research workspace (SiC-PVT / SiC-KH) — not part of the public product release
 /.tmp/
+# Standalone probe crates (e.g. .probe/schur-order: A2 极点顺序探针) — scratch 资产，
+# 不是产品代码、不进 workspace members、不进 git；结论与原始输出落 docs/review/*.md
+/.probe/
 /SiC-PVT Plan.md
 /plan.md
 /docs/sicpvt/

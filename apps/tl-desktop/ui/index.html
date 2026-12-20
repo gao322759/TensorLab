@@ -702,7 +702,9 @@
   <div class="dialog" id="about-dialog" role="dialog" aria-modal="true" aria-labelledby="about-title">
     <h2 id="about-title">Tensor<b>Lab</b></h2>
     <dl>
-      <dt>Version</dt><dd id="about-version">0.2.1</dd>
+      <!-- 版本当前对齐 Cargo.toml workspace.package.version（0.7.0）；版本口径若改为
+           独立演进，此处需改为从 IPC 取（app_info），见 docs/review/2026-12-03-版本口径冲突.md。 -->
+      <dt>Version</dt><dd id="about-version">0.7.0</dd>
       <dt>Kernel</dt><dd id="about-kernel">RunMat 0.6.2</dd>
       <dt>Compatibility</dt><dd id="about-compat">MATLAB R2026a</dd>
       <dt>License</dt><dd id="about-license">MIT</dd>
@@ -1265,7 +1267,9 @@ document.addEventListener("mousedown", (e) => {
 // ---- About: titlebar version + F1 dialog ----
 const aboutOverlay = $("about-overlay");
 // Fallback values; the app_info command (Cargo package version) overrides them.
-let appInfo = { version: "0.2.1", kernel: "RunMat 0.6.2", compat: "MATLAB R2026a", license: "MIT" };
+// 版本当前对齐 Cargo.toml workspace.package.version（0.7.0）；版本口径若改为独立演进，
+// 此处需改为从 IPC 取（app_info），见 docs/review/2026-12-03-版本口径冲突.md。
+let appInfo = { version: "0.7.0", kernel: "RunMat 0.6.2", compat: "MATLAB R2026a", license: "MIT" };
 
 function renderAppInfo() {
   $("app-version").textContent = "v" + appInfo.version;
@@ -1428,9 +1432,13 @@ function renderVars(vars) {
 //   { createdAt, figure: { layout: {axesRows, axesCols, axesIndices},
 //       metadata: {title?, xLabel?, yLabel?, gridEnabled, activeAxesIndex,
 //                  axesMetadata?: [{title?, xLabel?, yLabel?, gridEnabled}]},
-//       plots: [{kind: "line"|"bar"|"stem"|"scatter"|"stairs"|"area",
+//       plots: [{kind: "line"|"bar"|"stem"|"scatter"|"stairs"|"area"|"error_bar",
 //                x, y, color_rgba, line_width, line_style: "Solid"|"Dashed"|…,
 //                axes_index, label, visible}] } }
+//   kind 是 serde 的 snake_case tag；直方图没有独立 kind，以 bar + histogram_bin_edges 下发。
+// 渲染覆盖（见 docs/gaps.md B6）：line/stairs/scatter/bar/stem/area/error_bar 有真实图元；
+// surface/mesh/line3/scatter3/contour/contour_fill/patch/pie/quiver/reference_line/unsupported
+// 无分支，落显式降级占位文本（不静默丢弃）。
 const LINE_COLORS = ["#0072BD","#D95319","#EDB120","#7E2F8E","#77AC30","#4DBEEE","#A2142F"];
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DASH = { dashed: "7 5", dotted: "2 4", dashdot: "9 4 2 4", solid: null };
@@ -1514,6 +1522,14 @@ function renderAxes(svg, cx, cy, CW, CH, plots, opts) {
   let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
   const series = [];
   let ci = 0;
+  // 能力边界（见 docs/gaps.md B6：kind 以内核 export_figure_scene 的实际 tag 为准）：
+  // - 内核 errorbar 的真实 tag 是 "error_bar"（serde snake_case），携带
+  //   x/y/err_low/err_high/x_err_low/x_err_high/orientation/cap_width/marker_*，
+  //   下方按真实字段绘制误差棒（竖线 + 上下 cap），不退化为普通折线；
+  // - 内核无 "histogram" kind：直方图以 bar + histogram_bin_edges 下发（values = 各 bin 计数），
+  //   渲染器按 bin 边界定位柱、按 bin 宽定宽，x 刻度取 bin 边界；
+  // - surface/mesh/line3/scatter3/contour/contour_fill/patch/pie/quiver/reference_line/unsupported
+  //   无分支，落到显式降级占位文本。
   for (const spec of plots) {
     const fallbackColor = LINE_COLORS[ci++ % LINE_COLORS.length];
     const color = rgbaCss(spec.color_rgba) || fallbackColor;
@@ -1526,17 +1542,62 @@ function renderAxes(svg, cx, cy, CW, CH, plots, opts) {
       const xs = numArr(spec.x), ys = numArr(spec.y);
       if (xs.length && ys.length) s = { kind: "scatter", xs, ys, color, size: (spec.marker_size || 6) * 0.7 };
     } else if (spec.kind === "bar" || spec.kind === "histogram") {
+      // "histogram" 仅作渲染器内部别名保留；内核实际以 bar + histogram_bin_edges 下发。
       const vs = numArr(spec.values);
-      if (vs.length) s = { kind: "bar", xs: vs.map((_, i) => i), ys: vs, labels: (spec.labels || []).slice(), color, width: spec.bar_width || 0.6 };
+      const edges = numArr(spec.histogram_bin_edges || []);
+      if (vs.length && edges.length === vs.length + 1) {
+        s = {
+          kind: "histogram",
+          edges,
+          xs: vs.map((_, i) => (edges[i] + edges[i + 1]) / 2),
+          ys: vs,
+          binWidths: vs.map((_, i) => Math.abs(edges[i + 1] - edges[i])),
+          barWidth: spec.bar_width > 0 ? spec.bar_width : 1,
+          labels: (spec.labels || []).slice(),
+          color,
+          outline: rgbaCss(spec.outline_color_rgba),
+        };
+      } else if (vs.length) {
+        s = { kind: "bar", xs: vs.map((_, i) => i), ys: vs, labels: (spec.labels || []).slice(), color, width: spec.bar_width || 0.6 };
+      }
     } else if (spec.kind === "stem") {
       const xs = numArr(spec.x), ys = numArr(spec.y);
       if (xs.length && ys.length) s = { kind: "stem", xs, ys, color, baseline: +spec.baseline || 0, size: (spec.marker_size || 6) * 0.6 };
     } else if (spec.kind === "area") {
       const xs = numArr(spec.x), ys = numArr(spec.y);
       if (xs.length && ys.length) s = { kind: "area", xs, ys, color, baseline: +spec.baseline || 0 };
-    } else if (spec.kind === "errorbar") {
+    } else if (spec.kind === "error_bar") {
       const xs = numArr(spec.x), ys = numArr(spec.y);
-      if (xs.length && ys.length) s = { kind: "line", xs, ys, color, width: spec.line_width || 1.2, dash };
+      const n = Math.min(xs.length, ys.length);
+      if (n) {
+        const pad = (v) => {
+          const a = numArr(v).slice(0, n);
+          while (a.length < n) a.push(0);
+          return a;
+        };
+        const marker = spec.marker_style
+          ? {
+              size: (spec.marker_size || 6) * 0.6,
+              face: rgbaCss(spec.marker_face_color) || color,
+              edge: rgbaCss(spec.marker_edge_color) || color,
+            }
+          : null;
+        s = {
+          kind: "error_bar",
+          xs: xs.slice(0, n),
+          ys: ys.slice(0, n),
+          errLow: pad(spec.err_low),
+          errHigh: pad(spec.err_high),
+          xErrLow: pad(spec.x_err_low),
+          xErrHigh: pad(spec.x_err_high),
+          orientation: String(spec.orientation || "Vertical").toLowerCase(),
+          color,
+          width: spec.line_width || 1.2,
+          dash,
+          cap: +spec.cap_width || 0,
+          marker,
+        };
+      }
     }
     if (s) {
       series.push(s);
@@ -1546,12 +1607,44 @@ function renderAxes(svg, cx, cy, CW, CH, plots, opts) {
         if (s.baseline < ymin) ymin = s.baseline;
         if (s.baseline > ymax) ymax = s.baseline;
       }
+      if (s.kind === "bar" || s.kind === "histogram") {
+        // 柱状/直方图的基线是 0：y 域必须包含 0，否则柱子会被轴下端截断（高度不再正比于值）
+        if (0 < ymin) ymin = 0;
+        if (0 > ymax) ymax = 0;
+      }
+      if (s.kind === "histogram") {
+        // x 域覆盖全部 bin 边界（不只是中心），否则两端柱子会被裁掉
+        if (s.edges[0] < xmin) xmin = s.edges[0];
+        if (s.edges[s.edges.length - 1] > xmax) xmax = s.edges[s.edges.length - 1];
+      }
+      if (s.kind === "error_bar") {
+        // 误差棒端点是数据范围的一部分，忽略会被轴裁掉
+        const vert = s.orientation === "vertical" || s.orientation === "both";
+        const horiz = s.orientation === "horizontal" || s.orientation === "both";
+        for (let i = 0; i < s.xs.length; i++) {
+          if (vert) {
+            const lo = s.ys[i] - s.errLow[i], hi = s.ys[i] + s.errHigh[i];
+            if (lo < ymin) ymin = lo;
+            if (hi > ymax) ymax = hi;
+          }
+          if (horiz) {
+            const lo = s.xs[i] - s.xErrLow[i], hi = s.xs[i] + s.xErrHigh[i];
+            if (lo < xmin) xmin = lo;
+            if (hi > xmax) xmax = hi;
+          }
+        }
+      }
     }
   }
 
   const g = el("g", { transform: `translate(${cx} ${cy})` }, svg);
   if (!series.length) {
-    txt(g, 14, 20, plots.length + " plot(s): " + plots.map((p) => p.kind).join(", "), { fill: "#666" });
+    // 显式降级：3D / 未实现 kind 不静默丢弃，也不冒充已渲染（见 docs/gaps.md B6）
+    const kinds = [...new Set(plots.map((p) => p && p.kind))].join(", ");
+    if (opts.title) txt(g, CW / 2, 16, opts.title, { "text-anchor": "middle", "font-size": 12, "font-weight": "600", fill: "#222" });
+    txt(g, 14, 46, "not rendered: " + kinds, { fill: "#666" });
+    txt(g, 14, 62, "3D / unsupported kind — see docs/gaps.md B6", { fill: "#999", "font-size": 9 });
+    txt(g, 14, 76, plots.length + " plot(s)", { fill: "#999", "font-size": 9 });
     return;
   }
   if (!isFinite(xmin) || xmax === xmin) { xmin = xmin === xmax ? xmin - 0.5 : 0; xmax = (isFinite(xmax) && xmax === xmin + 1) ? xmax : xmin + 1; }
@@ -1569,10 +1662,55 @@ function renderAxes(svg, cx, cy, CW, CH, plots, opts) {
     for (let i = 1; i < 6; i++) el("line", { y1: M.t, y2: M.t + ph, x1: M.l + pw * i / 6, x2: M.l + pw * i / 6, stroke: "#ddd" }, g);
   }
   for (let i = 0; i <= 4; i++) txt(g, M.l - 5, M.t + ph - ph * i / 4 + 3, fmtTick(y0 + (y1 - y0) * i / 4), { "text-anchor": "end" });
-  for (let i = 0; i <= 5; i++) txt(g, M.l + pw * i / 5, M.t + ph + 14, fmtTick(xmin + (xmax - xmin) * i / 5), { "text-anchor": "middle" });
+  // 直方图：x 刻度取 bin 边界（edges 长度 = bin 数 + 1），不是等距数值刻度
+  const histSeries = series.find((s) => s.kind === "histogram");
+  if (histSeries && histSeries.edges.length >= 2 && histSeries.edges.length <= 9) {
+    for (const edge of histSeries.edges) txt(g, sx(edge), M.t + ph + 14, fmtTick(edge), { "text-anchor": "middle" });
+  } else {
+    for (let i = 0; i <= 5; i++) txt(g, M.l + pw * i / 5, M.t + ph + 14, fmtTick(xmin + (xmax - xmin) * i / 5), { "text-anchor": "middle" });
+  }
 
   for (const s of series) {
-    if (s.kind === "bar") {
+    if (s.kind === "histogram") {
+      // 柱宽 = bin 宽 × bar_width（取内核下发的 bar_width；见 gaps B6 的柱间隙说明）
+      for (let i = 0; i < s.ys.length; i++) {
+        const wpx = Math.max(1, (s.binWidths[i] * s.barWidth) / (xmax - xmin) * pw);
+        const base = sy(Math.max(0, y0));
+        const top = Math.min(sy(s.ys[i]), base);
+        el("rect", {
+          x: sx(s.xs[i]) - wpx / 2, y: top, width: wpx,
+          height: Math.max(1, Math.abs(sy(s.ys[i]) - base)),
+          fill: s.color,
+          ...(s.outline ? { stroke: s.outline, "stroke-width": 1 } : {}),
+        }, g);
+      }
+    } else if (s.kind === "error_bar") {
+      const vert = s.orientation === "vertical" || s.orientation === "both";
+      const horiz = s.orientation === "horizontal" || s.orientation === "both";
+      // cap_width 是像素；换算回各自轴的数据单位（与内核无 viewport 时的像素语义对齐）
+      const capX = s.cap > 0 ? (s.cap * 0.5) / pw * (xmax - xmin) : 0;
+      const capY = s.cap > 0 ? (s.cap * 0.5) / ph * (y1 - y0) : 0;
+      const stroke = { stroke: s.color, "stroke-width": s.width, ...(s.dash ? { "stroke-dasharray": s.dash } : {}) };
+      for (let i = 0; i < s.xs.length; i++) {
+        if (vert) {
+          const lo = s.ys[i] - s.errLow[i], hi = s.ys[i] + s.errHigh[i];
+          el("line", { x1: sx(s.xs[i]), x2: sx(s.xs[i]), y1: sy(lo), y2: sy(hi), ...stroke }, g);
+          if (capX > 0) {
+            el("line", { x1: sx(s.xs[i] - capX), x2: sx(s.xs[i] + capX), y1: sy(lo), y2: sy(lo), ...stroke }, g);
+            el("line", { x1: sx(s.xs[i] - capX), x2: sx(s.xs[i] + capX), y1: sy(hi), y2: sy(hi), ...stroke }, g);
+          }
+        }
+        if (horiz) {
+          const lo = s.xs[i] - s.xErrLow[i], hi = s.xs[i] + s.xErrHigh[i];
+          el("line", { x1: sx(lo), x2: sx(hi), y1: sy(s.ys[i]), y2: sy(s.ys[i]), ...stroke }, g);
+          if (capY > 0) {
+            el("line", { x1: sx(lo), x2: sx(lo), y1: sy(s.ys[i] - capY), y2: sy(s.ys[i] + capY), ...stroke }, g);
+            el("line", { x1: sx(hi), x2: sx(hi), y1: sy(s.ys[i] - capY), y2: sy(s.ys[i] + capY), ...stroke }, g);
+          }
+        }
+        if (s.marker) el("circle", { cx: sx(s.xs[i]), cy: sy(s.ys[i]), r: s.marker.size, fill: s.marker.face, stroke: s.marker.edge, "stroke-width": 1 }, g);
+      }
+    } else if (s.kind === "bar") {
       const bw = Math.max(2, pw / Math.max(1, s.xs.length) * 0.6 * (s.width || 0.6));
       for (let i = 0; i < s.xs.length; i++) {
         const yy = Math.min(sy(s.ys[i]), sy(Math.max(0, y0)));

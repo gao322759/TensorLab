@@ -1,0 +1,119 @@
+{
+  "comment": "基础 MATLAB 对齐批次定义。数据源：docs/parity-base-matlab.md §五（未实现清单）。bulk_create.mjs 按 chunk 切分成 p<phase>-<group>-<k> 任务；一个 group 一个模块目录，模块内串行、跨模块并行。",
+  "chunk": 12,
+  "phases": ["p0", "p1", "p2"],
+  "p0": [
+    {
+      "group": "elfun",
+      "functions": ["acosd", "acot", "acotd", "acoth", "acsc", "acscd", "acsch", "asec", "asecd", "asech", "asind", "atan2d", "atand", "cot", "cotd", "coth", "cplxpair", "csc", "cscd", "csch", "nthroot", "reallog", "realpow", "sec", "secd", "sech"]
+    },
+    {
+      "group": "specfun",
+      "functions": ["airy", "besselh", "besseli", "besselj", "besselk", "bessely", "beta", "betainc", "betaincinv", "betaln", "cart2pol", "cart2sph", "ellipj", "ellipke", "erfc", "erfcx", "erfinv", "expint", "gammainc", "gammaincinv", "legendre", "matchpairs", "psi", "rat", "rats", "sph2cart"]
+    },
+    {
+      "group": "elmat",
+      "functions": ["anynan", "compan", "flipdim", "freqspace", "gallery", "hadamard", "hankel", "hilb", "invhilb", "isequalwithequalnans", "maxNumCompThreads", "paddata", "pascal", "resize", "rosser", "trimdata", "vander", "wilkinson"]
+    },
+    {
+      "group": "matfun",
+      "functions": ["balance", "cdf2rdf", "cholupdate", "condeig", "condest", "expm", "expmv", "funm", "gsvd", "hess", "isbanded", "ldl", "logm", "lsqminnorm", "normest", "normest1", "ordeig", "ordqz", "ordschur", "orth", "pageeig", "pageinv", "pagelsqminnorm", "pagenorm", "pagepinv", "pagesvd", "planerot", "polyeig", "qrdelete", "qrinsert", "qrupdate", "qz", "rsf2csf", "schur", "sqrtm", "svdappend", "sylvester"]
+    },
+    {
+      "group": "sparfun",
+      "functions": ["amd", "bicg", "bicgstab", "bicgstabl", "cgs", "colamd", "colperm", "delsq", "dissect", "dmperm", "equilibrate", "etree", "ichol", "ilu", "lsqr", "minres", "nested", "numgrid", "nzmax", "qmr", "rjr", "spalloc", "spaugment", "spconvert", "spfun", "spparms", "sprandn", "sprandsym", "sprank", "svds", "svdsketch", "symamd", "symbfact", "symmlq", "tfqmr", "unmesh"]
+    },
+    {
+      "group": "polyfun",
+      "functions": ["automesh", "boundary", "boundaryshape", "convhull", "convhulln", "delaunay", "delaunayn", "dsearchn", "griddata", "griddatan", "inpolygon", "interp3", "interpft", "interpn", "makima", "mkpp", "nsidedpoly", "poly", "polyarea", "polybuffer", "polydiv", "polyshape", "polyvalm", "pwch", "qhull", "rectint", "splncore", "stlread", "stlwrite", "tsearchn", "unmkpp", "voronoin", "xychk", "xyzchk", "xyzvchk"]
+    },
+    {
+      "group": "datafun",
+      "functions": ["allbetween", "clip", "del2", "detrend", "fftw", "fillmissing2", "groupfilter", "grouptransform", "ischange", "islocalmax", "islocalmax2", "islocalmin", "islocalmin2", "isuniform", "kde", "mape", "nufft", "nufftn", "rmoutliers", "smoothdata", "smoothdata2", "sortrowsc", "subspace", "summary", "tail", "topkrows", "trenddecomp"]
+    },
+    {
+      "group": "strfun",
+      "functions": ["alphanumericBoundary", "alphanumericsPattern", "asFewOfPattern", "asManyOfPattern", "base2dec", "caseInsensitivePattern", "caseSensitivePattern", "characterListPattern", "count", "dec2base", "digitBoundary", "extract", "findstr", "hex2num", "isstr", "letterBoundary", "lineBoundary", "lookAheadBoundary", "lookBehindBoundary", "maskedPattern", "namedPattern", "num2hex", "optionalPattern", "possessivePattern", "regexptranslate", "setstr", "str2mat", "strmatch", "strread", "strvcat", "whitespaceBoundary", "whitespacePattern"]
+    },
+    {
+      "group": "ops",
+      "functions": ["allunique", "isapprox", "numunique", "pagectranspose", "pagemldivide", "pagemrdivide", "paren", "punct", "subsindex", "tensorprod", "uminus", "uniquetol", "uplus"]
+    },
+    {
+      "group": "lang",
+      "functions": ["arguments", "checkSyntacticWarnings", "details", "isprop", "lasterr", "lasterror", "lastwarn", "lists", "message", "nargchk", "precedence", "validateattributes", "validatestring"]
+    },
+    {
+      "group": "datatypes",
+      "functions": ["NaT", "cast", "celldisp", "cellplot", "configureDictionary", "enumeration", "eventfilter", "events", "eventtable", "formattedDisplayText", "function_handle", "inferiorto", "isenum", "isfloat", "isinteger", "isstruct", "istabular", "keyHash", "keyMatch", "leapseconds", "methods", "properties", "struct2cell", "superiorfloat", "superiorto", "timeseries2timetable", "timezones", "ts2timetable", "withtol"]
+    },
+    {
+      "group": "general",
+      "functions": ["addPath", "bench", "echo", "finfo", "import", "inmem", "isMATLABReleaseOlderThan", "isstudent", "matlabRelease", "matlabpath", "membrane", "mexext", "syntax", "toolboxdir", "type", "precedence"]
+    },
+    {
+      "group": "funfun",
+      "functions": ["bvp4c", "bvp5c", "bvpget", "bvpinit", "bvpset", "bvpxtend", "dblquad", "dde23", "ddeget", "ddensd", "ddesd", "ddeset", "decic", "deval", "fcnchk", "inline", "integral2", "integral3", "numjac", "ode113", "ode15i", "ode23s", "ode23t", "ode23tb", "ode45", "ode78", "ode89", "odeget", "odeset", "odextend", "pdepe", "pdeval", "quad2d", "quadgk", "quadl", "quadv", "symvar", "triplequad", "vectorize"]
+    },
+    {
+      "group": "matlab_sci",
+      "functions": ["cdfepoch", "cdfinfo", "cdfread", "cdfwrite", "fitsdisp", "fitsinfo", "fitsread", "fitswrite", "h5create", "h5readatt", "hdfinfo", "hdfread", "nccreate", "ncdisp", "ncinfo", "ncread", "ncreadatt", "ncwrite", "ncwriteatt", "ncwriteschema"]
+    },
+    {
+      "group": "timefun",
+      "functions": ["addtodate", "calendar", "date", "eomdate", "lweekdate", "m2xdate", "months", "nweekdate", "quarter", "weeknum", "x2mdate"]
+    },
+    {
+      "group": "indexing",
+      "functions": ["listLength", "substruct"]
+    },
+    {
+      "group": "randfun",
+      "functions": ["RandStream"]
+    },
+    {
+      "group": "mathvalidator",
+      "functions": ["mustBeBetween", "mustBeMatrix", "mustBeRow", "mustBeSorted"]
+    }
+  ],
+  "p1": [
+    {
+      "group": "io",
+      "functions": ["ferror", "filesep", "fscanf", "fseek", "ftell", "isdir", "openedFiles", "recycle", "tar", "textread", "untar", "writestruct", "xlsfinfo", "zip", "createSymbolicLink", "isSymbolicLink", "readdictionary", "writedictionary"]
+    },
+    {
+      "group": "oss",
+      "functions": ["beep", "cmdsep", "computer", "dos", "ismac", "ispc", "isunix", "loadenv", "matlabProcessID", "memory", "unix"]
+    },
+    {
+      "group": "iofun",
+      "functions": ["filemarker", "home", "matfinfo", "partialpath", "prefdir", "urlread", "urlwrite"]
+    },
+    {
+      "group": "xmlfun",
+      "functions": ["xslt"]
+    },
+    {
+      "group": "timeseries",
+      "functions": ["timeseries", "tsChkTime", "tsIsSameTime", "tsinterp", "tsnanmax", "tsnanmean", "tsnanmedian", "tsnanmin", "tsnanstd", "tsnansum", "tsnanvar", "tssorttime", "tsunitconv"]
+    },
+    {
+      "group": "parallel",
+      "functions": ["canUseGPU", "canUseParallelPool", "ticBytes", "tocBytes"]
+    }
+  ],
+  "p2": [
+    {
+      "group": "charts",
+      "functions": ["fplot", "fplot3", "fimplicit", "fimplicit3", "fpolarplot", "ezplot", "ezplot3", "ezpolar", "ezsurf", "ezmesh", "ezcontour"]
+    },
+    {
+      "group": "images_nongraphics",
+      "functions": ["rgb2ind", "dither", "cmunique"]
+    },
+    {
+      "group": "optimfun",
+      "functions": ["optimplotx", "optimplotfval", "optimplotfunccount"]
+    }
+  ]
+}

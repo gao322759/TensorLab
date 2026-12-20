@@ -1,0 +1,4 @@
+@@986:uisetcolor	CAUGHT	Undefined function: uisetcolor
+@@1000:waitfor	CAUGHT	Undefined function: waitfor
+@@1001:waitforbuttonpress	CAUGHT	Undefined function: waitforbuttonpress
+@@1026:winopen	CAUGHT	Undefined function: winopen

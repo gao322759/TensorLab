@@ -1,0 +1,110 @@
+# R13-LASTWARN-BASELINE-TABLE.txt -- r13 frozen-anchor replay baseline for the lastwarn judge set.
+# ASCII-only? NO: this file is UTF-8 no BOM, LF only, and holds CJK notes deliberately (it is a
+# report-side artifact, never executed by PowerShell). Do not run it.
+#
+# RULES BAKED IN
+# 1. This table contains EXPECTATIONS and the r12 contrast ONLY. No r13 measurement is written
+#    here. r13 measurements go to r13\<probe>_r13.out.txt / .err.txt.
+# 2. The anchor is PENDING until the Leader hands over the r13 closing triple. The r12 anchor
+#    B68AA427... MUST NOT be used for r13.
+# 3. Judge 8 is a meta-judge: all 8 probe groups must be produced by the SAME exe of that new
+#    triple. If two anchors were used, the whole run is void.
+# 4. Never write "two bare runs clear/keep the record" without stating what was inserted
+#    between them. State B must never substitute for state A. State C must never be promoted
+#    to a semantic conclusion.
+#
+# ANCHOR
+ANCHOR|STATUS=PENDING|REQUIRED=bytes+sha256+mtime of the r13 frozen exe|FORBIDDEN=r12 B68AA427...
+DRIVER|r13\r13_run_all.ps1|EXE_BY_PARAMETER_ONLY|TimeoutMs=60000
+JUDGE_SOURCE|docs\review\2026-12-11-l2-l7-lastwarn-wire\R13-FIX-NOTES.md|section 6|8 items
+
+# ============================================================
+# JUDGE 1 -- gate cells N1..B2 must return to the R2026a values
+# probe: gate_lastwarn_cells.m (in review dir), prints CELL|N1..B2
+# format: CELL|<cell>|y1=<v>|y2=<v>
+EXPECT|CELL|N1|y1=0|y2=1
+EXPECT|CELL|N2|y1=0|y2=0
+EXPECT|CELL|N3|y1=0|y2=1
+EXPECT|CELL|B1|y1=0|y2=1
+EXPECT|CELL|B2|y1=1|y2=1
+R12_CONTRAST|CELL|N1|y1=1|y2=0
+R12_CONTRAST|CELL|N2|y1=1|y2=1
+R12_CONTRAST|CELL|N3|y1=1|y2=0
+R12_CONTRAST|CELL|B1|y1=1|y2=0
+R12_CONTRAST|CELL|B2|y1=0|y2=0
+NOTE|r12 flips were caused by Value::String (numel=1/false/isempty) instead of 0x0 char
+
+# ============================================================
+# JUDGE 2 -- cell N4: empty form must be 0x0 char
+# EXPECT is DERIVED, never typed in the .m (R17 rule). Source of expectation:
+#   ml_empty_char.out.txt 470 B / CC63A7D5C910AA094930AF149D2197126F22B4423CC8DD0EA59D137089C686CB  (line S1)
+# expected raw facts: nclass=char|n1=0|n2=0|nnumel=0|nischar=1
+EXPECT|CELL|N4|nclass=char|n1=0|n2=0|nnumel=0|nischar=1
+R12_CONTRAST|CELL|N4|ABSENT (cell added after R12; no r12 observation exists)
+DERIVER|_derive_n4.ps1|exit 0 = PASS|exit 1 = FAIL
+
+# ============================================================
+# JUDGE 3 -- P1 must hit the R2026a line VERBATIM
+# probe: tl_lastwarn_semantics.m (in review dir), prints OUT|P1|...
+EXPECT|OUT|P1|msg_len=14|msg=[suppressed msg]|id_len=8|id=[MyPkg:s1]
+R12_CONTRAST|OUT|P1|msg_len=1|msg=[MyPkg:s1]|id_len=1|id=[suppressed msg]
+NOTE|this is the primary discriminator: the tuple order (message, identifier) was inverted in r12
+
+# ============================================================
+# JUDGE 4 -- P2/P3/P4/P6 (control cells around the same tuple)
+EXPECT|OUT|P6|msg=[displayed msg]|id=[D:one]
+EXPECT|OUT|P4|msg=[set by user]|id=[Set:Id]
+EXPECT|OUT|P2|msg=[onlymsg]|id_len=0
+EXPECT|OUT|P3|after_msg_len=0 AND after_id_len=0
+R12_CONTRAST|OUT|P6|msg=[D:one]|id=[displayed msg]
+R12_CONTRAST|OUT|P4|msg=[set by user]|id=[Set:Id]   (already looked correct: set and get shared the same wrong order)
+R12_CONTRAST|OUT|P2|msg=[onlymsg]|id_len=1
+R12_CONTRAST|OUT|P3|after_msg_len=1|after_id_len=1
+NOTE|P4 passing in r12 is the self-consistent-order trap: do not accept P4 alone as evidence
+
+# ============================================================
+# JUDGE 5 -- P7: promoted warning must NOT be recorded (no regression)
+EXPECT|OUT|P7|THROW|id=MyPkg:e1
+EXPECT|OUT|P7|QUERY|state=[none]
+R12_CONTRAST|OUT|P7|THROW|id=MyPkg:e1|QUERY|id=[]|state=[none]   (already PASS in r12)
+
+# ============================================================
+# JUDGE 6 -- report-warnings derived set must stay byte-identical
+# probe: report_warnings_probe.m, stderr lines matching ^Warning:  are re-derived into a
+# derived artifact with the SAME rule as the baseline (KIND|report-warnings-set + SOURCE + COUNT + CELL|i|text, CRLF)
+EXPECT_DERIVED|BYTES=127|SHA256=221EF58B5545DE38681C9B1F98C6E32D5D0730BC93444CF076C9CCEBB1ADCA41
+BASELINE_FILE|report-warnings-baseline.txt|127 B|221EF58B...ADCA41
+BASELINE_RECHECK|report-warnings-baseline-recheck.txt|same bytes and sha (03:31 re-sample)
+NOTE|compare the DERIVED artifact, not the raw stdout (r12 hit this trap once: 165 B stdout vs 127 B baseline)
+
+# ============================================================
+# JUDGE 7 -- A1/A2 arity: EXIT=1 + identifier unchanged + MSGLINE as measured in r12
+EXPECT|A1|EXIT=1|identifier=RunMat:TooManyOutputs|MSGLINE_SHA256=8e482484cf4a6aa67e91bb29f9eb0f0d9b1a14680fe0e30a9a4e4c86a577302f|MSGLINE=[Error (line 1): lastwarn: too many output arguments]
+EXPECT|A2|EXIT=1|identifier=RunMat:TooManyInputs|MSGLINE_SHA256=9a2022bec7d54b9a970d5537148248f83a65953945b4ec8ddf9ee012b18a1f99|MSGLINE=[Error (line 1): lastwarn: too many input arguments]
+R12_CONTRAST|A1|pre-change MSGLINE 69 B / 5BB7353F...B4138 "semantic function lastwarn expected 2 outputs, got 3"
+R12_CONTRAST|A2|pre-change MSGLINE 68 B / 648D9BBD...6ADEE "semantic function lastwarn expected 1 inputs, got 3"
+NOTE|identifier must NOT change; only the MSGLINE wording was allowed to change, and it did
+
+# ============================================================
+# JUDGE 8 -- meta: one anchor for all probe groups
+EXPECT|SAME_EXE|all 12 probe invocations carry the identical EXE| bytes+sha256 printed by the driver
+FAIL_CONDITION|any PROBE line whose exe triple differs from the EXE| line
+
+# ============================================================
+# SIDE GUARDRAILS (carried from r12, not part of the 8 judges)
+GUARD|tl_warn_only_r12 vs r13|stdout 486 B / 2C4F6820C1707A930790459708128B4E63038ACF733731F10ADBBCCE0FE60B11|must not regress (warning production surface)
+GUARD|tl_warn_edge_r12 vs r13|stdout 130 B / A9E5D530F13A7FA5A02FF4D04B15AED1BE7849D75E8678C1B314C3DDB28D6F29|must not regress
+NOTE|stderr differs only in the [VM x ms] line, which is a timing print and is excluded from comparison; that exclusion is proven by "same script, different VM, same stdout sha"
+
+# ============================================================
+# THREE-STATE CROSS-RUN SET (required by the Leader for r13)
+STATE_A|file=tl_crossrun_A.m|two bare run() calls|between them: NOTHING (no warning() call, no lastwarn read)
+STATE_B|file=tl_crossrun_B.m|same two run() calls|between them: warning('on','all') + warning('query','last') + one lastwarn read
+STATE_C|files=tl_crossrun_C1.m then tl_crossrun_C2.m|two separate CLI processes|C2 reads lastwarn WITHOUT clearing
+RULE|state A is the only one allowed to speak about "two bare runs"
+RULE|state B exists to show what the confound does; it must never substitute for A
+RULE|state C is observation only; a per-process static cannot survive process exit, so C is never a semantic conclusion
+INNER|cr_inner.m|the single action inside a step: warning('cr:one','cross run msg')
+
+# ============================================================
+# EOF

@@ -1,0 +1,19 @@
+
+running 3 tests
+test k13_control_dir_c2d_zoh_matches_analytic_scalar ... 
+thread 'k13_control_dir_c2d_zoh_matches_analytic_scalar' (1572) panicked at crates\tl-kernel\tests\k13_toolbox_control_canary.rs:29:9:
+K13/control case 'c2d zoh scalar' must run without kernel error, got Some("Undefined property 'Numerator' for class ss")
+output:
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test k13_control_dir_ss2tf_roundtrip_recovers_transfer_function ... ok
+test k13_control_dir_tf2ss_returns_canonical_companion_form ... ok
+
+failures:
+
+failures:
+    k13_control_dir_c2d_zoh_matches_analytic_scalar
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.70s
+

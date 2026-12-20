@@ -1,0 +1,59 @@
+# K55 判别矩阵：真名 vs 换名副本 × 目标函数位置 × 3 次
+time: 2026-12-07T08:57:43.646Z
+exe_sha256: E274FD2D280F46E29DA3DE479EA747945B21A3DD56C3CC4B919DB8391EF54C12
+orig particleswarm.m sha256(normalized LF): 65DAEBE4D6A0CAF55272811A0188D216D807D018FC51D421DF5BE8F076B19D88
+psw_copy.m sha256: C2B805F622BE91544023AC8BE4B6B612C81F79EA7FBEDCC9163307A52C68FD3C
+
+--- A_real_toolboxobj | 3 次结论: OK,OK,OK ---
+SRC: addpath('F:/软件开发/TensorLab/toolbox/optim_batch'); ⏎ try ⏎   [x, fval] = particleswarm(@tl_testobj_scalar1, 1); ⏎   disp('OK'); ⏎   disp(numel(x)); ⏎   disp(x); ⏎   disp(fval); ⏎ catch err ⏎   disp('ERRMSG:'); ⏎   disp(err.message); ⏎ end ⏎ disp('__P__'); ⏎
+  run1 status=0 ms=10042 sentinel=true
+  OUT: OK ⏎ 1 ⏎ 0.9998 ⏎ 5.8383e-08 ⏎ __P__ ⏎ [VM <ms>]
+  run2 status=0 ms=10744 sentinel=true
+  OUT: OK ⏎ 1 ⏎ 0.9998 ⏎ 5.8383e-08 ⏎ __P__ ⏎ [VM <ms>]
+  run3 status=0 ms=10751 sentinel=true
+  OUT: OK ⏎ 1 ⏎ 0.9998 ⏎ 5.8383e-08 ⏎ __P__ ⏎ [VM <ms>]
+
+--- B_real_extobj | 3 次结论: ERR,ERR,ERR ---
+SRC: addpath('F:/软件开发/TensorLab/toolbox/optim_batch'); ⏎ addpath('F:/软件开发/TensorLab/target/k55/matrix'); ⏎ try ⏎   [x, fval] = particleswarm(@k55obj, 1); ⏎   disp('OK'); ⏎   disp(numel(x)); ⏎   disp(x); ⏎   disp(fval); ⏎ catch err ⏎   disp('ERRMSG:'); ⏎   disp(err.message); ⏎ end ⏎ disp('__P__'); ⏎
+  run1 status=0 ms=1977 sentinel=true
+  OUT: ERRMSG: ⏎ Not enough input arguments. ⏎ __P__ ⏎ [VM <ms>]
+  run2 status=0 ms=1818 sentinel=true
+  OUT: ERRMSG: ⏎ Not enough input arguments. ⏎ __P__ ⏎ [VM <ms>]
+  run3 status=0 ms=1922 sentinel=true
+  OUT: ERRMSG: ⏎ Not enough input arguments. ⏎ __P__ ⏎ [VM <ms>]
+
+--- C_real_anon | 3 次结论: OK,OK,OK ---
+SRC: addpath('F:/软件开发/TensorLab/toolbox/optim_batch'); ⏎ try ⏎   f = @(x) (x-1)^2; ⏎   [x, fval] = particleswarm(f, 1); ⏎   disp('OK'); ⏎   disp(numel(x)); ⏎   disp(x); ⏎   disp(fval); ⏎ catch err ⏎   disp('ERRMSG:'); ⏎   disp(err.message); ⏎ end ⏎ disp('__P__'); ⏎
+  run1 status=0 ms=10134 sentinel=true
+  OUT: OK ⏎ 1 ⏎ 1.5005 ⏎ 0.5000 ⏎ __P__ ⏎ [VM <ms>]
+  run2 status=0 ms=11165 sentinel=true
+  OUT: OK ⏎ 1 ⏎ 1.5005 ⏎ 0.5000 ⏎ __P__ ⏎ [VM <ms>]
+  run3 status=0 ms=11378 sentinel=true
+  OUT: OK ⏎ 1 ⏎ 1.5005 ⏎ 0.5000 ⏎ __P__ ⏎ [VM <ms>]
+
+--- D_copy_extobj | 3 次结论: OK,OK,OK ---
+SRC: addpath('F:/软件开发/TensorLab/target/k55/matrix'); ⏎ try ⏎   [x, fval] = psw_copy(@k55obj, 1); ⏎   disp('OK'); ⏎   disp(numel(x)); ⏎   disp(x); ⏎   disp(fval); ⏎ catch err ⏎   disp('ERRMSG:'); ⏎   disp(err.message); ⏎ end ⏎ disp('__P__'); ⏎
+  run1 status=0 ms=5426 sentinel=true
+  OUT: OK ⏎ 1 ⏎ 0.9998 ⏎ 5.8383e-08 ⏎ __P__ ⏎ [VM <ms>]
+  run2 status=0 ms=4503 sentinel=true
+  OUT: OK ⏎ 1 ⏎ 0.9998 ⏎ 5.8383e-08 ⏎ __P__ ⏎ [VM <ms>]
+  run3 status=0 ms=4280 sentinel=true
+  OUT: OK ⏎ 1 ⏎ 0.9998 ⏎ 5.8383e-08 ⏎ __P__ ⏎ [VM <ms>]
+
+--- E_copy_anon | 3 次结论: OK,OK,OK ---
+SRC: addpath('F:/软件开发/TensorLab/target/k55/matrix'); ⏎ try ⏎   f = @(x) (x-1)^2; ⏎   [x, fval] = psw_copy(f, 1); ⏎   disp('OK'); ⏎   disp(numel(x)); ⏎   disp(x); ⏎   disp(fval); ⏎ catch err ⏎   disp('ERRMSG:'); ⏎   disp(err.message); ⏎ end ⏎ disp('__P__'); ⏎
+  run1 status=0 ms=4383 sentinel=true
+  OUT: OK ⏎ 1 ⏎ 0.9998 ⏎ 5.8383e-08 ⏎ __P__ ⏎ [VM <ms>]
+  run2 status=0 ms=4380 sentinel=true
+  OUT: OK ⏎ 1 ⏎ 0.9998 ⏎ 5.8383e-08 ⏎ __P__ ⏎ [VM <ms>]
+  run3 status=0 ms=4422 sentinel=true
+  OUT: OK ⏎ 1 ⏎ 0.9998 ⏎ 5.8383e-08 ⏎ __P__ ⏎ [VM <ms>]
+
+--- F_real_extobj_nocatch | 3 次结论: NO-SENTINEL,NO-SENTINEL,NO-SENTINEL ---
+SRC: addpath('F:/软件开发/TensorLab/toolbox/optim_batch'); ⏎ addpath('F:/软件开发/TensorLab/target/k55/matrix'); ⏎ [x, fval] = particleswarm(@k55obj, 1); ⏎ disp('OK'); ⏎ disp(numel(x)); ⏎ disp('__P__'); ⏎
+  run1 status=1 ms=1661 sentinel=false
+  OUT: Error: Not enough input arguments. ⏎ [VM <ms>] ⏎ Error: Not enough input arguments.
+  run2 status=1 ms=1585 sentinel=false
+  OUT: Error: Not enough input arguments. ⏎ [VM <ms>] ⏎ Error: Not enough input arguments.
+  run3 status=1 ms=1554 sentinel=false
+  OUT: Error: Not enough input arguments. ⏎ [VM <ms>] ⏎ Error: Not enough input arguments.

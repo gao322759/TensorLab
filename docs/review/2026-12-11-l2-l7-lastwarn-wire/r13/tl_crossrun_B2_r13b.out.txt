@@ -1,0 +1,11 @@
+BEGIN crossrun_B2
+Warning: first msg
+identifier: cr:one
+INNERA|hit
+CROSSB2|mid_id=[cr:one]|mid_state=[last]
+CROSSB2|mid_msg_len=9
+SILENT|hit
+CROSSB2|msg_len=9|id_len=6
+CROSSB2|msg=[first msg]
+CROSSB2|id=[cr:one]
+END crossrun_B2

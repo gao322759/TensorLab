@@ -1,0 +1,4 @@
+M6_START
+M6_ID RunMat:minus:SizeMismatch
+M6_MSG minus: array sizes are not compatible for broadcasting: broadcast: non-singleton dimension mismatch (dimension 1: 2 vs 3)
+M6_END

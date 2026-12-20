@@ -1,0 +1,49 @@
+{
+  "kernel_index_unique_names": 1082,
+  "kernel_index_crates": [
+    "runmat-runtime-0.6.2",
+    "runmat-builtins-0.6.2"
+  ],
+  "unimpl_names": 1028,
+  "overlap_unimpl_vs_kernel_registry": 0,
+  "overlap_sample": [],
+  "counts": {
+    "doc_unimpl_rows": 1028,
+    "probed_records": 1028,
+    "X_still_unimpl": 1027,
+    "Y_turned_covered": 1,
+    "Z_ambiguous": 0,
+    "Z_missing": 0,
+    "sum_check": 1028
+  },
+  "y_list": [
+    {
+      "name": "license",
+      "msg": "Could not parse function source 'F:\\软件开发\\TensorLab\\license': Syntax error at position 157: Unexpected adjacency: interpret as function call? Use parentheses (e.g., foo(b(1))). (found: 'documentation')",
+      "verdict": "CAUGHT",
+      "kind": "内核命令",
+      "impl": "kernel::license",
+      "basis": "运行时命中但注册宏/toolbox-m 均未定位",
+      "doc_category": "connector2"
+    }
+  ],
+  "z_list": [],
+  "inf_doc_rows": [
+    {
+      "ln": 797,
+      "category": "elmat",
+      "status": "内核命令",
+      "impl": "`kernel::Inf`"
+    }
+  ],
+  "inf_kernel_files": null,
+  "license_doc_rows": [
+    {
+      "ln": 390,
+      "category": "connector2",
+      "status": "未实现",
+      "impl": "—"
+    }
+  ],
+  "license_kernel_files": null
+}

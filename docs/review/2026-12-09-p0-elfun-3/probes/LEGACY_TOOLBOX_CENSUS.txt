@@ -1,0 +1,51 @@
+# 历史副本核查（dist/*/toolbox、frozen/*/toolbox 是否含 elfun 26 函数同名 .m）
+# 生成器：docs/review/2026-12-09-p0-elfun-3/probes/legacy_toolbox_census.cjs
+
+## 0. 候选根存在性与规模
+- dist/tensorlab-0.3.0-windows-x64/toolbox: exists=true mFiles=107
+    dirs=19
+- dist/tensorlab-0.2.1-windows-x64/toolbox: exists=true mFiles=104
+    dirs=16
+- frozen/v0.2.0/toolbox: exists=true mFiles=101
+    dirs=16
+- frozen/v0.1.0/toolbox: exists=false mFiles=0
+
+## 1. dist/tensorlab-0.3.0-windows-x64/toolbox 的 elfun 同名命中
+- 小结：命中函数数 0；同内容 0；内容不同 0；主树无此函数 0
+
+## 1. dist/tensorlab-0.2.1-windows-x64/toolbox 的 elfun 同名命中
+- 小结：命中函数数 0；同内容 0；内容不同 0；主树无此函数 0
+
+## 1. frozen/v0.2.0/toolbox 的 elfun 同名命中
+- 小结：命中函数数 0；同内容 0；内容不同 0；主树无此函数 0
+
+## 2. 若从各候选根启动，elfun 26 函数里「会解析不到替身」的函数数
+- dist/tensorlab-0.3.0-windows-x64/toolbox: 缺 26/26 => acosd,asind,acot,acotd,acoth,acsc,acscd,acsch,asec,asecd,asech,atan2d,atand,cot,cotd,coth,csc,cscd,csch,nthroot,reallog,realpow,sec,secd,sech,cplxpair
+- dist/tensorlab-0.2.1-windows-x64/toolbox: 缺 26/26 => acosd,asind,acot,acotd,acoth,acsc,acscd,acsch,asec,asecd,asech,atan2d,atand,cot,cotd,coth,csc,cscd,csch,nthroot,reallog,realpow,sec,secd,sech,cplxpair
+- frozen/v0.2.0/toolbox: 缺 26/26 => acosd,asind,acot,acotd,acoth,acsc,acscd,acsch,asec,asecd,asech,atan2d,atand,cot,cotd,coth,csc,cscd,csch,nthroot,reallog,realpow,sec,secd,sech,cplxpair
+- frozen/v0.1.0/toolbox: 缺 26/26 => acosd,asind,acot,acotd,acoth,acsc,acscd,acsch,asec,asecd,asech,atan2d,atand,cot,cotd,coth,csc,cscd,csch,nthroot,reallog,realpow,sec,secd,sech,cplxpair
+
+## 3. 本批 secd / sech 专专项
+- secd @ dist/tensorlab-0.3.0-windows-x64/toolbox: 无
+- secd @ dist/tensorlab-0.2.1-windows-x64/toolbox: 无
+- secd @ frozen/v0.2.0/toolbox: 无
+- secd @ frozen/v0.1.0/toolbox: 无
+- sech @ dist/tensorlab-0.3.0-windows-x64/toolbox: 无
+- sech @ dist/tensorlab-0.2.1-windows-x64/toolbox: 无
+- sech @ frozen/v0.2.0/toolbox: 无
+- sech @ frozen/v0.1.0/toolbox: 无
+
+## 4. 判定要点
+- 若某候选根含**旧实现**的同名 secd.m/sech.m：从该根启动会挂旧实现，本批 2 条新用例会**变红（假红）**，不是假绿；
+- 若某候选根**缺**该函数：会解析到 builtin 或报未定义，属于**假红/崩溃**风险，同样不是假绿；
+- 真正让 200/0 变成「假绿」的只有一种情形：门禁脚本被指到**含新实现的另一份副本**（本仓库不存在这种副本）；
+- 因此门禁必须固定 `target\artifacts\<anchor>.exe` + cwd=仓库根，并显式断言 `TL_TOOLBOX_DIR` 未设置。
+## 5. 历史副本 vs 主树 toolbox 的总体重合（不只 elfun）
+- dist/tensorlab-0.3.0-windows-x64/toolbox: 基名 107，与主树交集 107（同内容 84 / 内容不同 23），主树无此名 0
+    内容不同样例：c2d(旧control) d2c(旧control) d2d(旧control) isdt(旧control) minreal(旧control) tf2zp(旧control) regionprops(旧image) ga(旧optim_batch)
+- dist/tensorlab-0.2.1-windows-x64/toolbox: 基名 104，与主树交集 103（同内容 51 / 内容不同 52），主树无此名 1
+    内容不同样例：c2d(旧control) d2c(旧control) d2d(旧control) freqresp(旧control) isdt(旧control) kalman(旧control) lsim(旧control) minreal(旧control)
+- frozen/v0.2.0/toolbox: 基名 101，与主树交集 100（同内容 46 / 内容不同 54），主树无此名 1
+    内容不同样例：c2d(旧control) d2c(旧control) d2d(旧control) freqresp(旧control) isdt(旧control) kalman(旧control) lsim(旧control) minreal(旧control)
+- frozen/v0.1.0/toolbox: 根不存在
+

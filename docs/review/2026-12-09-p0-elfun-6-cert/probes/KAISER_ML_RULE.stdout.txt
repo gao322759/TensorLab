@@ -1,0 +1,4 @@
+RULE|2edge+2mag|OK|n=73|wn=0.25|beta=5.6532600000000004|ftype=low
+RULE|4edge+3mag|OK|n=38|wn=[0.10000000000000001;0.5]|beta=5.6532600000000004|ftype=stop
+RULE|4edge+2mag|ERR|signal:kaiserord:InvalidDimensionsLengthF
+DONE

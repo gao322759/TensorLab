@@ -1,0 +1,2 @@
+Error (line 1): issymmetric: invalid input: unsupported input type Cell(CellArray { data: [Num(1.0)], shape: [1, 1], rows: 1, cols: 1 }); expected numeric or logical matrix
+[VM 27.0 ms]

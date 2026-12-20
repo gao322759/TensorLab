@@ -1,0 +1,8 @@
+KIND|lastwarn-m-restore-roundtrip
+FROM|toolbox\ml_lang_lastwarn\lastwarn.m.disabled
+TO|toolbox\ml_lang_lastwarn\lastwarn.m
+RESTORED_BYTES|592
+RESTORED_SHA|00A09A3E9EF282D53BAD7C22DB92970FB2C179E13809E3A23512B86078BEBF47
+RESTORED_MTIME_UTC|2026-11-22T08:02:14.5422553Z
+DISABLED_EXISTS|False
+WHY|m-disabled would red the lang.json lastwarn gates before the new exe lands (Leader 03:26)

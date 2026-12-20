@@ -1,0 +1,392 @@
+[
+  {
+    "createdAt": "2026-12-06T15:11:31.856391100+00:00",
+    "figure": {
+      "layout": {
+        "axesCols": 1,
+        "axesIndices": [
+          0
+        ],
+        "axesRows": 1
+      },
+      "metadata": {
+        "activeAxesIndex": 0,
+        "axesMetadata": [
+          {
+            "axesStyle": {
+              "visible": true
+            },
+            "axisEqual": false,
+            "boxEnabled": true,
+            "colorbarEnabled": false,
+            "colormap": "Parula",
+            "gridEnabled": true,
+            "legendEnabled": true,
+            "legendStyle": {
+              "visible": true
+            },
+            "minorGridEnabled": false,
+            "subtitleStyle": {
+              "visible": true
+            },
+            "title": "Histogram",
+            "titleStyle": {
+              "visible": true
+            },
+            "xLabel": "Bin",
+            "xLabelStyle": {
+              "visible": true
+            },
+            "xLog": false,
+            "yLabel": "Count",
+            "yLabelStyle": {
+              "visible": true
+            },
+            "yLog": false,
+            "zLabelStyle": {
+              "visible": true
+            }
+          }
+        ],
+        "axisEqual": false,
+        "backgroundRgba": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "colorbarEnabled": false,
+        "colormap": "Parula",
+        "gridEnabled": true,
+        "legendEnabled": true,
+        "legendEntries": [
+          {
+            "colorRgba": [
+              0.15,
+              0.5,
+              0.8,
+              0.95
+            ],
+            "label": "Frequency",
+            "plotType": "bar"
+          }
+        ],
+        "minorGridEnabled": false,
+        "position": [
+          0,
+          0,
+          560,
+          420
+        ],
+        "title": "Histogram",
+        "xLabel": "Bin",
+        "yLabel": "Count"
+      },
+      "plots": [
+        {
+          "axes_index": 0,
+          "bar_width": 0.95,
+          "color_rgba": [
+            0.15,
+            0.5,
+            0.8,
+            0.95
+          ],
+          "group_count": 1,
+          "group_index": 0,
+          "histogram_bin_edges": [
+            0,
+            1,
+            3,
+            4,
+            5
+          ],
+          "kind": "bar",
+          "label": "Frequency",
+          "labels": [
+            "[0.000, 1.000)",
+            "[1.000, 3.000)",
+            "[3.000, 4.000)",
+            "[4.000, 5.000)"
+          ],
+          "orientation": "Vertical",
+          "outline_color_rgba": null,
+          "outline_width": 1,
+          "polar_histogram": false,
+          "polar_histogram_display_style": "Bar",
+          "stack_offsets": null,
+          "values": [
+            1,
+            5,
+            1,
+            1
+          ],
+          "visible": true
+        }
+      ],
+      "schemaVersion": 4
+    },
+    "kind": "figure-scene",
+    "schemaVersion": 1
+  },
+  {
+    "createdAt": "2026-12-06T15:11:31.856606100+00:00",
+    "figure": {
+      "layout": {
+        "axesCols": 1,
+        "axesIndices": [
+          0
+        ],
+        "axesRows": 1
+      },
+      "metadata": {
+        "activeAxesIndex": 0,
+        "axesMetadata": [
+          {
+            "axesStyle": {
+              "visible": true
+            },
+            "axisEqual": false,
+            "boxEnabled": true,
+            "colorbarEnabled": false,
+            "colormap": "Parula",
+            "gridEnabled": true,
+            "legendEnabled": true,
+            "legendStyle": {
+              "visible": true
+            },
+            "minorGridEnabled": false,
+            "subtitleStyle": {
+              "visible": true
+            },
+            "title": "Error Bars",
+            "titleStyle": {
+              "visible": true
+            },
+            "xLabel": "X",
+            "xLabelStyle": {
+              "visible": true
+            },
+            "xLog": false,
+            "yLabel": "Y",
+            "yLabelStyle": {
+              "visible": true
+            },
+            "yLog": false,
+            "zLabelStyle": {
+              "visible": true
+            }
+          }
+        ],
+        "axisEqual": false,
+        "backgroundRgba": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "colorbarEnabled": false,
+        "colormap": "Parula",
+        "gridEnabled": true,
+        "legendEnabled": true,
+        "legendEntries": [
+          {
+            "colorRgba": [
+              0,
+              0.4,
+              0.8,
+              1
+            ],
+            "label": "Data",
+            "plotType": "error_bar"
+          }
+        ],
+        "minorGridEnabled": false,
+        "position": [
+          0,
+          0,
+          560,
+          420
+        ],
+        "title": "Error Bars",
+        "xLabel": "X",
+        "yLabel": "Y"
+      },
+      "plots": [
+        {
+          "axes_index": 0,
+          "cap_width": 6,
+          "color_rgba": [
+            0,
+            0.4,
+            0.8,
+            1
+          ],
+          "err_high": [
+            0.25,
+            0.5,
+            0.75,
+            1
+          ],
+          "err_low": [
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "kind": "error_bar",
+          "label": "Data",
+          "line_style": "Solid",
+          "line_width": 2,
+          "marker_edge_color": null,
+          "marker_face_color": null,
+          "marker_filled": null,
+          "marker_size": null,
+          "marker_style": null,
+          "orientation": "Vertical",
+          "visible": true,
+          "x": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "x_err_high": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "x_err_low": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "y": [
+            2,
+            4,
+            3,
+            5
+          ]
+        }
+      ],
+      "schemaVersion": 4
+    },
+    "kind": "figure-scene",
+    "schemaVersion": 1
+  },
+  {
+    "createdAt": "2026-12-06T15:11:31.856728400+00:00",
+    "figure": {
+      "layout": {
+        "axesCols": 1,
+        "axesIndices": [
+          0
+        ],
+        "axesRows": 1
+      },
+      "metadata": {
+        "activeAxesIndex": 0,
+        "axesMetadata": [
+          {
+            "axesStyle": {
+              "visible": true
+            },
+            "axisEqual": false,
+            "boxEnabled": true,
+            "colorbarEnabled": false,
+            "colormap": "Parula",
+            "gridEnabled": true,
+            "legendEnabled": true,
+            "legendStyle": {
+              "visible": true
+            },
+            "minorGridEnabled": false,
+            "subtitleStyle": {
+              "visible": true
+            },
+            "title": "Surface Plot",
+            "titleStyle": {
+              "visible": true
+            },
+            "xLabel": "X",
+            "xLabelStyle": {
+              "visible": true
+            },
+            "xLog": false,
+            "yLabel": "Y",
+            "yLabelStyle": {
+              "visible": true
+            },
+            "yLog": false,
+            "zLabelStyle": {
+              "visible": true
+            }
+          }
+        ],
+        "axisEqual": false,
+        "backgroundRgba": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "colorbarEnabled": false,
+        "colormap": "Parula",
+        "gridEnabled": true,
+        "legendEnabled": true,
+        "legendEntries": [],
+        "minorGridEnabled": false,
+        "position": [
+          0,
+          0,
+          560,
+          420
+        ],
+        "title": "Surface Plot",
+        "xLabel": "X",
+        "yLabel": "Y"
+      },
+      "plots": [
+        {
+          "alpha": 1,
+          "axes_index": 0,
+          "color_grid_rgba": null,
+          "color_limits": null,
+          "colormap": "Parula",
+          "flatten_z": false,
+          "image_mode": false,
+          "kind": "surface",
+          "label": null,
+          "shading_mode": "Smooth",
+          "visible": true,
+          "wireframe": false,
+          "x": [
+            0,
+            1
+          ],
+          "x_grid": null,
+          "y": [
+            0,
+            1
+          ],
+          "y_grid": null,
+          "z": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              2
+            ]
+          ]
+        }
+      ],
+      "schemaVersion": 4
+    },
+    "kind": "figure-scene",
+    "schemaVersion": 1
+  }
+]

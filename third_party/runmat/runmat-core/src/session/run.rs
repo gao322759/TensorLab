@@ -128,11 +128,19 @@ async fn load_dynamic_function(
                     entry.source_text == source_text && entry.project_revision == project_revision
                 })
                 .cloned();
+            // TensorLab fork (TL-L2-FILENAME-FUNC-VISIBILITY): MATLAB identifies an m-file by
+            // its FILE NAME; the file's first declared function is only the body that runs when
+            // the file name is called. Capture that entry-function name before companion
+            // statements are merged into this AST.
+            let mut entry_function_name: Option<String> = None;
+            let mut primary_function_names: HashSet<String> = HashSet::new();
             let registry = if let Some(entry) = cached {
                 debug!(
                     cache = "hit",
                     "reusing dynamically compiled function source"
                 );
+                entry_function_name = entry.entry_function_name.clone();
+                primary_function_names = entry.primary_function_names.clone();
                 entry.registry
             } else {
                 debug!(
@@ -151,6 +159,18 @@ async fn load_dynamic_function(
                         .with_identifier("RunMat:FunctionParseError")
                         .build()
                     })?;
+                primary_function_names = ast
+                    .body
+                    .iter()
+                    .filter_map(|stmt| match stmt {
+                        runmat_parser::Stmt::Function { name, .. } => Some(name.clone()),
+                        _ => None,
+                    })
+                    .collect();
+                entry_function_name = ast.body.iter().find_map(|stmt| match stmt {
+                    runmat_parser::Stmt::Function { name, .. } => Some(name.clone()),
+                    _ => None,
+                });
                 let mut companion = if let Some(context) = project_context.as_ref() {
                     super::compile::compose_project_compilation_context_async(context, compat)
                         .await
@@ -256,15 +276,37 @@ async fn load_dynamic_function(
                             source_text,
                             project_revision,
                             registry: Arc::clone(&registry),
+                            entry_function_name: entry_function_name.clone(),
+                            primary_function_names: primary_function_names.clone(),
                         },
                     );
                 registry
             };
 
             let leaf_name = name.rsplit('.').next().unwrap_or(name.as_str());
-            let function = registry
-                .resolve_name(&name)
-                .or_else(|| registry.resolve_name(leaf_name))
+            // TensorLab fork (TL-L2-FILENAME-FUNC-VISIBILITY, v2): MATLAB resolves a call to an
+            // m-file only against names DECLARED IN THAT FILE, and then runs that file's FIRST
+            // declared function when no declaration carries the called name. v1 consulted the
+            // shared registry first, so a sibling file's declaration could answer this call
+            // (polluted layout: 903) and names declared here but invisible to MATLAB were
+            // reachable too. The fallback order below is fixed and total: declarations of this
+            // file (requested name, then leaf name) -> this file's first declaration -> error.
+            // `declared_here` only filters membership: a miss yields None and falls through to
+            // the error branch, so no branch here can swallow a failure.
+            let declared_here = |candidate: &str| {
+                if primary_function_names.contains(candidate) {
+                    registry.resolve_name(candidate)
+                } else {
+                    None
+                }
+            };
+            let function = declared_here(&name)
+                .or_else(|| declared_here(leaf_name))
+                .or_else(|| {
+                    entry_function_name
+                        .as_deref()
+                        .and_then(|entry| registry.resolve_name(entry))
+                })
                 .ok_or_else(|| {
                     build_runtime_error(format!(
                         "Function source '{}' does not define '{name}'.",
@@ -787,6 +829,11 @@ impl RunMatSession {
         }
         let _pending_workspace_guard =
             runmat_vm::push_pending_workspace(execution_vars.clone(), assigned_snapshot.clone());
+        // P7 (TL-L5-NO-FAKE-ECHO): drop any workspace-assignment report left behind by a
+        // previous execution, so the failure-side echo filter below can only ever observe
+        // slots that this very execution really wrote (no publish happened => empty set =>
+        // nothing is echoed, which is the conservative outcome).
+        let _ = runmat_vm::take_updated_workspace_assigned_report();
         if self.verbose {
             debug!("HIR generated successfully");
         }
@@ -1168,10 +1215,23 @@ impl RunMatSession {
         self.stats.average_execution_time_ms =
             self.stats.total_execution_time_ms as f64 / self.stats.total_executions as f64;
 
+        // L5 (TL-L5-FAILED-RUN-VARS-BINDING): take the VM's post-execution workspace state
+        // exactly once, whatever the outcome. `WorkspaceStateGuard::drop` publishes it on the
+        // failure path too, and its `assigned` set grows live on every store, so it also tells
+        // us which names were really written before the error aborted the script.
+        let vm_workspace_state = runmat_vm::take_updated_workspace_state();
+        let vm_workspace_state = (!used_jit).then_some(vm_workspace_state).flatten();
+        // Same single-take rule for the per-execution assigned/removed report: the P7 echo filter
+        // below is the only consumer and it only needs it when execution failed, so taking it once
+        // here (instead of a second `take` further down) keeps exactly the previous semantics --
+        // `take_updated_workspace_assigned_report` is consuming and can only be taken once.
+        let workspace_assigned_report = if error.is_some() {
+            runmat_vm::take_updated_workspace_assigned_report()
+        } else {
+            None
+        };
         // Update variable names mapping and function definitions if execution was successful
         if error.is_none() {
-            let vm_workspace_state = runmat_vm::take_updated_workspace_state();
-            let vm_workspace_state = (!used_jit).then_some(vm_workspace_state).flatten();
             if let Some(workspace_state) = vm_workspace_state {
                 let mutated_names = workspace_state.names;
                 let assigned = workspace_state.assigned;
@@ -1287,6 +1347,45 @@ impl RunMatSession {
                     println!("Updated 'ans' to var_id {}", var_id);
                 }
             }
+        } else if let Some(workspace_state) = vm_workspace_state.as_ref() {
+            // L5 (TL-L5-FAILED-RUN-VARS-BINDING): MATLAB keeps every variable that was fully
+            // assigned before the error aborted the script, and so must we. Publish exactly the
+            // names the VM reports as written *this* execution:
+            // * `workspace_state.names` is the compile-time name table of the whole program and
+            //   `prepare_variable_array_for_execution` pre-fills every slot with
+            //   `Value::Num(0.0)`, so publishing all of them would invent variables MATLAB never
+            //   creates (`c` in `c = a * missing_var_q`, `B` in `B = A * [1 2]`).
+            // * `workspace_state.assigned` grows on every store and is seeded with the names the
+            //   session already had, so it is exactly "written before the failure ∪ pre-existing".
+            // Nothing is ever removed here, not even what an executed `clear` removed. Measured
+            // 2026-12-09 on this build: honouring `WorkspaceAssignedReport::removed_names` deletes a
+            // *pre-existing* session variable (`x = 7` in the session, then a failing script that
+            // runs `clear x`) only on the API `run_path` path; the same script reached through the
+            // m-level `run(...)` builtin -- which is what the CLI REPL and MCP `eval` use -- keeps
+            // it, because the nested execution's report is overwritten by the outer frame's empty
+            // report in `LAST_WORKSPACE_ASSIGNED_REPORT`. Deleting it therefore fixes one surface
+            // and splits CLI from MCP, which is worse than the uniform gap; MATLAB does delete it,
+            // so the gap is registered in REPORT.md ("known deviations") together with the vm-layer
+            // fix it needs (merge the reports in `WorkspaceStateGuard::drop` instead of replacing).
+            // A variable created *and* cleared inside the same failing script needs no handling
+            // here: `clear` removes it from `assigned`, so the loop below already skips it.
+            for (name, slot) in &workspace_state.names {
+                if !workspace_state.assigned.contains(name.as_str()) {
+                    continue;
+                }
+                if *slot >= self.variable_array.len() {
+                    continue;
+                }
+                let value = self.variable_array[*slot].clone();
+                self.bind_workspace_slot(name.clone(), *slot);
+                self.workspace_values.insert(name.clone(), value);
+            }
+            if debug_trace {
+                debug!(
+                    published_after_failure = ?self.workspace_values.keys().collect::<Vec<_>>(),
+                    "[repl] failed-run publish"
+                );
+            }
         }
 
         if self.verbose {
@@ -1318,6 +1417,23 @@ impl RunMatSession {
             }
         }
 
+        // P7 (TL-L5-NO-FAKE-ECHO): `display_var_ids` is collected statically from the HIR
+        // assignment targets, so it also lists slots of a statement that failed before it could
+        // store anything. Those slots still hold the `Value::Num(0.0)` placeholder, so echoing
+        // them invents results MATLAB never shows. When execution failed, only echo slots that
+        // the VM actually wrote during this execution (`assigned_ids_this_execution`).
+        // A successful execution keeps the previous behaviour untouched.
+        let failed_execution_assigned_ids: Option<HashSet<usize>> = if error.is_some() {
+            Some(
+                workspace_assigned_report
+                    .as_ref()
+                    .map(|report| report.ids.clone())
+                    .unwrap_or_default(),
+            )
+        } else {
+            None
+        };
+
         if !is_semicolon_suppressed
             && (!display_var_ids.is_empty()
                 || matches!(final_stmt_emit, FinalStmtEmitDisposition::NeedsFallback)
@@ -1328,20 +1444,29 @@ impl RunMatSession {
         {
             if display_var_ids.is_empty() {
                 if let Some(value) = result_value.as_ref() {
-                    let label = last_emit_var_index(&bytecode)
-                        .and_then(|var_id| id_to_name.get(&var_id).cloned())
-                        .or_else(|| {
-                            determine_display_label_from_context(
-                                display_context.single_assign_var,
-                                &id_to_name,
-                                is_expression_stmt,
-                                display_context.single_stmt_non_assign,
-                            )
-                        });
-                    runmat_runtime::console::record_value_output(label.as_deref(), value);
+                    // P7: with a failed execution there is no per-slot assignment information for
+                    // this label-less fallback, so it must stay silent too (see the filter below).
+                    if failed_execution_assigned_ids.is_none() {
+                        let label = last_emit_var_index(&bytecode)
+                            .and_then(|var_id| id_to_name.get(&var_id).cloned())
+                            .or_else(|| {
+                                determine_display_label_from_context(
+                                    display_context.single_assign_var,
+                                    &id_to_name,
+                                    is_expression_stmt,
+                                    display_context.single_stmt_non_assign,
+                                )
+                            });
+                        runmat_runtime::console::record_value_output(label.as_deref(), value);
+                    }
                 }
             } else {
                 for var_id in display_var_ids {
+                    if let Some(assigned_ids) = failed_execution_assigned_ids.as_ref() {
+                        if !assigned_ids.contains(&var_id) {
+                            continue;
+                        }
+                    }
                     if let (Some(label), Some(display_value)) =
                         (id_to_name.get(&var_id), self.variable_array.get(var_id))
                     {
@@ -1419,7 +1544,11 @@ impl RunMatSession {
 
         let suppress_public_value =
             is_expression_stmt && matches!(final_stmt_emit, FinalStmtEmitDisposition::Suppressed);
-        let public_value = if is_semicolon_suppressed || suppress_public_value {
+        // P7: a failed execution produces no value. Without this, `result_value` (which on the
+        // failure path can only hold a never-assigned slot's `Value::Num(0.0)` placeholder) leaks
+        // out as an anonymous display event, and hosts that fall back to `display_events` when the
+        // console buffer is empty render a bare `0` for a statement that failed.
+        let public_value = if error.is_some() || is_semicolon_suppressed || suppress_public_value {
             None
         } else {
             result_value

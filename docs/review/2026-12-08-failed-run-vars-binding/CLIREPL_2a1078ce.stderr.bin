@@ -1,0 +1,10 @@
+Error (line 1): Undefined function: undefined_fn_xyz
+[VM 121.0 ms]
+Error: undefined variable 'x'
+[VM 0.3 ms]
+Error (line 1): run: lowering error: undefined variable 'missing_var_q'
+[VM 25.0 ms]
+Error: undefined variable 'a'
+[VM 0.2 ms]
+[VM 26.0 ms]
+Error: 4 REPL line(s) failed in a non-interactive session (stdin is not a terminal); exiting 1

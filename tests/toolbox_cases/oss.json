@@ -1,0 +1,203 @@
+{
+  "category": "oss",
+  "functions": [
+    {
+      "name": "ispc",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=ispc(); y=[double(a) 0];",
+        "a=ispc(); y=[double(a) double(a)];",
+        "y=[double(ispc()) 0];"
+      ],
+      "boundary": [
+        "y=[double(ispc()) 0];",
+        "y=[double(ispc()) double(ispc())];"
+      ],
+      "abnormal": [
+        "y=ispc(1);",
+        "y=ispc('x');"
+      ],
+      "note": "Windows 主机恒 true。"
+    },
+    {
+      "name": "isunix",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=isunix(); y=[double(a) 0];",
+        "a=isunix(); y=[double(a) double(a)];",
+        "y=[double(isunix()) 0];"
+      ],
+      "boundary": [
+        "y=[double(isunix()) 0];",
+        "y=[double(isunix()) double(isunix())];"
+      ],
+      "abnormal": [
+        "y=isunix(1);",
+        "y=isunix('x');"
+      ],
+      "note": "Windows 主机恒 false。"
+    },
+    {
+      "name": "ismac",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=ismac(); y=[double(a) 0];",
+        "a=ismac(); y=[double(a) double(a)];",
+        "y=[double(ismac()) 0];"
+      ],
+      "boundary": [
+        "y=[double(ismac()) 0];",
+        "y=[double(ismac()) double(ismac())];"
+      ],
+      "abnormal": [
+        "y=ismac(1);",
+        "y=ismac('x');"
+      ],
+      "note": "非 macOS 主机恒 false。"
+    },
+    {
+      "name": "computer",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=double(computer());",
+        "y=[numel(computer()) 0];",
+        "y=double(computer());"
+      ],
+      "boundary": [
+        "y=double(computer());",
+        "y=[numel(computer()) 0];"
+      ],
+      "abnormal": [
+        "y=computer(1);",
+        "y=computer('bad');"
+      ],
+      "note": "Windows 64 位返回 'PCWIN64'。"
+    },
+    {
+      "name": "dos",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "[s,o]=dos('echo hello'); y=[s double(strtrim(o))];",
+        "[s,o]=dos('echo abc'); y=[s double(strtrim(o))];",
+        "s=dos('exit 5'); y=[s 0];"
+      ],
+      "boundary": [
+        "s=dos('cd'); y=[s 0];",
+        "[s,o]=dos('echo 123'); y=[s double(strtrim(o))];"
+      ],
+      "abnormal": [
+        "y=dos();",
+        "y=dos('echo hi','bogus');"
+      ],
+      "note": "m 层包装内核 `system`。R2026a/TensorLab 都会给输出加换行（MATLAB 'hello\\n'，本内核 'hello\\r\\n'）→ 比较前先 `strtrim` 再取 double 码；`exit 5` 返回状态 5。第二参只接受 '-echo'，'bogus' 报错。"
+    },
+    {
+      "name": "unix",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "[s,o]=unix('echo hello'); y=[s double(strtrim(o))];",
+        "[s,o]=unix('echo xyz'); y=[s double(strtrim(o))];",
+        "[s,o]=unix('cd'); y=[s 0];"
+      ],
+      "boundary": [
+        "[s,o]=unix('echo 42'); y=[s double(strtrim(o))];",
+        "s=unix('exit 2'); y=[s 0];"
+      ],
+      "abnormal": [
+        "y=unix();",
+        "y=unix('echo hi','bogus');"
+      ],
+      "note": "m 层包装内核 `system`；Windows 上 R2026a 的 unix 也可执行（实测 echo 返回 0）。比较前 `strtrim` 去掉本内核的 CRLF。"
+    },
+    {
+      "name": "cmdsep",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "s=cmdsep(); y=double(char(s));",
+        "s=cmdsep(); y=[numel(char(s)) 0];",
+        "y=[numel(cmdsep()) 0];"
+      ],
+      "boundary": [
+        "s=cmdsep(); y=double(char(s));",
+        "y=[numel(cmdsep()) numel(char(cmdsep()))];"
+      ],
+      "abnormal": [
+        "y=cmdsep(1);",
+        "y=cmdsep('x');"
+      ],
+      "note": "R2026a 实测本机 `cmdsep()` 返回 **string 标量 \"&&\"**（class string、size 1×1、numel=1、char(s)='&&'、double(s(1))=NaN）。用例比较 char 码 [38 38] 与 numel。"
+    },
+    {
+      "name": "matlabProcessID",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "p=matlabProcessID; y=[double(p>0) double(isinteger(p))];",
+        "p=matlabProcessID(); y=[double(p>0) double(p<1e9)];",
+        "a=matlabProcessID; b=matlabProcessID; y=[double(a==b) double(a>0)];"
+      ],
+      "boundary": [
+        "p=matlabProcessID; y=[double(p>=1) double(p<=4294967295)];",
+        "p=matlabProcessID; q=double(p); y=[double(q==round(q)) 0];"
+      ],
+      "abnormal": [
+        "y=matlabProcessID(1);",
+        "y=matlabProcessID('x');"
+      ],
+      "note": "runmat-runtime 内核 builtin（io/repl_fs/host.rs）：返回当前进程 id 的 **uint64** 标量（R2026a 实测 class=uint64）；带参数报 MATLAB:maxrhs。**用例写法注意**：RunMat 的 `class()` 返回 string，`isequal(class(p),'uint64')` 恒 false → 改用 `isinteger(p)` 判定整数类。"
+    },
+    {
+      "name": "beep",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=beep('off'); b=beep('on'); c=beep('off'); y=[double(isequal(a,'off')) double(isequal(b,'on')) double(isequal(c,'off'))];",
+        "a=beep('on'); b=beep; y=[double(isequal(a,'on')) double(isequal(b,'on'))];",
+        "beep('on'); a=beep; y=[double(ischar(a)) double(numel(a)>=2)];"
+      ],
+      "boundary": [
+        "beep('off'); a=beep('off'); y=[double(isequal(a,'off')) 0];",
+        "beep('on'); y=[1 1];"
+      ],
+      "abnormal": [
+        "y=beep('bogus');",
+        "y=beep('on','off');"
+      ],
+      "note": "内核 builtin（io/repl_fs/host.rs）：返回 char 当前状态 'on'/'off'（R2026a 实测 `b=beep` 返回 char）；`beep('on'|'off')` 设置并返回新状态；非法选项报 MATLAB:badopt、多参报 maxrhs；实际发声为 no-op。"
+    }
+  ]
+}

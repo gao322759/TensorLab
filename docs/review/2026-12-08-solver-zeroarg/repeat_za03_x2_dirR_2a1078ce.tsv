@@ -1,0 +1,8 @@
+#meta captured_at=2026-12-08 22:48:37
+#meta exe=F:\软件开发\TensorLab\target\artifacts\tensorlab-index-overrun-2a1078ce-20261208-195823.exe
+#meta exe_sha256=2A1078CEA45ABBC97090BF07CE96CDE856D053E8FCE24152BF552E6F86E9B61F
+#meta case=F:\软件开发\TensorLab\docs\review\2026-12-08-solver-zeroarg\dirR\za03_sa_named_vec.m
+#meta workdir=F:\软件开发\TensorLab\docs\review\2026-12-08-solver-zeroarg\dirR
+run	exit	stdout_bytes	stdout_sha256	stderr_first_line	stdout_text
+1	0	84	7ED0B8F07583056565A6C028CF84E87210A1281AD7CFAFAC8D98DD0B8CDCE71A	[VM 1061.0 ms]<LF>	Z03_START<LF>Z03_ID RunMat:NotEnoughInputs<LF>Z03_MSG Not enough input arguments.<LF>Z03_END<LF>
+2	0	84	7ED0B8F07583056565A6C028CF84E87210A1281AD7CFAFAC8D98DD0B8CDCE71A	[VM 1157.0 ms]<LF>	Z03_START<LF>Z03_ID RunMat:NotEnoughInputs<LF>Z03_MSG Not enough input arguments.<LF>Z03_END<LF>

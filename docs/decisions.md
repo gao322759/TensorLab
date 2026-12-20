@@ -36,6 +36,11 @@ L0-L4（矩阵类型、值模型、解析器、求值器原型）。随后用户
 **影响**：`tools/xtask` 的层表同步更新；`tl-commands` 的 `Engine` 成为对内唯一的执行入口。
 命名见 [architecture.md](architecture.md) §三。
 
+**影响与现行状态（2026-12-02 补记，不改上文决策原文）**：
+- ✅ 已落地：`crates/` 下**不存在** `tl-runtime`；`tools/xtask/src/main.rs:17` 的 LAYERS 为 `("tl-kernel", 2)`。
+- ⚠ 文档侧曾滞后：`AGENTS.md` 层表长期仍写 `tl-runtime`，已于 2026-12-02 改为 `tl-kernel`；`docs/architecture.md` 分层图本就写 `tl-kernel`（两处现已一致）。
+- ⚠ 遗留（另案，不在本 ADR 范围）：`tl-mesh` 在 workspace 内但**不在** LAYERS 表（被 `is_app()` 归为 app），归属待裁决。
+
 ---
 
 ## ADR-003 控制台回显以内核 `streams` 为唯一来源
@@ -190,6 +195,11 @@ path = "src/main.rs"
 **影响**：零额外成本获得变量值预览；超出 16 元素只能看到前 16 个。
 要突破此限制需走内核 `materialize_variable` + `WorkspaceSliceOptions`（"变量编辑器"，v0.2 范围）。
 
+**影响与现行状态（2026-12-02 补记，不改上文决策原文）**：
+- ✅ 决策仍现行：上限 16 由内核常量决定（`crates/tl-kernel/src/lib.rs:299` 注释指向 runmat-core `workspace::emit` 的 `WORKSPACE_PREVIEW_LIMIT`），`tl-kernel` 侧不做二次截断。
+- ⚠ 口径提示：文档中曾出现"预览上限 128"的另一种说法，本轮在 `docs/architecture.md`、`docs/cli.md` 中**未找到该说法出处**；以代码常量 16 为准，若他处仍写 128 应回改。
+- ⏳ 未做：变量编辑器（`materialize_variable` + `WorkspaceSliceOptions`）仍为零实现，属后续任务。
+
 ---
 
 ## ADR-012 工具箱缺口以纯 m-script 文件交付（不 fork 内核）
@@ -247,3 +257,89 @@ path = "src/main.rs"
   `workspace_snapshot()` 生成变量面板，因此不受影响
 - ⚠️ 桌面端 `run` IPC 已增加可选 `path`（UI 传 `currentPath`）：已保存脚本的编辑器缓冲区
   可用同目录 classdef；未保存缓冲区仍走 Text。REPL/MCP `eval` 无路径，classdef 仍不可用
+
+**影响与现行状态（2026-12-02 补记，不改上文决策原文）**：
+- ✅ 已落地：`tl-kernel::Engine::run_path` / `run_at` 存在；`tl_commands::run_file`、`run_all_demos`、MCP `run`、桌面 `run`（带 `path`）均走 Path 或 `run_at`。
+- ⚠ 未接线（决策第 2 条中的一项）：`tl_interpreter::run_file_ok` 定义在 `crates/tl-interpreter/src/lib.rs:12`，全仓**无其他调用点**（`grep -rn "run_file_ok" --include=*.rs` 仅命中该定义）——即该入口改造完成但无人使用，属 L4 接线缺口。
+- ⏳ 未做：`zpk`/`pid` 等模型对象本身仍未实现，classdef 目前只被测试与用户 m 代码使用。
+
+---
+
+## ADR-014 MEX 透明调用走「编译期通用包装」（路线 A），不等待上游运行期注册 API
+
+**状态**：已采纳（2026-12-06 定稿；本层提出，跨组追认由 Leader 在人工评审门裁决）
+
+**背景**：`docs/gaps.md` 长期把 MEX 记为「仅能加载/探测」，并把透明 m 调用（`foo(x)`）归因于
+「RunMat 不提供宿主函数注册 API」。2026-12-06 用可用工具链实跑两次探针后，该归因被证伪/收窄
+（证据：`crates/tl-kernel/tests/mex_probe.rs`、真实二进制 `mex load` 实跑，汇总见
+`docs/review/2026-12-06-kernel-3verdicts.md` §二）：
+
+1. **链接期注册是通的**：`inventory::submit!(BuiltinFunction::new(...))` 注册的 `tl_mexprobe`
+   被 m 代码 `x = tl_mexprobe()` 按名调到并返回 42 —— 探针输出
+   `K12-VERDICT: callable`，`1 passed; 1 ignored`。⇒「宿主函数完全不可注册」为假。
+2. **运行期注册仍缺**：`RuntimeBuiltinBinding` native 侧只有编译期 inventory（`submit` 仅
+   `wasm32` 有 thread-local 实现），无 `register`/`insert` 类运行期插入入口。
+3. **加载与入口探测已可用**：9 KB 测试 cdylib（导出 `mexFunction`）经 `mex load` 实测
+   `entry mexFunction found at 0x7ff88a051000`；对照 `kernel32.dll` 输出
+   `entry mexFunction NOT found`。
+4. **`mxArray` ABI 仍为零实现**（全仓仅 `crates/tl-mex/src/lib.rs` 注释提及），
+   且 MATLAB 二进制布局未公开，照抄违反 clean-room 红线。
+
+**决策**：MEX 透明调用采用 **路线 A：编译期通用包装**。
+1. 新增一个通用包装层：把某个 MEX 的 `mexFunction(nlhs, plhs, nrhs, prhs)` 适配成一个
+   Rust 函数，经 `inventory::submit!(BuiltinFunction::new(...))` 注册为同名内置函数，
+   **静态编译进 TensorLab 二进制**。m 侧即按名调用（`foo(x)`），无需运行期注册 API。
+2. 参数/返回值走 TensorLab 自有 marshalling（`runmat_value::Value` ↔ 自有 `mxArray` 形状），
+   **不引入 MATLAB `mxArray` 布局**。
+3. `tl-mex` 保留现有能力：`MexLibrary::load` 动态库加载 + `mexFunction` 入口探测
+   （`mex load <path>`），作为「包装前的可行性/入口校验」步骤。
+
+**适用范围**
+- 需要把既有原生扩展（C/C++/Rust 编译出的 `.mex*`/`.dll`/`.so`）接入 TensorLab m 代码时。
+- 可接受「新增一个 MEX 需要重新编译 TensorLab（或编译成独立包装 crate 静态链入）」的场景。
+
+**不适用范围**
+- **运行期热插拔**（不重编译就 `dlopen` 后按名调用）：路线 A 做不到，需路线 B。
+- **二进制级 MEX 兼容**（直接吃 MATLAB 官方 `.mexw64`，`mxArray` 布局互通）：做不到，
+  需路线 C（clean-room 自研 ABI）。
+- 需要 MATLAB `mexFunction` 语义完全等价（含 `mxArray` 类型体系、引用计数）的场景。
+
+**前提条件**
+- 包装层与 MEX 之间的数据 marshalling 需显式定义（当前无 `mxArray` ABI）；
+- 入口存在性先用 `mex load <path>` 校验（探针已可用）；
+- 若走独立包装 crate，需按分层门挂在 L6 `tl-mex` 之下，不得让 L0–L2 反向依赖。
+
+**被否备选（记录在案，附否决理由）**
+
+| 备选 | 内容 | 否决理由 |
+|---|---|---|
+| 被否表述 ① | 「MEX 仅能加载/探测」= 透明调用必须等上游 | 与探针结论冲突：链接期包装链路已被实测打通（`callable`），不需要等上游 |
+| 被否表述 ② | 「宿主函数不能注册」 | 实测为假：链接期 `inventory` 注册可被 m 按名调用并返回正确值 |
+| 被否路线 B 作**唯一**路线 | 只等上游提供 native 运行期插入 API | 阻塞在外部依赖、无时间表；路线 A 已可落地 ⇒ B 降级为**中期增强**（落地后支持热插拔），不作为前置 |
+| 被否路线 C 作**近期**路线 | 先自研 `mxArray` ABI 再热加载 | 二进制布局未公开、clean-room 成本与风险最高；先做 A 即可覆盖「接入既有原生扩展」的主诉求 ⇒ C 保留为**长期**项，仅在需要二进制级兼容时启动 |
+
+**影响**
+- ✅ 路线可行性已验证：**关键环节**（链接期 `inventory` 注册 → m 按名调用 → 返回值正确）已由
+  `mex_probe` 实测打通（返回 42）；入口探测已由 `mex load` 真 DLL 实测打通。
+- ⏳ **包装层本身尚未实现**：把 `mexFunction` ↔ `runmat_value::Value` 的 marshalling 写出来、
+  并接到具体 MEX，是一个待派发的实现任务（本 ADR 只定路线，不宣称已可用）。
+- ⚠️ 每个 MEX 需一次编译期登记；**无运行期热插拔**。
+- ⚠️ `mex_probe.rs` 的 `#[ignore] k12_probe_expected_callable_once_fixed` 可作为路线 A
+  落地后的验收用例转正（它断言的正是「按名调用成功且值正确」）。
+- ❌ 不承诺「直接加载 MATLAB 官方 `.mexw64` 并在 m 里透明调用」——那需要路线 C。
+
+**改动清单（逐处落地，2026-12-06）**
+
+| 文件 | 位置 | 改动 |
+|---|---|---|
+| `docs/decisions.md` | 本 ADR-014 | 新增：决策、适用范围/不适用范围/前提、被否备选与理由 |
+| `docs/gaps.md` | B2 行 | 首列「MEX 仅能加载/探测」→「路线 A 落地；热插拔仍缺」；正文改为改判结论 + 指向本 ADR，原文标注作废 |
+| `docs/gaps.md` | K12 行 | 首列补「链接期注册可用 + 走路线 A」；正文追加本 ADR 指针与被否备选清单 |
+| `docs/roadmap.md` | §2「MEX 接口」 | 「仍受阻：未提供注册 API」→ 路线 A 已定稿 + 仍缺热插拔/ABI |
+| `docs/roadmap.md` | P0 第 4 条 | 「与内核团队确认注册 API 路线图」→ 按路线 A 落地包装层，B/C 降为中期/长期 |
+| `docs/architecture.md` | L6 层图行 | 「透明调用待内核注册 API」→「透明调用按 ADR-014 走编译期包装」 |
+| `docs/development.md` | crate 清单 tl-mex 行 | 「桩（v0.2 实现）」→「动态库加载/入口探测桥（v0.2）+ 透明调用按 ADR-014」 |
+| `README.md` | 特性列表「MEX 加载桥」 | 补「透明 m 调用按编译期通用包装路线推进（ADR-014）」 |
+
+不改（历史快照，保留原貌）：`docs/releases/v0.2.md`、`docs/review/2026-12-0*` 系列、
+`docs/testing/toolbox-report.md.bak-*`；`docs/host-commands.md` 的 `mex load` 行为描述未变，无需改。

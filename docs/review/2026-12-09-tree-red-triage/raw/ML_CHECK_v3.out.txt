@@ -1,0 +1,7 @@
+ML2_SS_CLASS ss
+ML2_SS_NUMERATOR ERROR 未识别类 'ss' 的方法、属性或字段 'Numerator'。
+ML2_SS_DENOMINATOR ERROR 未识别类 'ss' 的方法、属性或字段 'Denominator'。
+ML2_C2D_SS 0.904837418 0.09516258196 1 0
+ML2_FREQS_N1 numel_h=1 numel_w=1 w=10
+ML2_FREQS_N2 numel_h=2 numel_w=2 w=[0.01;10]
+ML2_FREQS_DEFAULT numel_h=200 w_first=0.01 w_last=10

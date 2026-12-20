@@ -381,8 +381,8 @@ impl MatrixInput {
                 return Err(ishermitian_error_with_detail(
                     &ISHERMITIAN_ERROR_INVALID_INPUT,
                     format!(
-                        "unsupported input type {:?}; expected numeric or logical matrix",
-                        other
+                        "unsupported input type {}; expected numeric or logical matrix",
+                        crate::builtins::introspection::class::class_name_for_value(&other)
                     ),
                 ));
             }
@@ -552,8 +552,8 @@ fn value_into_tensor_for(value: Value) -> BuiltinResult<Tensor> {
         other => Err(ishermitian_error_with_detail(
             &ISHERMITIAN_ERROR_INVALID_INPUT,
             format!(
-                "unsupported input type {:?}; expected numeric or logical values",
-                other
+                "unsupported input type {}; expected numeric or logical values",
+                crate::builtins::introspection::class::class_name_for_value(&other)
             ),
         )),
     }

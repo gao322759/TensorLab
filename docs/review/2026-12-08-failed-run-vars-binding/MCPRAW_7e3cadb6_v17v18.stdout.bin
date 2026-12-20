@@ -1,0 +1,8 @@
+{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"tools":{}},"protocolVersion":"2025-06-18","serverInfo":{"name":"tensorlab","version":"0.7.0"}}}
+{"id":2,"jsonrpc":"2.0","result":[{"text":"ERROR: undefined variable 'missing_var_q'\n","type":"text"}]}
+{"id":3,"jsonrpc":"2.0","result":[{"text":"[]","type":"text"}]}
+{"id":4,"jsonrpc":"2.0","result":[{"text":"ERROR: undefined variable 'a'\n","type":"text"}]}
+{"id":5,"jsonrpc":"2.0","result":[{"text":"ERROR: Undefined function: undefined_fn_exp\n","type":"text"}]}
+{"id":6,"jsonrpc":"2.0","result":[{"text":"[\n  {\n    \"name\": \"b\",\n    \"className\": \"double\",\n    \"shape\": [\n      1,\n      1\n    ],\n    \"bytes\": 8,\n    \"preview\": \"6\",\n    \"isGpu\": false\n  }\n]","type":"text"}]}
+{"id":7,"jsonrpc":"2.0","result":[{"text":"ERROR: undefined variable 'ans'\n","type":"text"}]}
+{"id":8,"jsonrpc":"2.0","result":[{"text":"b = 6\n","type":"text"}]}

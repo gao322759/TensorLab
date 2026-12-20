@@ -198,8 +198,8 @@ fn value_into_tensor_for(value: Value) -> BuiltinResult<Tensor> {
         other => Err(symrcm_error_with_detail(
             &SYMRCM_ERROR_INVALID_INPUT,
             format!(
-                "unsupported input type {:?}; expected numeric or logical values",
-                other
+                "unsupported input type {}; expected numeric or logical values",
+                crate::builtins::introspection::class::class_name_for_value(&other)
             ),
         )),
     }

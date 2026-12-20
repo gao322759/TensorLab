@@ -1,0 +1,47 @@
+{
+  "probe_id": "P6_PEEK",
+  "side": "TL",
+  "label": "v2final-C6BAF980",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-v2final-C6BAF980-20261208-220605.exe",
+  "cmd_argv": [
+    "run",
+    "docs\\review\\2026-12-08-rerun-10fail-triage\\probes\\p6_addpref_peek.m",
+    "--timeout-ms",
+    "60000"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab",
+  "exit_code": 0,
+  "signal": null,
+  "elapsed_ms": 377,
+  "stdout": {
+    "bytes": 14,
+    "sha256": "19109729E335B338BF491DBE5BE4B3E89C3F01BCA2A878F3BBC4929D9EAC6CE0",
+    "lf": 1,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "5045454B206973707265663D300A",
+    "visibleLatin1": "PEEK ispref=0\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "PEEK ispref=0\\n",
+    "first16Hex": "5045454B206973707265663D300A",
+    "last16Hex": "5045454B206973707265663D300A"
+  },
+  "stderr": {
+    "bytes": 13,
+    "sha256": "C4FCCE9493E33F05678F25D9D2FCCCD953C019B4D74ABC69DA50018D7BAE15B6",
+    "lf": 1,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "5B564D2033302E30206D735D0A",
+    "visibleLatin1": "[VM 30.0 ms]\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "[VM 30.0 ms]\\n",
+    "first16Hex": "5B564D2033302E30206D735D0A",
+    "last16Hex": "5B564D2033302E30206D735D0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-rerun-10fail-triage\\raw\\P6_PEEK.TL.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-rerun-10fail-triage\\raw\\P6_PEEK.TL.err.bin"
+  },
+  "judgement": null
+}

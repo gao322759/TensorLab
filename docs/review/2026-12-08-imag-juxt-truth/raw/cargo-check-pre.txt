@@ -1,0 +1,8 @@
+cargo.exe :     Checking runmat-parser v0.6.2 (F:\杞欢寮€鍙慭TensorLab\third_party\runmat\runmat-parser)
+所在位置 行:5 字符: 8
++ $out = & $cargo check -p runmat-parser --message-format short 2>&1 |  ...
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (    Checking ru...\runmat-parser):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.16s

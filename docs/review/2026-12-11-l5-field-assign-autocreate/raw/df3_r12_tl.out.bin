@@ -1,0 +1,8 @@
+DF3BEGIN
+D3_before class=double size=[0  3] numel=0
+D3 id=[RunMat:StoreMember]
+D3 msg=[StoreMember on non-object]
+D4_before class=double size=[0  0] numel=0
+D4 id=[RunMat:StoreMember]
+D4 msg=[StoreMember on non-object]
+DF3END

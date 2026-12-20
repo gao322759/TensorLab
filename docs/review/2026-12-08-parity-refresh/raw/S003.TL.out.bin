@@ -1,0 +1,20 @@
+@@900040:pagetranspose	CAUGHT	pagetranspose: expected exactly one input argument
+@@900041:pink	NOERROR	
+@@900042:polyval	CAUGHT	expected at least 2 args, got 0
+@@900043:qrinsert	CAUGHT	Not enough input arguments.
+@@900044:rcond	CAUGHT	expected 1 args, got 0
+@@900045:regexptranslate	CAUGHT	Not enough input arguments.
+@@900046:rmpath	CAUGHT	at least one folder must be specified
+@@900047:schur	CAUGHT	Not enough input arguments.
+@@900048:sign	CAUGHT	expected 1 args, got 0
+@@900049:spfun	CAUGHT	Not enough input arguments.
+@@900050:stackedplot	CAUGHT	stackedplot: expected table, timetable, vector, or matrix data
+@@900051:strmatch	CAUGHT	Not enough input arguments.
+@@900052:substruct	CAUGHT	Not enough input arguments.
+@@900053:table2array	CAUGHT	expected 1 args, got 0
+@@900054:timeit	CAUGHT	expected at least 1 args, got 0
+@@900055:triplequad	CAUGHT	Not enough input arguments.
+@@900056:unique	CAUGHT	expected at least 1 args, got 0
+@@900057:vectorize	CAUGHT	Not enough input arguments.
+@@900058:winqueryreg	CAUGHT	expected root, key, and optional value name
+@@900059:xscale	NOERROR	

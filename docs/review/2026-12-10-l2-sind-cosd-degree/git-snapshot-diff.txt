@@ -1,0 +1,29 @@
+# line-by-line diff: pre vs post (third_party/runmat working tree)
+pre=.\git-snapshot-pre.txt
+pre_captured_at=2026-12-10 22:10:59 +08:00
+pre_head=64ac33b3f17c0303f08e7453eaf1ce3f78e83131
+post=.\git-snapshot-post.txt
+post_captured_at=2026-12-10 23:29:21 +08:00
+post_head=64ac33b3f17c0303f08e7453eaf1ce3f78e83131
+
+## index triple pre vs post (side evidence: nobody ran git add)
+pre_index_bytes=523701 pre_index_sha256=802D27A6D331F8F5EF58C014CAD8617EBDAF2414960FFB820C56186958F0A42E
+post_index_bytes=523701 post_index_sha256=802D27A6D331F8F5EF58C014CAD8617EBDAF2414960FFB820C56186958F0A42E
+INDEX_IDENTICAL=True
+
+## positive control carried over
+pre_C1=PASS post_C1=PASS
+
+## B-section line diff
+added_count=3
++  M third_party/runmat/runmat-runtime/src/builtins/math/trigonometry/cosd.rs
++  M third_party/runmat/runmat-runtime/src/builtins/math/trigonometry/degree_helpers.rs
++  M third_party/runmat/runmat-runtime/src/builtins/math/trigonometry/sind.rs
+removed_count=0
+
+## verdict
+added_only_targets=True
+added_equals_three=True
+removed_zero=True
+DIFF_VERDICT=OK
+rule=OK requires added==3 target .rs lines, removed==0, INDEX_IDENTICAL=True

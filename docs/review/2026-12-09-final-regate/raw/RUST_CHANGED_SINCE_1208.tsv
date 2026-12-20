@@ -1,0 +1,20 @@
+# Rust 侧（crates\ + apps\）自 2026-12-08 00:00 起 mtime 更新的文件清单
+# 口径：Get-ChildItem -Include *.rs,Cargo.toml，排除 target\；bytes=Length；sha256 全采
+# 用途：为 TL-FINAL-REGATE 的「文件级 diff·按模块列出」提供事实底稿；**这只是 mtime 筛选，不等于 diff 内容**
+# SAMPLED_AT=
+# 限定（Leader 05:55 要求并列写入）—— 本清单**不能**被读成「内核没修」或「这些就是全部改动」，三条路径未排除：
+#   ① 修复可能落在**子目录模块**而非 lib.rs 本身（如 crates\tl-kernel\src\<子目录>\*.rs）
+#   ② 修复可能落在 **.m 侧**（toolbox 层），本清单只扫 crates\ + apps\
+#   ③ **mtime 可被搬旧**（kernel-notes 坑 36-补）：有人回填或工具改写会掩盖改动
+# 故本清单只能作**候选变更集**，用于与各单自报的文件清单交叉核对；缺项须回问当事人，不得由本清单反推结论。
+2026-12-09 05:52:40.000
+# CUTOFF=
+2026-12-08 00:00:00
+# COUNT=
+5
+rel	bytes	mtime	sha256
+apps\tl-cli\src\main.rs	20911	2026-12-08 23:09:02	771F415990E0DFB0752B8A8FC25389CB16154EFEB8138DD86BBC67C0E71A3ACE
+apps\tl-cli\tests\cli.rs	15249	2026-12-08 06:02:36	111331B5131358CD71C6ED9171773F83D17172E0DF218FE6EB4D410F65CB7746
+apps\tl-mcp-server\src\main.rs	12075	2026-12-08 06:13:41	1F6B8B43DFFA0BFCC8BDA095946EB99B415B7D1E969C5E7AB4889CABFB97C703
+crates\tl-commands\tests\adversarial.rs	33837	2026-12-08 20:29:28	0D5BF70F49383C3D3A55D4BC3585A874DBA83F87D8DBC74A9918CC89409CFFD1
+crates\tl-types\src\payload.rs	5789	2026-12-08 06:02:37	43DADF46E088EEADBF7D59B384DF94DFF5F1E5ED035D9EB6505DE2597F8B0B0E

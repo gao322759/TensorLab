@@ -1,0 +1,45 @@
+{
+  "probe_id": "P4_LSQLIN",
+  "side": "ML",
+  "label": "R2026a",
+  "bin_path": "D:\\Program Files\\MATLAB\\R2026a\\bin\\win64\\MATLAB.exe",
+  "cmd_argv": [
+    "-batch",
+    "run('docs/review/2026-12-08-rerun-10fail-triage/probes/p4_lsqlin_rankdef.m')"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab",
+  "exit_code": 0,
+  "signal": null,
+  "elapsed_ms": 16179,
+  "stdout": {
+    "bytes": 433,
+    "sha256": "95E96A07F01579A9CA0C4629078C7897317850A1C700B304C79E54D421D0A128",
+    "lf": 11,
+    "crlf": 11,
+    "endsLF": true,
+    "hex": "5B08E8ADA6E5918A3A20E7A7A9E4BA8FEFBC8CE7A7A9203D2031EFBC8C746F6C203D2020332E323633333736652D3135E380825D08200D0A5B083E20E4BD8DE7BDAEEFBC9A6465636F6D706F736974696F6E2F7761726E4966496C6C436F6E646974696F6E65642028E7ACAC2037313220E8A18C290D0AE4BD8DE7BDAE3A205C2028E7ACAC2033393620E8A18C290D0AE4BD8DE7BDAE3A206C73716C696E2028E7ACAC2032353920E8A18C290D0AE4BD8DE7BDAE3A2070345F6C73716C696E5F72616E6B6465662028E7ACAC203420E8A18C290D0AE4BD8DE7BDAE3A2072756E2028E7ACAC2031303020E8A18C295D08200D0A4C535120783D332E353030303030303030303030303031332C30207265736E6F726D3D31372E352065663D310D0A4C535120616C743120783D312E37352C312E3735207265736E6F726D3D31372E350D0A4C535120616C743220783D332E352C30207265736E6F726D3D31372E350D0A4C535120636F6C5F657175616C3D3120636F6C6D61786162735F646966663D300D0A4C53512072616E6B5F6D616E75616C3D312073756D5F783D332E353030303030303030303030303031330D0A",
+    "visibleLatin1": "[\\x08è­¦å: ç§©äºï¼ç§© = 1ï¼tol =  3.263376e-15ã]\\x08 \\r\\n[\\x08> ä½ç½®ï¼decomposition/warnIfIllConditioned (ç¬¬ 712 è¡)\\r\\nä½ç½®: \\ (ç¬¬ 396 è¡)\\r\\nä½ç½®: lsqlin (ç¬¬ 259 è¡)\\r\\nä½ç½®: p4_lsqlin_rankdef (ç¬¬ 4 è¡)\\r\\nä½ç½®: run (ç¬¬ 100 è¡)]\\x08 \\r\\nLSQ x=3.5000000000000013,0 resnorm=17.5 ef=1\\r\\nLSQ alt1 x=1.75,1.75 resnorm=17.5\\r\\nLSQ alt2 x=3.5,0 resnorm=17.5\\r\\nLSQ col_equal=1 colmaxabs_diff=0\\r\\nLSQ rank_manual=1 sum_x=3.5000000000000013\\r\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "[\\x08警告: 秩亏，秩 = 1，tol =  3.263376e-15。]\\x08 \\r\\n[\\x08> 位置：decomposition/warnIfIllConditioned (第 712 行)\\r\\n位置: \\ (第 396 行)\\r\\n位置: lsqlin (第 259 行)\\r\\n位置: p4_lsqlin_rankdef (第 4 行)\\r\\n位置: run (第 100 行)]\\x08 \\r\\nLSQ x=3.5000000000000013,0 resnorm=17.5 ef=1\\r\\nLSQ alt1 x=1.75,1.75 resnorm=17.5\\r\\nLSQ alt2 x=3.5,0 resnorm=17.5\\r\\nLSQ col_equal=1 colmaxabs_diff=0\\r\\nLSQ rank_manual=1 sum_x=3.5000000000000013\\r\\n",
+    "first16Hex": "5B08E8ADA6E5918A3A20E7A7A9E4BA8F",
+    "last16Hex": "30303030303030303030303031330D0A"
+  },
+  "stderr": {
+    "bytes": 0,
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "lf": 0,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "",
+    "visibleLatin1": "",
+    "utf8Valid": true,
+    "visibleUtf8": "",
+    "first16Hex": "",
+    "last16Hex": ""
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-rerun-10fail-triage\\raw\\P4_LSQLIN.ML.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-rerun-10fail-triage\\raw\\P4_LSQLIN.ML.err.bin"
+  },
+  "judgement": null
+}

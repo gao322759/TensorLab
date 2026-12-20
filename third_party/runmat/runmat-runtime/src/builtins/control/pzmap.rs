@@ -19,6 +19,7 @@ use crate::builtins::common::spec::{
 };
 use crate::builtins::control::tf_model::{output_complex_column, TfModel, EPS, SS_CLASS, TF_CLASS};
 use crate::builtins::control::type_resolvers::pzmap_type;
+use crate::builtins::introspection::class::class_name_for_value;
 use crate::builtins::plotting::style::{parse_line_style_args, LineStyleParseOptions};
 use crate::{BuiltinResult, RuntimeError};
 
@@ -276,7 +277,10 @@ impl PoleZeroMap {
             }
             other => {
                 return Err(pzmap_error(
-                    format!("pzmap: expected a tf or ss object, got {other:?}"),
+                    format!(
+                        "pzmap: expected a tf or ss object, got {}",
+                        class_name_for_value(&other)
+                    ),
                     &PZMAP_ERROR_INVALID_MODEL,
                 ));
             }

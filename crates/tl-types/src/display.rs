@@ -6,6 +6,11 @@
 
 use runmat_value::Value;
 
+/// 稀疏回显的非零元素预览上限：超过后以「… (N more nonzero entries not shown)」收尾。
+/// 口径与变量面板预览一致（`tl-kernel` 的 `WORKSPACE_PREVIEW_ELEMENTS`），避免大稀疏
+/// 矩阵把控制台刷屏；这**不是**数据截断——`RunReport`/序列化形状不受影响。
+const SPARSE_PREVIEW_ENTRIES: usize = 64;
+
 /// 类名（用于回显头与变量面板）
 pub fn class_name(v: &Value) -> String {
     match v {
@@ -167,6 +172,49 @@ pub fn body_text(v: &Value) -> String {
         }
         Value::MException(e) => format!("MException {}: {}", e.identifier, e.message),
         Value::Closure(c) => format!("@{} <closure>", c.function_name),
+        // P2-1：稀疏矩阵回显。此前落到兜底分支只输出 `<double>`，非零值与下标全部丢失。
+        // 语义与内核 `SparseTensor` 的 Display 对齐（`runmat-value/src/array/sparse.rs:21-51`）：
+        // 头部 `R×C <class> sparse matrix with N nonzero entries`，随后每条非零元素
+        // `  (row,col)  value`（1-based、列主序）。两处差异：① nnz==0 用 MATLAB 的
+        // `All zero sparse: R×C`；② 超过 `SPARSE_PREVIEW_ENTRIES` 条按预览上限截断。
+        // 数值仍委托内核 `format_number`，因此 format short/long 联动不丢。
+        Value::SparseTensor(t) => {
+            let nnz = t.nnz();
+            if nnz == 0 {
+                return format!("All zero sparse: {}x{}", t.rows, t.cols);
+            }
+            let mut out = format!(
+                "{}x{} {} sparse matrix with {} nonzero entries\n\n",
+                t.rows,
+                t.cols,
+                t.class_name(),
+                nnz
+            );
+            let mut shown = 0usize;
+            'preview: for col in 0..t.cols {
+                for idx in t.col_ptrs[col]..t.col_ptrs[col + 1] {
+                    if shown == SPARSE_PREVIEW_ENTRIES {
+                        break 'preview;
+                    }
+                    let Some(row) = t.row_indices.get(idx).copied() else {
+                        continue;
+                    };
+                    let value = t
+                        .get(row, col)
+                        .map(fmt_num)
+                        .unwrap_or_else(|| fmt_num(f64::NAN));
+                    out.push_str(&format!("  ({},{})  {}\n", row + 1, col + 1, value));
+                    shown += 1;
+                }
+            }
+            if nnz > shown {
+                out.push_str(&format!(
+                    "  … ({} more nonzero entries not shown)\n",
+                    nnz - shown
+                ));
+            }
+            out.trim_end().to_string()
+        }
         other => format!("<{}>", class_name(other)),
     }
 }
@@ -337,5 +385,129 @@ mod tests {
         let m = echo_line("A", &tensor(vec![1.0, 2.0, 3.0, 4.0], vec![2, 2]));
         assert!(m.contains("A ="), "{m}");
         assert!(m.contains("2x2 array"), "{m}");
+    }
+    // ---------------------------------------------------------------- P2-1 稀疏回显
+    /// CSC 构造助手：`entries` = [(row0, col0, value)]，1-based 打印在断言里核。
+    fn sparse(rows: usize, cols: usize, entries: &[(usize, usize, f64)]) -> Value {
+        let mut col_ptrs = vec![0usize; cols + 1];
+        let mut row_indices = Vec::new();
+        let mut values = Vec::new();
+        for col in 0..cols {
+            // CSC 要求每列内 row_indices 单调递增；测试入参是「随手顺序」，这里按行排序。
+            let mut column: Vec<(usize, f64)> = entries
+                .iter()
+                .filter(|(_, c, _)| *c == col)
+                .map(|&(row, _, v)| (row, v))
+                .collect();
+            column.sort_by_key(|&(row, _)| row);
+            for (row, v) in column {
+                row_indices.push(row);
+                values.push(v);
+            }
+            col_ptrs[col + 1] = row_indices.len();
+        }
+        Value::SparseTensor(
+            runmat_value::SparseTensor::new(rows, cols, col_ptrs, row_indices, values)
+                .expect("valid sparse structure"),
+        )
+    }
+
+    #[test]
+    fn body_text_renders_sparse_nonzeros_instead_of_placeholder() {
+        // (1,1)=1.5、(3,2)=-2、(2,3)=NaN、(1,3)=Inf
+        let v = sparse(
+            3,
+            3,
+            &[
+                (0, 0, 1.5),
+                (2, 1, -2.0),
+                (1, 2, f64::NAN),
+                (0, 2, f64::INFINITY),
+            ],
+        );
+        let text = body_text(&v);
+        assert!(
+            text.contains("3x3 double sparse matrix with 4 nonzero entries"),
+            "sparse header missing:\n{text}"
+        );
+        assert!(
+            text.contains("(1,1)") && text.contains(runmat_value::format_number(1.5).as_str()),
+            "expect non-zero value at (1,1):\n{text}"
+        );
+        assert!(text.contains("(3,2)"), "expect index (3,2):\n{text}");
+        assert!(text.contains("-2"), "expect negative value -2:\n{text}");
+        // 关键回归：不能再退化成兜底占位符
+        assert!(
+            !text.contains("<double>"),
+            "sparse must not degrade to `<double>`:\n{text}"
+        );
+    }
+
+    #[test]
+    fn body_text_renders_sparse_nan_and_inf_entries() {
+        let v = sparse(2, 2, &[(0, 0, f64::NAN), (1, 1, f64::INFINITY)]);
+        let text = body_text(&v);
+        assert!(text.contains("NaN"), "expect NaN rendered:\n{text}");
+        assert!(text.contains("Inf"), "expect Inf rendered:\n{text}");
+        // 与内核格式化一致（不是硬编码字符串）
+        assert_eq!(runmat_value::format_number(f64::NAN), "NaN");
+        assert_eq!(runmat_value::format_number(f64::INFINITY), "Inf");
+    }
+
+    #[test]
+    fn body_text_sparse_zero_matrix_uses_all_zero_header() {
+        let v = sparse(5, 4, &[]);
+        assert_eq!(body_text(&v), "All zero sparse: 5x4");
+    }
+
+    #[test]
+    fn body_text_sparse_respects_format_long() {
+        let v = sparse(1, 1, &[(0, 0, 1.5)]);
+        // 先把两种模式下的「期望文本」都取到，最后再断言，避免中途 panic 把线程本地
+        // display format 留在 Long 上污染同线程的其它用例。
+        runmat_value::set_display_format(runmat_value::FormatMode::Long);
+        let long_text = body_text(&v);
+        let long_expected = runmat_value::format_number(1.5);
+        runmat_value::set_display_format(runmat_value::FormatMode::Short);
+        let short_text = body_text(&v);
+        let short_expected = runmat_value::format_number(1.5);
+
+        assert_ne!(
+            long_expected, short_expected,
+            "sanity: long 与 short 对 1.5 的格式化必须不同"
+        );
+        assert!(
+            long_text.contains(&long_expected),
+            "format long 下稀疏回显必须用内核格式化：期望含 {long_expected:?}，实际 long_text={long_text:?}"
+        );
+        assert!(
+            short_text.contains(&short_expected),
+            "format short 下稀疏回显必须用内核格式化：期望含 {short_expected:?}，实际 short_text={short_text:?}"
+        );
+    }
+
+    #[test]
+    fn body_text_sparse_truncates_preview_beyond_limit() {
+        // 1x200 全非零：预览上限 64 条 + 省略行
+        let entries: Vec<(usize, usize, f64)> =
+            (0..200).map(|c| (0usize, c, (c + 1) as f64)).collect();
+        let v = sparse(1, 200, &entries);
+        let text = body_text(&v);
+        let listed = text
+            .lines()
+            .filter(|l| l.trim_start().starts_with("(1,"))
+            .count();
+        assert_eq!(
+            listed, SPARSE_PREVIEW_ENTRIES,
+            "preview must list exactly {SPARSE_PREVIEW_ENTRIES} entries, got {listed}"
+        );
+        assert!(
+            text.contains("more nonzero entries not shown"),
+            "expect truncation notice:\n{text}"
+        );
+        assert!(
+            text.contains("200 nonzero entries"),
+            "header must report the real nnz, not the truncated count:\n{text}"
+        );
     }
 }

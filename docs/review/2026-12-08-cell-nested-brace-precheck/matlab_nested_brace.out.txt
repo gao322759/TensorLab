@@ -1,0 +1,16 @@
+@MATLAB_VER 26.1.0.3203278 (R2026a)
+@CASE n1_var_brace_nospace
+@ERR 类型为 double 的变量不支持使用花括号进行索引。 | id=MATLAB:cellRefFromNonCell
+@CASE n1b_cell_var_brace_nospace
+size=1 1 numel=1
+e1 class=double
+e1 val=7
+@CASE n2_comma_nested
+size=1 2 numel=2
+inner_size=1 2
+@CASE n3_number_brace_nospace
+@ERR 错误: 文件: F:\软件开发\TensorLab\docs\review\2026-12-08-cell-nested-brace-precheck\n3_number_brace_nospace.m 行: 2 列: 7
+ 意外的 '{'。调用函数或对变量进行索引时，请使用圆括号。否则，请检查不匹配的分隔符。 | id=MATLAB:m_improper_grouping
+@CASE n4_index_control
+v=1
+@DONE

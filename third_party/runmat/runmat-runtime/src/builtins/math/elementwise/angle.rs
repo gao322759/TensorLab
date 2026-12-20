@@ -221,7 +221,7 @@ fn angle_tensor(tensor: Tensor) -> BuiltinResult<Tensor> {
             NumericStorage::F64(values.into_iter().map(|re| angle_scalar(re, 0.0)).collect())
         }
         NumericStorage::F32(values) => {
-            NumericStorage::F32(values.into_iter().map(|re| 0.0_f32.atan2(re)).collect())
+            NumericStorage::F32(values.into_iter().map(|re| angle_scalar_f32(re)).collect())
         }
         _ => {
             return Err(builtin_error_with_detail(
@@ -262,8 +262,29 @@ fn angle_complex_tensor(ct: ComplexTensor) -> BuiltinResult<Value> {
 }
 
 #[inline]
+// R2026a truth (truth/truth_probe2.out.txt, sha256 207B93FA...0A8B9B):
+//   angle(0) = 0, angle(-0) = 0, angle(-0-0i) = 0, angle(-1e-320) = 3.1415926535897931
+// Control group in the same run: 1/(-0) = -Inf (so -0 really arrives) and
+// atan2(0,-0) = 0 there, while IEEE atan2(+0,-0) = +pi.
+// Hence the predicate is "re and im are BOTH (any-signed) zero -> +0"; a plain
+// im.atan2(re) would return pi for angle(-0). TL already returns 0 from its own
+// atan2(0,-0) builtin, so this is an internal inconsistency, not a MATLAB quirk.
 fn angle_scalar(re: f64, im: f64) -> f64 {
+    if re == 0.0 && im == 0.0 {
+        return 0.0;
+    }
     im.atan2(re)
+}
+
+// Precondition (fixed by review decision): the only caller is angle_tensor's F32
+// branch, which serves REAL input only (NumericStorage::F32(values)), so checking
+// re alone is equivalent here. If an f32 complex path is ever added, this must be
+// widened to the f64 predicate (re == 0.0 && im == 0.0) or the two predicates drift.
+fn angle_scalar_f32(re: f32) -> f32 {
+    if re == 0.0 {
+        return 0.0;
+    }
+    0.0_f32.atan2(re)
 }
 
 #[cfg(test)]

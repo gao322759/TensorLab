@@ -11,6 +11,10 @@ function [h, p, ci] = ttest(x, m, alpha)
         m double = 0
         alpha double = 0.05
     end
+    % R2026a: stats:ttest:BadAlpha — ALPHA must be a scalar strictly inside (0,1).
+    if numel(alpha) ~= 1 || ~(alpha > 0) || ~(alpha < 1)
+        error('ttest:BadAlpha', 'alpha must be a scalar strictly between 0 and 1');
+    end
     x = reshape(x, numel(x), 1);
     n = numel(x);
     xbar = mean(x);

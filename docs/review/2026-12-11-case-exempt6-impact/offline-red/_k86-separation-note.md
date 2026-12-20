@@ -1,0 +1,1 @@
+- **另立单提示（2026-12-11T05:45，platform-eng 记；**本条只装「比较结果类型错」这一条**，不并案）**：3×3 `predict_int16_poisson` 崩在 Knuth 循环 `idx2 = idx2(t(idx2) > g(idx2))` 的路径（见 `WIRING2-LOC-R1.md` §5、`.tmp\wiring2\loc1.stdout.txt`），与本条 `==`/`~=` 返回 `double` 的机制**是否同源，现为「未确认」**；toolbox-lead 已请 Leader 裁第二单的措辞（「待确认·推断」还是「未定因」），**裁前本号不写第二单**。⇒ 读本条的人不得据此认定「两条都查清了」。

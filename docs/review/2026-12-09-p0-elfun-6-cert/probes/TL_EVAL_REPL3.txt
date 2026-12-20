@@ -1,0 +1,10 @@
+TensorLab 0.7.0 (kernel: RunMat 0.6.2) — type 'help' for host commands
+>> 2
+[VM 473.0 ms]
+>> Error (line 1): dynamic workspace builtin requires VM workspace context
+[VM 314.0 ms]
+>> Error: undefined variable 'w'
+[VM 2.5 ms]
+>> Error: undefined variable 'w'
+[VM 0.2 ms]
+>> Error: 3 REPL line(s) failed in a non-interactive session (stdin is not a terminal); exiting 1

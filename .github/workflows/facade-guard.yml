@@ -1,0 +1,58 @@
+name: facade-guard
+
+# P1-5b 门面绕行守卫：apps 只能经 `tl_commands` 门面跑代码，不得直接摸内核。
+# .rs 规则 V1–V5（RunMatSession / runmat_core / tl_kernel / run_source* / 非门面上下文的 engine.run）→ 失败。
+# Cargo.toml 规则 V6（tl-kernel / runmat-* 依赖声明）：源码零引用但依赖已就位 = 绕门面的现成入口，
+#   默认只告警（待清理死依赖），--strict 才失败；strict 步骤当前 continue-on-error，死依赖删除后去掉该行。
+#
+# 与 docs-retrieval-boundary.yml 同构：纯 Python，无 cargo、无构建，十几秒完成。
+# 判定：有违规 → 脚本退出码 1 → job 失败（不是只警告）。
+
+on:
+  push:
+    paths:
+      - "apps/**"
+      - "tools/check_facade_bypass.py"
+      - ".github/workflows/facade-guard.yml"
+  pull_request:
+    paths:
+      - "apps/**"
+      - "tools/check_facade_bypass.py"
+      - ".github/workflows/facade-guard.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  facade-guard:
+    name: facade-guard (apps must go through tl_commands)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 1) 语法自检（避免脚本本身坏了却看不出原因）
+      - name: py_compile
+        run: python3 -m py_compile tools/check_facade_bypass.py
+
+      # 2) 可失败自测：注入违规文件必须变红、清理后必须变绿
+      - name: Self-test (red on injected violation, green after cleanup)
+        run: python3 tools/check_facade_bypass.py --self-test
+
+      # 3) 实际扫描：有 .rs 违规或白名单腐坏 → rc=1 → job 失败
+      - name: Scan apps for facade bypass
+        run: python3 tools/check_facade_bypass.py --verbose
+
+      # 4) 严格模式：把 Cargo.toml 里的内核依赖声明也算失败（发布闸）。
+      #    当前 apps/tl-cli、apps/tl-mcp-server 各有一条待删除的 `tl-kernel` 死依赖，
+      #    清理需要编译环境验证（等 P0A gates raw 回传后做），故暂设 continue-on-error：
+      #    日志里仍然是红的可见告警，但不会让 CI 长期挂着一条谁都无法修的失败。
+      #    **删掉那两条依赖后，请移除 continue-on-error，让它成为真正的阻塞闸。**
+      - name: Strict scan (kernel dependency declarations block the release gate)
+        continue-on-error: true
+        run: python3 tools/check_facade_bypass.py --strict

@@ -1,0 +1,12 @@
+[1/6] 04:18:38 tensorlab cot ... done 1.3s/140s
+[2/6] 04:18:39 tensorlab csc ... done 1.1s/140s
+[3/6] 04:18:41 tensorlab csch ... done 1.1s/140s
+[4/6] 04:18:42 tensorlab nthroot ... done 1.1s/140s
+[5/6] 04:18:43 tensorlab sec ... done 1.1s/140s
+[6/6] 04:18:44 tensorlab cplxpair ... done 1.2s/140s
+> MATLAB R2026a (42 cases)
+  batch 1/1 (42 cases)
+
+42 passed, 0 failed, 0 timeout, 0 crash, 0 warn, 0 known, 0 known-case, 0 skipped
+report -> F:\软件开发\TensorLab\docs\testing\toolbox-report.md
+trace  -> F:\软件开发\TensorLab\target\toolbox-tests\run-trace-20261209-041838.jsonl / run-trace-functions-20261209-041838.json

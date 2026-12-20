@@ -1,0 +1,44 @@
+#meta source=tl_fmt_B3569631.tsv + verify_post.ps1 (CF2C95FB)
+cell | exe_exit | stdout_bytes | stdout_sha8 | in_denominator | verdict
+m0_s01_scalar | 0 | 10 | 14529EAB | yes | GAP_NOT_JUDGED (ruling item 3 undecided)
+m0_s02_mat2 | 0 | 23 | B1D55C73 | yes | MATCH_JUDGED
+m0_s03_pi | 0 | 15 | C0D7C0B7 | yes | GAP_NOT_JUDGED (ruling item 3 undecided)
+m0_s04_row | 0 | 19 | 913F5838 | yes | MATCH_JUDGED
+m0_s05_tiny | 0 | 19 | E39930B2 | yes | GAP_NOT_JUDGED (ruling item 3 undecided)
+m0_s06_assign | 0 | 8 | 4B8C04EB | yes | GAP_NOT_JUDGED (ruling item 3 undecided)
+m0_s07_two_blocks | 0 | 23 | B1D55C73 | yes | MATCH_JUDGED
+mc_s01_scalar | 0 | 8 | 2F53D30B | yes | MATCH_JUDGED
+mc_s02_mat2 | 0 | 20 | 7464B93B | yes | MATCH_JUDGED
+mc_s03_pi | 0 | 13 | 551B104B | yes | MATCH_JUDGED
+mc_s04_row | 0 | 16 | 6B7391C6 | yes | MATCH_JUDGED
+mc_s05_tiny | 0 | 17 | 13A5C8B6 | yes | MATCH_JUDGED
+mc_s06_assign | 0 | 6 | F4C52436 | yes | MATCH_JUDGED
+mc_s07_two_blocks | 0 | 20 | 7464B93B | yes | MATCH_JUDGED
+ml_s01_scalar | 0 | 10 | 14529EAB | yes | GAP_NOT_JUDGED (ruling item 3 undecided)
+ml_s02_mat2 | 0 | 23 | B1D55C73 | yes | MATCH_JUDGED
+ml_s03_pi | 0 | 15 | C0D7C0B7 | yes | GAP_NOT_JUDGED (ruling item 3 undecided)
+ml_s04_row | 0 | 19 | 913F5838 | yes | MATCH_JUDGED
+ml_s05_tiny | 0 | 19 | E39930B2 | yes | GAP_NOT_JUDGED (ruling item 3 undecided)
+ml_s06_assign | 0 | 8 | 4B8C04EB | yes | GAP_NOT_JUDGED (ruling item 3 undecided)
+ml_s07_two_blocks | 0 | 23 | B1D55C73 | yes | MATCH_JUDGED
+m0_x01_display | 0 | 6 | 5A361FF4 | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+m0_x02_disp | 0 | 2 | F0B5C2C2 | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+m0_x03_fprintf | 0 | 4 | 969E5B31 | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+m0_x04_format_reset | 0 | 10 | 14529EAB | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+m0_x05_compact_then_loose | 0 | 10 | 14529EAB | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+mc_x01_display | 0 | 6 | 5A361FF4 | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+mc_x02_disp | 0 | 2 | F0B5C2C2 | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+mc_x03_fprintf | 0 | 4 | 969E5B31 | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+mc_x04_format_reset | 0 | 10 | 14529EAB | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+mc_x05_compact_then_loose | 0 | 10 | 14529EAB | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+ml_x01_display | 0 | 6 | 5A361FF4 | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+ml_x02_disp | 0 | 2 | F0B5C2C2 | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+ml_x03_fprintf | 0 | 4 | 969E5B31 | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+ml_x04_format_reset | 0 | 10 | 14529EAB | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+ml_x05_compact_then_loose | 0 | 10 | 14529EAB | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+m0_y01_compact_then_long | 0 | 24 | 61ABBDD1 | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+m0_y02_loose_then_short | 0 | 15 | C0D7C0B7 | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+mc_y01_compact_then_long | 0 | 24 | 61ABBDD1 | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+mc_y02_loose_then_short | 0 | 15 | C0D7C0B7 | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+ml_y01_compact_then_long | 0 | 24 | 61ABBDD1 | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)
+ml_y02_loose_then_short | 0 | 15 | C0D7C0B7 | no | QUALITATIVE (x/y grid; identical-across-modes by script body or other exit)

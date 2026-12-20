@@ -1,0 +1,17 @@
+EMAPBEGIN
+E1_Num5 id=[RunMat:StoreMember] msg=[StoreMember on non-object]
+E2_NumNeg id=[RunMat:StoreMember] msg=[StoreMember on non-object]
+E3_NumNaN id=[RunMat:StoreMember] msg=[StoreMember on non-object]
+E4_Int16_5 id=[RunMat:StoreMember] msg=[StoreMember on non-object]
+E5_Char id=[RunMat:StoreMember] msg=[StoreMember on non-object]
+E6_Closure id=[RunMat:StoreMember] msg=[StoreMember on non-object]
+E8_Tensor0x3 id=[RunMat:StoreMember] msg=[StoreMember on non-object]
+E9_Bool id=[RunMat:StoreMember] msg=[StoreMember on non-object]
+E10_Cell1 ok class=cell numel=1
+E11_CellEmpty ok class=cell numel=0
+E12_Struct ok class=struct numel=1
+E14_Num0 ok class=struct numel=1
+S1_set5 id=[RunMat:set:InvalidArgument] msg=[set: invalid argument: set: unsupported or invalid plotting handle]
+S2_setInt16 id=[RunMat:set:InvalidArgument] msg=[set: invalid argument: set: unsupported or invalid plotting handle]
+S3_setNeg id=[RunMat:set:InvalidArgument] msg=[set: invalid argument: set: unsupported or invalid plotting handle]
+EMAPEND

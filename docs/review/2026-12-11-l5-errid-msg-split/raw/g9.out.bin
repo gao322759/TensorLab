@@ -1,0 +1,4 @@
+BEGIN g9
+ID=[cannot convert LogicalArray(LogicalArray { data: [1, 0, 1, 0, 1, 0, 1, 0, 1], shape]
+MSG=[[9, 1] }) to f64]
+END g9

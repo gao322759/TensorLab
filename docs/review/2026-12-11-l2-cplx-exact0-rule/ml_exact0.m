@@ -1,0 +1,23 @@
+% exact0-rule probe (R2026a): complex(A)*complex(B) cells, single source = ruler
+fprintf('P1 re=%.17g im=%.17g\n', real(complex(Inf,Inf)*complex(0,0)), imag(complex(Inf,Inf)*complex(0,0)));
+fprintf('P2 re=%.17g im=%.17g\n', real(complex(NaN,0)*complex(Inf,Inf)), imag(complex(NaN,0)*complex(Inf,Inf)));
+fprintf('P3 re=%.17g im=%.17g\n', real(complex(0,Inf)*complex(1,0)), imag(complex(0,Inf)*complex(1,0)));
+fprintf('P4 re=%.17g im=%.17g\n', real(complex(0,0)*complex(Inf,Inf)), imag(complex(0,0)*complex(Inf,Inf)));
+fprintf('P5 re=%.17g im=%.17g\n', real(complex(0,Inf)*complex(0,1)), imag(complex(0,Inf)*complex(0,1)));
+fprintf('P6 re=%.17g im=%.17g\n', real(complex(-Inf,0)*complex(0,1)), imag(complex(-Inf,0)*complex(0,1)));
+fprintf('P7 re=%.17g im=%.17g\n', real(complex(Inf,0)*complex(0,1)), imag(complex(Inf,0)*complex(0,1)));
+fprintf('P8 re=%.17g im=%.17g\n', real(complex(Inf,0)*complex(0,Inf)), imag(complex(Inf,0)*complex(0,Inf)));
+fprintf('P9 re=%.17g im=%.17g\n', real(complex(0,Inf)*complex(Inf,0)), imag(complex(0,Inf)*complex(Inf,0)));
+fprintf('P10 re=%.17g im=%.17g\n', real(complex(Inf,Inf)*complex(Inf,Inf)), imag(complex(Inf,Inf)*complex(Inf,Inf)));
+fprintf('P11 re=%.17g im=%.17g\n', real(complex(0,0)*complex(0,0)), imag(complex(0,0)*complex(0,0)));
+fprintf('P12 re=%.17g im=%.17g\n', real(complex(-Inf,0)*complex(0,Inf)), imag(complex(-Inf,0)*complex(0,Inf)));
+fprintf('N1 re=%.17g im=%.17g\n', real(complex(NaN,NaN)*complex(1,0)), imag(complex(NaN,NaN)*complex(1,0)));
+fprintf('N2 re=%.17g im=%.17g\n', real(complex(NaN,Inf)*complex(0,1)), imag(complex(NaN,Inf)*complex(0,1)));
+fprintf('N3 re=%.17g im=%.17g\n', real(complex(Inf,NaN)*complex(0,0)), imag(complex(Inf,NaN)*complex(0,0)));
+fprintf('N4 re=%.17g im=%.17g\n', real(complex(1,Inf)*complex(0,0)), imag(complex(1,Inf)*complex(0,0)));
+fprintf('N5 re=%.17g im=%.17g\n', real(complex(NaN,0)*complex(0,0)), imag(complex(NaN,0)*complex(0,0)));
+fprintf('N6 re=%.17g im=%.17g\n', real(complex(0,0)*complex(NaN,NaN)), imag(complex(0,0)*complex(NaN,NaN)));
+fprintf('N7 re=%.17g im=%.17g\n', real(complex(2,Inf)*complex(0,0)), imag(complex(2,Inf)*complex(0,0)));
+fprintf('N8 re=%.17g im=%.17g\n', real(complex(Inf,0)*complex(Inf,0)), imag(complex(Inf,0)*complex(Inf,0)));
+fprintf('R1 ctrl real Inf*0 re=%.17g\n', Inf*0);
+fprintf('MATLAB_VERSION=%s\n', version);

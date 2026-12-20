@@ -17,7 +17,8 @@ use crate::builtins::common::spec::{
 };
 use crate::builtins::common::tensor;
 use crate::builtins::math::optim::common::{
-    call_function, lookup_option, option_f64, option_string, vector_to_value,
+    call_function, lookup_option, option_f64, option_string, option_value_is_empty,
+    vector_to_value,
 };
 use crate::builtins::math::optim::type_resolvers::nonlinear_solve_type;
 use crate::{build_runtime_error, BuiltinResult, RuntimeError};
@@ -663,10 +664,27 @@ fn option_bool(options: Option<&StructValue>, field: &str, default: bool) -> Bui
     let Some(options) = options else {
         return Ok(default);
     };
-    let Some(value) = lookup_option(options, field) else {
-        return Ok(default);
-    };
-    bool_value(field, value)
+    if let Some(value) = lookup_option(options, field) {
+        if !option_value_is_empty(value) {
+            return bool_value(field, value);
+        }
+    }
+    // R2026a keeps `GradObj` as its own field name, so a struct built by
+    // `optimset('GradObj','on')` carries `GradObj` and never
+    // `SpecifyObjectiveGradient`. Accept either spelling, but let an explicitly
+    // set `SpecifyObjectiveGradient` win: that is exactly the precedence the
+    // pre-change path had (the old alias mapping stored everything under
+    // `SpecifyObjectiveGradient`), so this cannot introduce a behaviour change
+    // when both are present. Only this builtin's reader is widened; the shared
+    // `canonical_option_name` alias table is deliberately left untouched.
+    if field.eq_ignore_ascii_case("SpecifyObjectiveGradient") {
+        if let Some(value) = lookup_option(options, "GradObj") {
+            if !option_value_is_empty(value) {
+                return bool_value("GradObj", value);
+            }
+        }
+    }
+    Ok(default)
 }
 
 fn bool_value(field: &str, value: &Value) -> BuiltinResult<bool> {

@@ -1153,7 +1153,7 @@ fn invalid_axes_shaped_handle_member_access_reports_non_object() {
     let input = "bad_axes_handle = 1049575; bad_axes_handle.Title = 'bad';";
     let err = execute_source(input).expect_err("invalid axes store should fail");
     assert!(
-        err.to_string().contains("StoreMember on non-object"),
+        err.to_string().contains("无法执行赋值，因为类型为 double 的变量不支持使用点进行索引。"),
         "unexpected error: {err:?}"
     );
 }

@@ -709,6 +709,13 @@ async fn run_interpreter_inner(
     CALL_COUNTS.with(|cc| {
         *cc.borrow_mut() = call_counts.clone();
     });
+    // F1 (TL-L5-RUN-PATH-STALE-SLOT): the interpreter loop lives inside an inner async scope so
+    // that the workspace can be synchronised on the FAILURE path as well (see the matching
+    // `Ok(())` / `.await` / `outcome?` at the end of this function). Before this change the
+    // session only received the written values when execution succeeded, so a failing statement
+    // made already-completed assignments read back as the `Value::Num(0.0)` placeholder.
+    // The wrapped body is intentionally left at its original indentation to keep the diff small.
+    let outcome: VmResult<()> = async {
     let _workspace_guard = interp_engine::prepare_workspace_guard(
         &bytecode.var_names,
         &mut vars,
@@ -1128,7 +1135,14 @@ async fn run_interpreter_inner(
             }
         }
     }
+        // F1 (TL-L5-RUN-PATH-STALE-SLOT): end of the inner scope wrapping the interpreter loop.
+        // Synchronising below runs for both outcomes, so a failure no longer discards the values
+        // written by statements that already completed.
+        Ok(())
+    }
+    .await;
     sync_initial_vars(initial_vars, &vars);
+    outcome?;
     Ok(InterpreterOutcome::Completed(vars))
 }
 

@@ -1,0 +1,84 @@
+# 纳管前快照（BEFORE `git add`）
+
+> 生成时刻 **2026-12-11T04:09**；起因：team-leader 2026-12-11 04:08 要求「纳管前逐项 bytes+sha256 落盘，将来才能证明纳管时就是这些字节」。**本文件只读采集，未执行任何 git add。**
+
+**合计 76 个文件**（①门禁主载体 2 ②`tests\toolbox_cases\*.json` 32 ③`tools\analysis\*.cjs` 42）。
+
+| 文件 | 字节 | LF | CR | sha256 | mtime |
+|---|---|---|---|---|---|
+| `tools/gates.ps1` | 51751 | 941 | 941 | `830f4482b757fdec0f4f4da7bdca03911c3d628cb2fa3280c39655b3395e751b` | 2026-12-11T04:05:48.714 |
+| `tools/run-gates.ps1` | 2337 | 63 | 0 | `4b1c75769c3658dbdb626309f29a63fb2bd749b013bc276876495ab683ddc0a6` | 2026-12-04T19:32:44.948 |
+| `tests/toolbox_cases/audiovideo.json` | 9338 | 180 | 0 | `9a8fd58a2d67328ff87b9f91e6828576485b3abffe3f220abfbcdbf034617718` | 2026-11-25T23:26:30.389 |
+| `tests/toolbox_cases/configtools.json` | 1105 | 25 | 0 | `3b1564d6103cc88d8db42364198ce6e344ec39529f288e0ca8db94a433a35516` | 2026-11-25T06:37:25.781 |
+| `tests/toolbox_cases/control.json` | 22744 | 632 | 0 | `49b44547738288bd5a0e4120960e89cfaeeaba0abc1ac6fa5cbc9c868d4d7cb9` | 2026-12-07T15:29:35.909 |
+| `tests/toolbox_cases/datafun.json` | 17827 | 517 | 0 | `a2280fc196cca2d315df04204bc75ac79c778e38e52bae38e1dd127d7d9934df` | 2026-12-03T20:58:36.374 |
+| `tests/toolbox_cases/datatypes.json` | 6753 | 225 | 0 | `65f2fb230d2b6d3c90bb134984a448da6582e543dd425ba2e78627f4a595cb21` | 2026-11-25T15:31:45.342 |
+| `tests/toolbox_cases/elfun.json` | 18996 | 555 | 0 | `22723669928e9114d05dc5ddcae1cdf88b36f310deb3cf173d6abe3bb34b8c3f` | 2026-12-09T03:54:39.314 |
+| `tests/toolbox_cases/elmat.json` | 10479 | 365 | 0 | `4e5dc8005622a965bf35a97670e9e6a493f1c3721df1403d96a88c6e429895e3` | 2026-11-22T13:03:15.464 |
+| `tests/toolbox_cases/funfun.json` | 41652 | 773 | 0 | `351d89d48a7ec13b9ec725f20b6de8e5dd1e50c36d5147f74c6e1a21b0530f0a` | 2026-11-26T21:02:47.136 |
+| `tests/toolbox_cases/general.json` | 1780 | 65 | 0 | `61dce79ef209012c18a47dbe224fa90dac55ba52c20e6692148f73bfe1a85672` | 2026-11-22T20:18:42.717 |
+| `tests/toolbox_cases/graphics.json` | 5032 | 125 | 0 | `5f85da1c055fa9d40111111355cb633d409114d5e6c5d7995bd7e1737036886c` | 2026-11-25T16:45:17.009 |
+| `tests/toolbox_cases/image.json` | 14539 | 624 | 0 | `e47a5b5b1f7a1c1dc19d3e3d6a7b2f738ef1b1c382ba42b466f82b6210ed364c` | 2026-10-18T23:07:16.039 |
+| `tests/toolbox_cases/images.json` | 8723 | 183 | 0 | `4e7b27d8c9afe808c00e5056f43962f9560e565a1064bd8d3eddb6506e84229e` | 2026-11-25T18:37:45.440 |
+| `tests/toolbox_cases/images_nongraphics.json` | 680 | 25 | 0 | `daf081a151708f2b6487e5b2338733148d906e8fd199ee2216cfffc9cddbbe95` | 2026-11-22T21:11:52.616 |
+| `tests/toolbox_cases/indexing.json` | 669 | 25 | 0 | `d724a83b91989f9cfa7071cc87078ba9494540f30b09c0e4ec19e8128cbb4a8d` | 2026-11-22T20:55:06.590 |
+| `tests/toolbox_cases/io.json` | 18537 | 291 | 0 | `9d765a031c74a2ec4997e13a6130fdbdba8ee6a91dceb8576cbcb0bc0e332a8e` | 2026-11-25T21:05:59.407 |
+| `tests/toolbox_cases/iofun.json` | 5088 | 115 | 0 | `6e4d97bf5b9d5aac9d1e0787ab0014d61765e1c1fa02bf864ed1668c75ee595f` | 2026-11-25T21:05:59.412 |
+| `tests/toolbox_cases/lang.json` | 6314 | 145 | 0 | `e7cd03d5c3ce5e3f451c59e06f6eaabd372afc85956e51ae1fe1b8b9302ccefe` | 2026-11-22T16:16:56.529 |
+| `tests/toolbox_cases/matfun.json` | 51205 | 880 | 880 | `e9aab19a4794db6e243e25fabd3eefb99b1b909b38db3cd3473ec53fb23f72ef` | 2026-11-25T06:51:47.413 |
+| `tests/toolbox_cases/mathvalidator.json` | 2249 | 85 | 0 | `8fff44d15c56cbcead05310c5dcc1c55e6af54956b3e4eb99d1ac876f4c1dc43` | 2026-11-22T20:55:05.839 |
+| `tests/toolbox_cases/matlab_im.json` | 3013 | 45 | 0 | `ec822a975716dd70eb2bea27ae997cebce4c954438facac3e62d1853619010f4` | 2026-11-25T04:34:05.492 |
+| `tests/toolbox_cases/matlab_sci.json` | 13153 | 240 | 0 | `5ac9dfcb0e3978f0741f7c1d08a2e2d2d7615251c75468979a7f2f140107893a` | 2026-11-25T01:47:31.635 |
+| `tests/toolbox_cases/numerics.json` | 5805 | 68 | 0 | `be053aa7c017c127d1af0239222375ba24913ad49119942b0b647a514391f41a` | 2026-11-14T21:32:04.482 |
+| `tests/toolbox_cases/ops.json` | 8468 | 291 | 0 | `4a9035cebca41562fc90d6da8f303f9b9eef754da44cb887f5a1561ca3545c76` | 2026-12-03T20:58:36.357 |
+| `tests/toolbox_cases/optimization.json` | 10755 | 204 | 0 | `1564b5601b9796a73aebd9460349efa4f1a12ec0e7d573c616c72dbb57acc2b6` | 2026-12-07T15:03:28.802 |
+| `tests/toolbox_cases/oss.json` | 5941 | 203 | 0 | `7f6080a22b071bbb0f7e0ef20f983a7ba95d7c09098e7eaa70da911e35cb6f95` | 2026-11-25T21:35:19.807 |
+| `tests/toolbox_cases/polyfun.json` | 17938 | 426 | 0 | `73800306f383de08fa9ef81b2e4b0b1fae6b3f2309b28ca86e6a172a670597ca` | 2026-11-22T17:50:56.006 |
+| `tests/toolbox_cases/signal.json` | 12068 | 442 | 0 | `c6ce042adae3aa2eb0eb41e1b325a7cac158f8eb41138d0b6ef96682d91342f9` | 2026-12-07T14:32:47.326 |
+| `tests/toolbox_cases/sparfun.json` | 23732 | 782 | 0 | `3f20ea7c29a3d6bf7a6efc8f303f51f884efbc21b8fca5db0b9746e949fd606f` | 2026-11-22T13:32:12.886 |
+| `tests/toolbox_cases/specfun.json` | 15330 | 525 | 0 | `d8936afeb15e39b123af9c7f5ec23d45d13b3cc63f6d1304694b4bc4016106a9` | 2026-11-22T12:46:46.944 |
+| `tests/toolbox_cases/stats.json` | 9068 | 339 | 0 | `f81a5f2136afc4c4d9c11447b9f0aebc5eaa266520d0f0bef9b2c69ca57c2af1` | 2026-12-07T04:05:27.132 |
+| `tests/toolbox_cases/strfun.json` | 8868 | 313 | 0 | `8773347d6b896413d4f61a919378ea42d6558db996433e4164fa06322c6f2f44` | 2026-11-25T19:32:41.573 |
+| `tests/toolbox_cases/timefun.json` | 6730 | 225 | 0 | `3a493bb9b59dafe6b52ef69144e952cbde686099afd49e39f2a544d98c6f1598` | 2026-11-22T14:44:32.299 |
+| `tools/analysis/bytecheck_scope_doc.cjs` | 1107 | 20 | 0 | `6a54663b2636a7339982090d5890bdafc3fa00bc87e5b693067eb402028410e2` | 2026-12-07T18:16:02.470 |
+| `tools/analysis/capture_bytes.cjs` | 6710 | 190 | 0 | `76560df3491bdebdeee373f8d2d184a2b471188cef9df872859ea176bf962ebe` | 2026-12-08T07:14:09.010 |
+| `tools/analysis/capture_stdin_bytes.cjs` | 5087 | 150 | 0 | `0d4fb6f8e26eaee25085c38f4a11cf6a107d14a1659067b3fbb13263a04395a7` | 2026-12-08T22:08:29.265 |
+| `tools/analysis/find_true_error_samples.cjs` | 1979 | 35 | 0 | `2e0ff70ccb271813c148259a725bf081df1eabd912805c44f54b340ca14d1734` | 2026-12-07T18:55:02.837 |
+| `tools/analysis/known_escape_check.cjs` | 2687 | 58 | 0 | `bae1ad6ab094f1ff47bff1acdf2d6837167c8998975c36da5d15503483d51c06` | 2026-12-08T23:56:39.246 |
+| `tools/analysis/mutation_sweep_summary.cjs` | 2202 | 54 | 0 | `7e3cf8374d40baf9f1892188e7d77a11c7c55d3e2a0b9241a8e8441b8363b56b` | 2026-12-08T23:56:27.648 |
+| `tools/analysis/parity_analyze.cjs` | 8984 | 225 | 0 | `168d59069419c3bdce74088a212f8cc3aeac87d6f593ae9d7a8d00b59ccdbda5` | 2026-12-08T19:38:23.218 |
+| `tools/analysis/parity_case_dedup.cjs` | 2464 | 68 | 0 | `bc50d240ec6c78282dc69c3ade21aec6eb964e233d868449c3aeff121c110a6b` | 2026-12-08T19:44:30.448 |
+| `tools/analysis/parity_consistent_sections.cjs` | 2677 | 86 | 0 | `68b736edff6b18d693ca3de5b6204da2a6dc6e7867a26f2bd8bf169bd68a9984` | 2026-12-08T19:29:52.363 |
+| `tools/analysis/parity_crosscheck.cjs` | 1651 | 41 | 0 | `e784dc31011ae5f6313fc968c39c10484ebaba89775aa60f15c1fa9006b18049` | 2026-12-08T19:25:52.717 |
+| `tools/analysis/parity_evidence_summary.cjs` | 2232 | 50 | 0 | `e07622931adc8f0a6c32c8fee257710f6afc834eccb27f5810e1205ab34506ee` | 2026-12-08T19:40:05.601 |
+| `tools/analysis/parity_fixed_names.cjs` | 1632 | 34 | 0 | `877bcc6e79566a9c2f6656d2c89a766cf7ab06b45991f78d656b136829a00a08` | 2026-12-08T19:28:20.528 |
+| `tools/analysis/parity_inspect_names.cjs` | 2520 | 48 | 0 | `c8865df30b29fca7208b02c8e4e16d25dea26cc62ce6b2bdbc5fae155d54af62` | 2026-12-08T19:19:03.570 |
+| `tools/analysis/parity_kernel_index.cjs` | 3145 | 76 | 0 | `c0c01cbd8d436195e8e16aa457f0bb6c0044f521dbc4e04ac702766eb4f084f6` | 2026-12-08T19:21:40.624 |
+| `tools/analysis/parity_parse.cjs` | 3977 | 113 | 0 | `7c285dfeeeab80589c18fef5de68012cf999f5fb0d4dd2dacaa4f836cb52cd4d` | 2026-12-08T19:18:28.435 |
+| `tools/analysis/parity_run.cjs` | 9582 | 238 | 0 | `60731b6fedec9cdae9dca9cc8dd9b2dfb49b369e8b5451bfae37c295fd572cd4` | 2026-12-08T19:19:28.663 |
+| `tools/analysis/parity_tables.cjs` | 2210 | 48 | 0 | `04213eeeda7d0d8ed0d27ba5361a9bd0168f0716f32d9062e99f87c2161f931e` | 2026-12-08T19:38:36.461 |
+| `tools/analysis/parity_verify_edit_delta.cjs` | 2455 | 60 | 0 | `5c1d3497e9e5ea832ba1c744d887402b38169c4b5da613599a8de15406b9b9e2` | 2026-12-08T19:41:04.870 |
+| `tools/analysis/premise_audit_aggregate.cjs` | 1538 | 47 | 0 | `e83e29b9b4342e74bda77360516f93cf34e828590e5daca62f978a197a4a13e1` | 2026-12-08T21:16:50.119 |
+| `tools/analysis/premise_audit_appendix.cjs` | 2161 | 63 | 0 | `f6f9c38cd4979b9aae727c30bb7cb188f28da09c65fb0082ea456d0ff0b1adc6` | 2026-12-08T21:20:12.178 |
+| `tools/analysis/premise_audit_manifest.cjs` | 3714 | 86 | 0 | `6c19bd8228e9f588b0e3d140f83ffcba667f39b7f9eeee3b7cc81e6b40512787` | 2026-12-08T21:10:29.670 |
+| `tools/analysis/premise_audit_manifest_dir.cjs` | 1165 | 31 | 0 | `61f1a8352b80c27304cc7f88a62a2ab08ef92e7bf8e2aef45b3478190d962c5c` | 2026-12-08T21:15:31.200 |
+| `tools/analysis/premise_audit_manifest_dira.cjs` | 1085 | 30 | 0 | `1c2ff06491e52c5f94bb3c63a169c3b66d70b23dc30a046b403669f3b08eefba` | 2026-12-08T21:16:21.261 |
+| `tools/analysis/premise_audit_manifest_n2.cjs` | 1293 | 34 | 0 | `b17d3e16ab05ce21de3e5a871df170d783f49f5a84c0ca8942ab375c21c57ecc` | 2026-12-08T21:13:30.402 |
+| `tools/analysis/premise_audit_manifest_try.cjs` | 1244 | 31 | 0 | `0618813f1c891fc07a49b7562b70bb2f1748db905dd6dfb4a2e6e282e3eb2c13` | 2026-12-08T21:12:17.189 |
+| `tools/analysis/premise_audit_probes.cjs` | 5446 | 117 | 0 | `6e7ac8ecd8c5d186566800307c1567421a998042bacd7f12a8564498cc8e6308` | 2026-12-08T21:09:35.332 |
+| `tools/analysis/premise_audit_run.cjs` | 5884 | 173 | 0 | `e4f58e92c270013b2b3357d36b80f5b88e2e41d603d707c83b237e06c8159283` | 2026-12-08T21:10:49.830 |
+| `tools/analysis/rerun_10fail_summarize.cjs` | 4847 | 107 | 0 | `d5eff8a5e7edf8bde4791a36d25741cf3b2f4f59198ac656a7a119cf4c602306` | 2026-12-08T23:35:09.984 |
+| `tools/analysis/ruler_mutation.cjs` | 10713 | 230 | 0 | `f89df958585f3814d5a63b7f87d34d8acc898f2c7edad40f39aa8258e2498808` | 2026-12-08T23:57:12.035 |
+| `tools/analysis/ruler_mutation_v2.cjs` | 13333 | 309 | 0 | `199fbc5a48710780ad9ab954c4a857cd7a3640d470d80364ab1bc85a3d735819` | 2026-12-09T01:22:43.806 |
+| `tools/analysis/rulingA_census.cjs` | 2577 | 49 | 0 | `6ae7b74c484d74776f258a534f2fb04fa885119721e0b308daba70a84656018c` | 2026-12-07T18:57:28.340 |
+| `tools/analysis/rulingA_pass_bucket.cjs` | 2815 | 72 | 0 | `a79bf222eb7036a77ab2dce0004578e7ad3e41880b9cb5503ab6453eb9660438` | 2026-12-07T19:00:03.912 |
+| `tools/analysis/rulingA_projection.cjs` | 7452 | 129 | 0 | `6654d6bbe6996f9fba4d31564745001f56634af9e75714e8e29da20efdb170f8` | 2026-12-07T18:43:18.894 |
+| `tools/analysis/rulingA_read_reports.cjs` | 2004 | 44 | 0 | `ebbfe5cf1070301044ddaef4e066cf18e1a6f5fd9b189da2fbe4cd0af405b411` | 2026-12-07T18:43:02.238 |
+| `tools/analysis/rulingA_verify.cjs` | 3006 | 52 | 0 | `19da165401cde232986b6e944493b9f2d2579f47f233a88e553552c55be20868` | 2026-12-07T18:50:39.394 |
+| `tools/analysis/run_warning_probes.cjs` | 7439 | 191 | 0 | `58c117e9197d306394accdbcd8955a163abc6708092684585177e12d98b51125` | 2026-12-08T07:14:48.266 |
+| `tools/analysis/shared16_repro.cjs` | 18247 | 259 | 0 | `d7488c4d8420f936749846eda897027c9779d699f472c45bfd3a3e46632fe943` | 2026-12-07T18:17:41.325 |
+| `tools/analysis/stderr_dw_analyze.cjs` | 3606 | 93 | 0 | `e5e1e123fcf8fb6926cd86d03e5a9665270a4994ec9b5671d4793a9c69db19bf` | 2026-12-08T22:08:50.088 |
+| `tools/analysis/stderr_dw_msgcore.cjs` | 3663 | 100 | 0 | `8cbfc6b3fb0375f12dfd54eb2caf070e05df5226924876a4cd59da99caf796c4` | 2026-12-08T22:09:31.222 |
+| `tools/analysis/triplet.cjs` | 1828 | 60 | 0 | `bb2f35ee9de302e66472edd6d1403d82a3b9286d15838499547ac6b72dab11cf` | 2026-12-07T18:58:48.714 |
+| `tools/analysis/verify_scope_doc.cjs` | 3044 | 37 | 0 | `e6b15a2be37469a029c2ff063d5729f53559e2fb3e284af85d1da90fe6c97498` | 2026-12-07T18:17:19.405 |
+| `tools/analysis/warn_buckets.cjs` | 2945 | 62 | 0 | `1a51e2f50dadf66692dbaf31e0cf3602ae815c891ac388449bd3dcf70ef85548` | 2026-12-08T23:56:33.543 |

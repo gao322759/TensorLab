@@ -1,0 +1,11 @@
+{
+  "probe": "docs/review/2026-12-09-tree-red-triage/probes/c5_fmincon_infeasible.m",
+  "exe": "target/artifacts/tensorlab-printfg-614f2b43-20261207-211112.exe",
+  "exe_sha256": "614F2B43F23AB873029253778D60CF1874BBFB738297CCB714EFBD19CEFEA457",
+  "exit": 0,
+  "signal": null,
+  "out_bytes": 24,
+  "out_sha256": "8CB3AB12784DBCAF902718095EAE8E873EC8D33F4B15F35C41FBFD80E45CE28F",
+  "err_bytes": 16,
+  "err_sha256": "98F244047ADCE36009548B98EFD4F291AFC143B4430D6241612DE45839D74FA2"
+}

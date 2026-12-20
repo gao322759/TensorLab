@@ -1,0 +1,41 @@
+{
+  "probe_id": "Q1_E7C_REPL_ERR1",
+  "side": "TL",
+  "label": "index-overrun-2A1078CE-repl-1errline",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-index-overrun-2a1078ce-20261208-195823.exe",
+  "cmd_argv": [],
+  "stdin_file": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\probes\\repl_c_one_line_err.txt",
+  "stdin_bytes": 19,
+  "stdin_visible": "error('boom_repl')\\n",
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\probes",
+  "exit_code": 1,
+  "signal": null,
+  "elapsed_ms": 379,
+  "stdout": {
+    "bytes": 80,
+    "sha256": "E6FA0C59D050A479FDE7C6D46E4179DA5E287374234A75936B86C0765E955D24",
+    "lf": 2,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "54656E736F724C616220302E372E3020286B65726E656C3A2052756E4D617420302E362E322920E280942074797065202768656C702720666F7220686F737420636F6D6D616E64730A3E3E203E3E200A",
+    "utf8Valid": true,
+    "visibleUtf8": "TensorLab 0.7.0 (kernel: RunMat 0.6.2) — type 'help' for host commands\\n>> >> \\n",
+    "visibleLatin1": "TensorLab 0.7.0 (kernel: RunMat 0.6.2) â type 'help' for host commands\\n>> >> \\n"
+  },
+  "stderr": {
+    "bytes": 134,
+    "sha256": "59701C45FA529F7B5FEBBA830565D65223B68E44C5C060F36D98D7C815A205AD",
+    "lf": 3,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "4572726F7220286C696E652031293A20626F6F6D5F7265706C0A5B564D2032342E30206D735D0A4572726F723A2031205245504C206C696E65287329206661696C656420696E2061206E6F6E2D696E7465726163746976652073657373696F6E2028737464696E206973206E6F742061207465726D696E616C293B2065786974696E6720310A",
+    "utf8Valid": true,
+    "visibleUtf8": "Error (line 1): boom_repl\\n[VM 24.0 ms]\\nError: 1 REPL line(s) failed in a non-interactive session (stdin is not a terminal); exiting 1\\n",
+    "visibleLatin1": "Error (line 1): boom_repl\\n[VM 24.0 ms]\\nError: 1 REPL line(s) failed in a non-interactive session (stdin is not a terminal); exiting 1\\n"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\Q1_E7C_REPL_ERR1.TL.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\Q1_E7C_REPL_ERR1.TL.err.bin"
+  },
+  "judgement": null
+}

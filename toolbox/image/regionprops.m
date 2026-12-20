@@ -13,6 +13,34 @@ function stats = regionprops(L, props)
         L
         props = 'basic'
     end
+    % R2026a: MATLAB:regionprops:unrecognizedStringChoice — PROPERTIES must be
+    % one of the documented property names.  The list below is the pointer-for-
+    % pointer list reported by R2026a itself, plus 'basic' and 'all'.  Names are
+    % matched case-insensitively, as in MATLAB.  Properties outside this
+    % implementation's supported subset are still accepted (and served by the
+    % documented superset struct) so that only genuinely invalid names raise.
+    known = ['|labelname|area|centroid|boundingbox|subarrayidx|majoraxislength|' ...
+        'minoraxislength|eccentricity|orientation|convexhull|conveximage|' ...
+        'convexarea|circularity|image|filledimage|filledarea|eulernumber|' ...
+        'extrema|equivdiameter|solidity|extent|pixelidxlist|pixellist|' ...
+        'perimeter|perimeterold|maxferetproperties|minferetproperties|' ...
+        'boundarycoordinates|pixelvalues|weightedcentroid|meanintensity|' ...
+        'minintensity|maxintensity|basic|all|'];
+    if ischar(props)
+        if ~contains(known, ['|' lower(props) '|'])
+            error('regionprops:unrecognizedStringChoice', ...
+                'properties must match one of the documented property names');
+        end
+    else
+        for kq = 1:numel(props)
+            if ischar(props{kq})
+                if ~contains(known, ['|' lower(props{kq}) '|'])
+                    error('regionprops:unrecognizedStringChoice', ...
+                        'properties must match one of the documented property names');
+                end
+            end
+        end
+    end
     if strcmp(class(L), 'logical')
         [lab, n] = bwlabel(L, 8);
     else

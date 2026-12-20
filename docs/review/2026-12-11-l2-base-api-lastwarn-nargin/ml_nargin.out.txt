@@ -1,0 +1,19 @@
+BEGIN ml_nargin
+MLVER|26.1.0.3203278 (R2026a)
+OUT|N01|class=double|val=2
+OUT|N02|class=double|val=0
+OUT|N03|class=double|val=-1
+OUT|N04|class=double|val=-2
+OUT|N05|class=double|val=2
+OUT|N06|class=double|val=1
+OUT|N07|class=double|val=4
+OUT|N08|class=double|val=-1
+OUT|N09|class=double|val=2
+OUT|N10|ERR|id=MATLAB:nargin:isScript|msg=[aux_script 是一个脚本。]
+OUT|N11|ERR|id=MATLAB:narginout:notValidMfile|msg=[不是有效的 MATLAB 文件。]
+OUT|N12|ERR|id=MATLAB:maxrhs|msg=[输入参数太多。]
+OUT|N13|ERR|id=MATLAB:narginout:BadInput|msg=[参数必须为字符向量、字符串标量或函数句柄。]
+OUT|N14|v1=1|w1=-1|v2=2|w2=9
+OUT|N15|ERR|id=MATLAB:narginout:NoStack|msg=[您只能从 MATLAB 函数中调用 nargin/nargout。]
+OUT|N16|ERR|id=MATLAB:narginout:notValidMfile|msg=[不是有效的 MATLAB 文件。]
+END ml_nargin

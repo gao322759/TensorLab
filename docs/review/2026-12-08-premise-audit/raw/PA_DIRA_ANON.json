@@ -1,0 +1,43 @@
+{
+  "id": "PA_DIRA_ANON",
+  "premise": "子目录里匿名句柄直调是否正常",
+  "bin": {
+    "path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-index-overrun-2a1078ce-20261208-195823.exe",
+    "bytes": 180771328,
+    "sha256": "2A1078CEA45ABBC97090BF07CE96CDE856D053E8FCE24152BF552E6F86E9B61F"
+  },
+  "argv": [
+    "run",
+    "pa_try6_anoncall.m",
+    "--timeout-ms",
+    "120000"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-premise-audit\\probes\\dirA",
+  "timeout_sec": 120,
+  "exit": 0,
+  "signal": null,
+  "wall_ms": 467,
+  "stdout": {
+    "stream": "stdout",
+    "bytes": 12,
+    "sha256": "21D1F2CDC08BE2AAB4E132659D0D571B65ADA3CCF90391047F7261D71C0B5EBD",
+    "LF": 1,
+    "CRLF": 0,
+    "endsWithLF": true,
+    "lines_kjB": 1,
+    "utf8_valid": true,
+    "text": "ANON_AT_0 1\n"
+  },
+  "stderr": {
+    "stream": "stderr",
+    "bytes": 13,
+    "sha256": "F7CE375355ECBF49CDD0CCAC9118B8DE4E32362321AB9D2278D83ADBF83302C3",
+    "LF": 1,
+    "CRLF": 0,
+    "endsWithLF": true,
+    "lines_kjB": 1,
+    "utf8_valid": true,
+    "text": "[VM 55.0 ms]\n"
+  },
+  "selfcheck": "passed(C1/C2/C3)"
+}

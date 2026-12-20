@@ -1,0 +1,17 @@
+disp('ML_I1'); disp(size([1 -2i]));
+disp('ML_I5'); disp(size([1 -2i 3]));
+disp('ML_I8'); disp(size({1 -2i}));
+disp('ML_I2'); disp(size([1 - 2i]));
+disp('ML_I4'); disp(size([1 - 2]));
+disp('ML_C01'); disp(size({{1 2} [3 4] {5}}));
+disp('ML_C02'); disp(size({{1 2} [3 4]}));
+disp('ML_C03'); disp(size({{1 2} [3]}));
+disp('ML_C04'); disp(size({1 [3 4]}));
+disp('ML_C05'); disp(size({'a' [3 4]}));
+disp('ML_C06'); disp(size({[1 2] [3 4]}));
+disp('ML_C07'); disp(size({1 [3]}));
+disp('ML_G1'); disp(size({{1 2}}));
+disp('ML_G2'); disp(size({[3 4]}));
+disp('ML_G3'); disp(size({{1 2} 5}));
+disp('ML_G4'); disp(size({[3 4] {1 2}}));
+disp('ML_M1'); disp(size({[1 2] 1 {2 3}}));

@@ -1,0 +1,225 @@
+{
+  "category": "timefun",
+  "functions": [
+    {
+      "name": "addtodate",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=[addtodate(738000,1,'day') addtodate(738000,3,'day')];",
+        "y=[addtodate(738000,1,'month') addtodate(738000,1,'year')];",
+        "y=[addtodate(738000,6,'hour') addtodate(738000,30,'minute')];"
+      ],
+      "boundary": [
+        "y=[addtodate(738000,31,'day') addtodate(738000,-1,'day')];",
+        "y=[addtodate(739311,1,'month') addtodate(739311,-1,'month')];"
+      ],
+      "abnormal": [
+        "y=addtodate(738000,1,'week');",
+        "y=addtodate(738000,'x','day');"
+      ],
+      "note": "年/月加法按日历并把日号裁到月末 (R2026a: 739311+1 month = 3 月 29 日)。"
+    },
+    {
+      "name": "calendar",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=calendar(2024,2);",
+        "y=calendar(2020,1);",
+        "y=calendar(2023,12);"
+      ],
+      "boundary": [
+        "y=calendar(2024,1);",
+        "y=calendar(2000,2);"
+      ],
+      "abnormal": [
+        "y=calendar('x',2);",
+        "y=calendar(2024);"
+      ],
+      "note": "6x7 周日起排布的日历矩阵, 非本月单元为 0。"
+    },
+    {
+      "name": "date",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "d=date(); y=[numel(d) 11];",
+        "d=date(); y=[numel(d) numel(d)];",
+        "d=date(); y=[numel(d) 1];"
+      ],
+      "boundary": [
+        "d=date(); y=[numel(d) 11];",
+        "d=date(); y=[numel(d) numel(date())];"
+      ],
+      "abnormal": [
+        "y=date(1);",
+        "y=date(1,2);"
+      ],
+      "note": "当前日期字符串 'dd-mmm-yyyy' (11 字符); 内容随日期变化, 故只比较长度。"
+    },
+    {
+      "name": "eomdate",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=[eomdate(2024,2) eomdate(2023,2)];",
+        "y=[eomdate(2024,1) eomdate(2024,12)];",
+        "y=[eomdate(2000,2) eomdate(1900,2)];"
+      ],
+      "boundary": [
+        "y=[eomdate(2024,4) eomdate(2024,6)];",
+        "y=[eomdate(2100,2) eomdate(2400,2)];"
+      ],
+      "abnormal": [
+        "y=eomdate('x',2);",
+        "y=eomdate(2024,2.5);"
+      ],
+      "note": "月末日 = datenum(y,m+1,1)-1; 覆盖闰年/百年/四百年。"
+    },
+    {
+      "name": "lweekdate",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=[lweekdate(1,2024,2) lweekdate(5,2024,2)];",
+        "y=[lweekdate(6,2024,2) lweekdate(7,2024,2)];",
+        "y=[lweekdate(2,2020,1) lweekdate(3,2020,1)];"
+      ],
+      "boundary": [
+        "y=[lweekdate(1,2020,1) lweekdate(7,2020,1)];",
+        "y=[lweekdate(4,2000,2) lweekdate(4,1900,2)];"
+      ],
+      "abnormal": [
+        "y=lweekdate('x',2024,2);",
+        "y=lweekdate(1,2024);"
+      ],
+      "note": "R2026a 实测: weekdayn 1=周日 ... 7=周六; 从月末回退 mod(wd_last-weekdayn,7) 天。"
+    },
+    {
+      "name": "m2xdate",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=[m2xdate(738000) m2xdate(739000)];",
+        "y=[m2xdate(730000) m2xdate(740000)];",
+        "y=[m2xdate(720000) m2xdate(750000)];"
+      ],
+      "boundary": [
+        "y=[m2xdate(694021) m2xdate(694030)];",
+        "y=[m2xdate(700000) 0];"
+      ],
+      "abnormal": [
+        "y=m2xdate('x');",
+        "y=m2xdate();"
+      ],
+      "note": "MATLAB 序列日 - 693960 (Excel 1900 日期系统); 1900-03-01 之前为 RUN_REPORT gap。"
+    },
+    {
+      "name": "months",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=[months(738000,738100) months(738000,739311)];",
+        "y=[months(739311,738000) months(738000,738000)];",
+        "y=[months(738000,738030) months(738000,738029)];"
+      ],
+      "boundary": [
+        "y=[months(738000,738031) months(738000,738062)];",
+        "y=[months(740000,730000) 0];"
+      ],
+      "abnormal": [
+        "y=months('x',738000);",
+        "y=months(738000,738000,1);"
+      ],
+      "note": "整月数 = 12*(y2-y1)+(m2-m1), 日号未到则减 1; 顺序相反时取负。"
+    },
+    {
+      "name": "nweekdate",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=[nweekdate(2,1,2024,2) nweekdate(2,5,2024,2)];",
+        "y=[nweekdate(1,1,2024,2) nweekdate(4,4,2024,2)];",
+        "y=[nweekdate(3,7,2020,1) nweekdate(2,3,2000,2)];"
+      ],
+      "boundary": [
+        "y=[nweekdate(1,5,2024,2) nweekdate(4,5,2024,2)];",
+        "y=[nweekdate(5,5,2024,2) nweekdate(4,7,2024,2)];"
+      ],
+      "abnormal": [
+        "y=nweekdate('x',1,2024,2);",
+        "y=nweekdate(0,1,2024,2);"
+      ],
+      "note": "R2026a 实测: 2024-02 只有 4 个周日, nweekdate(5,1,...) 双侧报错; weekday 1=周日..7=周六。"
+    },
+    {
+      "name": "quarter",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=[quarter(738000) quarter(739000)];",
+        "y=[quarter(731000) quarter(737000)];",
+        "y=[quarter(738000) quarter(738100)];"
+      ],
+      "boundary": [
+        "y=[quarter(datenum(2024,1,1)) quarter(datenum(2024,12,31))];",
+        "y=[quarter(datenum(2024,3,31)) quarter(datenum(2024,4,1))];"
+      ],
+      "abnormal": [
+        "y=quarter('x');",
+        "y=quarter();"
+      ],
+      "note": "floor((month-1)/3)+1, month 取自多输出 datevec (内核单输出 datevec 形状不同)。"
+    },
+    {
+      "name": "weeknum",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=[weeknum(738000) weeknum(739307)];",
+        "y=[weeknum(datenum(2024,1,1)) weeknum(datenum(2024,12,31))];",
+        "y=[weeknum(datenum(2020,1,1)) weeknum(datenum(2020,12,31))];"
+      ],
+      "boundary": [
+        "y=[weeknum(datenum(2024,1,7)) weeknum(datenum(2024,1,8))];",
+        "y=[weeknum(700000) weeknum(750000)];"
+      ],
+      "abnormal": [
+        "y=weeknum('x');",
+        "y=weeknum('x',2);"
+      ],
+      "note": "默认周日为周首、含 1 月 1 日的周为第 1 周; R2026a 实测 weeknum(738000)=31, weeknum(739307)=9。"
+    },
+    {
+      "name": "x2mdate",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=[x2mdate(45000) x2mdate(44040)];",
+        "y=[x2mdate(40000) x2mdate(50000)];",
+        "y=[x2mdate(44927) 0];"
+      ],
+      "boundary": [
+        "y=[x2mdate(62) x2mdate(63)];",
+        "y=[x2mdate(100) 0];"
+      ],
+      "abnormal": [
+        "y=x2mdate('x');",
+        "y=x2mdate();"
+      ],
+      "note": "Excel 序列日 + 693960; 1900-02-29 虚构日附近的偏差为 RUN_REPORT gap (用例避开 59/60)。"
+    }
+  ]
+}

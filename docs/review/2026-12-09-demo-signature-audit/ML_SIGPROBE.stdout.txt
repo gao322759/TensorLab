@@ -1,0 +1,5 @@
+P|imresize3pos|OK|size=[4 4]
+P|stft5pos|ERR|signal:stft:TooManyValueOnlyInputs
+P|stft2pos|ERR|signal:stft:InvalidWindowLength
+P|stft_nv|ERR|MATLAB:InputParser:UnmatchedParameter
+DONE

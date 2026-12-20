@@ -1,0 +1,47 @@
+{
+  "probe_id": "P6",
+  "side": "TL_POST",
+  "label": "verbatim-016B163E",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-verbatim-016b163e-20261208-065504.exe",
+  "cmd_argv": [
+    "run",
+    "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-warning-event-join\\probes\\P6.m",
+    "--timeout-ms",
+    "60000"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab",
+  "exit_code": 1,
+  "signal": null,
+  "elapsed_ms": 728,
+  "stdout": {
+    "bytes": 3,
+    "sha256": "C22FEA5D7428E5CF47EF6354C97C9223C95D6DCDC3E0D2300FF79056B1FF3D85",
+    "lf": 0,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "613D31",
+    "visibleLatin1": "a=1",
+    "utf8Valid": true,
+    "visibleUtf8": "a=1",
+    "first16Hex": "613D31",
+    "last16Hex": "613D31"
+  },
+  "stderr": {
+    "bytes": 56,
+    "sha256": "FA64014621A710979019DD25701521CC0094C79FC9E3E8ECC43DD1D8F5483160",
+    "lf": 3,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "4572726F7220286C696E652031293A20626F6F6D0A5B564D203337392E30206D735D0A4572726F7220286C696E652031293A20626F6F6D0A",
+    "visibleLatin1": "Error (line 1): boom\\n[VM 379.0 ms]\\nError (line 1): boom\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "Error (line 1): boom\\n[VM 379.0 ms]\\nError (line 1): boom\\n",
+    "first16Hex": "4572726F7220286C696E652031293A20",
+    "last16Hex": "20286C696E652031293A20626F6F6D0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-warning-event-join\\raw\\P6.TL_POST.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-warning-event-join\\raw\\P6.TL_POST.err.bin"
+  },
+  "judgement": null
+}

@@ -321,3 +321,4 @@ fn test_multi_assign_emits_each_variable() {
     let stdout = collect_stdout_texts(&result);
     assert_eq!(stdout, vec!["a = 1", "b = 2"]);
 }
+

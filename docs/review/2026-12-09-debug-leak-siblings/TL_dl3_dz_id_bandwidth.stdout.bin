@@ -1,0 +1,2 @@
+ID=[RunMat:bandwidth:InvalidInput]
+MSG=[bandwidth: invalid input: unsupported input type CharArray(CharArray { data: ['a'], shape: [1, 1], rows: 1, cols: 1 }); expected numeric or logical values]

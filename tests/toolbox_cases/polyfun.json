@@ -1,0 +1,426 @@
+{
+  "category": "polyfun",
+  "functions": [
+    {
+      "name": "convhull",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "k=convhull([0 1 1 0 0.5],[0 0 1 1 0.5]); y=k';",
+        "k=convhull([0 0;1 0;0 1;1 1;0.5 0.5]); y=k';",
+        "k=convhull([0 2 2 0 1],[0 0 2 2 1]); y=k';"
+      ],
+      "boundary": [
+        "k=convhull([0 1 0],[0 0 1]); y=k';",
+        "k=convhull([1 0;0 0;1 1;0 1]); y=k';"
+      ],
+      "abnormal": [
+        "y=convhull([0 1],[0 1]);",
+        "y=convhull();"
+      ],
+      "note": "单调链 Andrew；从输入中最小序号的凸包顶点起逆时针，首点重复于末尾（R2026a 实测）。共线点被剔除。3-D 点为 gap。"
+    },
+    {
+      "name": "convhulln",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "P=[0 0;1 0;0 1;1 1;0.5 0.5]; k=convhulln(P); d=size(k); e=zeros(d(1),2); for i=1:d(1); a=k(i,1); b=k(i,2); if a>b; t=a; a=b; b=t; end; e(i,1)=a; e(i,2)=b; end; y=sortrows(e);",
+        "P=[0 0;1 0;0 1]; k=convhulln(P); d=size(k); e=zeros(d(1),2); for i=1:d(1); a=k(i,1); b=k(i,2); if a>b; t=a; a=b; b=t; end; e(i,1)=a; e(i,2)=b; end; y=sortrows(e);",
+        "P=[1 1;3 1;1 3;3 3]; k=convhulln(P); d=size(k); e=zeros(d(1),2); for i=1:d(1); a=k(i,1); b=k(i,2); if a>b; t=a; a=b; b=t; end; e(i,1)=a; e(i,2)=b; end; y=sortrows(e);"
+      ],
+      "boundary": [
+        "P=[0 0;2 0;0 2;1 0]; k=convhulln(P); d=size(k); e=zeros(d(1),2); for i=1:d(1); a=k(i,1); b=k(i,2); if a>b; t=a; a=b; b=t; end; e(i,1)=a; e(i,2)=b; end; y=sortrows(e);",
+        "P=[0 0;-1 0;0 -1]; k=convhulln(P); d=size(k); e=zeros(d(1),2); for i=1:d(1); a=k(i,1); b=k(i,2); if a>b; t=a; a=b; b=t; end; e(i,1)=a; e(i,2)=b; end; y=sortrows(e);"
+      ],
+      "abnormal": [
+        "y=convhulln([0 0;1 1]);",
+        "y=convhulln();"
+      ],
+      "note": "仅 2-D 点集（返回 N×2 边表，不闭合）；3-D 及以上为 gap。MATLAB 的边方向由 qhull 决定（不保证 CCW），用例比较无向边的规范排序。"
+    },
+    {
+      "name": "delaunay",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "xs=[0 1 1 0 0.5]; ys=[0 0 1 1 0.5]; t=delaunay(xs,ys); d=size(t); s=0; for i=1:d(1); p1=t(i,1); p2=t(i,2); p3=t(i,3); s=s+abs((xs(p2)-xs(p1))*(ys(p3)-ys(p1))-(xs(p3)-xs(p1))*(ys(p2)-ys(p1)))/2; end; y=[d(1) s];",
+        "xs=[0 1 0 1]; ys=[0 0 1 1]; t=delaunay(xs,ys); d=size(t); s=0; for i=1:d(1); p1=t(i,1); p2=t(i,2); p3=t(i,3); s=s+abs((xs(p2)-xs(p1))*(ys(p3)-ys(p1))-(xs(p3)-xs(p1))*(ys(p2)-ys(p1)))/2; end; y=[d(1) s];",
+        "xs=[0 1 2 0 1 2]; ys=[0 0 0 1 1 1]; t=delaunay(xs,ys); d=size(t); s=0; for i=1:d(1); p1=t(i,1); p2=t(i,2); p3=t(i,3); s=s+abs((xs(p2)-xs(p1))*(ys(p3)-ys(p1))-(xs(p3)-xs(p1))*(ys(p2)-ys(p1)))/2; end; y=[d(1) s];"
+      ],
+      "boundary": [
+        "xs=[0 1 0]; ys=[0 0 1]; t=delaunay(xs,ys); d=size(t); s=0; for i=1:d(1); p1=t(i,1); p2=t(i,2); p3=t(i,3); s=s+abs((xs(p2)-xs(p1))*(ys(p3)-ys(p1))-(xs(p3)-xs(p1))*(ys(p2)-ys(p1)))/2; end; y=[d(1) s];",
+        "xs=[0 2 2 0 1]; ys=[0 0 2 2 0.5]; t=delaunay(xs,ys); d=size(t); s=0; for i=1:d(1); p1=t(i,1); p2=t(i,2); p3=t(i,3); s=s+abs((xs(p2)-xs(p1))*(ys(p3)-ys(p1))-(xs(p3)-xs(p1))*(ys(p2)-ys(p1)))/2; end; y=[d(1) s];"
+      ],
+      "abnormal": [
+        "t=delaunay([0 1],[0 1]);",
+        "t=delaunay();"
+      ],
+      "note": "Bowyer-Watson；输出规范化为『最小顶点在前 + 行排序』。三角剖分顺序与 MATLAB 不同，用例比较三角形数与总面积（一般位置下唯一）。3-D 为 gap。"
+    },
+    {
+      "name": "delaunayn",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "P=[0 0;1 0;0 1;1 1;0.5 0.5]; t=delaunayn(P); d=size(t); s=0; for i=1:d(1); p1=t(i,1); p2=t(i,2); p3=t(i,3); s=s+abs((P(p2,1)-P(p1,1))*(P(p3,2)-P(p1,2))-(P(p3,1)-P(p1,1))*(P(p2,2)-P(p1,2)))/2; end; y=[d(1) s];",
+        "P=[0 0;1 0;0 1]; t=delaunayn(P); d=size(t); s=0; for i=1:d(1); p1=t(i,1); p2=t(i,2); p3=t(i,3); s=s+abs((P(p2,1)-P(p1,1))*(P(p3,2)-P(p1,2))-(P(p3,1)-P(p1,1))*(P(p2,2)-P(p1,2)))/2; end; y=[d(1) s];",
+        "P=[0 0;1 0;2 0;0 1;1 1;2 1]; t=delaunayn(P); d=size(t); s=0; for i=1:d(1); p1=t(i,1); p2=t(i,2); p3=t(i,3); s=s+abs((P(p2,1)-P(p1,1))*(P(p3,2)-P(p1,2))-(P(p3,1)-P(p1,1))*(P(p2,2)-P(p1,2)))/2; end; y=[d(1) s];"
+      ],
+      "boundary": [
+        "P=[0 0;2 0;2 2;0 1]; t=delaunayn(P); d=size(t); s=0; for i=1:d(1); p1=t(i,1); p2=t(i,2); p3=t(i,3); s=s+abs((P(p2,1)-P(p1,1))*(P(p3,2)-P(p1,2))-(P(p3,1)-P(p1,1))*(P(p2,2)-P(p1,2)))/2; end; y=[d(1) s];",
+        "P=[0 0;2 0;2 2;0 2;1 0.5]; t=delaunayn(P); d=size(t); s=0; for i=1:d(1); p1=t(i,1); p2=t(i,2); p3=t(i,3); s=s+abs((P(p2,1)-P(p1,1))*(P(p3,2)-P(p1,2))-(P(p3,1)-P(p1,1))*(P(p2,2)-P(p1,2)))/2; end; y=[d(1) s];"
+      ],
+      "abnormal": [
+        "t=delaunayn([0 0]);",
+        "t=delaunayn();"
+      ],
+      "note": "仅 2-D 点集（点按行）；其余维度为 gap。MATLAB/qhull 对共圆点会报 QH6239，用例避开共圆输入。"
+    },
+    {
+      "name": "dsearchn",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "X=[0 0;1 0;0 1;1 1]; k=dsearchn(X,[0.2 0.2]); y=[k 1];",
+        "X=[0 0;1 0;0 1;1 1]; [k,d]=dsearchn(X,[0.2 0.2;0.9 0.9]); y=[k(1) k(2) d(1) d(2)];",
+        "X=[0 0 0;1 0 0;0 1 0;0 0 1]; k=dsearchn(X,[0.9 0.1 0.1]); y=[k 1];"
+      ],
+      "boundary": [
+        "X=[0 0;1 0;0 1;1 1]; [k,d]=dsearchn(X,[1 0]); y=[k d];",
+        "X=[0 0;2 0;0 2;2 2]; [k,d]=dsearchn(X,[1.9 1.9;0.1 0.1]); y=[k(1) k(2) d(1) d(2)];"
+      ],
+      "abnormal": [
+        "X=[0 0;1 1]; k=dsearchn(X,1);",
+        "k=dsearchn();"
+      ],
+      "note": "穷举最近点；仅两参形式 (X,XI)。MATLAB 的 T=Delaunay 加速三参形式与 1-D 点集为 gap。"
+    },
+    {
+      "name": "griddata",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "x=[0 1 0 1 0.2]; y2=[0 0 1 1 0.7]; z=x+2*y2; v=griddata(x,y2,z,0.3,0.4); y=[v v];",
+        "x=[0 1 0 1 0.2]; y2=[0 0 1 1 0.7]; z=x+2*y2; v=griddata(x,y2,z,[0.3 0.6],[0.4 0.2]); y=[v(1) v(2)];",
+        "x=[0 1 0 1 0.2]; y2=[0 0 1 1 0.7]; z=x+2*y2; [Xq,Yq]=meshgrid(0:0.5:1,0:0.5:1); v=griddata(x,y2,z,Xq,Yq); y=v;"
+      ],
+      "boundary": [
+        "x=[0 1 0 1 0.2]; y2=[0 0 1 1 0.7]; z=x+2*y2; v=griddata(x,y2,z,0.3,0.4,'nearest'); y=[v v];",
+        "x=[0 1 0 1 0.2]; y2=[0 0 1 1 0.7]; z=x+2*y2; v=griddata(x,y2,z,0,0.5); y=[v v];"
+      ],
+      "abnormal": [
+        "x=[0 1 0 1 0.2]; y2=[0 0 1 1 0.7]; z=x+2*y2; v=griddata(x,y2,z);",
+        "x=[0 1 0 1 0.2]; y2=[0 0 1 1 0.7]; z=x+2*y2; v=griddata(x,y2,z,0.3);"
+      ],
+      "note": "Delaunay + 重心线性插值；凸包外为 NaN；仅 linear/nearest。vector 查询返回列向量、矩阵查询保持形状（R2026a 实测）。"
+    },
+    {
+      "name": "griddatan",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "P=[0 0;1 0;0 1;1 1;0.2 0.7]; z=[0;1;2;3;1.6]; v=griddatan(P,z,[0.3 0.4]); y=[v v];",
+        "P=[0 0;1 0;0 1;1 1;0.2 0.7]; z=[0;1;2;3;1.6]; v=griddatan(P,z,[0.3 0.4;0.6 0.2]); y=v;",
+        "P=[0 0;1 0;0 1;1 1;0.2 0.7]; z=[0;1;2;3;1.6]; v=griddatan(P,z,[0 0;1 1;0.5 0.5]); y=v;"
+      ],
+      "boundary": [
+        "P=[0 0;1 0;0 1;1 1;0.2 0.7]; z=[0;1;2;3;1.6]; v=griddatan(P,z,[1 1]); y=[v v];",
+        "P=[0 0;1 0;0 1;1 1;0.2 0.7]; z=[0;1;2;3;1.6]; v=griddatan(P,z,[0 0]); y=[v v];"
+      ],
+      "abnormal": [
+        "P=[0 0;1 0;0 1]; z=[0;1;1]; v=griddatan(P,z);",
+        "v=griddatan();"
+      ],
+      "note": "仅 2-D 点集；values 必须为列向量（R2026a 强制）；单查询返回标量、多查询返回列向量。"
+    },
+    {
+      "name": "inpolygon",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "[in,on]=inpolygon([0.5 0.5 2],[0.5 1 0.5],[0 1 1 0],[0 0 1 1]); y=[in(1) in(2) in(3) on(1) on(2) on(3)];",
+        "[in,on]=inpolygon([0.5 2;0.5 0.5],[0.5 0;1 2],[0 1 1 0],[0 0 1 1]); y=[double(in(1,1)) double(in(1,2)) double(in(2,1)) double(in(2,2)) double(on(1,1)) double(on(1,2)) double(on(2,1)) double(on(2,2))];",
+        "[in,on]=inpolygon([1 2.5 3],[1 1.5 3],[0 2 2.5 1 -0.5],[0 0 1.5 2.5 1.5]); y=[in(1) in(2) in(3) on(1) on(2) on(3)];"
+      ],
+      "boundary": [
+        "in=inpolygon(0.5,0.5,[0 1 1 0],[0 0 1 1]); y=[in in];",
+        "[in,on]=inpolygon([0 1],[0 1],[0 1 1 0],[0 0 1 1]); y=[in(1) in(2) on(1) on(2)];"
+      ],
+      "abnormal": [
+        "y=inpolygon(0.5,0.5,[0 1 1 0]);",
+        "y=inpolygon();"
+      ],
+      "note": "奇偶射线法 + 精确共线判定；边界点同时 in=1/on=1；vector 查询返回列向量、矩阵查询保持形状（R2026a 实测）。MATLAB 接受 2 顶点退化多边形，故不用作异常用例。"
+    },
+    {
+      "name": "interp3",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "setup": "[X,Y,Z]=meshgrid(1:3,1:3,1:3); V=X+10*Y+100*Z;",
+      "normal": [
+        "v=interp3(X,Y,Z,V,1.5,1.5,1.5); y=[v v];",
+        "v=interp3(X,Y,Z,V,[1.5 2.5],[1.5 2.5],[1.5 2.5]); y=v;",
+        "V2=X.*Y+Z.^2; v=interp3(X,Y,Z,V2,1.5,2.5,1.5); y=[v v];"
+      ],
+      "boundary": [
+        "v=interp3(X,Y,Z,V,1,1,1); y=[v v];",
+        "v=interp3(X,Y,Z,V,3.5,1.5,1.5); y=[isnan(v) isnan(v)];"
+      ],
+      "abnormal": [
+        "v=interp3(X,Y,Z,V,1.5,1.5);",
+        "v=interp3();"
+      ],
+      "note": "meshgrid 约定（X 沿列、Y 沿行、Z 沿页）+ 三线性插值；网格外 NaN；仅 linear/nearest。"
+    },
+    {
+      "name": "interpft",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=interpft([1 2 3 4],8);",
+        "y=interpft([1 2 3],6);",
+        "y=interpft([1 2 3 4],4);"
+      ],
+      "boundary": [
+        "y=interpft([1 2 3 4],16);",
+        "v=interpft([1;2;3;4],8); y=v';"
+      ],
+      "abnormal": [
+        "y=interpft([1 2 3]);",
+        "y=interpft();"
+      ],
+      "note": "DFT 零填充/截断 + ifft，缩放 n/nx；行输入返回行、列输入返回列（R2026a 实测）。仅一维。"
+    },
+    {
+      "name": "interpn",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "V=[1 2;3 4;5 6]; v=interpn(1:3,1:2,V,1.5,1.5); y=[v v];",
+        "V=[1 2;3 4;5 6]; v=interpn(1:3,1:2,V,[1.5 2.5],[1.5 1.5]); y=v;",
+        "V=[1 2 3;4 5 6;7 8 9]; v=interpn(1:3,1:3,V,2.5,2.5); y=[v v];"
+      ],
+      "boundary": [
+        "V=[1 2;3 4;5 6]; v=interpn(1:3,1:2,V,1,1); y=[v v];",
+        "V=[1 2;3 4;5 6]; v=interpn(1:3,1:2,V,3.5,1.5); y=[isnan(v) isnan(v)];"
+      ],
+      "abnormal": [
+        "V=[1 2;3 4;5 6]; v=interpn(1:3,1:2,V,1.5);",
+        "v=interpn();"
+      ],
+      "note": "V 采用 ndgrid 约定（NUMEL(X1)×NUMEL(X2)，R2026a 实测）；仅 2-D 网格向量形式；网格外 NaN。"
+    },
+    {
+      "name": "makima",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "x=1:7; yv=[1 2 1 3 2 4 2]; y=makima(x,yv,[3.5 4.5 5.5]);",
+        "x=1:7; yv=[1 2 1 3 2 4 2]; y=makima(x,yv,[3.25 3.75]);",
+        "x=1:7; yv=[1 2 1 3 2 4 2]; y=makima(x,yv,[4.25 4.75]);"
+      ],
+      "boundary": [
+        "x=1:7; yv=[1 2 1 3 2 4 2]; y=makima(x,yv,[3 5]);",
+        "x=1:7; yv=[1 2 1 3 2 4 2]; y=makima(x,yv,[2.5 5.75]);"
+      ],
+      "abnormal": [
+        "y=makima([1 2 3],[1 2],1.5);",
+        "y=makima();"
+      ],
+      "note": "修正 Akima 权重 w1=|δ(k+1)-δ(k)|+|δ(k+1)+δ(k)|/2、w2=|δ(k-1)-δ(k-2)|+|δ(k-1)+δ(k-2)|/2，端点斜率用 δ0=2δ1-δ2、δn=2δ(n-1)-δ(n-2)（与 R2026a 的 3.25~5.75 逐点一致）。gap: 最外两区间的端点斜率与线性外推未复刻（本实现网格外返回 NaN）；MATLAB 接受两点输入（退化为线性），本实现要求 ≥3 点。"
+    },
+    {
+      "name": "mkpp",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "pp=mkpp([0 1 2],[1 0 0;2 0 0]); y=ppval(pp,[0.5 1.5]);",
+        "pp=mkpp([0 1 2],[1 0 0;2 0 0]); y=[pp.order pp.pieces pp.dim];",
+        "pp=mkpp([0 1 2 3],[1 0;1 1;2 1]); y=ppval(pp,[0.5 2.5]);"
+      ],
+      "boundary": [
+        "pp=mkpp([0 2],[1 2 3]); y=ppval(pp,[1 1.5]);",
+        "pp=mkpp([0 2],[1 2 3]); y=[pp.pieces pp.order];"
+      ],
+      "abnormal": [
+        "pp=mkpp([0 1],[1 2 3;4 5 6]);",
+        "pp=mkpp();"
+      ],
+      "note": "构造 form/breaks/coefs/pieces/order/dim 结构；用例通过内核 ppval 验证（多段与单段）。"
+    },
+    {
+      "name": "poly",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=poly([1 2 3]);",
+        "y=poly([1 2;3 4]);",
+        "y=poly([0 -1 2]);"
+      ],
+      "boundary": [
+        "y=poly([2 2]);",
+        "y=poly([0 1]);"
+      ],
+      "abnormal": [
+        "y=poly([1 2;3 4;5 6]);",
+        "y=poly();"
+      ],
+      "note": "向量根用 (x-r) 连乘展开；方阵走 eig 后展开特征多项式。"
+    },
+    {
+      "name": "polyarea",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "a=polyarea([0 1 1 0],[0 0 1 1]); y=[a a];",
+        "a=polyarea([0 0 1 1],[0 1 1 0]); y=[a a];",
+        "a=polyarea([0 1 0],[0 0 1]); y=[a a];"
+      ],
+      "boundary": [
+        "a=polyarea([0 2 2.5 1 -0.5],[0 0 1.5 2.5 1.5]); y=[a a];",
+        "a=polyarea([0 1 2],[0 0 0]); y=[a a];"
+      ],
+      "abnormal": [
+        "a=polyarea([0 1 2],[0 1]);",
+        "y=polyarea();"
+      ],
+      "note": "鞋带公式，方向无关（R2026a 实测顺/逆时针均为正）。MATLAB 接受 2 顶点退化多边形（面积 0），故异常用例只测长度不匹配。"
+    },
+    {
+      "name": "polydiv",
+      "compare": ["q", "r"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "[q,r]=polydiv([1 3 2],[1 1]);",
+        "[q,r]=polydiv([1 2 3],[1 1]);",
+        "[q,r]=polydiv([1 0 -1],[1 -1]);"
+      ],
+      "boundary": [
+        "[q,r]=polydiv([1 2 3 4],[1 2]);",
+        "[q,r]=polydiv([1 2 2 2 1],[1 1]);"
+      ],
+      "abnormal": [
+        "[q,r]=polydiv([1 2],[0 1]);",
+        "[q,r]=polydiv();"
+      ],
+      "note": "长除法；余数按 R2026a 约定左补零到 length(B)。"
+    },
+    {
+      "name": "polyvalm",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=polyvalm([1 2 3],[1 1;0 1]);",
+        "y=polyvalm([2 0 -1],eye(2));",
+        "y=polyvalm([1 1],[1 2;3 4]);"
+      ],
+      "boundary": [
+        "y=polyvalm(5,[2 0;0 3]);",
+        "y=polyvalm([1 0 0],[0 1;0 0]);"
+      ],
+      "abnormal": [
+        "y=polyvalm([1 2],[1 2;3 4;5 6]);",
+        "y=polyvalm();"
+      ],
+      "note": "Horner 矩阵求值；要求方阵与行向量系数。"
+    },
+    {
+      "name": "pwch",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "pp=pwch([0 1 2],[0 1 0],[1 1 -1]); y=ppval(pp,[0.5 1.5]);",
+        "pp=pwch([0 1 2],[0 1 4],[1 2 4]); y=ppval(pp,[0.5 1.5]);",
+        "pp=pwch([0 1 2],[0 1 4],[1 2 4]); y=[pp.order pp.pieces];"
+      ],
+      "boundary": [
+        "pp=pwch([0 1 2],[3 3 3],[0 0 0]); y=ppval(pp,[0.5 1.5]);",
+        "pp=pwch([0 1 2],[0 1 0],[1 1 -1]); y=ppval(pp,[1 2]);"
+      ],
+      "abnormal": [
+        "pp=pwch([0 1 2],[0 1],[1 2]);",
+        "pp=pwch();"
+      ],
+      "note": "标准三次 Hermite（节点值与给定导数）经 mkpp 存储；通过 ppval 验证。"
+    },
+    {
+      "name": "rectint",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "a=rectint([0 0 2 2],[1 1 2 2]); y=[a a];",
+        "a=rectint([0 0 2 2],[0 0 2 2]); y=[a a];",
+        "a=rectint([0 0 4 4],[1 1 1 1]); y=[a a];"
+      ],
+      "boundary": [
+        "a=rectint([0 0 1 1],[2 2 1 1]); y=[a a];",
+        "a=rectint([0 0 1 1],[1 0 1 1]); y=[a a];"
+      ],
+      "abnormal": [
+        "a=rectint([0 0 1],[0 0 1 1]);",
+        "a=rectint();"
+      ],
+      "note": "矩形 [x y w h]；支持 1×4 对与 M×N 矩阵，输出重叠面积。"
+    },
+    {
+      "name": "unmkpp",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "pp=mkpp([0 1 2],[1 0 0;2 0 0]); [b,c,pcs,ord,dim]=unmkpp(pp); y=[b(1) b(2) b(3) pcs ord dim];",
+        "pp=mkpp([0 1 2],[1 0 0;2 0 0]); [b,c,pcs,ord,dim]=unmkpp(pp); y=[c(1,1) c(1,2) c(1,3) c(2,1) c(2,2) c(2,3)];",
+        "pp=mkpp([0 2],[1 2 3]); [b,c,pcs,ord,dim]=unmkpp(pp); y=[b(1) b(2) pcs ord dim];"
+      ],
+      "boundary": [
+        "pp=mkpp([0 1 2],[1 0 0;2 0 0]); [b,c,pcs,ord,dim]=unmkpp(pp); y=b;",
+        "pp=mkpp([0 1 2],[1 0 0;2 0 0]); [b,c,pcs,ord,dim]=unmkpp(pp); y=[pcs ord];"
+      ],
+      "abnormal": [
+        "pp=unmkpp(5);",
+        "pp=unmkpp();"
+      ],
+      "note": "解包 mkpp 结构（breaks/coefs/pieces/order/dim）。"
+    },
+    {
+      "name": "tsearchn",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "X=[0 0;1 0;0 1;1 1]; TRI=delaunay(X(:,1),X(:,2)); [t,Xb]=tsearchn(X,TRI,[0.2 0.2]); y=[isnan(t) Xb(1)+Xb(2)+Xb(3)];",
+        "X=[0 0;1 0;0 1;1 1]; TRI=delaunay(X(:,1),X(:,2)); [t,Xb]=tsearchn(X,TRI,[0.2 0.2;0.9 0.9]); y=[isnan(t(1)) isnan(t(2)) Xb(1,1)+Xb(1,2)+Xb(1,3) Xb(2,1)+Xb(2,2)+Xb(2,3)];",
+        "X=[0 0;1 0;0 1;1 1]; TRI=delaunay(X(:,1),X(:,2)); [t,Xb]=tsearchn(X,TRI,[1 0]); s=sort(Xb); y=[isnan(t) s(1) s(2) s(3)];"
+      ],
+      "boundary": [
+        "X=[0 0;1 0;0 1;1 1]; TRI=delaunay(X(:,1),X(:,2)); [t,Xb]=tsearchn(X,TRI,[3 3]); y=[isnan(t) isnan(t)];",
+        "X=[0 0;1 0;0 1;1 1]; TRI=delaunay(X(:,1),X(:,2)); [t,Xb]=tsearchn(X,TRI,[0.5 0.5]); y=[isnan(t) Xb(1)+Xb(2)+Xb(3)];"
+      ],
+      "abnormal": [
+        "X=[0 0;1 0;0 1;1 1]; t=tsearchn(X);",
+        "t=tsearchn();"
+      ],
+      "note": "仅 2-D；三角形编号依赖剖分顺序（与 MATLAB 不同），用例比较『是否找到(isnan)』与重心坐标和=1。"
+    }
+  ]
+}

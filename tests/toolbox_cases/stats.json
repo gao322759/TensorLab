@@ -303,12 +303,12 @@
       "tol": 1e-8,
       "normal": [
         "phat=mle(x);",
-        "phat=mle(x,'normal');",
-        "phat=mle([1 2 4 8],'exponential');"
+        "phat=mle(x,'Distribution','normal');",
+        "phat=mle([1 2 4 8],'Distribution','exponential');"
       ],
       "boundary": [
-        "phat=mle([1 2],'normal');",
-        "phat=mle([0 1 2 3 4],'poisson');"
+        "phat=mle([1 2],'Distribution','normal');",
+        "phat=mle([0 1 2 3 4],'Distribution','poisson');"
       ],
       "abnormal": [
         "phat=mle(x,'bad');",

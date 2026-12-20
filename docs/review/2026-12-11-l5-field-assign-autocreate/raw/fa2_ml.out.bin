@@ -1,0 +1,8 @@
+FA2BEGIN
+F1 id=[MATLAB:structAssToNonStruct]
+F1 msg=[无法执行赋值，因为类型为 function_handle 的变量不支持使用点进行索引。]
+F2 id=[MATLAB:structAssToNonStruct]
+F2 msg=[无法执行赋值，因为类型为 function_handle 的变量不支持使用点进行索引。]
+F3 id=[MATLAB:structAssToNonStruct]
+F3 msg=[无法执行赋值，因为类型为 function_handle 的变量不支持使用点进行索引。]
+FA2END

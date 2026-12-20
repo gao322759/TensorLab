@@ -5,7 +5,7 @@ use runmat_builtins::{
     BuiltinParamArity, BuiltinParamDescriptor, BuiltinParamType, BuiltinSignatureDescriptor,
 };
 use runmat_macros::runtime_builtin;
-use runmat_value::{set_display_format, FormatMode, Tensor, Value};
+use runmat_value::{set_display_format, set_display_spacing, DisplaySpacing, FormatMode, Tensor, Value};
 
 use crate::{build_runtime_error, BuiltinResult};
 
@@ -82,7 +82,11 @@ fn format_error_with(
 async fn format_builtin(args: Vec<Value>) -> BuiltinResult<Value> {
     let keyword = match args.as_slice() {
         [] => {
+            // MATLAB: bare `format` resets BOTH axes to their defaults (short precision, loose
+            // spacing). Verified on R2026a: `format compact; format; 2` shows the loose blank
+            // lines again (docs/review/2026-12-09-format-compact-loose/, cell x04_format_reset).
             set_display_format(FormatMode::Short);
+            set_display_spacing(DisplaySpacing::Loose);
             return Ok(empty_value());
         }
         [Value::String(s)] => s.to_lowercase(),
@@ -97,10 +101,19 @@ async fn format_builtin(args: Vec<Value>) -> BuiltinResult<Value> {
             ));
         }
     };
-    // Spacing modes: accepted for MATLAB compatibility but not yet implemented.
-    // Crucially, they must NOT change the active numeric format.
-    if matches!(keyword.trim(), "compact" | "loose") {
-        return Ok(empty_value());
+    // Spacing modes control the blank lines around displayed values, NOT the numeric precision
+    // (MATLAB keeps the two axes independent: `format compact; format long` keeps compact spacing).
+    // They used to be accepted as no-ops, which made `format compact` / `format loose` invisible.
+    match keyword.trim() {
+        "compact" => {
+            set_display_spacing(DisplaySpacing::Compact);
+            return Ok(empty_value());
+        }
+        "loose" => {
+            set_display_spacing(DisplaySpacing::Loose);
+            return Ok(empty_value());
+        }
+        _ => {}
     }
     set_display_format(parse_numeric_mode(keyword.trim())?);
     Ok(empty_value())
@@ -204,6 +217,50 @@ mod tests {
             );
 
             set_display_format(FormatMode::Short);
+        });
+    }
+
+    #[test]
+    fn format_compact_and_loose_set_display_spacing_only() {
+        block_on(async {
+            use runmat_value::{get_display_spacing, set_display_spacing};
+            set_display_spacing(DisplaySpacing::Loose);
+            set_display_format(FormatMode::Short);
+
+            format_builtin(vec![Value::String("compact".to_string())])
+                .await
+                .unwrap();
+            assert_eq!(get_display_spacing(), DisplaySpacing::Compact);
+            assert_eq!(
+                get_display_format(),
+                FormatMode::Short,
+                "compact must not change the numeric precision"
+            );
+
+            format_builtin(vec![Value::String("loose".to_string())])
+                .await
+                .unwrap();
+            assert_eq!(get_display_spacing(), DisplaySpacing::Loose);
+
+            // A precision mode must not touch the spacing axis (R2026a: `format compact;
+            // format long` keeps compact spacing).
+            format_builtin(vec![Value::String("long".to_string())])
+                .await
+                .unwrap();
+            assert_eq!(get_display_spacing(), DisplaySpacing::Loose);
+            format_builtin(vec![Value::String("compact".to_string())])
+                .await
+                .unwrap();
+            format_builtin(vec![Value::String("long".to_string())])
+                .await
+                .unwrap();
+            assert_eq!(get_display_spacing(), DisplaySpacing::Compact);
+            assert_eq!(get_display_format(), FormatMode::Long);
+
+            // Bare `format` resets both axes to their defaults.
+            format_builtin(vec![]).await.unwrap();
+            assert_eq!(get_display_spacing(), DisplaySpacing::Loose);
+            assert_eq!(get_display_format(), FormatMode::Short);
         });
     }
 

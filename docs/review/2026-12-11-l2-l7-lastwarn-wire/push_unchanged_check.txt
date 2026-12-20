@@ -1,0 +1,44 @@
+﻿FILE=F:\软件开发\TensorLab\third_party\runmat\runmat-runtime\src\builtins\diagnostics\warning.rs
+BYTES=58181
+SHA=79FE7DBA28AA9A07495B8798A622253667DE96BFAB07BC063A423D00C46D0AD0
+
+PUSH_LINES=496,500
+RECORD_CALL_LINES=487
+CHECK_1_PUSH_AT_496_500=PASS
+CHECK_2_RECORD_CALL_AT_487=PASS
+CHECK_3_PUSH_OUTSIDE_GUARD_484_490=PASS
+CHECK_4_GUARD_LINE_486_EXACT=PASS
+CHECK_5_SUPPRESS_ARM_493_EXACT=PASS
+CHECK_6_DISPLAY_ARM_494=PASS
+CHECK_7_ASERROR_ARM_499=PASS
+OVERALL=PASS
+
+---- verbatim 484..510 ----
+ 484|     let action = with_manager(|mgr| {
+ 485|         let action = mgr.action_for(&identifier);
+ 486|         if matches!(action, WarningAction::Display | WarningAction::AsError) {
+ 487|             mgr.record_last(&identifier, &message);
+ 488|         }
+ 489|         action
+ 490|     });
+ 491| 
+ 492|     match action {
+ 493|         WarningAction::Suppress => Ok(Value::Num(0.0)),
+ 494|         WarningAction::Display => {
+ 495|             print_warning(&identifier, &message);
+ 496|             warning_store::push(&identifier, &message);
+ 497|             Ok(Value::Num(0.0))
+ 498|         }
+ 499|         WarningAction::AsError => {
+ 500|             warning_store::push(&identifier, &message);
+ 501|             if identifier == warning_default_identifier() {
+ 502|                 Err(warning_error_with_message(
+ 503|                     message,
+ 504|                     &WARNING_ERROR_PROMOTED_TO_ERROR,
+ 505|                 ))
+ 506|             } else {
+ 507|                 Err(warning_flow(&identifier, message))
+ 508|             }
+ 509|         }
+ 510|     }
+---- end ----

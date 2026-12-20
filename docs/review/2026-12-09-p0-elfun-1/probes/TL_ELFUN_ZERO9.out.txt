@@ -1,0 +1,15 @@
+[1/9] 02:38:18 tensorlab acot ... done 1.4s/160s
+[2/9] 02:38:20 tensorlab acotd ... done 1.8s/160s
+[3/9] 02:38:21 tensorlab acoth ... done 1.8s/160s
+[4/9] 02:38:23 tensorlab acsc ... done 1.8s/160s
+[5/9] 02:38:25 tensorlab acscd ... done 1.8s/160s
+[6/9] 02:38:27 tensorlab acsch ... done 1.8s/160s
+[7/9] 02:38:29 tensorlab asec ... done 1.8s/160s
+[8/9] 02:38:30 tensorlab asecd ... done 1.6s/160s
+[9/9] 02:38:32 tensorlab asech ... done 1.5s/160s
+> MATLAB R2026a (72 cases)
+  batch 1/1 (72 cases)
+
+72 passed, 0 failed, 0 timeout, 0 crash, 0 warn, 0 known, 0 known-case, 0 skipped
+report -> F:\软件开发\TensorLab\docs\testing\toolbox-report.md
+trace  -> F:\软件开发\TensorLab\target\toolbox-tests\run-trace-20261209-023818.jsonl / run-trace-functions-20261209-023818.json

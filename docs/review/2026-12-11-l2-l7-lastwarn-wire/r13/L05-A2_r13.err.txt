@@ -1,0 +1,2 @@
+Error (line 1): lastwarn: too many input arguments
+[VM 34.0 ms]

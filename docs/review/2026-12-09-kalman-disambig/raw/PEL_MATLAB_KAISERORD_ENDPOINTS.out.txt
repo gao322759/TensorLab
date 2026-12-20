@@ -1,0 +1,30 @@
+CMD_MATLAB=D:\Program Files\MATLAB\R2026a\bin\win64\MATLAB.exe CMD_ARGS=-batch "probe_kaiserord_endpoints" CWD=F:\软件开发\TensorLab\docs\review\2026-12-09-kalman-disambig\raw SCRIPT_SHA256=8F6458E3CA5AC1CD031B822FF8727F03B8548F7C7723E1701444991955EBE011 EXIT_CODE=0 ELAPSED_SEC=9.02 STDOUT_BYTES=861 STDERR_BYTES=0 --- STDOUT ---
+=== KAISERORD ENDPOINT PROBE BEGIN ===
+MATLAB_VERSION=26.1.0.3203278 (R2026a)
+--- CASE D_0_and_mid ---
+  f = [0 0.5]
+  STATUS=OK
+  n=15 Wn=0.25 beta=5.65326 ftype=low
+--- CASE E_mid_and_nyq ---
+  f = [0.5 1]
+  STATUS=ERROR
+  IDENTIFIER=signal:kaiserord:InvalidRange
+  MESSAGE=频带边缘频率必须介于 0 和采样频率 Fs 的一半之间。
+--- CASE F_0p2_and_nyq ---
+  f = [0.2 1]
+  STATUS=ERROR
+  IDENTIFIER=signal:kaiserord:InvalidRange
+  MESSAGE=频带边缘频率必须介于 0 和采样频率 Fs 的一半之间。
+--- CASE G_both_ends ---
+  f = [0 1]
+  STATUS=ERROR
+  IDENTIFIER=signal:kaiserord:InvalidRange
+  MESSAGE=频带边缘频率必须介于 0 和采样频率 Fs 的一半之间。
+--- CASE H_strict_inside ---
+  f = [0.2 0.5]
+  STATUS=OK
+  n=25 Wn=0.35 beta=5.65326 ftype=low
+=== KAISERORD ENDPOINT PROBE END ===
+
+--- STDERR ---
+

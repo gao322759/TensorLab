@@ -1,0 +1,16 @@
+Z13_START
+ZS_IN nargin=5 class_fun=function_handle
+ZS_n=2 size_x0=[2 1]
+ZS_x_size=[2 1]
+ZS_lo_size=[2 1]
+ZS_bounds_ok
+ZS_f=5 size=[1 1]
+Z13_NAMED a=[0;0] b=5
+ZS_IN nargin=5 class_fun=function_handle
+ZS_n=2 size_x0=[2 1]
+ZS_x_size=[2 1]
+ZS_lo_size=[2 1]
+ZS_bounds_ok
+Z13_ANON_ID Matrix must be square for matrix power
+Z13_ANON_MSG 2x1
+Z13_END

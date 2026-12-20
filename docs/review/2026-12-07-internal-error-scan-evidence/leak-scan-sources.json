@@ -1,0 +1,248 @@
+﻿[
+    {
+        "file":  "docs\\testing\\toolbox-report.md",
+        "kb":  5.9,
+        "mtime":  "2026-12-07 11:02",
+        "tlErrRows":  3
+    },
+    {
+        "file":  "target\\toolbox-tests\\toolbox-report.prev.md",
+        "kb":  4.7,
+        "mtime":  "2026-12-07 11:00",
+        "tlErrRows":  1
+    },
+    {
+        "file":  "target\\tmp-classify\\w31\\optimget-final-20261207-101635.md",
+        "kb":  4.7,
+        "mtime":  "2026-12-07 10:16",
+        "tlErrRows":  1
+    },
+    {
+        "file":  "target\\tmp-classify\\w31\\optimget-fixed-20261207-101431.md",
+        "kb":  4.7,
+        "mtime":  "2026-12-07 10:14",
+        "tlErrRows":  1
+    },
+    {
+        "file":  "target\\tmp-classify\\w31\\optimget-after-20261207-101329.md",
+        "kb":  4.9,
+        "mtime":  "2026-12-07 10:13",
+        "tlErrRows":  2
+    },
+    {
+        "file":  "target\\tmp-classify\\w31\\a10-finalexe-20261207-071512.md",
+        "kb":  7.2,
+        "mtime":  "2026-12-07 07:15",
+        "tlErrRows":  3
+    },
+    {
+        "file":  "docs\\review\\2026-12-07-a10-finalexe-k2done-evidence\\a10-finalexe-20261207-071512.md",
+        "kb":  7.2,
+        "mtime":  "2026-12-07 07:15",
+        "tlErrRows":  3
+    },
+    {
+        "file":  "target\\tmp-classify\\w31\\a10-baseline-598a62a1.md",
+        "kb":  7.1,
+        "mtime":  "2026-12-07 06:33",
+        "tlErrRows":  3
+    },
+    {
+        "file":  "docs\\review\\2026-12-07-kaiserord-bands-toolbox-lead.md",
+        "kb":  27.5,
+        "mtime":  "2026-12-07 05:28",
+        "tlErrRows":  2
+    },
+    {
+        "file":  "target\\tmp-classify\\w31\\report-signal-after2.md",
+        "kb":  25.7,
+        "mtime":  "2026-12-07 05:12",
+        "tlErrRows":  10
+    },
+    {
+        "file":  "target\\tmp-classify\\w31\\report-kaiserord-after3.md",
+        "kb":  5.9,
+        "mtime":  "2026-12-07 05:10",
+        "tlErrRows":  3
+    },
+    {
+        "file":  "target\\tmp-classify\\w31\\report-signal-after.md",
+        "kb":  25.4,
+        "mtime":  "2026-12-07 05:08",
+        "tlErrRows":  9
+    },
+    {
+        "file":  "target\\tmp-classify\\w31\\report-kaiserord-after2.md",
+        "kb":  5.6,
+        "mtime":  "2026-12-07 05:04",
+        "tlErrRows":  2
+    },
+    {
+        "file":  "target\\tmp-classify\\w31\\report-kaiserord-after.md",
+        "kb":  5.6,
+        "mtime":  "2026-12-07 05:00",
+        "tlErrRows":  2
+    },
+    {
+        "file":  "target\\tmp-classify\\w31\\report-control-after.md",
+        "kb":  47.7,
+        "mtime":  "2026-12-07 04:39",
+        "tlErrRows":  46
+    },
+    {
+        "file":  "target\\tmp-classify\\w31\\report-zoh-after.md",
+        "kb":  8.8,
+        "mtime":  "2026-12-07 04:34",
+        "tlErrRows":  4
+    },
+    {
+        "file":  "target\\tmp-classify\\w31\\report-final.md",
+        "kb":  17.1,
+        "mtime":  "2026-12-07 04:09",
+        "tlErrRows":  11
+    },
+    {
+        "file":  "target\\tmp-classify\\w31\\report-d2c-d2d.md",
+        "kb":  7.2,
+        "mtime":  "2026-12-07 04:07",
+        "tlErrRows":  4
+    },
+    {
+        "file":  "target\\tmp-classify\\w31\\report-b-mid.md",
+        "kb":  11,
+        "mtime":  "2026-12-07 04:06",
+        "tlErrRows":  5
+    },
+    {
+        "file":  "target\\tmp-classify\\w31\\report-b-before.md",
+        "kb":  18.4,
+        "mtime":  "2026-12-07 04:03",
+        "tlErrRows":  10
+    },
+    {
+        "file":  "target\\tmp-classify\\w31\\report-after.md",
+        "kb":  7.2,
+        "mtime":  "2026-12-07 04:02",
+        "tlErrRows":  3
+    },
+    {
+        "file":  "target\\tmp-classify\\w31\\report-before.md",
+        "kb":  7.3,
+        "mtime":  "2026-12-07 04:01",
+        "tlErrRows":  3
+    },
+    {
+        "file":  "target\\tmp-classify\\v19-final\\report.md",
+        "kb":  19.6,
+        "mtime":  "2026-12-07 03:55",
+        "tlErrRows":  16
+    },
+    {
+        "file":  "target\\tmp-classify\\v19-a2\\report.md",
+        "kb":  10.3,
+        "mtime":  "2026-12-07 03:30",
+        "tlErrRows":  10
+    },
+    {
+        "file":  "target\\tmp-classify\\v19-a\\report.md",
+        "kb":  10.1,
+        "mtime":  "2026-12-07 03:28",
+        "tlErrRows":  5
+    },
+    {
+        "file":  "target\\tmp-classify\\after3\\report.md",
+        "kb":  10.4,
+        "mtime":  "2026-12-07 03:06",
+        "tlErrRows":  4
+    },
+    {
+        "file":  "target\\tmp-classify\\after2\\report.md",
+        "kb":  10.7,
+        "mtime":  "2026-12-07 03:02",
+        "tlErrRows":  8
+    },
+    {
+        "file":  "target\\tmp-classify\\after1\\report.md",
+        "kb":  11.4,
+        "mtime":  "2026-12-07 03:00",
+        "tlErrRows":  10
+    },
+    {
+        "file":  "target\\tmp-classify\\after\\report-funfun.b.md",
+        "kb":  39,
+        "mtime":  "2026-12-07 01:39",
+        "tlErrRows":  32
+    },
+    {
+        "file":  "target\\tmp-classify\\after\\report-funfun.a.md",
+        "kb":  28.1,
+        "mtime":  "2026-12-07 01:35",
+        "tlErrRows":  36
+    },
+    {
+        "file":  "target\\tmp-classify\\after\\report-matlab_im.md",
+        "kb":  7.3,
+        "mtime":  "2026-12-07 01:27",
+        "tlErrRows":  4
+    },
+    {
+        "file":  "target\\tmp-classify\\after\\report-datatypes.md",
+        "kb":  17.4,
+        "mtime":  "2026-12-07 01:26",
+        "tlErrRows":  17
+    },
+    {
+        "file":  "target\\tmp-classify\\after\\report-polyfun.md",
+        "kb":  36.4,
+        "mtime":  "2026-12-07 01:26",
+        "tlErrRows":  42
+    },
+    {
+        "file":  "target\\tmp-classify\\after\\report-sparfun.md",
+        "kb":  55.1,
+        "mtime":  "2026-12-07 01:25",
+        "tlErrRows":  72
+    },
+    {
+        "file":  "target\\tmp-classify\\after\\report-images.md",
+        "kb":  18,
+        "mtime":  "2026-12-07 01:22",
+        "tlErrRows":  16
+    },
+    {
+        "file":  "target\\tmp-classify\\after\\report-datafun.md",
+        "kb":  40.7,
+        "mtime":  "2026-12-07 01:21",
+        "tlErrRows":  46
+    },
+    {
+        "file":  "target\\tmp-classify\\after\\report-strfun.md",
+        "kb":  22.1,
+        "mtime":  "2026-12-07 01:21",
+        "tlErrRows":  28
+    },
+    {
+        "file":  "target\\tmp-classify\\after\\report-matfun.md",
+        "kb":  79.7,
+        "mtime":  "2026-12-07 01:20",
+        "tlErrRows":  74
+    },
+    {
+        "file":  "target\\toolbox-tests\\toolbox-report.2026-12-07-baseline.md",
+        "kb":  747.7,
+        "mtime":  "2026-12-07 00:26",
+        "tlErrRows":  1131
+    },
+    {
+        "file":  "docs\\review\\logs-2026-12-06-baseline\\toolbox-report.2026-12-07-baseline.md",
+        "kb":  747.7,
+        "mtime":  "2026-12-07 00:26",
+        "tlErrRows":  1131
+    },
+    {
+        "file":  "docs\\testing\\toolbox-report.prev.md",
+        "kb":  17.7,
+        "mtime":  "2026-12-04 08:14",
+        "tlErrRows":  63
+    }
+]

@@ -1,0 +1,86 @@
+acosd_n1 RE=[60.000000000000007 120.00000000000001] IM=[0 0]
+acosd_n2 RE=[180 0] IM=[0 0]
+acosd_n3 RE=64.086353813506122 IM=-30.403290974821854
+acosd_b1 RE=[0 180] IM=[75.456129290216893 -75.456129290216893]
+acosd_b2 RE=0 IM=75.456129290216893
+acosd_a1 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+acosd_a2 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+asind_n1 RE=[30.000000000000004 -30.000000000000004] IM=[0 0]
+asind_n2 RE=[-90 90] IM=[0 0]
+asind_n3 RE=25.913646186493871 IM=30.403290974821854
+asind_b1 RE=[90 -90] IM=[-75.456129290216893 75.456129290216893]
+asind_b2 RE=90 IM=-75.456129290216893
+asind_a1 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+asind_a2 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+acot_n1 RE=[0.78539816339744828 0.46364760900080609 -0.78539816339744828 -0.46364760900080609] IM=[0 0 0 0]
+acot_n2 RE=1.5707963267948966 IM=0
+acot_n3 RE=[0 0 0 0] IM=[-Inf -0.54930614433405478 Inf 0.54930614433405478]
+acot_b1 RE=[0 0] IM=[0 0]
+acot_b2 RE=1.5707963267948966 IM=-0.54930614433405489
+acot_a1 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+acot_a2 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+acotd_n1 RE=[45 26.56505117707799 -45 -26.56505117707799] IM=[0 0 0 0]
+acotd_n2 RE=90 IM=0
+acotd_n3 RE=[0 0 0 0] IM=[-Inf -31.472923730945375 Inf 31.472923730945375]
+acotd_b1 RE=[0 0] IM=[0 0]
+acotd_b2 RE=90 IM=-31.472923730945382
+acotd_a1 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+acotd_a2 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+acoth_n1 RE=[0.54930614433405478 -0.54930614433405478 0.80471895621705014] IM=[0 0 0]
+acoth_n2 RE=0.40235947810852507 IM=-1.0172219678978514
+acoth_n3 RE=-0.34657359027997264 IM=0
+acoth_b1 RE=[Inf -Inf] IM=[0 0]
+acoth_b2 RE=[0.54930614433405489 -0.54930614433405489] IM=[1.5707963267948966 -1.5707963267948966]
+acoth_a1 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+acoth_a2 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+acsch_n1 RE=[1.4436354751788103 0.48121182505960347 -0.48121182505960347] IM=[0 0 0]
+acsch_n2 RE=0 IM=-1.5707963267948966
+acsch_n3 RE=-0.62514511725041666 IM=0
+acsch_b1 RE=[Inf -Inf] IM=[0 0]
+acsch_b2 RE=[691.46867507877357 0] IM=[0 0]
+acsch_a1 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+acsch_a2 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+asech_n1 RE=[1.3169578969248166 2.0634370688955608 1.3169578969248166] IM=[0 0 3.1415926535897931]
+asech_n2 RE=0.88137358701954305 IM=-1.5707963267948966
+asech_n3 RE=0.46714530810326216 IM=0
+asech_b1 RE=[Inf 0 0] IM=[0 0 3.1415926535897931]
+asech_b2 RE=[0 0] IM=[1.0471975511965979 2.0943951023931953]
+asech_a1 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+asech_a2 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+acsc_n1 RE=[0.52359877559829893 -0.52359877559829893 0.72972765622696634] IM=[0 0 0]
+acsc_n2 RE=0 IM=-0.88137358701954305
+acsc_n3 RE=-0.33983690945412193 IM=0
+acsc_b1 RE=[1.5707963267948966 -1.5707963267948966] IM=[-1.3169578969248166 1.3169578969248166]
+acsc_b2 RE=[1.5707963267948966 -1.5707963267948966] IM=[-Inf Inf]
+acsc_a1 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+acsc_a2 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+acscd_n1 RE=[30.000000000000004 -30.000000000000004 41.810314895778596] IM=[0 0 0]
+acscd_n2 RE=0 IM=-50.498986710526211
+acscd_n3 RE=-19.471220634490692 IM=0
+acscd_b1 RE=[90 -90] IM=[-75.456129290216893 75.456129290216893]
+acscd_b2 RE=[90 -90] IM=[-Inf Inf]
+acscd_a1 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+acscd_a2 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+asec_n1 RE=[1.0471975511965979 2.0943951023931957 0.84106867056793033] IM=[0 0 0]
+asec_n2 RE=1.5707963267948966 IM=0.88137358701954305
+asec_n3 RE=1.9106332362490186 IM=0
+asec_b1 RE=[0 3.1415926535897931] IM=[1.3169578969248166 -1.3169578969248166]
+asec_b2 RE=[0 3.1415926535897931] IM=[Inf -Inf]
+asec_a1 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+asec_a2 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+asecd_n1 RE=[60.000000000000007 120.00000000000001 48.189685104221404] IM=[0 0 0]
+asecd_n2 RE=90 IM=50.498986710526211
+asecd_n3 RE=109.47122063449071 IM=0
+asecd_b1 RE=[0 180] IM=[75.456129290216893 -75.456129290216893]
+asecd_b2 RE=[0 180] IM=[Inf -Inf]
+asecd_a1 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+asecd_a2 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+atan2d_n1 RE=[45 -45 135 -135] IM=[0 0 0 0]
+atan2d_n2 RE=[0 180] IM=[0 0]
+atan2d_n3 RE=[90 -90] IM=[0 0]
+atan2d_b1 RE=0 IM=0
+atan2d_b2 RE=0 IM=0
+atan2d_b3 RE=[0 -180 180] IM=[0 0 0]
+atan2d_b4 RE=[180 -180] IM=[0 0]
+atan2d_a1 ERR id=MATLAB:math:mustBeFloat msg=数据类型无效。参量必须为双精度值或单精度值。
+atan2d_a2 ERR id=MATLAB:minrhs msg=输入参数的数目不足。

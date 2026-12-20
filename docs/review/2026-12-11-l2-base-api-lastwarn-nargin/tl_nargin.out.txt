@@ -1,0 +1,19 @@
+BEGIN tl_nargin
+TLVER|0.6.2
+OUT|N01|ERR|id=RunMat:TooManyInputs|msg=[nargin takes 0 arguments]
+OUT|N02|ERR|id=RunMat:TooManyInputs|msg=[nargin takes 0 arguments]
+OUT|N03|ERR|id=RunMat:TooManyInputs|msg=[nargin takes 0 arguments]
+OUT|N04|ERR|id=RunMat:TooManyInputs|msg=[nargin takes 0 arguments]
+OUT|N05|ERR|id=RunMat:TooManyInputs|msg=[nargin takes 0 arguments]
+OUT|N06|ERR|id=RunMat:TooManyInputs|msg=[nargin takes 0 arguments]
+OUT|N07|ERR|id=RunMat:TooManyInputs|msg=[nargin takes 0 arguments]
+OUT|N08|ERR|id=RunMat:TooManyInputs|msg=[nargin takes 0 arguments]
+OUT|N09|ERR|id=RunMat:TooManyInputs|msg=[nargin takes 0 arguments]
+OUT|N10|ERR|id=RunMat:TooManyInputs|msg=[nargin takes 0 arguments]
+OUT|N11|ERR|id=RunMat:TooManyInputs|msg=[nargin takes 0 arguments]
+OUT|N12|ERR|id=RunMat:TooManyInputs|msg=[nargin takes 0 arguments]
+OUT|N13|ERR|id=RunMat:TooManyInputs|msg=[nargin takes 0 arguments]
+OUT|N14|v1=1|w1=-1|v2=2|w2=9
+OUT|N15|class=double|val=0
+OUT|N16|ERR|id=RunMat:TooManyInputs|msg=[nargin takes 0 arguments]
+END tl_nargin

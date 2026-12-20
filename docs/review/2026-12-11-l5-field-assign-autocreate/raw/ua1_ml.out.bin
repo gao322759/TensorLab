@@ -1,0 +1,4 @@
+UA1BEGIN
+U1 class=struct size=[1  1] numel=1 isfield_a=1 fields=[a]
+U2 u.a=1
+UA1END

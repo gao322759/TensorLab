@@ -1,0 +1,19 @@
+T01_STRUCT_BEGIN
+
+s = 
+
+  包含以下字段的 struct:
+
+    a: 1
+    b: 2.5000
+
+T01_STRUCT_END
+T02_STRUCT_ARRAY_BEGIN
+
+s2 = 
+
+  包含以下字段的 1×2 struct 数组:
+
+    a
+
+T02_STRUCT_ARRAY_END

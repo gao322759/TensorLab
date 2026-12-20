@@ -1,0 +1,3 @@
+{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"tools":{}},"protocolVersion":"2025-06-18","serverInfo":{"name":"tensorlab","version":"0.7.0"}}}
+{"id":2,"jsonrpc":"2.0","result":[{"text":"","type":"text"}]}
+{"id":3,"jsonrpc":"2.0","result":[{"text":"[\n  {\n    \"name\": \"x\",\n    \"className\": \"double\",\n    \"shape\": [\n      1,\n      1\n    ],\n    \"bytes\": 8,\n    \"preview\": \"1\",\n    \"isGpu\": false\n  },\n  {\n    \"name\": \"y\",\n    \"className\": \"double\",\n    \"shape\": [\n      1,\n      1\n    ],\n    \"bytes\": 8,\n    \"preview\": \"2\",\n    \"isGpu\": false\n  }\n]","type":"text"}]}

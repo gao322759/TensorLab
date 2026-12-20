@@ -1,0 +1,12 @@
+TensorLab 0.7.0 (kernel: RunMat 0.6.2) — type 'help' for host commands
+>> ans = 2
+>> >> A =
+
+  1  2
+  3  4
+>> >> v = 7
+>> ans =
+
+  1  2  3
+>> 2
+>> >> 

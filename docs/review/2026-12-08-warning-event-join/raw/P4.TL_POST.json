@@ -1,0 +1,47 @@
+{
+  "probe_id": "P4",
+  "side": "TL_POST",
+  "label": "verbatim-016B163E",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-verbatim-016b163e-20261208-065504.exe",
+  "cmd_argv": [
+    "run",
+    "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-warning-event-join\\probes\\P4.m",
+    "--timeout-ms",
+    "60000"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab",
+  "exit_code": 0,
+  "signal": null,
+  "elapsed_ms": 395,
+  "stdout": {
+    "bytes": 6,
+    "sha256": "94C1DC2F3087F8BDAB990BDA40608B0E51606354ECEA4B052C409A5004DC8128",
+    "lf": 0,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "613D31623D32",
+    "visibleLatin1": "a=1b=2",
+    "utf8Valid": true,
+    "visibleUtf8": "a=1b=2",
+    "first16Hex": "613D31623D32",
+    "last16Hex": "613D31623D32"
+  },
+  "stderr": {
+    "bytes": 13,
+    "sha256": "0172A413460D81D8FE528469724960EAC357195838891E87C6673C3ACA1EB2FF",
+    "lf": 1,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "5B564D2032372E30206D735D0A",
+    "visibleLatin1": "[VM 27.0 ms]\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "[VM 27.0 ms]\\n",
+    "first16Hex": "5B564D2032372E30206D735D0A",
+    "last16Hex": "5B564D2032372E30206D735D0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-warning-event-join\\raw\\P4.TL_POST.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-warning-event-join\\raw\\P4.TL_POST.err.bin"
+  },
+  "judgement": null
+}

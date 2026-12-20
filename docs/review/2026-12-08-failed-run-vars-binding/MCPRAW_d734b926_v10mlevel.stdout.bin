@@ -1,0 +1,6 @@
+{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"tools":{}},"protocolVersion":"2025-06-18","serverInfo":{"name":"tensorlab","version":"0.7.0"}}}
+{"id":2,"jsonrpc":"2.0","result":[{"text":"","type":"text"}]}
+{"id":3,"jsonrpc":"2.0","result":[{"text":"[\n  {\n    \"name\": \"x\",\n    \"className\": \"double\",\n    \"shape\": [\n      1,\n      1\n    ],\n    \"bytes\": 8,\n    \"preview\": \"7\",\n    \"isGpu\": false\n  }\n]","type":"text"}]}
+{"id":4,"jsonrpc":"2.0","result":[{"text":"ERROR: Undefined function: undefined_fn_cc\n","type":"text"}]}
+{"id":5,"jsonrpc":"2.0","result":[{"text":"[\n  {\n    \"name\": \"x\",\n    \"className\": \"double\",\n    \"shape\": [\n      1,\n      1\n    ],\n    \"bytes\": 8,\n    \"preview\": \"7\",\n    \"isGpu\": false\n  }\n]","type":"text"}]}
+{"id":6,"jsonrpc":"2.0","result":[{"text":"x = 7\n","type":"text"}]}

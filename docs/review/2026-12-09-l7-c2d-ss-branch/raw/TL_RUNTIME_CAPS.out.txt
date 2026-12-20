@@ -1,0 +1,3 @@
+Error: tensor literal rows must have consistent column counts
+[VM 132.1 ms]
+Error: tensor literal rows must have consistent column counts

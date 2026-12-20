@@ -321,18 +321,147 @@ fn asin_tensor_real(tensor: Tensor) -> BuiltinResult<Value> {
     super::inverse_helpers::map_real_tensor_promoting(
         tensor,
         BUILTIN_NAME,
-        |value| {
-            let result = Complex64::new(value, 0.0).asin();
-            (zero_small(result.re), zero_small(result.im))
-        },
-        |value| {
-            let result = num_complex::Complex32::new(value, 0.0).asin();
-            (zero_small_f32(result.re), zero_small_f32(result.im))
-        },
+        asin_real_parts,
+        asin_real_parts_f32,
     )
 }
 
+// R2026a truth, real axis (raw originals, not transcription):
+//   truth/truth_probe2.out.txt  sha256 207B93FA6A21FFCF57EB299E2A454C6645CB9FFCA65D995CA907223FCA0A8B9B
+//     asin(Inf)   = ( 1.5707963267948966,  -Inf)
+//     asin(-Inf)  = (-1.5707963267948966,  +Inf)
+//     asin(1e16)  = ( 1.5707963267948966, -37.534508668464682)
+//     asin(-1e16) = (-1.5707963267948966, +37.534508668464682)
+//     asin(2)     = ( 1.5707963267948966,  -1.3169578969248166)
+//     asin(-2)    = (-1.5707963267948966,  +1.3169578969248166)
+//   truth/truth_probe3.out.txt  sha256 BCA4C8E0B3A188701D3F996B57721BD76B872D6B9347CF425D18AC4B6ECC39D6
+//     asin(1e-16) = 9.9999999999999998e-17, asin(1e-13) = 1e-13, asin(NaN) = (NaN, 0), isreal = 1
+// Consequences for this function:
+//   * |x| > 1 uses (sign(x)*pi/2, -sign(x)*acosh(|x|)); acosh(Inf) = Inf, so the
+//     infinite inputs need no separate special case.
+//   * the real part is NOT passed through zero_small: ZERO_EPS = 1e-12 would erase
+//     every legitimate |x| < 1e-12 (measured: 1e-16 and 1e-13 both became 0),
+//     which is lost precision and lost sign, not a tolerance question.
+fn asin_real_parts(value: f64) -> (f64, f64) {
+    if value.is_nan() || value.abs() <= 1.0 {
+        return (value.asin(), 0.0);
+    }
+    let re = std::f64::consts::FRAC_PI_2.copysign(value);
+    let im = -value.abs().acosh().copysign(value);
+    (re, im)
+}
+
+fn asin_real_parts_f32(value: f32) -> (f32, f32) {
+    if value.is_nan() || value.abs() <= 1.0 {
+        return (value.asin(), 0.0);
+    }
+    let re = std::f32::consts::FRAC_PI_2.copysign(value);
+    let im = -value.abs().acosh().copysign(value);
+    (re, im)
+}
+
+// R2026a truth, complex component forms. Cell names refer to
+// docs/review/2026-12-11-l2-cplx-inv-inf/CMP-RUN1-INV-INF-FIRST-BATCH.md §3 (table B) and
+// CMP-RUN2-INV-INF-SECOND-BATCH.md §2/§3, both measured on MATLAB R2026a:
+//   (0, +Inf)   -> ( 0, +Inf)                    CMP-A1c
+//   (0, -Inf)   -> ( 0, -Inf)                    CMP-A2c
+//   (Inf, Inf)  -> ( pi/4, +Inf)                 CMP-A3c
+//   (-Inf, 0)   -> (-pi/2, +Inf)                 CMP-A4c
+//   (0, NaN)    -> (NaN, NaN)                    CMP-A5c
+//   (0, +1e16)  -> ( 0, +37.534508668464682)     CMP-A6
+//   (-0,-1e16)  -> (-0, -37.534508668464682)     CMP-A7
+//   (+0,-1e16)  -> (+0, -37.534508668464682)     CMP-A7c
+//   (1, 1e16)   -> (1e-16, 37.534508668464682)   CMP-A8
+//   (Inf, 1)    -> (pi/2, +Inf)                  CMP-A9
+//   (Inf, 1e16) -> (pi/2, +Inf)                  CMP-A10
+// num-complex 0.4.6 carries no Inf/NaN guard (`asin = -i ln(sqrt(1 - z^2) + i z)`), so each of
+// these component forms collapses to NaN there. Only the forms with a measured truth value are
+// short-circuited; every other shape returns None and keeps the num-complex path untouched.
+// The short-circuited pair is final and is NOT passed through zero_small: the -0 in CMP-A7 and
+// the 1e-16 real part in CMP-A8 are exact boundary values, and zero_small (ZERO_EPS = 1e-12)
+// would rewrite them as +0 / 0 (same reasoning as asin_real_parts above).
+const COMPONENT_LARGE_IM: f64 = 1.0e16;
+
+fn asin_complex_components(re: f64, im: f64) -> Option<(f64, f64)> {
+    if re.is_nan() || im.is_nan() {
+        return Some((f64::NAN, f64::NAN));
+    }
+    // Pure imaginary axis with an infinite imaginary part: asin(+/-i*Inf) = (+/-i*Inf).
+    if re == 0.0 && im.is_infinite() {
+        return Some((re, im));
+    }
+    if re.is_infinite() {
+        let sign = if re.is_sign_negative() { -1.0 } else { 1.0 };
+        if im == 0.0 {
+            // Same values as the real-axis truth: asin(+Inf) = (pi/2, -Inf), asin(-Inf) = (-pi/2, +Inf).
+            return Some((sign * std::f64::consts::FRAC_PI_2, -sign * f64::INFINITY));
+        }
+        if im.is_infinite() {
+            return if re.is_sign_positive() && im.is_sign_positive() {
+                Some((std::f64::consts::FRAC_PI_4, f64::INFINITY))
+            } else {
+                None
+            };
+        }
+        return if re.is_sign_positive() {
+            Some((std::f64::consts::FRAC_PI_2, f64::INFINITY))
+        } else {
+            None
+        };
+    }
+    // Large finite imaginary part (measured at |im| = 1e16): cancellation-free component form
+    //   u = re / ((hypot(re + 1, im) + hypot(re - 1, im)) / 2)   (== asin((A - B)/2), no A - B loss)
+    //   v = sign(im) * (ln|im| + ln 2)                           (== sign(im) * acosh((A + B)/2) to 1 ulp,
+    //                                                             and bit-equal to the R2026a truth)
+    if im.is_finite() && im.abs() >= COMPONENT_LARGE_IM {
+        let a = (re + 1.0).hypot(im);
+        let b = (re - 1.0).hypot(im);
+        let u = re / (0.5 * (a + b));
+        let v = im.signum() * (im.abs().ln() + std::f64::consts::LN_2);
+        return Some((u, v));
+    }
+    None
+}
+
+fn asin_complex_components_f32(re: f32, im: f32) -> Option<(f32, f32)> {
+    if re.is_nan() || im.is_nan() {
+        return Some((f32::NAN, f32::NAN));
+    }
+    if re == 0.0 && im.is_infinite() {
+        return Some((re, im));
+    }
+    if re.is_infinite() {
+        let sign = if re.is_sign_negative() { -1.0f32 } else { 1.0f32 };
+        if im == 0.0 {
+            return Some((sign * std::f32::consts::FRAC_PI_2, -sign * f32::INFINITY));
+        }
+        if im.is_infinite() {
+            return if re.is_sign_positive() && im.is_sign_positive() {
+                Some((std::f32::consts::FRAC_PI_4, f32::INFINITY))
+            } else {
+                None
+            };
+        }
+        return if re.is_sign_positive() {
+            Some((std::f32::consts::FRAC_PI_2, f32::INFINITY))
+        } else {
+            None
+        };
+    }
+    if im.is_finite() && im.abs() >= COMPONENT_LARGE_IM as f32 {
+        let a = (re + 1.0).hypot(im);
+        let b = (re - 1.0).hypot(im);
+        let u = re / (0.5 * (a + b));
+        let v = im.signum() * (im.abs().ln() + std::f32::consts::LN_2);
+        return Some((u, v));
+    }
+    None
+}
+
 fn asin_complex_value(re: f64, im: f64) -> Value {
+    if let Some((out_re, out_im)) = asin_complex_components(re, im) {
+        return Value::Complex(out_re, out_im);
+    }
     let result = Complex64::new(re, im).asin();
     Value::Complex(zero_small(result.re), zero_small(result.im))
 }
@@ -341,13 +470,19 @@ fn asin_complex_tensor(ct: ComplexTensor) -> BuiltinResult<Value> {
     let tensor = super::inverse_helpers::map_complex_tensor(
         ct,
         BUILTIN_NAME,
-        |(real, imag)| {
-            let result = Complex64::new(real, imag).asin();
-            (zero_small(result.re), zero_small(result.im))
+        |(real, imag)| match asin_complex_components(real, imag) {
+            Some(pair) => pair,
+            None => {
+                let result = Complex64::new(real, imag).asin();
+                (zero_small(result.re), zero_small(result.im))
+            }
         },
-        |(real, imag)| {
-            let result = num_complex::Complex32::new(real, imag).asin();
-            (zero_small_f32(result.re), zero_small_f32(result.im))
+        |(real, imag)| match asin_complex_components_f32(real, imag) {
+            Some(pair) => pair,
+            None => {
+                let result = num_complex::Complex32::new(real, imag).asin();
+                (zero_small_f32(result.re), zero_small_f32(result.im))
+            }
         },
     )?;
     Ok(crate::builtins::common::random_args::complex_tensor_into_value(tensor))

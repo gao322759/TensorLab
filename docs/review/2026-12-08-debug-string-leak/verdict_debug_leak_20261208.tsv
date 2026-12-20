@@ -1,0 +1,92 @@
+#meta checked_at=2026-12-08 21:14:18
+tag	case	stream	bytes	debug_hits	first_match	verdict
+after_614f2b43	colamd-abnormal-6	stderr	13	0		CLEAN
+after_614f2b43	colamd-abnormal-6	stdout	178	0		CLEAN
+after_614f2b43	colperm-abnormal-6	stderr	13	0		CLEAN
+after_614f2b43	colperm-abnormal-6	stdout	181	0		CLEAN
+after_614f2b43	dmperm-abnormal-6	stderr	14	0		CLEAN
+after_614f2b43	dmperm-abnormal-6	stdout	178	0		CLEAN
+after_614f2b43	ode45-abnormal-7	stderr	13	0		CLEAN
+after_614f2b43	ode45-abnormal-7	stdout	146	0		CLEAN
+after_614f2b43	ode78-abnormal-7	stderr	13	0		CLEAN
+after_614f2b43	ode78-abnormal-7	stdout	146	0		CLEAN
+after_614f2b43	ode89-abnormal-7	stderr	13	0		CLEAN
+after_614f2b43	ode89-abnormal-7	stdout	146	0		CLEAN
+after_614f2b43	pagepinv-abnormal-6	stderr	13	0		CLEAN
+after_614f2b43	pagepinv-abnormal-6	stdout	160	0		CLEAN
+after_614f2b43	pagepinv-abnormal-7	stderr	13	0		CLEAN
+after_614f2b43	pagepinv-abnormal-7	stdout	179	0		CLEAN
+after_614f2b43	pzplot-abnormal-6	stderr	14	0		CLEAN
+after_614f2b43	pzplot-abnormal-6	stdout	150	0		CLEAN
+after_614f2b43	pzplot-abnormal-7	stderr	14	0		CLEAN
+after_614f2b43	pzplot-abnormal-7	stdout	150	0		CLEAN
+after_614f2b43	spfun-abnormal-6	stderr	13	0		CLEAN
+after_614f2b43	spfun-abnormal-6	stdout	45	0		CLEAN
+before_2a1078ce	colamd-abnormal-6	stderr	14	0		CLEAN
+before_2a1078ce	colamd-abnormal-6	stdout	178	0		CLEAN
+before_2a1078ce	colperm-abnormal-6	stderr	14	0		CLEAN
+before_2a1078ce	colperm-abnormal-6	stdout	181	0		CLEAN
+before_2a1078ce	dmperm-abnormal-6	stderr	15	0		CLEAN
+before_2a1078ce	dmperm-abnormal-6	stdout	178	0		CLEAN
+before_2a1078ce	ode45-abnormal-7	stderr	13	0		CLEAN
+before_2a1078ce	ode45-abnormal-7	stdout	146	0		CLEAN
+before_2a1078ce	ode78-abnormal-7	stderr	13	0		CLEAN
+before_2a1078ce	ode78-abnormal-7	stdout	146	0		CLEAN
+before_2a1078ce	ode89-abnormal-7	stderr	13	0		CLEAN
+before_2a1078ce	ode89-abnormal-7	stdout	146	0		CLEAN
+before_2a1078ce	pagepinv-abnormal-6	stderr	14	0		CLEAN
+before_2a1078ce	pagepinv-abnormal-6	stdout	160	0		CLEAN
+before_2a1078ce	pagepinv-abnormal-7	stderr	14	0		CLEAN
+before_2a1078ce	pagepinv-abnormal-7	stdout	179	0		CLEAN
+before_2a1078ce	pzplot-abnormal-6	stderr	15	0		CLEAN
+before_2a1078ce	pzplot-abnormal-6	stdout	150	0		CLEAN
+before_2a1078ce	pzplot-abnormal-7	stderr	14	0		CLEAN
+before_2a1078ce	pzplot-abnormal-7	stdout	150	0		CLEAN
+before_2a1078ce	spfun-abnormal-6	stderr	14	0		CLEAN
+before_2a1078ce	spfun-abnormal-6	stdout	45	0		CLEAN
+fam_2a1078ce_fam01_remaining	probe	stderr	13	0		CLEAN
+fam_2a1078ce_fam01_remaining	probe	stdout	1038	8	CharArray(CharArray {	DEBUG-LEAK
+pre_E274FD2D	colamd-abnormal-6	stderr	14	0		CLEAN
+pre_E274FD2D	colamd-abnormal-6	stdout	513	14	Cell(CellArray {	DEBUG-LEAK
+pre_E274FD2D	colperm-abnormal-6	stderr	13	0		CLEAN
+pre_E274FD2D	colperm-abnormal-6	stdout	516	14	Cell(CellArray {	DEBUG-LEAK
+pre_E274FD2D	dmperm-abnormal-6	stderr	15	0		CLEAN
+pre_E274FD2D	dmperm-abnormal-6	stdout	513	14	Cell(CellArray {	DEBUG-LEAK
+pre_E274FD2D	ode45-abnormal-7	stderr	13	0		CLEAN
+pre_E274FD2D	ode45-abnormal-7	stdout	221	2	CharArray(CharArray {	DEBUG-LEAK
+pre_E274FD2D	ode78-abnormal-7	stderr	13	0		CLEAN
+pre_E274FD2D	ode78-abnormal-7	stdout	221	2	CharArray(CharArray {	DEBUG-LEAK
+pre_E274FD2D	ode89-abnormal-7	stderr	13	0		CLEAN
+pre_E274FD2D	ode89-abnormal-7	stdout	221	2	CharArray(CharArray {	DEBUG-LEAK
+pre_E274FD2D	pagepinv-abnormal-6	stderr	13	0		CLEAN
+pre_E274FD2D	pagepinv-abnormal-6	stdout	235	2	CharArray(CharArray {	DEBUG-LEAK
+pre_E274FD2D	pagepinv-abnormal-7	stderr	13	0		CLEAN
+pre_E274FD2D	pagepinv-abnormal-7	stdout	254	2	CharArray(CharArray {	DEBUG-LEAK
+pre_E274FD2D	pzplot-abnormal-6	stderr	14	0		CLEAN
+pre_E274FD2D	pzplot-abnormal-6	stdout	152	1	Num(1	DEBUG-LEAK
+pre_E274FD2D	pzplot-abnormal-7	stderr	14	0		CLEAN
+pre_E274FD2D	pzplot-abnormal-7	stdout	212	3	Tensor(Tensor {	DEBUG-LEAK
+pre_E274FD2D	spfun-abnormal-6	stderr	13	0		CLEAN
+pre_E274FD2D	spfun-abnormal-6	stdout	45	0		CLEAN
+probe_A9E30D42	colamd-abnormal-6	stderr	14	0		CLEAN
+probe_A9E30D42	colamd-abnormal-6	stdout	513	14	Cell(CellArray {	DEBUG-LEAK
+probe_A9E30D42	colperm-abnormal-6	stderr	13	0		CLEAN
+probe_A9E30D42	colperm-abnormal-6	stdout	516	14	Cell(CellArray {	DEBUG-LEAK
+probe_A9E30D42	dmperm-abnormal-6	stderr	14	0		CLEAN
+probe_A9E30D42	dmperm-abnormal-6	stdout	513	14	Cell(CellArray {	DEBUG-LEAK
+probe_A9E30D42	ode45-abnormal-7	stderr	13	0		CLEAN
+probe_A9E30D42	ode45-abnormal-7	stdout	221	2	CharArray(CharArray {	DEBUG-LEAK
+probe_A9E30D42	ode78-abnormal-7	stderr	13	0		CLEAN
+probe_A9E30D42	ode78-abnormal-7	stdout	221	2	CharArray(CharArray {	DEBUG-LEAK
+probe_A9E30D42	ode89-abnormal-7	stderr	13	0		CLEAN
+probe_A9E30D42	ode89-abnormal-7	stdout	221	2	CharArray(CharArray {	DEBUG-LEAK
+probe_A9E30D42	pagepinv-abnormal-6	stderr	13	0		CLEAN
+probe_A9E30D42	pagepinv-abnormal-6	stdout	235	2	CharArray(CharArray {	DEBUG-LEAK
+probe_A9E30D42	pagepinv-abnormal-7	stderr	13	0		CLEAN
+probe_A9E30D42	pagepinv-abnormal-7	stdout	254	2	CharArray(CharArray {	DEBUG-LEAK
+probe_A9E30D42	pzplot-abnormal-6	stderr	14	0		CLEAN
+probe_A9E30D42	pzplot-abnormal-6	stdout	152	1	Num(1	DEBUG-LEAK
+probe_A9E30D42	pzplot-abnormal-7	stderr	14	0		CLEAN
+probe_A9E30D42	pzplot-abnormal-7	stdout	212	3	Tensor(Tensor {	DEBUG-LEAK
+probe_A9E30D42	spfun-abnormal-6	stderr	13	0		CLEAN
+probe_A9E30D42	spfun-abnormal-6	stdout	45	0		CLEAN

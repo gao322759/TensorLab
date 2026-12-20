@@ -1,0 +1,9 @@
+EMPTBEGIN
+A1_empty_static id=[RunMat:StoreMember] msg=[StoreMember on non-object]
+A2_emptychar_static id=[RunMat:StoreMember] msg=[StoreMember on non-object]
+A3_emptycell_static ok class=cell size=[0  0] numel=0
+A4_emptylogical_static id=[RunMat:StoreMember] msg=[StoreMember on non-object]
+A5_zeros03_static id=[RunMat:StoreMember] msg=[StoreMember on non-object]
+A6_empty_dynamic id=[RunMat:StoreMember] msg=[StoreMember on non-object]
+A7_emptycell_dynamic ok class=cell size=[0  0] numel=0
+EMPTEND

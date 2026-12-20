@@ -1,0 +1,35 @@
+# MCP 全格重采（同一 session，逐格独立 tools/call）
+# 采集器：docs\review\2026-12-09-p0-elfun-6-cert\probes\mcp_probe4.cjs
+# exe：target\artifacts\tl-mcp-server-v2final-EEB97CF9-20261208-220607.exe
+
+## MCP-1 eval-literal   <- disp(eval('1+1'))
+RESPONSES_DELTA=0
+null
+
+## MCP-2 eval-varstring   <- s = '1+1'; disp(eval(s))
+RESPONSES_DELTA=0
+null
+
+## MCP-3 eval-brace-inline   <- c = {'1+1'}; disp(eval(c{1}))
+RESPONSES_DELTA=5
+{"id":5,"jsonrpc":"2.0","result":[{"text":"ERROR: dynamic workspace builtin requires VM workspace context\n","type":"text"}]}
+
+## MCP-4 evalin-const   <- x = 42; disp(evalin('base','x'))
+RESPONSES_DELTA=1
+{"id":6,"jsonrpc":"2.0","result":[{"text":"42\n","type":"text"}]}
+
+## MCP-5 evalin-brace-inline   <- names = {'z'}; z = 9; disp(evalin('base',names{1}))
+RESPONSES_DELTA=1
+{"id":7,"jsonrpc":"2.0","result":[{"text":"ERROR: dynamic workspace builtin requires VM workspace context\n","type":"text"}]}
+
+## MCP-6 assignin-same-snippet   <- assignin('base','w',3); disp(w)
+RESPONSES_DELTA=1
+{"id":8,"jsonrpc":"2.0","result":[{"text":"ERROR: undefined variable 'w'\n","type":"text"}]}
+
+## MCP-7 assignin-split-call   <- disp(w)
+RESPONSES_DELTA=1
+{"id":9,"jsonrpc":"2.0","result":[{"text":"ERROR: undefined variable 'w'\n","type":"text"}]}
+
+## MCP-8 vars
+RESPONSES_DELTA=1
+{"id":10,"jsonrpc":"2.0","result":[{"text":"[\n  {\n    \"name\": \"s\",\n    \"className\": \"char\",\n    \"shape\": [\n      1,\n      3\n    ],\n    \"bytes\": 3,\n    \"preview\": \"\",\n    \"isGpu\": false\n  },\n  {\n    \"name\": \"x\",\n    \"className\": \"double\",\n    \"shape\": [\n      1,\n      1\n    ],\n    \"bytes\": 8,\n    \"preview\": \"42\",\n    \"isGpu\": false\n  }\n]","type":"text"}]}

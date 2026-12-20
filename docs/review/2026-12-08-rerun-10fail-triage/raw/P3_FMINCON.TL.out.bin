@@ -1,0 +1,4 @@
+FMIN x=1,1 fval=1 ef=1
+FMIN grad=0,-2
+FMIN f_at_exact_1_1=1
+FMIN df_for_dx1=8.4335009786685826e-07  f_at_1m9e-4=1.0000008433500978

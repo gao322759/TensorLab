@@ -1,0 +1,5 @@
+Z21_START
+Z21_ID RunMat:NotEnoughInputs
+Z21_MSG Not enough input arguments.
+Z21_STACK_N 0
+Z21_END

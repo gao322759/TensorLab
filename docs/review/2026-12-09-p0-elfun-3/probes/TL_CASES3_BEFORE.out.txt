@@ -1,0 +1,11 @@
+which_secd|\\?\F:\软件开发\TensorLab\docs\review\2026-12-09-p0-elfun-3\before\secd.m
+which_sech|\\?\F:\软件开发\TensorLab\docs\review\2026-12-09-p0-elfun-3\before\sech.m
+R01|secd([1e6 1e9 1e15])|[5.758770483205252 5.7587704459085636 5.7865807126105562]
+R02|sech-real|[0 NaN NaN]
+R03|sech-imag|[0 NaN NaN]
+R04|sech([1+1i 2])-re|[0.4983370305551868 0.26580222883407967]
+R05|sech([1+1i 2])-im|[-0.591083841721045 0]
+R06|secd([45+45i 60])-re|[0.74657110077905509 1.9999999999999996]
+R07|secd([45+45i 60])-im|[0.48959699974399684 0]
+DONE
+[VM 6082.0 ms]

@@ -1,0 +1,18 @@
+C00_START
+C00_FORMAT_OK
+C01_SCALAR_BEGIN
+ans =
+     2
+C01_SCALAR_END
+C02_MAT2_BEGIN
+ans =
+     1     2
+     3     4
+C02_MAT2_END
+C03_COL_BEGIN
+ans =
+     1
+     2
+     3
+C03_COL_END
+C99_END

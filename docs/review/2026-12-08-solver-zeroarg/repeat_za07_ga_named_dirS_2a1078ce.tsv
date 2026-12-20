@@ -1,0 +1,7 @@
+#meta captured_at=2026-12-08 23:03:28
+#meta exe=F:\软件开发\TensorLab\target\artifacts\tensorlab-index-overrun-2a1078ce-20261208-195823.exe
+#meta exe_sha256=2A1078CEA45ABBC97090BF07CE96CDE856D053E8FCE24152BF552E6F86E9B61F
+#meta case=F:\软件开发\TensorLab\docs\review\2026-12-08-solver-zeroarg\dirS\za07_ga_named.m
+#meta workdir=F:\软件开发\TensorLab\docs\review\2026-12-08-solver-zeroarg\dirS
+run	exit	stdout_bytes	stdout_sha256	stderr_first_line	stdout_text
+1	0	84	9D1D59537031AD76D2DB347C3AEC6183E6948F7B77098AA139D2CF14D77941D0	[VM 562.0 ms]<LF>	Z07_START<LF>Z07_ID RunMat:NotEnoughInputs<LF>Z07_MSG Not enough input arguments.<LF>Z07_END<LF>

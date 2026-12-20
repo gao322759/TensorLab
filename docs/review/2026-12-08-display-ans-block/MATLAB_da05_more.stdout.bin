@@ -1,0 +1,92 @@
+M01_MAT3_NEG_BEGIN
+
+ans =
+
+   -1.5000    2.0000  -33.2500
+    4.5000   -5.0000    6.0000
+    7.0000    8.1250   -9.0000
+
+M01_MAT3_NEG_END
+M02_MAT23_BEGIN
+
+ans =
+
+     1     2     3
+     4     5     6
+
+M02_MAT23_END
+M03_EMPTY_BEGIN
+
+ans =
+
+     []
+
+M03_EMPTY_END
+M04_LOGICAL_BEGIN
+
+ans =
+
+  logical
+
+   1
+
+
+ans =
+
+  logical
+
+   0
+
+M04_LOGICAL_END
+M05_CHARROW_BEGIN
+
+ans =
+
+    'abc'
+
+M05_CHARROW_END
+M06_DIV3_BEGIN
+
+ans =
+
+   33.3333
+
+M06_DIV3_END
+M07_THREEWAYS_BEGIN
+
+x =
+
+     1     2     3
+
+     1     2     3
+
+
+ans =
+
+     1     2     3
+
+M07_THREEWAYS_END
+M08_NEGSCALAR_BEGIN
+
+ans =
+
+   -2.5000
+
+M08_NEGSCALAR_END
+M09_EXPFORM_BEGIN
+
+ans =
+
+   1.0000e-05
+
+
+ans =
+
+      100000
+
+
+ans =
+
+   1.0000e-03
+
+M09_EXPFORM_END

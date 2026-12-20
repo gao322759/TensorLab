@@ -1,0 +1,451 @@
+{
+ "uniq": [
+  "anova1",
+  "beta",
+  "bode",
+  "bwdist",
+  "bwlabel",
+  "c2d",
+  "chi2pdf",
+  "convn",
+  "czt",
+  "dct",
+  "dlqr",
+  "edge",
+  "fcdf",
+  "fir2",
+  "fmincon",
+  "fminsearch",
+  "freqs",
+  "ga",
+  "glmfit",
+  "goertzel",
+  "histeq",
+  "idct",
+  "imcrop",
+  "imdilate",
+  "imquantize",
+  "imresize",
+  "imrotate",
+  "intlinprog",
+  "istft",
+  "kaiserord",
+  "kalman",
+  "kruskalwallis",
+  "lsqlin",
+  "lsqnonneg",
+  "margin",
+  "mat2gray",
+  "medfilt2",
+  "minreal",
+  "mle",
+  "nichols",
+  "nlinfit",
+  "particleswarm",
+  "patternsearch",
+  "pca",
+  "pspectrum",
+  "simulannealbnd",
+  "ss2zp",
+  "ssdata",
+  "stft",
+  "tfdata",
+  "upfirdn",
+  "xcorr",
+  "zp2ss"
+ ],
+ "sites": [
+  {
+   "demo": "control_demo.m",
+   "line": 3,
+   "fn": "tfdata",
+   "args": "G",
+   "raw": "[num, den] = tfdata(G);"
+  },
+  {
+   "demo": "control_demo.m",
+   "line": 6,
+   "fn": "bode",
+   "args": "G",
+   "raw": "[mag, phase, w] = bode(G);"
+  },
+  {
+   "demo": "control_demo.m",
+   "line": 9,
+   "fn": "margin",
+   "args": "G",
+   "raw": "[Gm, Pm, Wcg, Wcp] = margin(G);"
+  },
+  {
+   "demo": "control_demo.m",
+   "line": 12,
+   "fn": "c2d",
+   "args": "G, 0.1, 'tustin'",
+   "raw": "Gc = c2d(G, 0.1, 'tustin');"
+  },
+  {
+   "demo": "control_demo.m",
+   "line": 15,
+   "fn": "c2d",
+   "args": "G, 0.1, 'zoh'",
+   "raw": "Gz = c2d(G, 0.1, 'zoh');"
+  },
+  {
+   "demo": "control_demo.m",
+   "line": 19,
+   "fn": "minreal",
+   "args": "T",
+   "raw": "Tm = minreal(T);"
+  },
+  {
+   "demo": "control_demo.m",
+   "line": 27,
+   "fn": "ssdata",
+   "args": "S",
+   "raw": "[Ao, Bo, Co, Do] = ssdata(S);"
+  },
+  {
+   "demo": "control_demo.m",
+   "line": 30,
+   "fn": "ss2zp",
+   "args": "A, B, C, D",
+   "raw": "[z, p, k] = ss2zp(A, B, C, D);"
+  },
+  {
+   "demo": "control_demo.m",
+   "line": 33,
+   "fn": "zp2ss",
+   "args": "[], [-1], 2",
+   "raw": "[Ad, Bd, Cd, Dd] = zp2ss([], [-1], 2);"
+  },
+  {
+   "demo": "control_demo.m",
+   "line": 36,
+   "fn": "dlqr",
+   "args": "[1 1; 0 1], [0.5; 1], eye(2), 1",
+   "raw": "[K, Sric, e] = dlqr([1 1; 0 1], [0.5; 1], eye(2), 1);"
+  },
+  {
+   "demo": "control_demo.m",
+   "line": 39,
+   "fn": "kalman",
+   "args": "S, eye(2), 1",
+   "raw": "[L, P] = kalman(S, eye(2), 1);"
+  },
+  {
+   "demo": "control_demo.m",
+   "line": 42,
+   "fn": "nichols",
+   "args": "G",
+   "raw": "[md, ph, wn] = nichols(G);"
+  },
+  {
+   "demo": "image_toolbox.m",
+   "line": 16,
+   "fn": "mat2gray",
+   "args": "I",
+   "raw": "J = mat2gray(I);"
+  },
+  {
+   "demo": "image_toolbox.m",
+   "line": 19,
+   "fn": "imresize",
+   "args": "J, 0.5, 'bilinear'",
+   "raw": "S = imresize(J, 0.5, 'bilinear');"
+  },
+  {
+   "demo": "image_toolbox.m",
+   "line": 22,
+   "fn": "medfilt2",
+   "args": "J, [3 3]",
+   "raw": "M = medfilt2(J, [3 3]);"
+  },
+  {
+   "demo": "image_toolbox.m",
+   "line": 25,
+   "fn": "edge",
+   "args": "J, 'sobel'",
+   "raw": "E = edge(J, 'sobel');"
+  },
+  {
+   "demo": "image_toolbox.m",
+   "line": 34,
+   "fn": "imdilate",
+   "args": "BW, ones(3, 3)",
+   "raw": "BW2 = imdilate(BW, ones(3, 3));"
+  },
+  {
+   "demo": "image_toolbox.m",
+   "line": 37,
+   "fn": "bwlabel",
+   "args": "BW2",
+   "raw": "[L, nl] = bwlabel(BW2);"
+  },
+  {
+   "demo": "image_toolbox.m",
+   "line": 40,
+   "fn": "bwdist",
+   "args": "BW",
+   "raw": "D = bwdist(BW);"
+  },
+  {
+   "demo": "image_toolbox.m",
+   "line": 44,
+   "fn": "histeq",
+   "args": "J",
+   "raw": "H = histeq(J);"
+  },
+  {
+   "demo": "image_toolbox.m",
+   "line": 47,
+   "fn": "imrotate",
+   "args": "J, 30, 'bilinear'",
+   "raw": "R = imrotate(J, 30, 'bilinear');"
+  },
+  {
+   "demo": "image_toolbox.m",
+   "line": 50,
+   "fn": "imcrop",
+   "args": "J, [1 1 4 4]",
+   "raw": "C = imcrop(J, [1 1 4 4]);"
+  },
+  {
+   "demo": "image_toolbox.m",
+   "line": 53,
+   "fn": "imquantize",
+   "args": "J, [0.25 0.5 0.75]",
+   "raw": "Q = imquantize(J, [0.25 0.5 0.75]);"
+  },
+  {
+   "demo": "optim_demo.m",
+   "line": 5,
+   "fn": "fminsearch",
+   "args": "@(v) (v(1) - 1)^2 + (v(2) + 2)^2, [0; 0]",
+   "raw": "[x1, f1] = fminsearch(@(v) (v(1) - 1)^2 + (v(2) + 2)^2, [0; 0]);"
+  },
+  {
+   "demo": "optim_demo.m",
+   "line": 8,
+   "fn": "fmincon",
+   "args": "@(v) v(1)^2 + v(2)^2, [2; 2], [], [], [1 1], 1, [0; 0], []",
+   "raw": "[x2, f2, flag2] = fmincon(@(v) v(1)^2 + v(2)^2, [2; 2], [], [], [1 1], 1, [0; 0], []);"
+  },
+  {
+   "demo": "optim_demo.m",
+   "line": 13,
+   "fn": "lsqlin",
+   "args": "C, d, [1 1], 2",
+   "raw": "[x3, rn3] = lsqlin(C, d, [1 1], 2);"
+  },
+  {
+   "demo": "optim_demo.m",
+   "line": 16,
+   "fn": "intlinprog",
+   "args": "[-3; -2], [1 2], [1 1; 1 3], [4; 6], [], [], [0; 0], []",
+   "raw": "[x4, f4] = intlinprog([-3; -2], [1 2], [1 1; 1 3], [4; 6], [], [], [0; 0], []);"
+  },
+  {
+   "demo": "optim_demo.m",
+   "line": 19,
+   "fn": "lsqnonneg",
+   "args": "[1 0; 0 1; 1 1], [-1; 2; 1]",
+   "raw": "x5 = lsqnonneg([1 0; 0 1; 1 1], [-1; 2; 1]);"
+  },
+  {
+   "demo": "optim_demo.m",
+   "line": 23,
+   "fn": "ga",
+   "args": "@(v) (v(1) - 1)^2 + (v(2) - 2)^2, 2, [], [], [], [], [0; 0], [3; 3]",
+   "raw": "[x6, f6] = ga(@(v) (v(1) - 1)^2 + (v(2) - 2)^2, 2, [], [], [], [], [0; 0], [3; 3]);"
+  },
+  {
+   "demo": "optim_demo.m",
+   "line": 27,
+   "fn": "simulannealbnd",
+   "args": "@(v) (v(1) - 1)^2 + (v(2) - 2)^2, [0.5; 0.5], [0; 0], [3; 3]",
+   "raw": "[x7, f7] = simulannealbnd(@(v) (v(1) - 1)^2 + (v(2) - 2)^2, [0.5; 0.5], [0; 0], [3; 3]);"
+  },
+  {
+   "demo": "optim_demo.m",
+   "line": 31,
+   "fn": "particleswarm",
+   "args": "@(v) (v(1) - 1)^2 + (v(2) - 2)^2, 2, [0; 0], [3; 3]",
+   "raw": "[x8, f8] = particleswarm(@(v) (v(1) - 1)^2 + (v(2) - 2)^2, 2, [0; 0], [3; 3]);"
+  },
+  {
+   "demo": "optim_demo.m",
+   "line": 34,
+   "fn": "patternsearch",
+   "args": "@(v) (v(1) - 1)^2 + (v(2) - 2)^2, [0.5; 0.5], [], [], [], [], [0; 0], [3; 3]",
+   "raw": "[x9, f9] = patternsearch(@(v) (v(1) - 1)^2 + (v(2) - 2)^2, [0.5; 0.5], [], [], [], [], [0; 0], [3; 3]);"
+  },
+  {
+   "demo": "signal_toolbox.m",
+   "line": 3,
+   "fn": "xcorr",
+   "args": "x",
+   "raw": "r = xcorr(x);"
+  },
+  {
+   "demo": "signal_toolbox.m",
+   "line": 6,
+   "fn": "dct",
+   "args": "x",
+   "raw": "d = dct(x);"
+  },
+  {
+   "demo": "signal_toolbox.m",
+   "line": 7,
+   "fn": "idct",
+   "args": "d",
+   "raw": "xr = idct(d);"
+  },
+  {
+   "demo": "signal_toolbox.m",
+   "line": 19,
+   "fn": "convn",
+   "args": "A, B",
+   "raw": "C = convn(A, B);"
+  },
+  {
+   "demo": "signal_toolbox.m",
+   "line": 22,
+   "fn": "freqs",
+   "args": "[1], [1 1], 1",
+   "raw": "h = freqs([1], [1 1], 1);"
+  },
+  {
+   "demo": "signal_toolbox.m",
+   "line": 25,
+   "fn": "upfirdn",
+   "args": "[1 2 3], [1 1], 1, 1",
+   "raw": "y = upfirdn([1 2 3], [1 1], 1, 1);"
+  },
+  {
+   "demo": "signal_toolbox.m",
+   "line": 33,
+   "fn": "pspectrum",
+   "args": "sig, 32",
+   "raw": "[pxx, f] = pspectrum(sig, 32);"
+  },
+  {
+   "demo": "signal_toolbox.m",
+   "line": 44,
+   "fn": "czt",
+   "args": "sig, 4, exp(-2i * pi / N), 1",
+   "raw": "z = czt(sig, 4, exp(-2i * pi / N), 1);"
+  },
+  {
+   "demo": "signal_toolbox.m",
+   "line": 45,
+   "fn": "czt",
+   "args": "4",
+   "raw": "fprintf('czt(4) |y1| ="
+  },
+  {
+   "demo": "signal_toolbox.m",
+   "line": 47,
+   "fn": "goertzel",
+   "args": "sig, 6",
+   "raw": "g = goertzel(sig, 6);"
+  },
+  {
+   "demo": "signal_toolbox.m",
+   "line": 50,
+   "fn": "kaiserord",
+   "args": "[0.2 0.3], [1 0], [0.01 0.001], 2",
+   "raw": "[nk, Wn, beta, ftype] = kaiserord([0.2 0.3], [1 0], [0.01 0.001], 2);"
+  },
+  {
+   "demo": "signal_toolbox.m",
+   "line": 53,
+   "fn": "fir2",
+   "args": "10, [0 0.3 0.4 1], [1 1 0 0]",
+   "raw": "b = fir2(10, [0 0.3 0.4 1], [1 1 0 0]);"
+  },
+  {
+   "demo": "signal_toolbox.m",
+   "line": 56,
+   "fn": "stft",
+   "args": "sig, 32, 8, 4, 8",
+   "raw": "[S, F, T] = stft(sig, 32, 8, 4, 8);"
+  },
+  {
+   "demo": "signal_toolbox.m",
+   "line": 57,
+   "fn": "istft",
+   "args": "S, 32, 8, 4, 8",
+   "raw": "sig2 = istft(S, 32, 8, 4, 8);"
+  },
+  {
+   "demo": "stats_toolbox.m",
+   "line": 4,
+   "fn": "anova1",
+   "args": "y, g",
+   "raw": "[p, F] = anova1(y, g);"
+  },
+  {
+   "demo": "stats_toolbox.m",
+   "line": 7,
+   "fn": "kruskalwallis",
+   "args": "y, g",
+   "raw": "[p2, H] = kruskalwallis(y, g);"
+  },
+  {
+   "demo": "stats_toolbox.m",
+   "line": 10,
+   "fn": "chi2pdf",
+   "args": "2,2",
+   "raw": "fprintf('chi2pdf(2,2) ="
+  },
+  {
+   "demo": "stats_toolbox.m",
+   "line": 11,
+   "fn": "fcdf",
+   "args": "1,1,1",
+   "raw": "fprintf('fcdf(1,1,1) ="
+  },
+  {
+   "demo": "stats_toolbox.m",
+   "line": 13,
+   "fn": "mle",
+   "args": "[2 4 4 4 5 5 7 9]",
+   "raw": "ph = mle([2 4 4 4 5 5 7 9]);"
+  },
+  {
+   "demo": "stats_toolbox.m",
+   "line": 18,
+   "fn": "glmfit",
+   "args": "X, yv, 'normal'",
+   "raw": "[b, dev] = glmfit(X, yv, 'normal');"
+  },
+  {
+   "demo": "stats_toolbox.m",
+   "line": 21,
+   "fn": "beta",
+   "args": "1",
+   "raw": "model = @(beta, x) beta(1) * exp(beta(2) * x);"
+  },
+  {
+   "demo": "stats_toolbox.m",
+   "line": 21,
+   "fn": "beta",
+   "args": "2",
+   "raw": "model = @(beta, x) beta(1) * exp(beta(2) * x);"
+  },
+  {
+   "demo": "stats_toolbox.m",
+   "line": 24,
+   "fn": "nlinfit",
+   "args": "xe, ye, model, [1; 0.5]",
+   "raw": "bh = nlinfit(xe, ye, model, [1; 0.5]);"
+  },
+  {
+   "demo": "stats_toolbox.m",
+   "line": 28,
+   "fn": "pca",
+   "args": "Xm",
+   "raw": "[coeff, score, latent] = pca(Xm);"
+  }
+ ]
+}

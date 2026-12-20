@@ -1,0 +1,45 @@
+{
+  "probe_id": "Q3_E2_INDEX",
+  "side": "ML",
+  "label": "matlab-R2026a",
+  "bin_path": "D:\\Program Files\\MATLAB\\R2026a\\bin\\win64\\MATLAB.exe",
+  "cmd_argv": [
+    "-batch",
+    "run('q3_e2_index.m')"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\probes",
+  "exit_code": 1,
+  "signal": null,
+  "elapsed_ms": 10873,
+  "stdout": {
+    "bytes": 0,
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "lf": 0,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "",
+    "visibleLatin1": "",
+    "utf8Valid": true,
+    "visibleUtf8": "",
+    "first16Hex": "",
+    "last16Hex": ""
+  },
+  "stderr": {
+    "bytes": 236,
+    "sha256": "0F1C4F76DB463502A8ADD41DAABC86C366AE84D45A1879D374ECF86079F6682B",
+    "lf": 9,
+    "crlf": 9,
+    "endsLF": true,
+    "hex": "7B08E7B4A2E5BC95E8B685E8BF87E695B0E7BB84E58583E7B4A0E79A84E695B0E9878FE38082E7B4A2E5BC95E4B88DE883BDE8B685E8BF872031E380820D0A0D0AE587BAE994992071335F65325F696E6465782028E7ACAC203220E8A18C290D0A79203D20782832293B0D0A202020205E5E5E5E0D0AE587BAE994992072756E2028E7ACAC2031303020E8A18C290D0A6576616C696E282763616C6C6572272C20737472636174287363726970745374656D2C20273B2729293B0D0A5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E0D0A7D08200D0A",
+    "visibleLatin1": "{\\x08ç´¢å¼è¶è¿æ°ç»åç´ çæ°éãç´¢å¼ä¸è½è¶è¿ 1ã\\r\\n\\r\\nåºé q3_e2_index (ç¬¬ 2 è¡)\\r\\ny = x(2);\\r\\n    ^^^^\\r\\nåºé run (ç¬¬ 100 è¡)\\r\\nevalin('caller', strcat(scriptStem, ';'));\\r\\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\r\\n}\\x08 \\r\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "{\\x08索引超过数组元素的数量。索引不能超过 1。\\r\\n\\r\\n出错 q3_e2_index (第 2 行)\\r\\ny = x(2);\\r\\n    ^^^^\\r\\n出错 run (第 100 行)\\r\\nevalin('caller', strcat(scriptStem, ';'));\\r\\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\r\\n}\\x08 \\r\\n",
+    "first16Hex": "7B08E7B4A2E5BC95E8B685E8BF87E695",
+    "last16Hex": "5E5E5E5E5E5E5E5E5E0D0A7D08200D0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\Q3_E2_INDEX.ML.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\Q3_E2_INDEX.ML.err.bin"
+  },
+  "judgement": null
+}

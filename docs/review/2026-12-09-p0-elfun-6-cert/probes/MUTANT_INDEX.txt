@@ -1,0 +1,18 @@
+# 变异体清单（全部落 .tmp\elfun6_mut\<id>\<fn>.m，addpath 前置生效，跑完即删）
+# id	function	mutation	script	raw	caseLines	exit
+cot_m1	cot	末端尺度 ×(1+1e-7)（幅度类缺陷）	run_cot_m1.m	TL_COT_M1.txt	42	0
+cot_m2	cot	类型守卫静默（删 error，返回 0）	run_cot_m2.m	TL_COT_M2.txt	42	0
+csc_m1	csc	末端尺度 ×(1+1e-7)	run_csc_m1.m	TL_CSC_M1.txt	42	0
+csc_m2	csc	类型守卫静默	run_csc_m2.m	TL_CSC_M2.txt	42	0
+csch_m1	csch	末端尺度 ×(1+1e-7)	run_csch_m1.m	TL_CSCH_M1.txt	42	0
+csch_m2	csch	类型守卫静默	run_csch_m2.m	TL_CSCH_M2.txt	42	0
+nthroot_m1	nthroot	末端尺度 ×(1+1e-7)	run_nthroot_m1.m	TL_NTHROOT_M1.txt	42	0
+nthroot_m2	nthroot	负底偶数 n 的报错静默成 NaN（删 NegXNotOddIntegerN）	run_nthroot_m2.m	TL_NTHROOT_M2.txt	42	0
+sec_m1	sec	末端尺度 ×(1+1e-7)	run_sec_m1.m	TL_SEC_M1.txt	42	0
+sec_m2	sec	类型守卫静默	run_sec_m2.m	TL_SEC_M2.txt	42	0
+cplxpair_m1	cplxpair	末端尺度 ×(1+1e-7)	run_cplxpair_m1.m	TL_CPLXPAIR_M1.txt	42	0
+cplxpair_m2	cplxpair	类型守卫静默	run_cplxpair_m2.m	TL_CPLXPAIR_M2.txt	42	0
+cplxpair_m3	cplxpair	未配对复数不报错而是丢弃（删 ComplexValuesPaired 第二处）	run_cplxpair_m3.m	TL_CPLXPAIR_M3.txt	42	0
+cplxpair_m4	cplxpair	共轭对内顺序翻转（< 改 >）	run_cplxpair_m4.m	TL_CPLXPAIR_M4.txt	42	0
+csch_m3	csch	大参数截断归零（|x|>15 直接给 0）——考 csch([20 30]) 对这类的敏感性	run_csch_m3.m	TL_CSCH_M3.txt	42	0
+nthroot_m3	nthroot	可选参数静默默认（nargin<2 时 n=1，违 K1）——考 nthroot(8) 这类的敏感性	run_nthroot_m3.m	TL_NTHROOT_M3.txt	42	0

@@ -1,0 +1,16 @@
+BEGIN
+FA1 OK class=struct size=[1 1] nfields=1
+FA1 names=a
+FA1 S.a=1 classof=double
+FA2 OK class=struct size=[1 1]
+FA2 names=a
+FA2 nested_class=struct nested_names=b
+FA2 N.a.b=1
+FA3 OK class=struct size=[1 1] numel=1
+FA3 names=a
+FA3 A(1).a=1
+FA4 ERR id=MATLAB:heterogeneousStrucAssignment
+FA4 ERR msg=鍦ㄤ笉鍚岀粨鏋勪綋涔嬮棿杩涜涓嬫爣璧嬪€笺€?
+FA5 ERR id=MATLAB:structAssToNonStruct
+FA5 ERR msg=鏃犳硶鎵ц璧嬪€硷紝鍥犱负绫诲瀷涓?double 鐨勫彉閲忎笉鏀寔浣跨敤鐐硅繘琛岀储寮曘€?
+END

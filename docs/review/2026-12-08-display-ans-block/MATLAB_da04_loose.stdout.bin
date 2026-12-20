@@ -1,0 +1,38 @@
+S00_START
+S00_FORMAT_OK
+S01_SCALAR_BEGIN
+
+ans =
+
+     2
+
+S01_SCALAR_END
+S02_MAT2_BEGIN
+
+ans =
+
+     1     2
+     3     4
+
+S02_MAT2_END
+S03_COL_BEGIN
+
+ans =
+
+     1
+     2
+     3
+
+S03_COL_END
+S04_TWO_EXPR_BEGIN
+
+ans =
+
+     1
+
+
+ans =
+
+     2
+
+S04_TWO_EXPR_END

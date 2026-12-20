@@ -1,0 +1,17 @@
+### 坑 103：`cargo test` / `cargo check` 与构建窗共用 `target\` ⇒ 后到者 `Blocking waiting for file lock`
+
+**症状**：构建窗（`cargo build`）已起跑，同时还有人在跑 `cargo test`（或反之），后到者长时间停在 `Blocking waiting for file lock on build directory`；日志里窗的**起跑时刻失真**，会被后来者误读成「构建卡住/停滞」。
+
+**实证（2026-12-11）**：`TL_BUILD_R13` 的 `cargo build`（PID 14780，06:59:17 起）被 `cargo test`（PID 16108，06:44:22 起，挂在 `docs\review\2026-12-11-case-exempt6-impact\offline-red\r12_gates.ps1` 之下）堵住。可证区间：`t_lock_wait_start = 06:59:17.485`（毫秒值转引 numeric）→ `t_observe = 07:04:37.171`（此刻 14780 已结束）⇒ **下界 ≈ 2 min 28 s、上界 ≤ 5 min 19 s**。转引值不推导成更长的数字。
+
+**性质**：这不是「两件不相干的批准事项打架」，而是**同一类资源（`target\` 的 build directory lock）被串行化**。它与「坑 41（外部强杀 → 增量缓存残损）」互为反面：**强杀不是解法，串行才是**。
+
+**处置（起跑前置检查，必须写进窗的 checklist）**：一个构建窗与任何 cargo 任务**必须串行**；起跑前的判定命令是
+
+```
+Get-Process cargo,rustup,rustc -ErrorAction SilentlyContinue | Select-Object Id,Name,StartTime
+```
+
+**输出为空才可起跑**。只查 `tensorlab.exe` 在不在跑是**不够**的：`cargo` 可能正在编译、而 exe 还没出现（本轮就是这个形态）。后到者一旦命中 `Blocking waiting for file lock`，应**等待并记录起止时刻**，不得强杀。
+
+**边界**：本条是工程事实，**不占缺陷号**，不改任何判定口径。

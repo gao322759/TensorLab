@@ -1,0 +1,525 @@
+{
+  "category": "specfun",
+  "functions": [
+    {
+      "name": "cart2pol",
+      "compare": ["theta", "rho"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "[theta, rho] = cart2pol([1 -1],[1 1]);",
+        "[theta, rho] = cart2pol([3 0],[4 5]);",
+        "[theta, rho] = cart2pol([1 2 -3],[1 -2 3]);"
+      ],
+      "boundary": [
+        "[theta, rho] = cart2pol([0 0],[0 -1]);",
+        "[theta, rho] = cart2pol([-1 1],[-1 -1]);"
+      ],
+      "abnormal": [
+        "y=cart2pol('x','x');",
+        "y=cart2pol({1},1);"
+      ],
+      "note": "theta=atan2(y,x), rho=hypot(x,y); (0,-1)->theta=pi, rho=1. 多输出必须 code 内赋名再比对。"
+    },
+    {
+      "name": "cart2sph",
+      "compare": ["az", "el", "r"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "[az, el, r] = cart2sph([1 -1],[1 1],[1 -1]);",
+        "[az, el, r] = cart2sph([1 2],[0 3],[-4 5]);",
+        "[az, el, r] = cart2sph([1 0],[1 0],[1 2]);"
+      ],
+      "boundary": [
+        "[az, el, r] = cart2sph([0 0],[0 0],[1 -1]);",
+        "[az, el, r] = cart2sph([1 -1],[0 0],[0 0]);"
+      ],
+      "abnormal": [
+        "y=cart2sph('x','x','x');",
+        "y=cart2sph({1},1,1);"
+      ],
+      "note": "az=atan2(y,x), el=atan2(z,hypot(x,y)), r=hypot(hypot(x,y),z); (0,0,±1)->el=±pi/2。"
+    },
+    {
+      "name": "beta",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-11,
+      "normal": [
+        "y=beta([1 2],[2 3]);",
+        "y=beta([0.5 1.5],[1 2]);",
+        "y=beta([2 3],[0.5 0.5]);"
+      ],
+      "boundary": [
+        "y=beta([1e-8 1],[1 1]);",
+        "y=beta([0.5 0.5],[0.5 0.5]);"
+      ],
+      "abnormal": [
+        "y=beta('x',1);",
+        "y=beta(1,2,3);"
+      ],
+      "note": "B(x,y)=Gamma(x)Gamma(y)/Gamma(x+y); beta(1,1)=1, beta(0.5,0.5)=pi, beta(1e-8,1)~1e8 有限。"
+    },
+    {
+      "name": "betaln",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-11,
+      "normal": [
+        "y=betaln([1 2],[2 3]);",
+        "y=betaln([0.5 1],[1 0.5]);",
+        "y=betaln([10 20],[20 10]);"
+      ],
+      "boundary": [
+        "y=betaln([1e-300 1],[1 1]);",
+        "y=betaln([1000 1],[1 1000]);"
+      ],
+      "abnormal": [
+        "y=betaln({1},1);",
+        "y=betaln(1,2,3);"
+      ],
+      "note": "log B(x,y); betaln(1e-300,1)=690.77553 (实测), betaln(1000,1)=-log(1000)。"
+    },
+    {
+      "name": "erfc",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=erfc([0.5 1]);",
+        "y=erfc([-1 0.25]);",
+        "y=erfc([2 -2]);"
+      ],
+      "boundary": [
+        "y=erfc([0 1e-8]);",
+        "y=erfc([5 4]);"
+      ],
+      "abnormal": [
+        "y=erfc('x');",
+        "y=erfc(1,2);"
+      ],
+      "note": "erfc(0)=1, erfc(-1)=1.5229; erfc(5)=1.54e-12 有限 (erfc(6)=0 不入用例避免比较口径歧义)。"
+    },
+    {
+      "name": "erfcx",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=erfcx([0.5 1]);",
+        "y=erfcx([-1 2]);",
+        "y=erfcx([3 3.5]);"
+      ],
+      "boundary": [
+        "y=erfcx([4 5]);",
+        "y=erfcx([-15 0]);"
+      ],
+      "abnormal": [
+        "y=erfcx(int8(1));",
+        "y=erfcx(1,2);"
+      ],
+      "note": "erfcx(x)=exp(x^2)*erfc(x). x<3 uses the direct form; x>=3 uses the integral representation (2/sqrt(pi))*int_0^inf exp(-t^2-2xt)dt with Simpson quadrature, because 1-erf(x) cancellation at x=5 is amplified by exp(25) to ~1.7e-6 absolute. erfcx([4 5])=[0.137, 0.1107] measured; erfcx(-15)~1e98 finite."
+    },
+    {
+      "name": "erfinv",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=erfinv([0.5 -0.5]);",
+        "y=erfinv([0.9 0.99]);",
+        "y=erfinv([0.25 0.75]);"
+      ],
+      "boundary": [
+        "y=erfinv([0 1e-8]);",
+        "y=erfinv([0.9999 -0.9999]);"
+      ],
+      "abnormal": [
+        "y=erfinv('x');",
+        "y=erfinv(1,2);"
+      ],
+      "note": "erfinv(0.9999)=±2.75106 实测; erfinv(0)=0。"
+    },
+    {
+      "name": "betainc",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=betainc([0.25 0.75],2,3);",
+        "y=betainc([0.5 0.5],0.5,0.5);",
+        "y=betainc([0.1 0.9],1,1);"
+      ],
+      "boundary": [
+        "y=betainc([0 1],1,1);",
+        "y=betainc([1e-8 1-1e-8],0.5,0.5);"
+      ],
+      "abnormal": [
+        "y=betainc('x',1,1);",
+        "y=betainc(0.5,1,-1);"
+      ],
+      "note": "不完全贝塔比; betainc(x,1,1)=x; 负 b 触发 PositiveW (min(min(b)) 形式避开 K2)。"
+    },
+    {
+      "name": "betaincinv",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=betaincinv([0.25 0.75],2,3);",
+        "y=betaincinv([0.5 0.5],1,1);",
+        "y=betaincinv([0.1 0.9],0.5,0.5);"
+      ],
+      "boundary": [
+        "y=betaincinv([0 1],1,1);",
+        "y=betaincinv([0.25 0.25],0.5,0.5);"
+      ],
+      "abnormal": [
+        "y=betaincinv({1},1,1);",
+        "y=betaincinv(0.5,-1,1);"
+      ],
+      "note": "betainc 反函数; betaincinv(0.25,0.5,0.5)=0.14645 实测; (x,1,1)=x 线性。"
+    },
+    {
+      "name": "besselj",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=besselj(0,[1 2]);",
+        "y=besselj(1,[0.5 3]);",
+        "y=besselj(2,[1 2]);"
+      ],
+      "boundary": [
+        "y=besselj(0,[0 1e-8]);",
+        "y=besselj(1,[1e-8 10]);"
+      ],
+      "abnormal": [
+        "y=besselj('x',1);",
+        "y=besselj(1,'x');"
+      ],
+      "note": "J0(0)=1, J1(0)=0; z<=10 避开高阶/大参数抵消区间。"
+    },
+    {
+      "name": "besseli",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=besseli(0,[0.5 1]);",
+        "y=besseli(1,[1 2]);",
+        "y=besseli(0,[10 20]);"
+      ],
+      "boundary": [
+        "y=besseli(1,[0 1e-8]);",
+        "y=besseli(0,[1e-8 10]);"
+      ],
+      "abnormal": [
+        "y=besseli('x',1);",
+        "y=besseli(1,'x');"
+      ],
+      "note": "级数支 |z|<30 内精确; I1(10)=2670.9883, I0(10)=2815.42 实测核验。"
+    },
+    {
+      "name": "bessely",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=bessely(0,[1 2]);",
+        "y=bessely(1,[1 2]);",
+        "y=bessely(0,[5 10]);"
+      ],
+      "boundary": [
+        "y=bessely(0,[1e-8 1]);",
+        "y=bessely(1,[0.1 10]);"
+      ],
+      "abnormal": [
+        "y=bessely('x',1);",
+        "y=bessely(1,'x');"
+      ],
+      "note": "Y0(1e-8)=-11.8008 实测; Y0(1)=0.0883, Y1(10)=0.0557。"
+    },
+    {
+      "name": "besselk",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=besselk(0,[0.5 1]);",
+        "y=besselk(1,[1 2]);",
+        "y=besselk(0,[3 10]);"
+      ],
+      "boundary": [
+        "y=besselk(0,[1e-6 0.1]);",
+        "y=besselk(1,[1e-6 1]);"
+      ],
+      "abnormal": [
+        "y=besselk('x',1);",
+        "y=besselk(1,'x');"
+      ],
+      "note": "整数阶走 t-域 Simpson (K_n=int e^{-z cosh t} cosh(nt) dt); 小 z 极限修复后 K0(1e-6)=13.931442073626418, K1(1e-6)=999999.999992784 与 R2026a 一致。"
+    },
+    {
+      "name": "besselh",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=besselh(0,1,[1 2]);",
+        "y=besselh(1,1,[0.5 1]);",
+        "y=besselh(1,2,[1 3]);"
+      ],
+      "boundary": [
+        "y=besselh(0,1,[1e-8 0.5]);",
+        "y=besselh(1,1,[0.1 10]);"
+      ],
+      "abnormal": [
+        "y=besselh('x',1,1);",
+        "y=besselh(1,1,'x');"
+      ],
+      "note": "H^(1)=J+iY, H^(2)=J-iY; 三参形式 (缺 MATLAB 的两参默认 k=1 形式, 记 RUN_REPORT gap)。"
+    },
+    {
+      "name": "airy",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=airy(0,[-1 0.5 2]);",
+        "y=airy(1,[-1 0.5 2]);",
+        "y=airy(2,[0.5 2]);"
+      ],
+      "boundary": [
+        "y=airy(0,[0 1e-8]);",
+        "y=airy(3,[-1 2]);"
+      ],
+      "abnormal": [
+        "y=airy(4,1);",
+        "y=airy(-1,1);"
+      ],
+      "note": "R2026a 探针 (target/airy_probe.m): k=0/1 Ai/Ai', k=2/3 Bi/Bi' (0.104/0.854/3.298 与我方逐位一致); MATLAB k 须标量 (airy(0:3,x) 亦报错)。"
+    },
+    {
+      "name": "psi",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=psi([1 2]);",
+        "y=psi([0.5 3.5]);",
+        "y=psi([10 100]);"
+      ],
+      "boundary": [
+        "y=psi([1e-8 0.25]);",
+        "y=psi([0.5 1.5]);"
+      ],
+      "abnormal": [
+        "y=psi('x');",
+        "y=psi();"
+      ],
+      "note": "psi(1)=-0.5772156649015329, psi(2)=0.4227843350984671; 递推到 z>=16 后 A&S 6.3.18 渐近级数, 负非整数走反射 psi(x)=psi(1-x)-pi/tan(pi*x)。复数输入不支持(记 RUN_REPORT gap)。"
+    },
+    {
+      "name": "gammainc",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=gammainc([0.5 1],[2 3]);",
+        "y=gammainc([2 5],[1.5 4]);",
+        "y=gammainc([0.1 0.9],[0.5 1]);"
+      ],
+      "boundary": [
+        "y=gammainc([0 1e-12],[2 1]);",
+        "y=gammainc([50 100],[2 3]);"
+      ],
+      "abnormal": [
+        "y=gammainc('x',1);",
+        "y=gammainc(1,0.5,2);"
+      ],
+      "note": "gammainc(X,A)=P(A,X) 正则化下不完全 gamma; X<A+1 用幂级数, 否则用 Lentz 连分式算 Q=1-P。仅 default 'lower' 形式(缺 upper/scaled flag, 记 RUN_REPORT gap)。"
+    },
+    {
+      "name": "gammaincinv",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=gammaincinv([0.1 0.5],[2 3]);",
+        "y=gammaincinv([0.9 0.99],[1 5]);",
+        "y=gammaincinv([0.25 0.75],[0.5 4]);"
+      ],
+      "boundary": [
+        "y=gammaincinv([1e-10 1-1e-10],[2 2]);",
+        "y=gammaincinv([0.5 0.5],[0.1 100]);"
+      ],
+      "abnormal": [
+        "y=gammaincinv('x',1);",
+        "y=gammaincinv(1,0.5,2);"
+      ],
+      "note": "单调映射 P(A,X) 上的有界二分 (120 次), y<=0 返回 0, y>=1 返回 Inf。"
+    },
+    {
+      "name": "legendre",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=legendre(2,[0.5 -0.5]);",
+        "y=legendre(3,[0 0.25]);",
+        "y=legendre(1,[1 -1]);"
+      ],
+      "boundary": [
+        "y=legendre(0,[0.5 0.5]);",
+        "y=legendre(5,[0.9 -0.9]);"
+      ],
+      "abnormal": [
+        "y=legendre([1 2],0.5);",
+        "y=legendre(-1,0.5);"
+      ],
+      "note": "返回 (N+1) x NUMEL(X) 矩阵, 行 M+1 = P_N^M (含 Condon-Shortley 相位); A&S 8.5.1-8.5.3 三项递推。仅 default 归一化(缺 'norm'/'sch', 记 RUN_REPORT gap)。"
+    },
+    {
+      "name": "ellipke",
+      "compare": ["K", "E"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "[K,E]=ellipke([0 0.5]);",
+        "[K,E]=ellipke([0.25 0.75]);",
+        "[K,E]=ellipke([0.1 0.9]);"
+      ],
+      "boundary": [
+        "[K,E]=ellipke([1e-12 1-1e-6]);",
+        "[K,E]=ellipke([0.999 0.9999]);"
+      ],
+      "abnormal": [
+        "y=ellipke('x');",
+        "y=ellipke(-0.5);"
+      ],
+      "note": "AGM (A&S 17.6): K=pi/(2a_inf), E=K(1-sum 2^(n-1) c_n^2); K(0.5)=1.8540746773013719, E(0.5)=1.3506438810476755 与 R2026a 一致。m=1 返回 K=Inf/E=1; m>1 (MATLAB 给复数) 不支持, 记 RUN_REPORT gap。"
+    },
+    {
+      "name": "ellipj",
+      "compare": ["sn", "cn", "dn"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "[sn,cn,dn]=ellipj([0.5 1],[0.5 0.5]);",
+        "[sn,cn,dn]=ellipj([2 4],[0.9 0.9]);",
+        "[sn,cn,dn]=ellipj([-1 0.25],[0.25 0.75]);"
+      ],
+      "boundary": [
+        "[sn,cn,dn]=ellipj([1e-8 1e-4],[0.999 0.999]);",
+        "[sn,cn,dn]=ellipj([10 100],[1e-8 1e-8]);"
+      ],
+      "abnormal": [
+        "y=ellipj('x',0.5);",
+        "y=ellipj(1,[0.5],0.1);"
+      ],
+      "note": "下降 Landen (A&S 16.4/17.6), 前向归约参数 + 后向递推恢复; m=0 退化为 sin/cos/1, m=1 为 tanh/sech/sech。m>1 (复数) 不支持, 记 RUN_REPORT gap。"
+    },
+    {
+      "name": "expint",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=expint([0.5 1]);",
+        "y=expint([2 10]);",
+        "y=expint([0.1 3.5]);"
+      ],
+      "boundary": [
+        "y=expint([1e-8 1e-3]);",
+        "y=expint([20 50]);"
+      ],
+      "abnormal": [
+        "y=expint();",
+        "y=expint(1,2);"
+      ],
+      "note": "E1(X): X<=1 用 A&S 5.1.11 级数, X>1 用 Legendre 连分式*exp(-X) (A&S 5.1.22); E1(0.5)=0.5597735947761608, E1(1)=0.2193839343955203 与 R2026a 一致; expint(0)=Inf。负输入(复数 E1)不支持, 记 RUN_REPORT gap。"
+    },
+    {
+      "name": "rat",
+      "compare": ["N", "D"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "[N,D]=rat([0.5 0.25]);",
+        "[N,D]=rat([1/3 2/7]);",
+        "[N,D]=rat([-0.75 4]);"
+      ],
+      "boundary": [
+        "[N,D]=rat([0 1]);",
+        "[N,D]=rat([0.1 0.2]);"
+      ],
+      "abnormal": [
+        "y=rat('x');",
+        "y=rat(1,2);"
+      ],
+      "note": "连分式收敛子 H_k/K_k 三项递推, 默认容差 1e-6*sum(|x|) (MATLAB 为 1e-6*norm(X(:),1)); 仅单参形式(自定义 tol 不支持, 记 RUN_REPORT gap)。"
+    },
+    {
+      "name": "matchpairs",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=matchpairs([1 5; 4 2],4);",
+        "y=matchpairs([2 9 4; 7 5 3; 6 1 8],10);",
+        "y=matchpairs([1 2 3; 10 5 6],10);"
+      ],
+      "boundary": [
+        "y=matchpairs(5,10);",
+        "y=matchpairs([5 6; 7 9],100);"
+      ],
+      "abnormal": [
+        "y=matchpairs('x',1);",
+        "y=matchpairs(1,1,2);"
+      ],
+      "note": "目标 = 匹配代价和 + costUnmatched*(未匹配行数+未匹配列数); 补 n+m 阶方阵后用 Hungarian/Kuhn-Munkres O(N^3) 求最小指派, 输出按行号升序。"
+    },
+    {
+      "name": "rats",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "s=rats(0.5); y=double(s);",
+        "s=rats([0.5 1/3]); y=double(s);",
+        "s=rats([-0.75 2.5]); y=double(s);"
+      ],
+      "boundary": [
+        "s=rats([1/128 22/7]); y=double(s);",
+        "s=rats([5 0]); y=double(s);"
+      ],
+      "abnormal": [
+        "y=rats();",
+        "y=rats(1,2,3);"
+      ],
+      "note": "用 double(s) 转 ASCII 码逐位比较格式; R2026a 实测布局: 14 字符字段, 分子右对齐到第 7 列, 第 8 列为 '/', 分母从第 9 列起; 整数无斜杠、右对齐到第 8 列(超过 4 字符按溢出右移)。仅单参形式(自定义 len 不支持, 记 RUN_REPORT gap)。"
+    },
+    {
+      "name": "sph2cart",
+      "compare": ["x", "y", "z"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "[x,y,z]=sph2cart([0 pi/2],[0 0],[1 2]);",
+        "[x,y,z]=sph2cart([pi/4 -pi/2],[pi/6 pi/3],[2 3]);",
+        "[x,y,z]=sph2cart([1 2],[0.5 -0.5],[1 2]);"
+      ],
+      "boundary": [
+        "[x,y,z]=sph2cart([0 pi],[pi/2 -pi/2],[1 1]);",
+        "[x,y,z]=sph2cart([1e-8 1e8],[0 0],[1e-8 1e8]);"
+      ],
+      "abnormal": [
+        "[x,y,z]=sph2cart('x',1,1);",
+        "[x,y,z]=sph2cart(1,2);"
+      ],
+      "note": "x=r*cos(el)*cos(az), y=r*cos(el)*sin(az), z=r*sin(el), 逐元素+隐式标量扩展。"
+    }
+  ]
+}

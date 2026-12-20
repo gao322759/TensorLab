@@ -1,0 +1,2 @@
+Error (line 1): isdiag: invalid input: unsupported input type Cell(CellArray { data: [Num(1.0)], shape: [1, 1], rows: 1, cols: 1 }); expected numeric, logical, sparse, complex, or gpuArray matrix
+[VM 26.0 ms]

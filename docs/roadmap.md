@@ -32,8 +32,14 @@
 ### 2. MEX 接口
 
 `crates/tl-mex` 已由空桩升级为**动态库加载 / 入口探测桥**（`MexLibrary::load` + `mex` 宿主命令）。
-**透明 m 代码调用**（`foo(x)`）仍受阻：RunMat 0.6.2 未提供宿主函数注册 API，且 `mxArray` ABI 不公开
-（clean-room 红线）。待内核提供注册入口后补齐，详见 [gaps.md](gaps.md) K12。
+
+**透明 m 代码调用（`foo(x)`）的路线已定稿 = 路线 A「编译期通用包装」（[ADR-014](decisions.md)）**：
+把 `mexFunction` 适配成 Rust 函数、经 `inventory::submit!` 注册为内置函数并静态编入二进制，m 侧按名调用即可。
+**关键环节已实测**（`crates/tl-kernel/tests/mex_probe.rs`：链接期注册的宿主函数可被 m 按名调到并返回正确值；
+`mex load` 真 DLL 的 `mexFunction` 入口探测可用），**但包装层本身尚未实现**——它是待派发的实现任务，
+本路线只定方向、不宣称已可用。**仍缺**：native 运行期插入 API（→ 无热插拔）与 `mxArray` ABI
+（→ 无二进制级 MEX 兼容；布局不公开、clean-room 不照抄）。
+原表述「MEX 仅能加载/探测」「宿主函数不能注册」已作废，作废理由见 ADR-014；缺口台账见 [gaps.md](gaps.md) B2 / K12。
 
 ### 3. 跨平台打包
 
@@ -67,9 +73,10 @@ Windows 便携 ZIP + 可选 MSI/NSIS；macOS DMG、Linux AppImage/deb 需在对�
    一条 canary（`k16_slice_suffix_transpose_is_ignored`、
    `k17_scalar_reduction_and_single_root_are_matlab_compatible`）。K17 已对齐 MATLAB，
    K16 仍复现。
-4. **MEX 透明调用（K12）**：与内核团队确认“宿主函数注册 API”的路线图；
-   同时设计 TensorLab 自己的 `mxArray` ABI（clean-room，不照抄 MATLAB 头文件），
-   先做 `mexFunction` 的调用契约原型，不等待上游。
+4. **MEX 透明调用（K12）**：按 [ADR-014](decisions.md) **路线 A「编译期通用包装」**落地——先把
+   `mexFunction` 适配 + `inventory` 注册的包装层做出来（链路已由 `mex_probe` 探针验证）；运行期
+   热插拔（路线 B，需上游 native 插入 API）与 `mxArray` ABI（路线 C，clean-room）列为中期/长期，
+   不作为近期前置；`mex load` 继续作为包装前的入口校验步骤。
 
 ### P1 — 对抗性测试补强（当前测试的薄弱面）
 
@@ -90,7 +97,12 @@ Windows 便携 ZIP + 可选 MSI/NSIS；macOS DMG、Linux AppImage/deb 需在对�
 
 1. 在 Windows 上实际跑通 `packaging/build-windows.ps1`（便携 ZIP + 可选 NSIS/MSI）。
 2. 在 macOS / Linux 上跑 `build-unix.sh`（DMG / AppImage / deb）；记录各平台冷构建坑。
-3. 发行前统一升版本号（当前 workspace 仍为 `0.1.0`），并补 `v0.2.0` git tag（引入 git 后）。
+3. 发行前统一升版本号（**版本真值以 `Cargo.toml` 的 `[workspace.package] version` 为准，当前 `0.7.0`**，由 `python3 tools/docs/gen_facts.py` 抽取，见 [facts.md](facts.md)；本文不复述具体号），并补对应 git tag（引入 git 后）。
+
+> **版本口径（勿混）**：已发行版本 = `Cargo.toml` version + `CHANGELOG.md` 条目（当前 0.7.0）；
+> 2026-12-03 用户裁决采用[版本口径选项 B](review/2026-12-03-版本口径冲突.md)：**v0.7 已提为正式发行基线**，
+> 此前的「v0.4–v0.7 是在研工作、不是发行基线」表述自本日起不再适用。
+> 本文（roadmap）只描述到 v0.3 的已交付内容与后续待办；v0.7 批次内容见 [plan.md](../plan.md)，二者不互相替代。
 
 ### P1 — 架构加固（特性间隙的重构）
 
@@ -124,8 +136,9 @@ Windows 便携 ZIP + 可选 MSI/NSIS；macOS DMG、Linux AppImage/deb 需在对�
   `crates/tl-commands/tests/jit_tiering.rs` canary。实测 JIT 生效：
   脚本循环 4.12x、FFT 2.23x、向量数学 1.90x、矩阵乘 1.49x（debug 构建）。
   详见 [jit-benchmarks.md](jit-benchmarks.md)。
-- ✅ MATLAB 对照脚本 `bench/matlab_bench.m`（同一 workload / 同一协议），
-  已在本机 **MATLAB R2023b** 实测并记录到 [jit-benchmarks.md](jit-benchmarks.md)；
+- ✅ MATLAB 对照脚本 `bench/matlab_bench.m`（同一 workload / 同一协议）；
+  对标基线已于 2026-11-15 统一为 **MATLAB R2026a**，下表的 release 数字仍是
+  R2023b 时代的历史记录，待在 R2026a 重测（详见 [jit-benchmarks.md](jit-benchmarks.md)）；
   release 正式对标：matmul 68x、FFT 30x、向量数学 8.7x、标量循环 10125x、
   函数调用 39870x（**0.5x 目标未达成**）。
 - ✅ **内核统计与 VM 基线**：`Engine::kernel_stats()`（jit_compiled / interpreter_fallback /

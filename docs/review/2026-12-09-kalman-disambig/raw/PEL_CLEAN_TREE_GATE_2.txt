@@ -1,0 +1,13 @@
+﻿SAMPLED_AT=2026-12-09 04:23:26.488
+LIVE_BUILD_PROCS=0
+  cmd=Get-Process -Name cargo,rustc,link -ErrorAction SilentlyContinue
+RUNNER_PATH=F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs
+RUNNER_BYTES=92170
+RUNNER_SHA256=22C529FBBDF8B614EAE429E97196881DB5C4BE32035406890EAB07F213119C6A
+RUNNER_MTIME=2026-12-09 03:05:17.652
+GATE1_SAMPLED_AT=2026-12-09 03:21:18 (same three values)
+RUNNER_IDENTICAL_TO_GATE1=True
+GREP_K13_HIT_FILES=0
+GREP_SCOPE=third_party\runmat, pattern K13_DUMP|K13DUMP|k13_, include *.rs *.toml
+GREP_PROVENANCE=agent ripgrep tool (grep tool, files_with_matches mode) -> 'No matches found'; NOT a shell grep (grep.exe 不在本机 PATH，PowerShell 侧无法直接调用)
+VERDICT=PASS (4/4: 无构建进程 / runner.rs 与 03:21:18 逐位相同 / 三处 K13 调试标记 0 命中)

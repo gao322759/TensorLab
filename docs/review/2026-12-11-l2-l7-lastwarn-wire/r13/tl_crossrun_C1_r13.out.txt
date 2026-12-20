@@ -1,0 +1,5 @@
+BEGIN crossrun_C1
+Warning: cross process msg
+identifier: cr:three
+CROSSC1|msg_len=17|msg=[cross process msg]|id_len=8|id=[cr:three]
+END crossrun_C1

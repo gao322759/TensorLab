@@ -1,0 +1,5 @@
+SOG_ID=MATLAB:optimset:InvalidParamNameWithLink
+SOG_MSG=参数名称 'SpecifyObjectiveGradient' 无法识别。请参阅文档中的选项表，了解可接受的选项参数列表。请注意，某些参数仅受 OPTIMOPTIONS 支持。链接到选项表
+CONFLICT_ID=MATLAB:optimset:InvalidParamNameWithLink
+CONFLICT_MSG=参数名称 'SpecifyObjectiveGradient' 无法识别。请参阅文档中的选项表，了解可接受的选项参数列表。请注意，某些参数仅受 OPTIMOPTIONS 支持。链接到选项表
+GRADOBJ numel=55 hasGradObj=1 hasSOG=0 val=on

@@ -121,25 +121,15 @@ impl Parser {
                 && !self.tokens_adjacent(self.pos - 1, self.pos)
                 && self.tokens_adjacent(self.pos, self.pos + 1)
             {
-                let rhs_index = self.pos + 1;
-                let rhs_is_imag_literal = self
-                    .tokens
-                    .get(rhs_index)
-                    .map(|info| matches!(info.token, Token::Integer | Token::Float))
-                    .unwrap_or(false)
-                    && self
-                        .tokens
-                        .get(rhs_index + 1)
-                        .map(|info| {
-                            matches!(info.token, Token::Ident)
-                                && (info.lexeme.eq_ignore_ascii_case("i")
-                                    || info.lexeme.eq_ignore_ascii_case("j"))
-                                && self.tokens_adjacent(rhs_index, rhs_index + 1)
-                        })
-                        .unwrap_or(false);
-                if !rhs_is_imag_literal {
-                    break;
-                }
+                // MATLAB semantics inside [] / {}: the SPACING PATTERN alone decides
+                // whether the sign is a binary operator or an element separator.
+                // "space before, none after" (e.g. [1 -2]) is element separation --
+                // and that is true whether or not the rhs looks like an imaginary
+                // literal: [1 -2i] is 1x2 and [1 -2] is 1x2 alike.
+                // The previous guard broke only when the rhs was NOT an imag literal,
+                // which sent [1 -2i] / {1 -2i} / [1 -2i 3] down the binary-subtraction
+                // path and yielded 1x1 / 1x1 / 1x2 instead of 1x2 / 1x2 / 1x3.
+                break;
             }
             let op = if self.consume(&Token::Plus) {
                 Some(BinOp::Add)
@@ -232,20 +222,27 @@ impl Parser {
                 } else {
                     expr = Expr::Index(Box::new(expr), args, span);
                 }
-            } else if self.consume(&Token::LBracket) {
-                let start = expr.span().start;
-                let mut indices = Vec::new();
-                indices.push(self.parse_expr()?);
-                while self.consume(&Token::Comma) {
-                    indices.push(self.parse_expr()?);
-                }
-                if !self.consume(&Token::RBracket) {
-                    return Err(self.error_with_expected("expected ']'", "']'"));
-                }
-                let end = self.last_token_end();
-                let span = self.span_from(start, end);
-                expr = Expr::Index(Box::new(expr), indices, span);
-            } else if self.consume(&Token::LBrace) {
+            } else if self.peek_token() == Some(&Token::LBracket)
+                && !(self.in_cell_expr
+                    && self.pos > 0
+                    && !self.tokens_adjacent(self.pos - 1, self.pos))
+            {
+                // MATLAB has no C-style postfix bracket indexing: `x[1]`, `(x)[2]`,
+                // `{1[2]}` and `[1 2][2]` are all PARSE-TIME errors in R2026a, and a
+                // parse-time rejection is the one thing a try/catch cannot observe.
+                // Inside a cell/aggregate literal a `[` separated from the previous
+                // token by whitespace starts a NEW element (`{1 [2]}` is a 1x2 cell),
+                // so this guard mirrors the LBrace guard below and leaves that `[`
+                // to the enclosing aggregate parser instead of taking it as a postfix.
+                return Err(self.error(
+                    "C-style bracket index is not valid MATLAB syntax; use parentheses",
+                ));
+            } else if self.peek_token() == Some(&Token::LBrace)
+                && !(self.in_cell_expr
+                    && self.pos > 0
+                    && !self.tokens_adjacent(self.pos - 1, self.pos))
+            {
+                self.consume(&Token::LBrace);
                 if let Some(aggregate_expr) = self.try_parse_brace_aggregate_literal(&expr)? {
                     expr = aggregate_expr;
                     continue;
@@ -588,9 +585,6 @@ impl Parser {
             let mut row = Vec::new();
             row.push(self.parse_matrix_expr()?);
             loop {
-                if self.consume(&Token::Newline) {
-                    continue;
-                }
                 if self.consume(&Token::Comma) {
                     row.push(self.parse_matrix_expr()?);
                     continue;
@@ -626,7 +620,7 @@ impl Parser {
                 }
             }
             rows.push(row);
-            if self.consume(&Token::Semicolon) {
+            if self.consume(&Token::Semicolon) || self.consume(&Token::Newline) {
                 self.skip_newlines();
                 continue;
             } else {
@@ -639,9 +633,15 @@ impl Parser {
 
     fn parse_matrix_expr(&mut self) -> Result<Expr, SyntaxError> {
         let prior = self.in_matrix_expr;
+        // Inside a matrix the cell rule must not apply: a matrix has its own
+        // element separation and MATLAB does not accept '[... {..} ...]', so we
+        // clear the cell flag here and restore it on the way out.
+        let prior_cell = self.in_cell_expr;
         self.in_matrix_expr = true;
+        self.in_cell_expr = false;
         let expr = self.parse_expr();
         self.in_matrix_expr = prior;
+        self.in_cell_expr = prior_cell;
         expr
     }
 
@@ -657,12 +657,43 @@ impl Parser {
                 break;
             }
             let mut row = Vec::new();
-            row.push(self.parse_expr()?);
-            while self.consume(&Token::Comma) {
-                row.push(self.parse_expr()?);
+            row.push(self.parse_cell_expr()?);
+            loop {
+                if self.consume(&Token::Comma) {
+                    row.push(self.parse_cell_expr()?);
+                    continue;
+                }
+                if matches!(
+                    self.peek_token(),
+                    Some(Token::Semicolon) | Some(Token::RBrace)
+                ) {
+                    break;
+                }
+                match self.peek_token() {
+                    Some(
+                        Token::Ident
+                        | Token::Integer
+                        | Token::RadixInteger
+                        | Token::Float
+                        | Token::Str
+                        | Token::LParen
+                        | Token::LBracket
+                        | Token::LBrace
+                        | Token::At
+                        | Token::Plus
+                        | Token::Minus
+                        | Token::True
+                        | Token::False,
+                    ) => {
+                        row.push(self.parse_cell_expr()?);
+                    }
+                    _ => {
+                        break;
+                    }
+                }
             }
             rows.push(row);
-            if self.consume(&Token::Semicolon) {
+            if self.consume(&Token::Semicolon) || self.consume(&Token::Newline) {
                 self.skip_newlines();
                 continue;
             } else {
@@ -671,6 +702,17 @@ impl Parser {
         }
         self.skip_newlines();
         Ok(Expr::Cell(rows, Span::default()))
+    }
+
+    fn parse_cell_expr(&mut self) -> Result<Expr, SyntaxError> {
+        let prior_matrix = self.in_matrix_expr;
+        let prior_cell = self.in_cell_expr;
+        self.in_matrix_expr = true;
+        self.in_cell_expr = true;
+        let expr = self.parse_expr();
+        self.in_matrix_expr = prior_matrix;
+        self.in_cell_expr = prior_cell;
+        expr
     }
 
     fn try_parse_brace_aggregate_literal(&mut self, base: &Expr) -> Result<Option<Expr>, String> {

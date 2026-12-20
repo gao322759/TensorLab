@@ -1,0 +1,24 @@
+CASE1 spfun(1,sparse(2,2))
+  NOERR class=double size=[2 2] nnz=0
+CASE2 spfun(1,sparse(2,2)+1)
+  NOERR class=double nnz=4
+CASE3 spfun(@sqrt,sparse(2,2))
+  NOERR class=double nnz=0
+CASE4 spfun(1,sparse([1 0;0 2]))
+  ERR id=RunMat:IndexOutOfBounds
+  msg=Index out of bounds
+CASE5 spfun(42,sparse([3 0;0 4]))
+  ERR id=RunMat:IndexOutOfBounds
+  msg=Index out of bounds
+PROBE class(@sqrt)
+  class=function_handle
+PROBE class(1)
+  class=double
+PROBE isa(@sqrt,function_handle)
+  isa=1
+PROBE ischar(abc) / ischar(1)
+  ischar_abc=1
+  ischar_1=0
+PROBE error with MATLAB: style id
+  id=MATLAB:feval:argMustBeStringOrHandle
+DONE

@@ -1,0 +1,9 @@
+P1 C7_values
+  NOERR class=double size=[1 3]
+  vals=1 1 1
+P2 C8_complex
+  NOERR class=double isreal=0 maxabs=0.27455499649895532
+P3 uint8_gaussian_range
+  ERR id=plus
+  msg=integer arrays can only be combined with scalar double values
+DONE

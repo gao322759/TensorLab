@@ -1,0 +1,18 @@
+# SEG-A FULL ENUMERATION DIFF - SCOPE MATCHED TO mtree_fingerprint.ps1
+SAMPLED_AT=2026-12-09 05:27:09.027
+GENERATOR=F:\软件开发\TensorLab\docs\review\2026-12-09-format-compact-loose\mtree_fingerprint.ps1
+GENERATOR_SCOPE=Get-ChildItem -Recurse -File -Filter '*.m'  (ONLY .m files)
+EXCLUDE=target,.tmp,docs\review,third_party
+BASELINE=F:\软件开发\TensorLab\docs\review\2026-12-09-format-compact-loose\mtree_T_FMT_post.tsv
+BASELINE_DATA_ROWS=956
+BASELINE_UNIQUE_PATHS=956
+BASELINE_DUPLICATE_PATHS=0
+BASELINE_META_FILES=956
+NOW_ENUMERATED_M=956
+
+NEW_COUNT=0
+DELETED_COUNT=0
+
+--- NEW (in now-enumeration, absent from baseline) ---
+
+--- DELETED (in baseline, absent from now-enumeration) ---

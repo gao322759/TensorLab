@@ -1,0 +1,6 @@
+Z11_START
+Z11_ID RunMat:NotEnoughInputs
+Z11_MSG Not enough input arguments.
+Z11_ANON_ID RunMat:minus:SizeMismatch
+Z11_ANON_MSG minus: array sizes are not compatible for broadcasting: broadcast: non-singleton dimension mismatch (dimension 1: 2 vs 3)
+Z11_END

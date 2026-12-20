@@ -1,0 +1,14 @@
+FAM dot
+FAM dot MSG <dot: unsupported input type char; expected numeric or logical values>
+FAM cross
+FAM cross MSG <cross: unsupported input type char; expected numeric or logical values>
+FAM det
+FAM det MSG <det: unsupported input type char; expected numeric or logical values>
+FAM bandwidth
+FAM bandwidth MSG <bandwidth: invalid input: unsupported input type CharArray(CharArray { data: ['a'], shape: [1, 1], rows: 1, cols: 1 }); expected numeric or logical values>
+FAM ishermitian
+FAM ishermitian MSG <ishermitian: invalid input: unsupported input type CharArray(CharArray { data: ['a'], shape: [1, 1], rows: 1, cols: 1 }); expected numeric or logical matrix>
+FAM issymmetric
+FAM issymmetric MSG <issymmetric: invalid input: unsupported input type CharArray(CharArray { data: ['a'], shape: [1, 1], rows: 1, cols: 1 }); expected numeric or logical matrix>
+FAM symrcm
+FAM symrcm MSG <symrcm: invalid input: unsupported input type CharArray(CharArray { data: ['a'], shape: [1, 1], rows: 1, cols: 1 }); expected numeric or logical values>

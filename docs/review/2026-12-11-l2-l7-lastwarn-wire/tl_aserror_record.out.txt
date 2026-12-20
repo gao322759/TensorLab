@@ -1,0 +1,9 @@
+BEGIN tl_aserror_record
+TLVER|0.6.2
+OUT|A1|ERRMODE_OK
+OUT|A1|THROW|id=MyPkg:e1
+OUT|A1|QUERY|id=[MyPkg:e1]|state=[last]
+Warning: displayed msg
+identifier: MyPkg:e1
+OUT|A2|QUERY|id=[MyPkg:e1]|state=[last]
+END tl_aserror_record

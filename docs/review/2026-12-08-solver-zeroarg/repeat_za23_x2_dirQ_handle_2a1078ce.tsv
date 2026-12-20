@@ -1,0 +1,7 @@
+#meta captured_at=2026-12-08 22:52:55
+#meta exe=F:\软件开发\TensorLab\target\artifacts\tensorlab-index-overrun-2a1078ce-20261208-195823.exe
+#meta exe_sha256=2A1078CEA45ABBC97090BF07CE96CDE856D053E8FCE24152BF552E6F86E9B61F
+#meta case=F:\软件开发\TensorLab\docs\review\2026-12-08-solver-zeroarg\dirQ\za23_handle_in_dirQ.m
+#meta workdir=F:\软件开发\TensorLab\docs\review\2026-12-08-solver-zeroarg\dirQ
+run	exit	stdout_bytes	stdout_sha256	stderr_first_line	stdout_text
+1	0	76	1258C1374E5BADC44015A7B9CE5FCB3BBF5AD7CD443E033369FCAE492453BA94	[VM 77.0 ms]<LF>	Z23_START<LF>Z23_DIRECT 5<LF>Z23_HANDLE 5<LF>Z23_ANONWRAP 5<LF>Z23_ANONSCALAR 1<LF>Z23_END<LF>

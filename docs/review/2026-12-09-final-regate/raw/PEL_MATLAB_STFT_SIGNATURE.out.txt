@@ -1,0 +1,6 @@
+P1|stft-5pos|ERR|signal:stft:TooManyValueOnlyInputs
+P1|msg|仅包含值的输入太多。可选输入可以是包含采样率或采样持续时间形式的时间信息的值。
+P2|stft-4pos|ERR|signal:stft:TooManyValueOnlyInputs
+P3|stft-3pos|ERR|signal:stft:TooManyValueOnlyInputs
+P4|stft-nameval|OK|sizeS=[32 2]
+DONE

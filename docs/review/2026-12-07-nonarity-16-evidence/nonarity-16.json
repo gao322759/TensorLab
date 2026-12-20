@@ -1,0 +1,146 @@
+﻿[
+    {
+        "n":  1,
+        "id":  "anova1-boundary-4",
+        "file":  "stats.json",
+        "name":  "anova1",
+        "kind":  "boundary",
+        "setup":  "",
+        "code":  "[p,F]=anova1([1 2;3 4],[1 1 2 2]);"
+    },
+    {
+        "n":  2,
+        "id":  "convn-abnormal-6",
+        "file":  "signal.json",
+        "name":  "convn",
+        "kind":  "abnormal",
+        "setup":  "a=[1 2;3 4]; b=[1 0;0 1];",
+        "code":  "y=convn(a,b,\u0027bad\u0027);"
+    },
+    {
+        "n":  3,
+        "id":  "dct-abnormal-7",
+        "file":  "signal.json",
+        "name":  "dct",
+        "kind":  "abnormal",
+        "setup":  "x=[1 2 3 4 5 6 7 8];",
+        "code":  "y=dct(x,-2);"
+    },
+    {
+        "n":  4,
+        "id":  "findpeaks-abnormal-6",
+        "file":  "signal.json",
+        "name":  "findpeaks",
+        "kind":  "abnormal",
+        "setup":  "x=[0 1 0 2 0 3 0];",
+        "code":  "[pks,locs]=findpeaks([]);"
+    },
+    {
+        "n":  5,
+        "id":  "findpeaks-boundary-5",
+        "file":  "signal.json",
+        "name":  "findpeaks",
+        "kind":  "boundary",
+        "setup":  "x=[0 1 0 2 0 3 0];",
+        "code":  "[pks,locs]=findpeaks([5]);"
+    },
+    {
+        "n":  6,
+        "id":  "idct-abnormal-7",
+        "file":  "signal.json",
+        "name":  "idct",
+        "kind":  "abnormal",
+        "setup":  "y=[10 -2 0 1 0 0 0 0];",
+        "code":  "x=idct(y,-2);"
+    },
+    {
+        "n":  7,
+        "id":  "imcrop-abnormal-7",
+        "file":  "image.json",
+        "name":  "imcrop",
+        "kind":  "abnormal",
+        "setup":  "A=[1 2 3;4 5 6;7 8 9];",
+        "code":  "B=imcrop(A,[]);"
+    },
+    {
+        "n":  8,
+        "id":  "kaiser-abnormal-7",
+        "file":  "signal.json",
+        "name":  "kaiser",
+        "kind":  "abnormal",
+        "setup":  "",
+        "code":  "w=kaiser(-5,0.5);"
+    },
+    {
+        "n":  9,
+        "id":  "kalman-boundary-4",
+        "file":  "control.json",
+        "name":  "kalman",
+        "kind":  "boundary",
+        "setup":  "sys=ss([-1 0;0 -2],[1;1],[1 0],0); Q=eye(2); R=1;",
+        "code":  "[L,P]=kalman(sys,Q,1);"
+    },
+    {
+        "n":  10,
+        "id":  "kalman-boundary-5",
+        "file":  "control.json",
+        "name":  "kalman",
+        "kind":  "boundary",
+        "setup":  "sys=ss([-1 0;0 -2],[1;1],[1 0],0); Q=eye(2); R=1;",
+        "code":  "[L,P]=kalman(sys,Q,10);"
+    },
+    {
+        "n":  11,
+        "id":  "kalman-normal-1",
+        "file":  "control.json",
+        "name":  "kalman",
+        "kind":  "normal",
+        "setup":  "sys=ss([-1 0;0 -2],[1;1],[1 0],0); Q=eye(2); R=1;",
+        "code":  "[L,P]=kalman(sys,Q,R);"
+    },
+    {
+        "n":  12,
+        "id":  "kalman-normal-2",
+        "file":  "control.json",
+        "name":  "kalman",
+        "kind":  "normal",
+        "setup":  "sys=ss([-1 0;0 -2],[1;1],[1 0],0); Q=eye(2); R=1;",
+        "code":  "[L,P]=kalman(sys,2*Q,1);"
+    },
+    {
+        "n":  13,
+        "id":  "kruskalwallis-boundary-4",
+        "file":  "stats.json",
+        "name":  "kruskalwallis",
+        "kind":  "boundary",
+        "setup":  "",
+        "code":  "[p,H]=kruskalwallis([1 2;3 4],[1 1 2 2]);"
+    },
+    {
+        "n":  14,
+        "id":  "mle-abnormal-7",
+        "file":  "stats.json",
+        "name":  "mle",
+        "kind":  "abnormal",
+        "setup":  "x=[1 2 3 4 5];",
+        "code":  "phat=mle([],\u0027normal\u0027);"
+    },
+    {
+        "n":  15,
+        "id":  "rectwin-abnormal-7",
+        "file":  "signal.json",
+        "name":  "rectwin",
+        "kind":  "abnormal",
+        "setup":  "",
+        "code":  "w=rectwin(-5);"
+    },
+    {
+        "n":  16,
+        "id":  "zscore-abnormal-6",
+        "file":  "stats.json",
+        "name":  "zscore",
+        "kind":  "abnormal",
+        "setup":  "x=[1 2 3 4 5];",
+        "code":  "z=zscore(x,2);"
+    }
+]

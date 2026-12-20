@@ -1,0 +1,20 @@
+@@900000:Inf	CAUGHT	Undefined function: Inf
+@@900001:allbetween	CAUGHT	Not enough input arguments.
+@@900002:asin	CAUGHT	expected 1 args, got 0
+@@900003:bar	CAUGHT	bar: invalid argument: expected at least one input
+@@900004:bitget	CAUGHT	bitwise operation: invalid input: expected A, bit, and an optional assumedtype
+@@900005:caldays	CAUGHT	expected 1 args, got 0
+@@900006:cellfun	CAUGHT	expected at least 1 args, got 0
+@@900007:cmdsep	NOERROR	
+@@900008:contourf	CAUGHT	expected at least 1 args, got 0
+@@900009:cotd	CAUGHT	Not enough input arguments.
+@@900010:dataTipTextRow	CAUGHT	dataTipTextRow: invalid argument: expected label, value, and optional format
+@@900011:deal	NOERROR	
+@@900012:diff	CAUGHT	expected at least 1 args, got 0
+@@900013:ellipj	CAUGHT	Not enough input arguments.
+@@900014:evalc	CAUGHT	dynamic workspace builtin requires VM workspace context
+@@900015:ferror	CAUGHT	expected 1 args, got 0
+@@900016:filloutliers	CAUGHT	expected at least 1 args, got 0
+@@900017:fminsearch	CAUGHT	Not enough input arguments.
+@@900018:fzero	CAUGHT	expected at least 2 args, got 0
+@@900019:gobjects	NOERROR	

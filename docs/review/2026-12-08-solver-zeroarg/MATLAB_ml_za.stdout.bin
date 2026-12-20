@@ -1,0 +1,10 @@
+MZA_START
+simulannealbnd 已停止，因为最佳函数值的变化小于 options.FunctionTolerance。
+MZA_SA_X 0.999224 2.00179
+MZA_SA_FVAL 3.79805801318182e-06
+ga 已停止，因为适应度值的平均变化小于 options.FunctionTolerance。
+MZA_GA_X 1.00296 2.0091
+MZA_GA_FVAL 9.1573041545414243e-05
+simulannealbnd 已停止，因为最佳函数值的变化小于 options.FunctionTolerance。
+MZA_SA_ANON_SCALAR 0.99995651580032163
+MZA_END

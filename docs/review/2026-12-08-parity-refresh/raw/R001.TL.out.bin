@@ -1,0 +1,5 @@
+@@11:audioplayer	CAUGHT	Undefined function: audioplayer
+@@12:audiorecorder	CAUGHT	Undefined function: audiorecorder
+@@68:dbcont	CAUGHT	Undefined function: dbcont
+@@71:dbquit	CAUGHT	Undefined function: dbquit
+@@72:dbstep	CAUGHT	Undefined function: dbstep

@@ -1,0 +1,27 @@
+TensorLab 0.7.0 (kernel: RunMat 0.6.2) — type 'help' for host commands
+>> No variables in the workspace.
+>> >>   NAME           SIZE            BYTES  CLASS
+  ------------  ---------------  ---------------
+  a3             1x1                 8  double
+  b3             1x1                 8  double
+>> a3 = 5
+>> b3 = 6
+>> >> x3 = 11
+>> y3 = 12
+>> >>   NAME           SIZE            BYTES  CLASS
+  ------------  ---------------  ---------------
+  a3             1x1                 8  double
+  ans            1x1                 8  double
+  b3             1x1                 8  double
+  x3             1x1                 8  double
+  y3             1x1                 8  double
+>> >>   NAME           SIZE            BYTES  CLASS
+  ------------  ---------------  ---------------
+  a3             1x1                 8  double
+  ans            1x1                 8  double
+  b3             1x1                 8  double
+  p3             1x1                 8  double
+  x3             1x1                 8  double
+  y3             1x1                 8  double
+>> p3 = 3
+>> >> 

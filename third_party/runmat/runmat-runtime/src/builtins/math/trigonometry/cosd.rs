@@ -22,7 +22,9 @@ use runmat_value::{ComplexStorage, ComplexTensor, Tensor, Value};
 
 use crate::builtins::common::random_args::complex_tensor_into_value;
 use crate::builtins::common::{gpu_helpers, tensor};
-use crate::builtins::math::trigonometry::degree_helpers::reduce_degrees;
+use crate::builtins::math::trigonometry::degree_helpers::{
+    quadrant_split, reduce_degrees, sin_cos_residual,
+};
 use crate::builtins::math::type_resolvers::numeric_unary_type;
 use crate::{build_runtime_error, BuiltinResult, RuntimeError};
 
@@ -138,7 +140,24 @@ fn cosd_scalar(x: f64) -> f64 {
     } else if phi == 120.0 || phi == -120.0 {
         -0.5
     } else {
-        (x * DEG_TO_RAD).cos()
+        // Period 360 degrees plus the quadrant identities, evaluated on an exact
+        // reduction so large angles no longer lose the remainder:
+        //   cos(90 + t) = -sin t, cos(180 + t) = -cos t, cos(270 + t) = sin t
+        //   cos is even: cos(-t) = cos t (no sign restore needed here)
+        let (a0, q) = quadrant_split(x).expect("reduce_degrees already rejected non-finite angles");
+        let (sa, ca) = sin_cos_residual(a0);
+        let v = match q {
+            0 => ca,
+            1 => -sa,
+            2 => -ca,
+            _ => sa,
+        };
+        // cos(+-90) = cos(+-270) = +0: the even extension of cos(90) = +0.
+        if v == 0.0 {
+            0.0
+        } else {
+            v
+        }
     }
 }
 

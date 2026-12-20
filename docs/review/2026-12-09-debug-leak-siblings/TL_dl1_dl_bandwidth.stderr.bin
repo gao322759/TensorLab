@@ -1,0 +1,2 @@
+Error (line 1): bandwidth: invalid input: unsupported input type CharArray(CharArray { data: ['a'], shape: [1, 1], rows: 1, cols: 1 }); expected numeric or logical values
+[VM 30.0 ms]

@@ -1,0 +1,313 @@
+{
+  "category": "strfun",
+  "functions": [
+    {
+      "name": "base2dec",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "s=base2dec('101',2); y=[s s];",
+        "s=base2dec('ff',16); y=[s s];",
+        "s=base2dec('123',10); y=[s s];"
+      ],
+      "boundary": [
+        "s=base2dec('0',2); y=[s s];",
+        "s=base2dec('7',8); y=[s s];"
+      ],
+      "abnormal": [
+        "s=base2dec();",
+        "s=base2dec('101',1);"
+      ],
+      "note": "位置进制解析（0-9/A-Z，大小写均可），返回 double；跳过空格。"
+    },
+    {
+      "name": "dec2base",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=double(dec2base(255,16));",
+        "y=double(dec2base(5,2));",
+        "y=double(dec2base(8,8));"
+      ],
+      "boundary": [
+        "s=dec2base(0,2); y=[double(s) 0];",
+        "s=dec2base(35,36); y=[double(s) 0];"
+      ],
+      "abnormal": [
+        "s=dec2base();",
+        "s=dec2base(-1,2);"
+      ],
+      "note": "非负整数转大写字符；0 -> '0'。"
+    },
+    {
+      "name": "count",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "n=count('abcbcd','bc'); y=[n n];",
+        "n=count('aaa','a'); y=[n n];",
+        "n=count('abc','z'); y=[n n];"
+      ],
+      "boundary": [
+        "n=count('aaa','aa'); y=[n n];",
+        "n=count('x','x'); y=[n n];"
+      ],
+      "abnormal": [
+        "n=count();",
+        "n=count('abc');"
+      ],
+      "note": "非重叠计数；仅 char 输入（string 数组与 pattern 对象为 gap）。"
+    },
+    {
+      "name": "findstr",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=findstr('abcbcd','bc');",
+        "y=findstr('abcabc','abc');",
+        "y=findstr('aaa','aa');"
+      ],
+      "boundary": [
+        "y=findstr('bc','abcbcd');",
+        "k=findstr('xabcx','abc'); y=[k 0];"
+      ],
+      "abnormal": [
+        "y=findstr();",
+        "y=findstr('a');"
+      ],
+      "note": "短串在长串中的起点（含重叠），位置相对长串。"
+    },
+    {
+      "name": "hex2num",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "v=hex2num('4008000000000000'); y=[v v];",
+        "v=hex2num('3FE0000000000000'); y=[v v];",
+        "v=hex2num('C002000000000000'); y=[v v];"
+      ],
+      "boundary": [
+        "v=hex2num('0000000000000000'); y=[v v];",
+        "v=hex2num('BFF0000000000000'); y=[v v];"
+      ],
+      "abnormal": [
+        "v=hex2num();",
+        "v=hex2num('xyz');"
+      ],
+      "note": "IEEE754 binary64 布局解析（符号1/指数11/尾数52）。"
+    },
+    {
+      "name": "num2hex",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=double(num2hex(3));",
+        "y=double(num2hex(0.5));",
+        "y=double(num2hex(-2.25));"
+      ],
+      "boundary": [
+        "y=double(num2hex(1));",
+        "y=double(num2hex(0));"
+      ],
+      "abnormal": [
+        "s=num2hex();",
+        "s=num2hex('a');"
+      ],
+      "note": "IEEE754 binary64 布局生成 16 位大写十六进制；次正规数为 gap。"
+    },
+    {
+      "name": "isstr",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=isstr('abc'); y=[a a];",
+        "a=isstr(5); y=[a a];",
+        "a=isstr([1 2 3]); y=[a a];"
+      ],
+      "boundary": [
+        "a=isstr(''); y=[a a];",
+        "a=isstr({}); y=[a a];"
+      ],
+      "abnormal": [
+        "a=isstr();",
+        "a=isstr('a','b');"
+      ],
+      "note": "legacy 判断字符数组（标量 logical）。"
+    },
+    {
+      "name": "setstr",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=double(setstr([72 105]));",
+        "s=setstr(65); y=[double(s) 0];",
+        "y=double(setstr([97 98 99]));"
+      ],
+      "boundary": [
+        "s=setstr(32); y=[double(s) 0];",
+        "y=double(setstr([48 57]));"
+      ],
+      "abnormal": [
+        "s=setstr();",
+        "s=setstr('a','b');"
+      ],
+      "note": "数值码转字符（等价 char）。"
+    },
+    {
+      "name": "regexptranslate",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=double(regexptranslate('escape','a.b*c'));",
+        "y=double(regexptranslate('wildcard','a*b?c'));",
+        "y=double(regexptranslate('escape','abc'));"
+      ],
+      "boundary": [
+        "y=double(regexptranslate('wildcard','*'));",
+        "y=double(regexptranslate('wildcard','a?'));"
+      ],
+      "abnormal": [
+        "s=regexptranslate();",
+        "s=regexptranslate('bogus','a');"
+      ],
+      "note": "escape 加反斜杠；wildcard 将 * -> .*、? -> .。"
+    },
+    {
+      "name": "strmatch",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "k=strmatch('ab',{'abc';'ab';'xab'},'exact'); y=[k k];",
+        "y=strmatch('ab',{'abc';'ab';'xab'});",
+        "y=strmatch('x',{'x';'xy'});"
+      ],
+      "boundary": [
+        "k=strmatch('a',{'a';'b'}); y=[k k];",
+        "y=strmatch('AB',{'abc';'abd'});"
+      ],
+      "abnormal": [
+        "k=strmatch();",
+        "k=strmatch('a',5);"
+      ],
+      "note": "默认前缀（区分大小写），'exact' 精确匹配；单结果返回标量。"
+    },
+    {
+      "name": "str2mat",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=double(str2mat('ab','cde'));",
+        "y=double(str2mat('a','b'));",
+        "y=double(str2mat('abc','de'));"
+      ],
+      "boundary": [
+        "y=double(str2mat('x','xyz'));",
+        "y=double(str2mat('12','3'));"
+      ],
+      "abnormal": [
+        "s=str2mat();",
+        "s=str2mat('ab',{});"
+      ],
+      "note": "两字符串垂直拼接，空格补齐；空串行为为 gap。"
+    },
+    {
+      "name": "strvcat",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=double(strvcat('ab','cde'));",
+        "y=double(strvcat('a','b'));",
+        "y=double(strvcat('abc','de'));"
+      ],
+      "boundary": [
+        "y=double(strvcat('x','xyz'));",
+        "y=double(strvcat('12','3'));"
+      ],
+      "abnormal": [
+        "s=strvcat();",
+        "s=strvcat('ab',{});"
+      ],
+      "note": "同 str2mat；空串行为为 gap。"
+    },
+    {
+      "name": "strread",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "[a,b]=strread('1 2 3 4','%f %f'); y=[a(1) a(2) b(1) b(2)];",
+        "[a,b]=strread(sprintf('1 2\\n3 4\\n'),'%f %f'); y=[a(1) a(2) b(1) b(2)];",
+        "[names,vals]=strread('alpha 10 beta 20','%s %d'); y=[numel(names) double(isequal(char(names{2}),'beta')) vals(2)];"
+      ],
+      "boundary": [
+        "c=strread('1,2,3,4','%f','delimiter',','); y=c';",
+        "c=strread('5 6 7','%f'); y=c';"
+      ],
+      "abnormal": [
+        "y=strread('1 2','%f','bogus','x');",
+        "y=strread('1 2','%f %f');"
+      ],
+      "note": "m 层 `toolbox/strfun_strread/strread.m`：与 textread 同一解析器，输入为 char（内存）；**按 token 流每 nspec 个字段组一行**（换行等同空白），`'delimiter'` 可指定分隔符；**输出个数必须等于格式项个数**（R2026a 实测：`y=strread('1 2','%f %f')` 报「输出数目必须与未跳过的输入字段的数目匹配」）。gap：FORMAT 内字面量、`%c`、width、whitespace/expchars 选项。"
+    },
+    {
+      "name": "extract",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "r=extract('ab12cd12','12'); y=[numel(r) double(isequal(char(r{1}),'12')) double(isequal(char(r{2}),'12'))];",
+        "r=extract('ab12cd','12'); y=[numel(r) double(isequal(char(r{1}),'12'))];",
+        "r=extract({'a1b','c1d'},'1'); y=[numel(r) double(isequal(char(r{1}),'1')) double(isequal(char(r{2}),'1'))];"
+      ],
+      "boundary": [
+        "r=extract('a.b.c','.'); y=[numel(r) double(isequal(char(r{1}),'.'))];",
+        "r=extract('abc','z'); y=[numel(r) 0];"
+      ],
+      "abnormal": [
+        "y=extract(123,'1');",
+        "y=extract({'a1','b'},'1');"
+      ],
+      "note": "m 层 toolbox/strfun_extract/extract.m：PAT 按**字面文本**（regexptranslate escape）取非重叠匹配；char 输入返回 N×1 cell（无匹配 0×1），cell 输入返回同尺寸 cell（每个元素 1 个匹配；匹配数不等报错）。R2026a 实测：'ab12cd12'→2×1、'a.b.c'/'.'→2 个、'aaaa'/'aa'→2 个、cell 多匹配时为 [size(txt) n] 三维 cell。gap：pattern 对象、cell 输入每元素多匹配、string 输入。"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# REGRESSION FOUR-RUN — CANCELLED AT HARD CAP 2026-12-09 04:20 (Leader ruling 04:08/04:14)
+# criterion: log must contain "test result:"; absent => kill, record UNVERIFIED
+# at=2026-12-09 04:19:58
+# log_exists=True log_bytes=1792
+# has_test_result=False
+# pid | name | start | elapsed_min | cpu_sec | ws_mb
+10536 | cargo | 03:23:32 | 56.2 | 1.7 | 154.7
+10092 | rustc | 03:28:21 | 51.4 | 2145.1 | 4466.8
+# note: rustc --crate-name runmat_runtime still in "Compiling runmat-runtime v0.6.2" after 51.4 min / WS 4.4 GB (abnormal, to be filed as a pit)

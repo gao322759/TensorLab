@@ -1,0 +1,36 @@
+Error (line 1): Undefined function: undefined_fn_xyz
+[VM 85.0 ms]
+[VM 27.0 ms]
+Error (line 1): run: lowering error: undefined variable 'missing_var_q'
+[VM 20.0 ms]
+Error: undefined variable 'a'
+[VM 0.7 ms]
+Error: undefined variable 'c'
+[VM 0.4 ms]
+Error (line 1): Inner matrix dimensions must agree: 2x2 * 1x2
+[VM 28.0 ms]
+[VM 20.0 ms]
+Error: undefined variable 'B'
+[VM 0.7 ms]
+Error (line 1): Undefined field 'b'
+[VM 21.0 ms]
+[VM 18.0 ms]
+Error: undefined variable 'v'
+[VM 0.6 ms]
+Error (line 1): Undefined function: undefined_fn_zzz
+[VM 95.0 ms]
+Error (line 1): Undefined function: undefined_fn_qq
+[VM 104.0 ms]
+Error: undefined variable 'q'
+[VM 0.7 ms]
+Error (line 1): Undefined function: undefined_fn_www
+[VM 118.0 ms]
+Error (line 1): custom stop message
+[VM 20.0 ms]
+Error (line 1): Undefined function: undefined_fn_exp
+[VM 116.0 ms]
+[VM 21.0 ms]
+Error (line 1): Undefined function: undefined_fn_cc
+[VM 85.0 ms]
+[VM 23.0 ms]
+Error: 15 REPL line(s) failed in a non-interactive session (stdin is not a terminal); exiting 1

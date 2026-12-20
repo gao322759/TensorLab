@@ -1,0 +1,11 @@
+{
+  "probe": "docs/review/2026-12-09-tree-red-triage/probes/c7_c2d_repeated_poles.m",
+  "exe": "target/artifacts/tensorlab-v2final-C6BAF980-20261208-220605.exe",
+  "exe_sha256": "C6BAF9809B468271FF43868B8CEC6C66D0B9D068C38F516868F33F310CCDDAAD",
+  "exit": 0,
+  "signal": null,
+  "out_bytes": 28,
+  "out_sha256": "90B5615826646B1B816ADB57E9398AA75B83B48A7B4C937CF6595CAE0DD1FCC3",
+  "err_bytes": 15,
+  "err_sha256": "B066D69E6F2B6EF38CC31ED32066AD9CAA1C8584C26931A242A2E9EAB5EBED82"
+}

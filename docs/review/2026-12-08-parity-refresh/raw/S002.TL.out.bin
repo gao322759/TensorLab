@@ -1,0 +1,20 @@
+@@900020:h5writeatt	CAUGHT	expected 4 args, got 0
+@@900021:histcounts2	CAUGHT	expected at least 2 args, got 0
+@@900022:ilu	CAUGHT	Not enough input arguments.
+@@900023:insertBefore	CAUGHT	expected at least 1 args, got 0
+@@900024:ipermute	CAUGHT	expected 2 args, got 0
+@@900025:isdir	CAUGHT	Not enough input arguments.
+@@900026:isinteger	CAUGHT	Not enough input arguments.
+@@900027:isordinal	CAUGHT	expected 1 args, got 0
+@@900028:istabular	CAUGHT	Not enough input arguments.
+@@900029:ldivide	CAUGHT	expected at least 2 args, got 0
+@@900030:logical	CAUGHT	expected at least 1 args, got 0
+@@900031:matches	CAUGHT	expected 2 args, got 0
+@@900032:mfilename	NOERROR	
+@@900033:movmad	CAUGHT	expected at least 2 args, got 0
+@@900034:mustBeFinite	CAUGHT	mustBeFinite: invalid number of inputs
+@@900035:mustBeNonzeroLengthText	CAUGHT	mustBeNonzeroLengthText: invalid number of inputs
+@@900036:nargoutchk	CAUGHT	nargoutchk: not enough output arguments
+@@900037:normalize	CAUGHT	expected at least 1 args, got 0
+@@900038:ode15i	CAUGHT	expected at least 4 args, got 0
+@@900039:optimget	CAUGHT	Not enough input arguments.

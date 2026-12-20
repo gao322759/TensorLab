@@ -1,0 +1,20 @@
+#meta captured_at=2026-12-08 06:18:33
+#meta exe=F:\软件开发\TensorLab\target\debug\tensorlab.exe
+#meta exe_sha256=3EFAC5A29848FA63A35E6081B3DFFACE765333BD201AD084BB272C64825FC366
+#meta exe_bytes=180771840
+#meta exe_mtime=2026-12-08 05:35:16
+#meta state=PRE-FIX of parse_add_sub imaginary-literal juxtaposition
+case	exit	stdout_lines	stderr_first_line	joined
+i1_mat_one_minus2i	0	2	[VM 25.0 ms]	size=1 1 numel=1 class=double || e1 class=double re=1 im=-2
+i2_mat_one_minus_space_2i	0	2	[VM 23.0 ms]	size=1 1 numel=1 class=double || e1 class=double re=1 im=-2
+i3_mat_one_minus2	0	3	[VM 22.0 ms]	size=1 2 numel=2 class=double || e1 class=double re=1 im=0 || e2 class=double re=-2 im=0
+i4_mat_one_minus_space_2	0	2	[VM 22.0 ms]	size=1 1 numel=1 class=double || e1 class=double re=-1 im=0
+i5_mat_one_minus2i_3	0	3	[VM 26.0 ms]	size=1 2 numel=2 class=double || e1 class=double re=1 im=-2 || e2 class=double re=3 im=0
+i6_imag_only	0	2	[VM 20.0 ms]	size=1 1 numel=1 class=double || re=0 im=2
+i7_vars_nospace	0	8	[VM 31.0 ms]	c1_bracket_space size=1 2 numel=2 class=double ||   e1 re=1 im=0 ||   e2 re=-2 im=0 || c2_bracket_bothspace size=1 1 numel=1 class=double ||   e1 re=-1 im=0 || c3_bracket_nospace size=1 1 numel=1 class=double ||   e1 re=-1 im=0 || c4_bare_nospace size=1 1 numel=1 re=-1
+i8_cell_one_minus2i	0	3	[VM 25.0 ms]	size=1 1 numel=1 class=cell || e1 class=double numel=1 ||   v1 re=1 im=-2
+i9_mat_one_minus2_star_i	0	3	[VM 25.0 ms]	size=1 2 numel=2 class=double || e1 class=double re=1 im=0 || e2 class=double re=-0 im=-2
+i10_mat_bracket_2i_and_2_space_i	0	5	[VM 27.0 ms]	size=1 1 numel=1 class=double || e1 class=double re=0 im=2 || q_bracket_two_i size=1 2 numel=2 class=double ||   e1 class=double re=2 im=0 ||   e2 class=double re=0 im=1
+i11_vars_a_minus2_1_a_i	0	4	[VM 23.0 ms]	size=1 3 numel=3 class=double || e1 class=double re=1 im=0 || e2 class=double re=-2 im=0 || e3 class=double re=0 im=1
+i12_mat_one_minus2_i_space	0	4	[VM 25.0 ms]	size=1 3 numel=3 class=double || e1 class=double re=1 im=0 || e2 class=double re=-2 im=0 || e3 class=double re=0 im=1
+#meta exe_sha256_after_capture=3EFAC5A29848FA63A35E6081B3DFFACE765333BD201AD084BB272C64825FC366

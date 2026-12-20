@@ -1,0 +1,14 @@
+#meta captured_at=2026-12-08 06:16:21
+#meta exe=F:\软件开发\TensorLab\target\debug\tensorlab.exe
+#meta exe_sha256=3EFAC5A29848FA63A35E6081B3DFFACE765333BD201AD084BB272C64825FC366
+#meta exe_bytes=180771840
+#meta exe_mtime=2026-12-08 05:35:16
+#meta state=PRE-FIX  per-entry newline padding active in apps\tl-cli\src\main.rs print_report and crates\tl-types\src\payload.rs console_text
+case	group	exit	stdout_line_count	stdout_lines_joined_by_double_pipe
+t1_nospace	accept-judged	0	3	size=1 1 numel=1 || e1 class=double numel=1 ||  val=-1
+t3_bothspace	accept-judged	0	3	size=1 1 numel=1 || e1 class=double numel=1 ||  val=-1
+t4_mixed_len	accept-judged	0	7	size=1 3 numel=3 || e1 class=double numel=1 ||  val=1 || e2 class=double numel=1 ||  val=-2 || e3 class=double numel=1 ||  val=3
+t5_vars_frontsp	accept-judged	0	5	size=1 2 numel=2 || e1 class=double numel=1 ||  val=1 || e2 class=double numel=1 ||  val=-2
+t6_vars_bothsp	not-in-37	0	3	size=1 1 numel=1 || e1 class=double numel=1 ||  val=-1
+t7_vars_nospace	not-in-37	0	3	size=1 1 numel=1 || e1 class=double numel=1 ||  val=-1
+t8_cell_imag	r7-record-only	0	3	size=1 1 numel=1 || e1 class=double numel=1 ||  val=1 - 2i

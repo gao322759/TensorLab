@@ -17,6 +17,11 @@ function [x, fval] = patternsearch(fun, x0, A, b, Aeq, beq, lb, ub, options)
         ub = []
         options = []
     end
+    % R2026a: globaloptim:patternsearch:initialPoint — X0 is mandatory.
+    % Without this guard an empty X0 silently yields x = zeros(0,1), fval = 0.
+    if isempty(x0)
+        error('patternsearch:initialPoint', 'you must provide an initial point');
+    end
     n = numel(x0);
     x = x0(:);
     mu = 1e4;
@@ -35,6 +40,9 @@ function [x, fval] = patternsearch(fun, x0, A, b, Aeq, beq, lb, ub, options)
         else
             hi = ub(:);
         end
+    end
+    if any(lo > hi)
+        error('patternsearch:boundsOrder', 'lower bounds must not exceed upper bounds');
     end
     for k = 1:n
         if x(k) < lo(k)

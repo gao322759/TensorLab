@@ -1,0 +1,28 @@
+Q1  x=0  secd=1  cscd=Inf  cotd=Inf
+Q2  x=-0  secd=1  cscd=-Inf  cotd=-Inf
+Q3  x=90  secd=Inf  cscd=1  cotd=0
+Q4  x=270  secd=Inf  cscd=-1  cotd=-0
+Q5  x=-270  secd=Inf  cscd=1  cotd=0
+Q6  x=180  secd=-1  cscd=Inf  cotd=-Inf
+Q7  x=-180  secd=-1  cscd=-Inf  cotd=Inf
+Q8  x=360  secd=1  cscd=Inf  cotd=Inf
+Q9  x=-360  secd=1  cscd=-Inf  cotd=-Inf
+Q10  x=1000000  secd=5.7587704831436337  cscd=-1.0154266118857451  cotd=-0.17632698070846498
+Q11  x=1000000000  secd=5.7587704831436337  cscd=-1.0154266118857451  cotd=-0.17632698070846498
+Q12  x=1000000000000  secd=5.7587704831436337  cscd=-1.0154266118857451  cotd=-0.17632698070846498
+Q13  x=1000000000000000  secd=5.7587704831436337  cscd=-1.0154266118857451  cotd=-0.17632698070846498
+Q14  x=10000000000000000  secd=5.7587704831436337  cscd=-1.0154266118857451  cotd=-0.17632698070846498
+Q15  x=89.999999999899998  secd=572947570131.58057  cscd=1  cotd=1.7453603996790571e-12
+Q16  x=180.00000000009999  secd=-1  cscd=-573029000997.14783  cotd=573029000997.14783
+R1  atand=45  acotd=45  asind=90
+R2  atand=-45  acotd=-45  asind=-90
+R3  atand=90  acotd=5.7295779513082318e-15  asind=90
+R4  atand=-90  acotd=-5.7295779513082318e-15  asind=NaN
+R5  atand=5.7295779513082318e-15  acotd=90  asind=0
+R6  atand=0  acotd=90  asind=0
+S1  acscd=0  asecd=90
+S2  acscd=0  asecd=90
+S3  acscd=90  asecd=0
+S4  acscd=-90  asecd=180
+S5  acscd=90  asecd=0
+T1  atan2d(0,-1)=180  atan2d(-0,-1)=-180  atan2d(1,0)=90

@@ -1,0 +1,10 @@
+PROBE=toolbox_compare.mjs maxError same-sign infinity
+SITE=maxError 645-662 ; judge at 773
+DR=NaN
+ABS=NaN
+SCALE=Infinity
+REL=NaN
+ABS_LE_TOL=false
+REL_LE_TOL=false
+FAILED_AT_773=true
+COUNTERFACTUAL_ABS_GT_TOL=false (NaN would silently PASS on this direction)

@@ -1,0 +1,18 @@
+doc	version	path	bytes	LF	CR	sha256	mtime	file_status	note
+__note__	recovery-tool	C:\Users\admin\AppData\Local\TensorLab\tools\MinGit\cmd\git.exe	-	-	-	-	-	可用	git 2.55.0.windows.5 存在(PATH 无 git,注册表无 GitForWindows)
+__note__	recovery-verdict	F:\软件开发\TensorLab\.git	-	-	-	-	-	无历史	ls-files docs/review = 0 条; 本目录 status=?? untracked; check-ignore 无命中 ⇒ 旧版不可从 git 恢复
+git-tracking-assessment	GIT-TRACKING-ASSESSMENT(留存)	docs\review\2026-12-09-cmplx-inf-arith\GIT-TRACKING-ASSESSMENT.md	4858	71	0	AE346F83FA5570AE8579893A3CA7C1CE5AF2A5BD9E5AE34EE15DDA7759FAAD07	2026-12-09 05:05:30.318	留存-已被v2取代	文件保留不覆盖; v1 数字未加-Force且有注释推理错误
+git-tracking-assessment	GIT-TRACKING-ASSESSMENT-v2(现行)	docs\review\2026-12-09-cmplx-inf-arith\GIT-TRACKING-ASSESSMENT-v2.md	6006	69	0	E25D2500DBA3F54EE99A0C4FCA2C0CB607141523716AF7DF6B93F43FAF588314	2026-12-09 05:09:11.568	文件留存-现行	收回.gitignore:40推理; 忽略清单=仅*.log 89个; .bin=stdout/stderr捕获1417个/178个0字节
+cmplx-inf-arith	TASK-SHEET-v0(过程件)	.tmp\k13\draft-task-cmplx-inf.md	6620	85	0	051D0FE53E363F398CE58C47D9543203E53626FEEB8827A754D1C7FF3648A865	2026-12-09 04:38:29.932	已覆盖-仅记sha	初稿(含 id dump 前的 11 格错误口径)
+cmplx-inf-arith	TASK-SHEET-v1(过程件)	.tmp\k13\draft-task-cmplx-inf.md	7783	98	0	B1D8C7D142D0A9166FD99AB0CF9F0A8B558B283F29C526A89DD4E29EB6EDA70	2026-12-09 04:39:12.677	已覆盖-仅记sha	三类路径+条款未核
+cmplx-inf-arith	TASK-SHEET-v2(过程件)	.tmp\k13\draft-task-cmplx-inf.md	8780	105	0	2129119CECFE0EB7F0BC6D4167B2A0AD61C945D128EF1E82525733464A8C75B7	2026-12-09 04:40:51.420	已覆盖-仅记sha	写入任务ID+措辞硬规矩
+cmplx-inf-arith	TASK-SHEET-v3(过程件)	.tmp\k13\draft-task-cmplx-inf.md	13980	168	0	FD4785972135FF50392BD6AF4BEB29BB200245B794598BB88059BC21CBB35719	2026-12-09 04:44:40.125	已覆盖-仅记sha	G.5.1 原文行号表+W分水岭三格
+cmplx-inf-arith	TASK-SHEET-v4(过程件)	.tmp\k13\draft-task-cmplx-inf.md	15661	181	0	26AA07AEBA8E694A2F8438485B6F6D2262B357E37F00CCC252221381CA77EA58	2026-12-09 04:47:00.434	已覆盖-仅记sha	W组3格x2形态x2侧+W0防折叠
+cmplx-inf-arith	TASK-SHEET-v5(过程件)	.tmp\k13\draft-task-cmplx-inf.md	18570	213	0	91DF67020D52A821E44AEBB3C1ADBB4869E91722BC940A209973F58713AEEF99	2026-12-09 04:48:23.431	已覆盖-仅记sha	W(-1)验锚+基座标签+两套并存
+cmplx-inf-arith	TASK-SHEET-v6(过程件)	.tmp\k13\draft-task-cmplx-inf.md	19393	220	0	C708BB2EBFC19BE638C7F0A260EAC4A6619090D4E217C6C440A1D6F5A602CF47	2026-12-09 04:49:03.167	已覆盖-仅记sha	窗口顺序改0-5+零改动登记单终点
+cmplx-inf-arith	TASK-SHEET-docs-v1	docs\review\2026-12-09-cmplx-inf-arith\TASK-SHEET.md	21403	232	0	A3C488B58FBF14591E0C5C6EDDD8B3AE7DFF6ED31BE93A1CB705E8B2A57C86BC	2026-12-09 04:53:05.302	已覆盖-仅记sha	首次进交付位(错格改10格)
+cmplx-inf-arith	TASK-SHEET-docs-v2	docs\review\2026-12-09-cmplx-inf-arith\TASK-SHEET.md	23382	252	0	C680C90FE2088ACF8B9C1092B3727861CDA74695D3C7FF640B5E2015A93A98A6	2026-12-09 04:55:36.625	已覆盖-仅记sha	加“一致≠正确”+旧推测证伪
+cmplx-inf-arith	TASK-SHEET-docs-v3(现行)	docs\review\2026-12-09-cmplx-inf-arith\TASK-SHEET.md	24799	268	0	85B95DBEF9C959E315D4D709957CFE25389427798FDCE5F5095C607F226F07B7	2026-12-09 04:57:12.927	文件留存-现行	判据分工表+分类改名(去“错”字)
+nargin-name-form	TASK-SHEET-docs-v1(现行)	docs\review\2026-12-09-nargin-name-form\TASK-SHEET.md	6767	86	0	1FDD0E63EDE13142C0D92E06C0D9D99FAF53C5E8DDB325C3388A04C537432219	2026-12-09 04:40:18.513	文件留存-现行	一次落定,未再改
+sind-sign-preserve	pre-evidence-v2	docs\review\2026-12-09-l2-sind-sign-preserve\pre-evidence.md	6226	98	0	4FAE8F275877369F0083260F5A90FC48F87F86765DB035A5A8DF7187751040D0	2026-12-09 04:29:10.152	已覆盖-仅记sha	不含§6反向风险条款
+sind-sign-preserve	pre-evidence-v3(现行)	docs\review\2026-12-09-l2-sind-sign-preserve\pre-evidence.md	8264	132	0	68839ADA9DE84EB91639AEA2CC12A3B6D56EE6708C820142F5292D9D434986CD	2026-12-09 04:39:20.536	文件留存-现行	追加§6 禁止一律给-0 + 1/sind(-180)判决格

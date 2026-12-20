@@ -1,0 +1,4 @@
+STARTED 2026-12-09 00:13:49
+CMD=C:\Users\admin\.cargo\bin\cargo.exe build -j 1 -p tl-cli -p tl-mcp-server
+EXIT=0
+FINISHED=2026-12-09 00:21:04

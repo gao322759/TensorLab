@@ -1,0 +1,45 @@
+CMD_MATLAB=D:\Program Files\MATLAB\R2026a\bin\win64\MATLAB.exe
+CMD_ARGS=-batch "probe_kaiserord_demo_input"
+CWD=F:\软件开发\TensorLab\docs\review\2026-12-09-kalman-disambig\raw
+SCRIPT=F:\软件开发\TensorLab\docs\review\2026-12-09-kalman-disambig\raw\probe_kaiserord_demo_input.m
+SCRIPT_BYTES=1523
+SCRIPT_SHA256=D02147EF8505BAFD253693503C9CE5E2A0758181327CBA0679E683645E9D0157
+SAMPLED_AT=2026-12-09 05:13:33.627
+HAS_EXITED=True
+EXIT_CODE=0
+ELAPSED_SEC=10.25
+STDOUT_BYTES=753
+STDERR_BYTES=0
+--- STDOUT ---
+=== KAISERORD PROBE BEGIN ===
+MATLAB_VERSION=26.1.0.3203278 (R2026a)
+--- CASE A_demo_4edge_0_to_nyq ---
+  f   = [0 0.2 0.3 1]
+  a   = [1 0]
+  dev = [0.01 0.001]
+  fs  = 2
+  STATUS=ERROR
+  IDENTIFIER=signal:kaiserord:InvalidRange
+  MESSAGE=频带边缘频率必须介于 0 和采样频率 Fs 的一半之间。
+--- CASE B_2edge_transition ---
+  f   = [0.2 0.3]
+  a   = [1 0]
+  dev = [0.01 0.001]
+  fs  = 2
+  STATUS=OK
+  n=73
+  Wn=0.25
+  beta=5.65326
+  ftype=low
+--- CASE C_4edge_0p4_0p5 ---
+  f   = [0 0.4 0.5 1]
+  a   = [1 0]
+  dev = [0.01 0.001]
+  fs  = 2
+  STATUS=ERROR
+  IDENTIFIER=signal:kaiserord:InvalidRange
+  MESSAGE=频带边缘频率必须介于 0 和采样频率 Fs 的一半之间。
+=== KAISERORD PROBE END ===
+
+--- STDERR ---
+

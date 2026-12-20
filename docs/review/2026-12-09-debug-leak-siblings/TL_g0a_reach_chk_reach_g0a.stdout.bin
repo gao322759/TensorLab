@@ -1,0 +1,12 @@
+P01_corr|ID=RunMat:corr:InvalidArgument|MSG=corr: corr: unsupported input type char; expected numeric or logical values
+P02_histcounts|ID=histcounts|MSG=unsupported input type char; expected numeric or logical values
+P03_tsne|ID=RunMat:tsne:InvalidArgument|MSG=tsne: tsne: unsupported input type char; expected numeric or logical values
+P04_mnrfit|ID=RunMat:mnrfit:InvalidArgument|MSG=mnrfit: X must be numeric
+P05_boxplot|ID=RunMat:boxplot:InvalidArgument|MSG=boxplot: boxplot: unsupported input type char; expected numeric or logical values
+P06_ind2sub|ID=RunMat:CellIndexType|MSG=Unsupported cell index type
+P07_ismembertol|ID=RunMat:ismembertol:InvalidInput|MSG=ismembertol: inputs must be real full numeric arrays
+P08_filter2|ID=RunMat:filter2:InvalidInput|MSG=filter2: invalid input: filter2: unsupported input type char; expected numeric or logical values
+P09_histogram2|ID=RunMat:histogram2:InvalidArgument|MSG=histogram2: cannot retain X data: histogram2: unsupported input type char; expected numeric or logical values
+P10_qqplot|ID=RunMat:qqplot:InvalidArgument|MSG=qqplot: qqplot: unsupported input type char; expected numeric or logical values
+P11_mvnrnd|ID=RunMat:mvnrnd:InvalidArgument|MSG=mvnrnd: mvnrnd: unsupported input type char; expected numeric or logical values
+P12_distribution_random|ID=RunMat:unifrnd:InvalidArgument|MSG=unifrnd: requires at least two arguments (a, b)

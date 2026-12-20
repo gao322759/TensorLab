@@ -1,0 +1,5 @@
+Z25_START
+ZSHADOW nargin=5
+ZSHADOW x0_size=[2 1]
+Z25_OK [0;0] 0
+Z25_END

@@ -1,0 +1,7 @@
+FB2BEGIN
+FA6 OK class=struct
+FA7 OK numel=2 fields=a val2=2
+FA8 id=[MATLAB:heterogeneousStrucAssignment]
+FA8 msg=[在不同结构体之间进行下标赋值。]
+FA9 OK fields=a,b
+FB2END

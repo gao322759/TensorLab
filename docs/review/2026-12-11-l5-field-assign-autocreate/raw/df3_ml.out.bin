@@ -1,0 +1,6 @@
+DF3BEGIN
+D3_before class=double size=[0  3] numel=0
+D3_after class=struct size=[1  1] numel=1 isfield=1 fields=[c] val=1
+D4_before class=double size=[0  0] numel=0
+D4_after class=struct size=[1  1] numel=1 isfield=1 fields=[d] val=2
+DF3END

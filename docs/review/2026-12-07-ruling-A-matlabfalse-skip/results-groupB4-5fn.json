@@ -1,0 +1,1284 @@
+[
+  {
+    "id": "quadgk-normal-1",
+    "category": "funfun",
+    "name": "quadgk",
+    "kind": "normal",
+    "code": "q=quadgk(@(x)x.^2,0,1); y=[q q];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格（光滑函数约 1e-12）；tol/waypoint/向量输出为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.33333333333333315,
+              "im": 0
+            },
+            {
+              "re": 0.33333333333333315,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quadgk-normal-2",
+    "category": "funfun",
+    "name": "quadgk",
+    "kind": "normal",
+    "code": "q=quadgk(@sin,0,pi); y=[q q];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格（光滑函数约 1e-12）；tol/waypoint/向量输出为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 2.0000000000010805,
+              "im": 0
+            },
+            {
+              "re": 2.0000000000010805,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quadgk-normal-3",
+    "category": "funfun",
+    "name": "quadgk",
+    "kind": "normal",
+    "code": "q=quadgk(@(x)exp(-x.^2),0,1); y=[q q];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格（光滑函数约 1e-12）；tol/waypoint/向量输出为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.746824132812436,
+              "im": 0
+            },
+            {
+              "re": 0.746824132812436,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quadgk-boundary-4",
+    "category": "funfun",
+    "name": "quadgk",
+    "kind": "boundary",
+    "code": "q=quadgk(@(x)x,0,2); y=[q q];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格（光滑函数约 1e-12）；tol/waypoint/向量输出为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 2.0000000000000004,
+              "im": 0
+            },
+            {
+              "re": 2.0000000000000004,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quadgk-boundary-5",
+    "category": "funfun",
+    "name": "quadgk",
+    "kind": "boundary",
+    "code": "q=quadgk(@(x)0*x+1,0,1); y=[q q];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格（光滑函数约 1e-12）；tol/waypoint/向量输出为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            },
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quadgk-abnormal-6",
+    "category": "funfun",
+    "name": "quadgk",
+    "kind": "abnormal",
+    "code": "y=quadgk(1,0,1);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格（光滑函数约 1e-12）；tol/waypoint/向量输出为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Index out of bounds"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Index out of bounds",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quadgk-abnormal-7",
+    "category": "funfun",
+    "name": "quadgk",
+    "kind": "abnormal",
+    "code": "y=quadgk(@(x)x.^2);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格（光滑函数约 1e-12）；tol/waypoint/向量输出为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Not enough input arguments."
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Not enough input arguments.",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "integral2-normal-1",
+    "category": "funfun",
+    "name": "integral2",
+    "kind": "normal",
+    "code": "q=integral2(@(x,y)x.*y,0,1,0,1); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "固定细网格向量化 Simpson；签名 (xmin,xmax,ymin,ymax)；tol/ArrayValued 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.25,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "integral2-normal-2",
+    "category": "funfun",
+    "name": "integral2",
+    "kind": "normal",
+    "code": "q=integral2(@(x,y)x.^2.*y,0,1,0,2); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "固定细网格向量化 Simpson；签名 (xmin,xmax,ymin,ymax)；tol/ArrayValued 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.666666666666667,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "integral2-normal-3",
+    "category": "funfun",
+    "name": "integral2",
+    "kind": "normal",
+    "code": "q=integral2(@(x,y)exp(-x.^2-y.^2),0,1,0,1); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "固定细网格向量化 Simpson；签名 (xmin,xmax,ymin,ymax)；tol/ArrayValued 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.5577462853586658,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "integral2-boundary-4",
+    "category": "funfun",
+    "name": "integral2",
+    "kind": "boundary",
+    "code": "q=integral2(@(x,y)ones(size(x)),0,2,0,3); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "固定细网格向量化 Simpson；签名 (xmin,xmax,ymin,ymax)；tol/ArrayValued 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 5.999999999999981,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "integral2-boundary-5",
+    "category": "funfun",
+    "name": "integral2",
+    "kind": "boundary",
+    "code": "q=integral2(@(x,y)x+y,0,1,0,2); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "固定细网格向量化 Simpson；签名 (xmin,xmax,ymin,ymax)；tol/ArrayValued 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 3.000000000000002,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "integral2-abnormal-6",
+    "category": "funfun",
+    "name": "integral2",
+    "kind": "abnormal",
+    "code": "y=integral2(1,0,1,0,1);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "固定细网格向量化 Simpson；签名 (xmin,xmax,ymin,ymax)；tol/ArrayValued 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Index out of bounds"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Index out of bounds",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "integral2-abnormal-7",
+    "category": "funfun",
+    "name": "integral2",
+    "kind": "abnormal",
+    "code": "y=integral2(@(x,y)x.*y,0,1);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "固定细网格向量化 Simpson；签名 (xmin,xmax,ymin,ymax)；tol/ArrayValued 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Not enough input arguments."
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Not enough input arguments.",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quad2d-normal-1",
+    "category": "funfun",
+    "name": "quad2d",
+    "kind": "normal",
+    "code": "q=quad2d(@(x,y)x.*y,0,1,0,1); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "legacy 二维积分；函数型 y 上下限与 tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.25,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quad2d-normal-2",
+    "category": "funfun",
+    "name": "quad2d",
+    "kind": "normal",
+    "code": "q=quad2d(@(x,y)x.^2.*y,0,1,0,2); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "legacy 二维积分；函数型 y 上下限与 tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.666666666666667,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quad2d-normal-3",
+    "category": "funfun",
+    "name": "quad2d",
+    "kind": "normal",
+    "code": "q=quad2d(@(x,y)exp(-x.^2-y.^2),0,1,0,1); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "legacy 二维积分；函数型 y 上下限与 tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.5577462853586658,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quad2d-boundary-4",
+    "category": "funfun",
+    "name": "quad2d",
+    "kind": "boundary",
+    "code": "q=quad2d(@(x,y)ones(size(x)),0,2,0,3); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "legacy 二维积分；函数型 y 上下限与 tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 5.999999999999981,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quad2d-boundary-5",
+    "category": "funfun",
+    "name": "quad2d",
+    "kind": "boundary",
+    "code": "q=quad2d(@(x,y)x+y,0,1,0,2); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "legacy 二维积分；函数型 y 上下限与 tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 3.000000000000002,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quad2d-abnormal-6",
+    "category": "funfun",
+    "name": "quad2d",
+    "kind": "abnormal",
+    "code": "y=quad2d(1,0,1,0,1);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "legacy 二维积分；函数型 y 上下限与 tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Index out of bounds"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Index out of bounds",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quad2d-abnormal-7",
+    "category": "funfun",
+    "name": "quad2d",
+    "kind": "abnormal",
+    "code": "y=quad2d(@(x,y)x.*y,0,1);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "legacy 二维积分；函数型 y 上下限与 tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Not enough input arguments."
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Not enough input arguments.",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode45-normal-1",
+    "category": "funfun",
+    "name": "ode45",
+    "kind": "normal",
+    "code": "[tt,yy]=ode45(@(t,v)-v,[0 1],1,odeset('RelTol',1e-10,'AbsTol',1e-12)); y=[yy(end) 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin**（parity 已记为内核命令）：Dormand-Prince 4(5) 自适应 RK，默认 RelTol=1e-3/AbsTol=1e-6，可由 odeset 结构覆盖（本批补白盒覆盖，未新增实现；已核实内核 builtin 优先于同名 toolbox m）。用例用紧容差（RelTol 1e-10）使两端都收敛到 ~1e-10，再以 1e-6 对比末态，避开步长序列差异。gap：tspan 向量（稠密输出）、事件函数、非标量 AbsTol。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.36787944117919263,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode45-normal-2",
+    "category": "funfun",
+    "name": "ode45",
+    "kind": "normal",
+    "code": "[tt,yy]=ode45(@(t,v)[v(2);-v(1)],[0 6.283185307179586],[1;0],odeset('RelTol',1e-10,'AbsTol',1e-12)); y=[yy(end,1) yy(end,2)];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin**（parity 已记为内核命令）：Dormand-Prince 4(5) 自适应 RK，默认 RelTol=1e-3/AbsTol=1e-6，可由 odeset 结构覆盖（本批补白盒覆盖，未新增实现；已核实内核 builtin 优先于同名 toolbox m）。用例用紧容差（RelTol 1e-10）使两端都收敛到 ~1e-10，再以 1e-6 对比末态，避开步长序列差异。gap：tspan 向量（稠密输出）、事件函数、非标量 AbsTol。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.9999999999403689,
+              "im": 0
+            },
+            {
+              "re": -3.4380897651412057e-12,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode45-normal-3",
+    "category": "funfun",
+    "name": "ode45",
+    "kind": "normal",
+    "code": "[tt,yy]=ode45(@(t,v)-v+sin(t),[0 2],0.5,odeset('RelTol',1e-10,'AbsTol',1e-12)); y=[yy(end) 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin**（parity 已记为内核命令）：Dormand-Prince 4(5) 自适应 RK，默认 RelTol=1e-3/AbsTol=1e-6，可由 odeset 结构覆盖（本批补白盒覆盖，未新增实现；已核实内核 builtin 优先于同名 toolbox m）。用例用紧容差（RelTol 1e-10）使两端都收敛到 ~1e-10，再以 1e-6 对比末态，避开步长序列差异。gap：tspan 向量（稠密输出）、事件函数、非标量 AbsTol。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.7980574149040318,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode45-boundary-4",
+    "category": "funfun",
+    "name": "ode45",
+    "kind": "boundary",
+    "code": "[tt,yy]=ode45(@(t,v)-v,[0 1e-6],3,odeset('RelTol',1e-10,'AbsTol',1e-12)); y=[yy(end) 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin**（parity 已记为内核命令）：Dormand-Prince 4(5) 自适应 RK，默认 RelTol=1e-3/AbsTol=1e-6，可由 odeset 结构覆盖（本批补白盒覆盖，未新增实现；已核实内核 builtin 优先于同名 toolbox m）。用例用紧容差（RelTol 1e-10）使两端都收敛到 ~1e-10，再以 1e-6 对比末态，避开步长序列差异。gap：tspan 向量（稠密输出）、事件函数、非标量 AbsTol。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 2.9999970000014997,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode45-boundary-5",
+    "category": "funfun",
+    "name": "ode45",
+    "kind": "boundary",
+    "code": "[tt,yy]=ode45(@(t,v)-v,[0 1],1,odeset('RelTol',1e-10,'AbsTol',1e-12)); y=[size(yy,2) yy(end)];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin**（parity 已记为内核命令）：Dormand-Prince 4(5) 自适应 RK，默认 RelTol=1e-3/AbsTol=1e-6，可由 odeset 结构覆盖（本批补白盒覆盖，未新增实现；已核实内核 builtin 优先于同名 toolbox m）。用例用紧容差（RelTol 1e-10）使两端都收敛到 ~1e-10，再以 1e-6 对比末态，避开步长序列差异。gap：tspan 向量（稠密输出）、事件函数、非标量 AbsTol。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            },
+            {
+              "re": 0.36787944117919263,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode45-abnormal-6",
+    "category": "funfun",
+    "name": "ode45",
+    "kind": "abnormal",
+    "code": "y=ode45(@(t,v)-v,[0 1]);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin**（parity 已记为内核命令）：Dormand-Prince 4(5) 自适应 RK，默认 RelTol=1e-3/AbsTol=1e-6，可由 odeset 结构覆盖（本批补白盒覆盖，未新增实现；已核实内核 builtin 优先于同名 toolbox m）。用例用紧容差（RelTol 1e-10）使两端都收敛到 ~1e-10，再以 1e-6 对比末态，避开步长序列差异。gap：tspan 向量（稠密输出）、事件函数、非标量 AbsTol。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "expected at least 3 args, got 2"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：expected at least 3 args, got 2",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode45-abnormal-7",
+    "category": "funfun",
+    "name": "ode45",
+    "kind": "abnormal",
+    "code": "y=ode45(@(t,v)-v,[0 1],1,'bad');",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin**（parity 已记为内核命令）：Dormand-Prince 4(5) 自适应 RK，默认 RelTol=1e-3/AbsTol=1e-6，可由 odeset 结构覆盖（本批补白盒覆盖，未新增实现；已核实内核 builtin 优先于同名 toolbox m）。用例用紧容差（RelTol 1e-10）使两端都收敛到 ~1e-10，再以 1e-6 对比末态，避开步长序列差异。gap：tspan 向量（稠密输出）、事件函数、非标量 AbsTol。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "ode45: options must be a struct, got CharArray(CharArray { data: ['b', 'a', 'd'], shape: [1, 3], rows: 1, cols: 3 })"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：ode45: options must be a struct, got CharArray(CharArray { data: ['b', 'a', 'd'], shape: [1, 3], rows: 1, cols: 3 })",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "nlinfit-normal-1",
+    "category": "stats",
+    "name": "nlinfit",
+    "kind": "normal",
+    "code": "beta=nlinfit(X,y,modelfun,beta0);",
+    "setup": "X=(0:4)'; y=[1 1.6487 2.7183 4.4817 7.3891]'; modelfun=@(b,x) b(1)*exp(b(2)*x); beta0=[0.5;0.1];",
+    "compare": [
+      "beta"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "beta": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 0.9999954025520601,
+              "im": 0
+            },
+            {
+              "re": 0.5000026409856786,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "nlinfit-normal-2",
+    "category": "stats",
+    "name": "nlinfit",
+    "kind": "normal",
+    "code": "beta=nlinfit(X,2*exp(0.5*X),modelfun,beta0);",
+    "setup": "X=(0:4)'; y=[1 1.6487 2.7183 4.4817 7.3891]'; modelfun=@(b,x) b(1)*exp(b(2)*x); beta0=[0.5;0.1];",
+    "compare": [
+      "beta"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "beta": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 2,
+              "im": 0
+            },
+            {
+              "re": 0.5,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "nlinfit-normal-3",
+    "category": "stats",
+    "name": "nlinfit",
+    "kind": "normal",
+    "code": "beta=nlinfit(X,3*exp(-0.2*X),modelfun,[1;0]);",
+    "setup": "X=(0:4)'; y=[1 1.6487 2.7183 4.4817 7.3891]'; modelfun=@(b,x) b(1)*exp(b(2)*x); beta0=[0.5;0.1];",
+    "compare": [
+      "beta"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "beta": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 3,
+              "im": 0
+            },
+            {
+              "re": -0.20000000000000004,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "nlinfit-boundary-4",
+    "category": "stats",
+    "name": "nlinfit",
+    "kind": "boundary",
+    "code": "beta=nlinfit(X(1:3),y(1:3),modelfun,beta0);",
+    "setup": "X=(0:4)'; y=[1 1.6487 2.7183 4.4817 7.3891]'; modelfun=@(b,x) b(1)*exp(b(2)*x); beta0=[0.5;0.1];",
+    "compare": [
+      "beta"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "beta": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 0.9999875375677436,
+              "im": 0
+            },
+            {
+              "re": 0.5000087304294666,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "nlinfit-boundary-5",
+    "category": "stats",
+    "name": "nlinfit",
+    "kind": "boundary",
+    "code": "beta=nlinfit((0:9)',2*exp(0.3*(0:9)'),modelfun,beta0);",
+    "setup": "X=(0:4)'; y=[1 1.6487 2.7183 4.4817 7.3891]'; modelfun=@(b,x) b(1)*exp(b(2)*x); beta0=[0.5;0.1];",
+    "compare": [
+      "beta"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "beta": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.9999999999999998,
+              "im": 0
+            },
+            {
+              "re": 0.3,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "nlinfit-abnormal-6",
+    "category": "stats",
+    "name": "nlinfit",
+    "kind": "abnormal",
+    "code": "beta=nlinfit(X,y,modelfun,[0;0]);",
+    "setup": "X=(0:4)'; y=[1 1.6487 2.7183 4.4817 7.3891]'; modelfun=@(b,x) b(1)*exp(b(2)*x); beta0=[0.5;0.1];",
+    "compare": [
+      "beta"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "beta": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 0.9999954025520489,
+              "im": 0
+            },
+            {
+              "re": 0.500002640985682,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "WARN",
+    "detail": "TensorLab 接受了越界输入（未报错）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "nlinfit-abnormal-7",
+    "category": "stats",
+    "name": "nlinfit",
+    "kind": "abnormal",
+    "code": "beta=nlinfit(X,y(1:3),modelfun,beta0);",
+    "setup": "X=(0:4)'; y=[1 1.6487 2.7183 4.4817 7.3891]'; modelfun=@(b,x) b(1)*exp(b(2)*x); beta0=[0.5;0.1];",
+    "compare": [
+      "beta"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "modelfun must return a vector the same size as y"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：modelfun must return a vector the same size as y",
+    "absErr": null,
+    "relErr": null
+  }
+]

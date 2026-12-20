@@ -1,0 +1,782 @@
+{
+  "category": "sparfun",
+  "functions": [
+    {
+      "name": "amd",
+      "setup": "K4 = ones(4)-eye(4); D4 = diag([1 2 3 4]); BD = sparse(4,4); BD(1,2)=1; BD(2,1)=1; BD(3,4)=1; BD(4,3)=1; Z4 = sparse(4,4); Z3 = sparse(3,3); R23 = ones(2,3); R34 = sparse([1 2],[1 2],[1 1],3,4);",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y = amd(K4);",
+        "y = amd(D4);",
+        "y = amd(BD);"
+      ],
+      "boundary": [
+        "y = amd(Z4);",
+        "y = amd(Z3);"
+      ],
+      "abnormal": [
+        "y = amd(R23);",
+        "y = amd(R34);"
+      ],
+      "note": "P 是精确最小度序（同度按最小下标），MATLAB 的 AMD 用商图近似与不同 tie-break；用例只取两种序必然一致的结构（完全图/对角/空图/孤立点+单边）。"
+    },
+    {
+      "name": "bicg",
+      "setup": "A4 = [4 1 0 0; 1 3 1 0; 0 1 3 1; 0 0 1 2]; b4 = [1;2;3;4];",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y = bicg(A4,b4);",
+        "y = bicg(sparse(A4),b4,1e-12,20);",
+        "y = bicg(A4,b4,1e-12,20,diag(diag(A4)));"
+      ],
+      "boundary": [
+        "y = bicg(eye(3),[1;2;3],1e-12,1);",
+        "y = bicg(A4,zeros(4,1));"
+      ],
+      "abnormal": [
+        "y = bicg(ones(2,3),[1;2]);",
+        "y = bicg(A4,[1;2;3]);"
+      ]
+    },
+    {
+      "name": "bicgstab",
+      "setup": "A4 = [4 1 0 0; 1 3 1 0; 0 1 3 1; 0 0 1 2]; b4 = [1;2;3;4];",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y = bicgstab(A4,b4);",
+        "y = bicgstab(sparse(A4),b4,1e-12,20);",
+        "y = bicgstab(A4,b4,1e-12,20,diag(diag(A4)));"
+      ],
+      "boundary": [
+        "y = bicgstab(eye(3),[1;2;3],1e-12,1);",
+        "y = bicgstab(A4,zeros(4,1));"
+      ],
+      "abnormal": [
+        "y = bicgstab(ones(2,3),[1;2]);",
+        "y = bicgstab(A4,[1;2;3]);"
+      ]
+    },
+    {
+      "name": "bicgstabl",
+      "setup": "A2 = [4 1;1 3]; b2 = [1;2]; A4 = [4 1 0 0; 1 3 1 0; 0 1 3 1; 0 0 1 2]; b4 = [1;2;3;4]; D4 = diag([2 3 4 5]);",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y = bicgstabl(eye(3),[1;2;3],1e-12,5);",
+        "y = bicgstabl(D4,[1;2;3;4],1e-12,10);",
+        "y = bicgstabl(A2,b2,1e-12,10);"
+      ],
+      "boundary": [
+        "y = bicgstabl(eye(3),[1;2;3],1e-12,1);",
+        "y = bicgstabl(A4,zeros(4,1));"
+      ],
+      "abnormal": [
+        "y = bicgstabl(ones(2,3),[1;2]);",
+        "y = bicgstabl(A4,[1;2;3]);"
+      ],
+      "note": "本实现按 l=1 的单步 MR 稳定化运行（收敛到同一解），iter 计数与 MATLAB 的 l=2 不同，用例只比对解向量。"
+    },
+    {
+      "name": "cgs",
+      "setup": "A4 = [4 1 0 0; 1 3 1 0; 0 1 3 1; 0 0 1 2]; b4 = [1;2;3;4];",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y = cgs(A4,b4);",
+        "y = cgs(sparse(A4),b4,1e-12,20);",
+        "y = cgs(A4,b4,1e-12,20,diag(diag(A4)));"
+      ],
+      "boundary": [
+        "y = cgs(eye(3),[1;2;3],1e-12,1);",
+        "y = cgs(A4,zeros(4,1));"
+      ],
+      "abnormal": [
+        "y = cgs(ones(2,3),[1;2]);",
+        "y = cgs(A4,[1;2;3]);"
+      ]
+    },
+    {
+      "name": "colamd",
+      "setup": "I5 = speye(5); O3 = ones(3); D24 = sparse([1 1 1 1 2 2 2 2],[1 2 3 4 1 2 3 4],ones(1,8),2,4); RC = sparse([1 3 4 5 4 5 6],[1 2 3 3 4 2 1],ones(1,7),6,4); E23 = sparse(2,3);",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y = colamd(I5);",
+        "y = colamd(O3);",
+        "y = colamd(D24);"
+      ],
+      "boundary": [
+        "y = colamd(RC);",
+        "y = colamd(E23);"
+      ],
+      "abnormal": [
+        "y = colamd(cell(2,2));",
+        "y = colamd(ones(2,3,2));"
+      ],
+      "note": "精确列最小度；stats 只保留前两项（空行/空列计数），不参与对比。"
+    },
+    {
+      "name": "colperm",
+      "setup": "S1 = sparse([1 1 1 2 3 3 3 4 5 5],[1 2 3 1 1 2 3 4 4 5],ones(1,10),5,5); S34 = sparse(3,4); Z4 = sparse(4,4);",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y = colperm(S1);",
+        "y = colperm(full(S1));",
+        "y = colperm(S34);"
+      ],
+      "boundary": [
+        "y = colperm(speye(5));",
+        "y = colperm(Z4);"
+      ],
+      "abnormal": [
+        "y = colperm(cell(2,2));",
+        "y = colperm(ones(2,3,2));"
+      ]
+    },
+    {
+      "name": "delsq",
+      "setup": "G5 = [0 0 0 0 0; 0 1 4 7 0; 0 2 5 8 0; 0 3 6 9 0; 0 0 0 0 0]; G4 = [0 0 0 0; 0 1 3 0; 0 2 4 0; 0 0 0 0]; G23 = [0 0 0 0; 0 1 3 0; 0 2 4 0; 0 5 6 0]; G12 = [0 0 0; 0 1 0; 0 2 0; 0 0 0]; G13 = [0 0 0 0 0; 0 1 2 3 0; 0 0 0 0 0];",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y = full(delsq(G5));",
+        "y = full(delsq(G4));",
+        "y = full(delsq(G23));"
+      ],
+      "boundary": [
+        "y = full(delsq(G12));",
+        "y = full(delsq(G13));"
+      ],
+      "abnormal": [
+        "y = delsq(ones(3));",
+        "y = delsq([1 2;3 4]);"
+      ]
+    },
+    {
+      "name": "dissect",
+      "setup": "K2 = [0 1;1 0]; K3 = ones(3)-eye(3); K4 = ones(4)-eye(4); K5 = ones(5)-eye(5); K6 = ones(6)-eye(6);",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y = dissect(K4);",
+        "y = dissect(K3);",
+        "y = dissect(K2);"
+      ],
+      "boundary": [
+        "y = dissect(sparse(K4));",
+        "y = dissect(2*K3);"
+      ],
+      "abnormal": [
+        "y = dissect(ones(2,3));",
+        "y = dissect(sparse(2,3));"
+      ],
+      "note": "BFS 层结构分割 + 递归嵌套剖分；<=8 点自然序。用例只用 K2/K3/K4 及其稀疏/放大等价（模式相同）。"
+    },
+    {
+      "name": "dmperm",
+      "setup": "A1 = sparse([1 1 1 2 2 3 4 4],[1 2 3 2 3 3 3 4],ones(1,8),4,4); O3 = ones(3); D4 = sparse(diag([1 1 1 1])); Z3 = sparse(3,3); E23 = sparse(2,3);",
+      "compare": [
+        "p",
+        "q",
+        "r",
+        "s"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "[p,q,r,s] = dmperm(A1);",
+        "[p,q,r,s] = dmperm(O3);",
+        "[p,q,r,s] = dmperm(D4);"
+      ],
+      "boundary": [
+        "[p,q,r,s] = dmperm(Z3);",
+        "[p,q,r,s] = dmperm(E23);"
+      ],
+      "abnormal": [
+        "y = dmperm(cell(2,2));",
+        "y = dmperm(ones(2,3,2));"
+      ]
+    },
+    {
+      "name": "equilibrate",
+      "setup": "A1 = [4 1;1 3]; A2 = [1 2;3 4]; A3 = [1 1000;2 3]; Z2 = zeros(2); R23 = ones(2,3);",
+      "compare": [
+        "S"
+      ],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "[P,R,C] = equilibrate(A1); S = full(R*P*A1*C);",
+        "[P,R,C] = equilibrate(A2); S = full(R*P*A2*C);",
+        "[P,R,C] = equilibrate(A3); S = full(R*P*A3*C);"
+      ],
+      "boundary": [
+        "[P,R,C] = equilibrate([0 2;3 0]); S = full(R*P*[0 2;3 0]*C);",
+        "[P,R,C] = equilibrate([2 0;0 8]); S = full(R*P*[2 0;0 8]*C);"
+      ],
+      "abnormal": [
+        "[P,R,C] = equilibrate(Z2); S = P;",
+        "[P,R,C] = equilibrate(R23); S = P;"
+      ],
+      "note": "比较均衡后的矩阵 S = R*P*A*C；R,C 本身存在 (R*a, C/a) 的自由度。"
+    },
+    {
+      "name": "etree",
+      "setup": "T6 = [4 -1 0 0 0 0; -1 4 -1 0 0 0; 0 -1 4 -1 0 0; 0 0 -1 4 -1 0; 0 0 0 -1 4 -1; 0 0 0 0 -1 4]; T4 = [2 -1 0 0; -1 2 -1 0; 0 -1 2 -1; 0 0 -1 2]; M1 = [1 0 1; 0 1 0; 0 1 1];",
+      "compare": [
+        "y",
+        "q"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "[y,q] = etree(T6);",
+        "[y,q] = etree(T4);",
+        "[y,q] = etree(M1);"
+      ],
+      "boundary": [
+        "[y,q] = etree(M1,'lo');",
+        "[y,q] = etree(speye(4));"
+      ],
+      "abnormal": [
+        "y = etree(ones(2,3));",
+        "[y,q] = etree(M1,'bogus');"
+      ]
+    },
+    {
+      "name": "ichol",
+      "setup": "A=delsq(numgrid('S',4));",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-10,
+      "normal": [
+        "L=ichol(A); F=full(L); y=F(:);",
+        "L=ichol(A,struct('diagcomp',0.2)); F=full(L); y=F(:);",
+        "B=delsq(numgrid('S',5)); L=ichol(B,struct('type','ict','droptol',1e-3)); F=full(L); y=F(:);"
+      ],
+      "boundary": [
+        "L=ichol(A,struct('type','ict')); F=full(L); y=F(:);",
+        "L=ichol(sparse([4 1 0;1 4 1;0 1 4])); F=full(L); y=F(:);"
+      ],
+      "abnormal": [
+        "L=ichol(full(A));",
+        "L=ichol(A,struct('type','bogus'));"
+      ]
+    },
+    {
+      "name": "ilu",
+      "setup": "A=delsq(numgrid('S',4));",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-10,
+      "normal": [
+        "[L,U,P]=ilu(A); FL=full(L); FU=full(U); FP=full(P); y=[FL(:);FU(:);FP(:)];",
+        "[L,U]=ilu(A,struct('type','crout','droptol',1e-4)); FL=full(L); FU=full(U); y=[FL(:);FU(:)];",
+        "[L,U,P]=ilu(sparse([0 1 2;1 0 3;4 5 6]),struct('type','ilutp')); FL=full(L); FU=full(U); FP=full(P); y=[FL(:);FU(:);FP(:)];"
+      ],
+      "boundary": [
+        "[L,U]=ilu(speye(4)); FL=full(L); FU=full(U); y=[FL(:);FU(:)];",
+        "[L,U,P]=ilu(sparse([4 1;1 3])); FL=full(L); FU=full(U); FP=full(P); y=[FL(:);FU(:);FP(:)];"
+      ],
+      "abnormal": [
+        "[L,U]=ilu([4 1;1 3]);",
+        "[L,U]=ilu(sparse([0 1;1 0]));"
+      ]
+    },
+    {
+      "name": "lsqr",
+      "setup": "A=[1 2;3 4;5 6]; b=[1;2;3];",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-8,
+      "normal": [
+        "x=lsqr(A,b,1e-14,20); y=x;",
+        "x=lsqr([1 2 3;4 5 6],[1;0],1e-14,20); y=x;",
+        "x=lsqr(A,b,1e-14,20,[],[],[1;1]); y=x;"
+      ],
+      "boundary": [
+        "x=lsqr(speye(3),[1;2;3],1e-14,5); y=x;",
+        "x=lsqr([1 2],[4],1e-14,5); y=[x;0];"
+      ],
+      "abnormal": [
+        "x=lsqr(A,[1 2 3]);",
+        "x=lsqr(A,[1;2]);"
+      ]
+    },
+    {
+      "name": "minres",
+      "setup": "A=[4 1 0;1 3 1;0 1 2]; b=[1;2;3];",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-8,
+      "normal": [
+        "x=minres(A,b,1e-14,20); y=x;",
+        "x=minres(eye(3),b,1e-14,5); y=x;",
+        "x=minres(A,b,1e-14,20,eye(3)); y=x;"
+      ],
+      "boundary": [
+        "x=minres(A,[0;0;0],1e-14,10); y=[x;0];",
+        "x=minres([4 1;1 3],[2;3],1e-14,5); y=x;"
+      ],
+      "abnormal": [
+        "x=minres([1 2 3;4 5 6],[1;2]);",
+        "x=minres(A,[1 2 3]);"
+      ]
+    },
+    {
+      "name": "nested",
+      "setup": "",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "G=nested(5); y=G(:);",
+        "G=nested(6); y=G(:);",
+        "G=nested(8); y=G(:);"
+      ],
+      "boundary": [
+        "G=nested(2); y=G(:);",
+        "G=nested(3); y=G(:);"
+      ],
+      "abnormal": [
+        "G=nested(2.5);",
+        "G=nested('S');"
+      ]
+    },
+    {
+      "name": "numgrid",
+      "setup": "",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "G=numgrid('S',5); y=G(:);",
+        "G=numgrid('L',10); y=G(:);",
+        "G=numgrid('C',9); y=G(:);"
+      ],
+      "boundary": [
+        "G=numgrid('D',8); y=G(:);",
+        "G=numgrid('A',9); y=G(:);"
+      ],
+      "abnormal": [
+        "G=numgrid('Z',4);",
+        "G=numgrid('S',0);"
+      ]
+    },
+    {
+      "name": "nzmax",
+      "setup": "S=sparse([1 2 3],[1 2 3],[5 7 9],4,4);",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=[nzmax(S) nnz(S)];",
+        "y=[nzmax([1 2;3 4]) nzmax(ones(3))];",
+        "y=[nzmax([]) nzmax('abc')];"
+      ],
+      "boundary": [
+        "y=[nzmax(sparse(3,3)) nzmax(speye(5))];",
+        "y=[nzmax(sparse([1 2],[1 2],[3 4],2,2)) nzmax(single([1 2]))];"
+      ],
+      "abnormal": [
+        "y=nzmax(struct('a',1));",
+        "y=nzmax({1,2});"
+      ]
+    },
+    {
+      "name": "qmr",
+      "setup": "A=[4 1 0;1 3 1;0 1 2]; b=[1;2;3];",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-8,
+      "normal": [
+        "x=qmr(A,b,1e-14,20); y=x;",
+        "x=qmr([2 1;1 3],[1;1],1e-14,10); y=x;",
+        "x=qmr(A,b,1e-14,20,[],[],[1;0;0]); y=x;"
+      ],
+      "boundary": [
+        "x=qmr(eye(3),b,1e-14,5); y=x;",
+        "x=qmr([5],[10],1e-14,5); y=[x;0];"
+      ],
+      "abnormal": [
+        "x=qmr(A,[1 2 3]);",
+        "x=qmr(A,[1;2]);"
+      ]
+    },
+    {
+      "name": "rjr",
+      "setup": "",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=[rjr(3) rjr(2)];",
+        "y=[rjr(7,1) rjr(5,2)];",
+        "y=[rjr(-2) rjr(2.5)];"
+      ],
+      "boundary": [
+        "y=[rjr(0) rjr(1e9)];",
+        "y=[rjr(3,0) rjr(4,-1)];"
+      ],
+      "abnormal": [
+        "y=rjr();",
+        "y=rjr('abc');"
+      ]
+    },
+    {
+      "name": "spalloc",
+      "setup": "",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "S=spalloc(4,5,10); y=[size(S,1) size(S,2) nnz(S) issparse(S)];",
+        "S=spalloc(3,3,100); y=[size(S,1) size(S,2) nnz(S) issparse(S)];",
+        "S=spalloc(0,0,1); y=[size(S,1) size(S,2) nnz(S) issparse(S)];"
+      ],
+      "boundary": [
+        "S=spalloc(2,2,4); y=[issparse(S) nnz(S) numel(S) size(S,1)];",
+        "S=spalloc(1,1,0); y=[issparse(S) nnz(S) numel(S) size(S,1)];"
+      ],
+      "abnormal": [
+        "S=spalloc(2.5,3,1);",
+        "S=spalloc(3,3,-1);"
+      ]
+    },
+    {
+      "name": "spaugment",
+      "setup": "A=sparse([1 0 2;0 3 0]);",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "S=spaugment(A,2); F=full(S); y=F(:);",
+        "S=spaugment(sparse([1 2;3 4]),0.5); F=full(S); y=F(:);",
+        "S=spaugment(sparse([1 2 3]),1); F=full(S); y=F(:);"
+      ],
+      "boundary": [
+        "S=spaugment(sparse([1 0;0 2]),0); F=full(S); y=F(:);",
+        "S=spaugment(sparse(0,3),1); F=full(S); y=F(:);"
+      ],
+      "abnormal": [
+        "S=spaugment();",
+        "S=spaugment(sparse(2,3),1,2);"
+      ]
+    },
+    {
+      "name": "spconvert",
+      "setup": "D=[1 2 5;3 1 -2;4 4 7];",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "S=spconvert(D); F=full(S); y=F(:);",
+        "S=spconvert([2 3 1;2 3 4]); F=full(S); y=F(:);",
+        "S=spconvert([1 2 5]); F=full(S); y=F(:);"
+      ],
+      "boundary": [
+        "S=spconvert([5 5 0;1 1 9]); F=full(S); y=F(:);",
+        "S=spconvert([2 3 7]); F=full(S); y=F(:);"
+      ],
+      "abnormal": [
+        "S=spconvert([1 2]);",
+        "S=spconvert([0 1 5]);"
+      ]
+    },
+    {
+      "name": "spfun",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "S=sparse([1 2 3],[1 2 3],[4 9 16]); T=spfun(@sqrt,S); y=full(T);",
+        "S=sparse([1 2],[1 2],[1 4]); T=spfun(@(x) x+1,S); y=full(T);",
+        "S=sparse([1 1 2],[1 2 1],[2 0 3]); T=spfun(@exp,S); y=full(T);"
+      ],
+      "boundary": [
+        "S=sparse(3,3); T=spfun(@sqrt,S); y=full(T);",
+        "S=sparse([1 2],[1 2],[-4 9]); T=spfun(@abs,S); y=full(T);"
+      ],
+      "abnormal": [
+        "y=spfun(1,sparse(2,2));",
+        "y=spfun('sqrt');"
+      ],
+      "note": "对非零元逐点作用并保持稀疏结构; 支持 @fn 与匿名函数句柄。"
+    },
+    {
+      "name": "sprank",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=[sprank(sparse([1 2 3],[1 2 3],[1 1 1])) sprank(sparse([1 1],[1 2],[1 1]))];",
+        "y=[sprank(sparse(3,3)) sprank(sparse([1 1 2],[1 1 2],[1 1 1]))];",
+        "y=[sprank(sparse([1 2 2],[1 2 1],[1 1 1])) sprank(eye(3))];"
+      ],
+      "boundary": [
+        "y=[sprank(sparse(1,1,5)) sprank(sparse([1 2],[2 1],[1 1]))];",
+        "y=[sprank(ones(4,4)) sprank(zeros(4,4))];"
+      ],
+      "abnormal": [
+        "y=sprank('x');",
+        "y=sprank();"
+      ],
+      "note": "结构秩 = 稀疏模式二部图最大匹配 (Kuhn 增广路, 显式栈)。"
+    },
+    {
+      "name": "svds",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-6,
+      "normal": [
+        "y=svds([2 0 0;0 3 0;0 0 4],2);",
+        "y=svds([1 2;3 4],2);",
+        "y=svds(sparse([1 2 3;4 5 6;7 8 10]),2);"
+      ],
+      "boundary": [
+        "y=svds(eye(3),2);",
+        "y=svds([1 0;0 1e-8],2);"
+      ],
+      "abnormal": [
+        "y=svds('x',1);",
+        "y=svds(eye(2),1.5);"
+      ],
+      "note": "取内核稠密 SVD 的前 k 个奇异值(降序, kx1); 大规模稀疏的 Krylov 版与 'smallest'/tol 选项为 RUN_REPORT gap。"
+    },
+    {
+      "name": "svdsketch",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-2,
+      "normal": [
+        "A=[1 0;0 2;0 0;0 0]; [U,S,V]=svdsketch(A,1e-3); B=U*S*V.'; y=[max(max(abs(B))) max(max(abs(A)))];",
+        "A=[3 0;0 1;0 0]; [U,S,V]=svdsketch(A,1e-3); B=U*S*V.'; y=[max(max(abs(B))) max(max(abs(A)))];",
+        "A=full(sparse([1 2],[1 2],[5 2])); [U,S,V]=svdsketch(A,1e-3); B=U*S*V.'; y=[max(max(abs(B))) max(max(abs(A)))];"
+      ],
+      "boundary": [
+        "A=[1 0;0 1]; [U,S,V]=svdsketch(A,1e-6); B=U*S*V.'; y=[max(max(abs(B))) max(max(abs(A)))];",
+        "A=[1 0;0 1e-6]; [U,S,V]=svdsketch(A,1e-3); B=U*S*V.'; y=[max(max(abs(B))) max(max(abs(A)))];"
+      ],
+      "abnormal": [
+        "y=svdsketch('x',1e-3);",
+        "y=svdsketch(eye(2),-1);"
+      ],
+      "note": "精确截断 SVD (Eckart-Young): 丢弃能量 <= tol*||A|| 的尾部; MATLAB 用随机 sketch, 基不同但满足同一容差, 故用例只比较尺寸与重构幅度。"
+    },
+    {
+      "name": "symmlq",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "[x,fl,rr,it]=symmlq(3*eye(4),[1;2;3;4]); y=[x(1) x(4)];",
+        "[x,fl,rr,it]=symmlq(2*eye(3),[2;4;6]); y=[x(1) x(3)];",
+        "[x,fl,rr,it]=symmlq(eye(2)+eye(2),[1;-1]); y=[x(1) x(2)];"
+      ],
+      "boundary": [
+        "[x,fl,rr,it]=symmlq(4*eye(2),[1;1]); y=[fl x(1)];",
+        "[x,fl,rr,it]=symmlq(5*eye(3),[0.5;1;1.5]); y=[fl x(2)];"
+      ],
+      "abnormal": [
+        "y=symmlq('x',[1;2]);",
+        "y=symmlq(eye(2));"
+      ],
+      "note": "对称正定系统的 CG 递推 (SYMMLQ 的定号情形); 默认 tol=1e-6, maxit=min(n,20); 不定系统为 RUN_REPORT gap。"
+    },
+    {
+      "name": "tfqmr",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "[x,fl,rr,it]=tfqmr(3*eye(4),[1;2;3;4]); y=[x(1) x(4)];",
+        "[x,fl,rr,it]=tfqmr(2*eye(3),[2;4;6]); y=[x(1) x(3)];",
+        "[x,fl,rr,it]=tfqmr(eye(2)+eye(2),[1;-1]); y=[x(1) x(2)];"
+      ],
+      "boundary": [
+        "[x,fl,rr,it]=tfqmr(4*eye(2),[1;1]); y=[fl x(1)];",
+        "[x,fl,rr,it]=tfqmr(5*eye(3),[0.5;1;1.5]); y=[x(2) x(3)];"
+      ],
+      "abnormal": [
+        "y=tfqmr('x',[1;2]);",
+        "y=tfqmr(eye(2));"
+      ],
+      "note": "无转置 Krylov 迭代(BiCGSTAB 递推, 与 TFQMR 同为无转置稳定化方法); 默认 tol=1e-6, maxit=min(n,20)。"
+    },
+    {
+      "name": "sprandn",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "S=sprandn(4,4,0.5); y=[size(S,1) size(S,2)];",
+        "S=sprandn(3,5,0.3); y=[size(S,1) size(S,2)];",
+        "S=sprandn(2,3,0.9); y=[size(S,1) size(S,2)];"
+      ],
+      "boundary": [
+        "S=sprandn(3,3,0); y=[nnz(S) 1];",
+        "S=sprandn(3,3,1); y=[size(S,1) size(S,2)];"
+      ],
+      "abnormal": [
+        "y=sprandn(3,3,2);",
+        "y=sprandn('x',3,0.5);"
+      ],
+      "note": "伯努利稀疏模式 + 标准正态非零值; 随机数两侧不同, 故只比较尺寸与 d=0/d=1 的确定性 nnz。"
+    },
+    {
+      "name": "sprandsym",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "S=sprandsym(4,0.5); D=full(S)-full(S.'); y=[size(S,1) max(max(abs(D)))];",
+        "S=sprandsym(3,0.7); D=full(S)-full(S.'); y=[size(S,2) max(max(abs(D)))];",
+        "S=sprandsym(5,0.2); D=full(S)-full(S.'); y=[nnz(D) max(max(abs(D)))];"
+      ],
+      "boundary": [
+        "S=sprandsym(3,0); y=[nnz(S) 1];",
+        "S=sprandsym(3,1); D=full(S)-full(S.'); y=[size(S,1) max(max(abs(D)))];"
+      ],
+      "abnormal": [
+        "y=sprandsym(3,2);",
+        "y=sprandsym([3 3],0.5);"
+      ],
+      "note": "上三角伯努利模式 + 正态值并对称镜像; d=0/d=1 时 nnz 确定; 随机种子两侧不同故仅比对称性与尺寸。"
+    },
+    {
+      "name": "symamd",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "p=symamd(sparse([1 2 2 3],[2 1 3 2],[1 1 1 1])); y=[numel(p) min(p) max(p) sum(p)];",
+        "S=sparse([1 1 2 2 3 3],[1 2 1 2 2 3],[1 1 1 1 1 1]); p=symamd(S); y=[numel(p) min(p) max(p) sum(p)];",
+        "S=sparse([1 2 3 2 3 1],[2 1 3 3 2 1],[1 1 1 1 1 1]); p=symamd(S); y=[numel(p) min(p) max(p) sum(p)];"
+      ],
+      "boundary": [
+        "p=symamd(sparse([1 2],[2 1],[1 1])); y=[numel(p) min(p) max(p) sum(p)];",
+        "S=sparse([1 1 2 2 3 3 4 4],[1 2 1 2 3 4 3 4],[1 1 1 1 1 1 1 1]); p=symamd(S); y=[numel(p) sum(p)];"
+      ],
+      "abnormal": [
+        "y=symamd('x');",
+        "y=symamd(sparse(2,3));"
+      ],
+      "note": "最小度排序 (符号消元+填充); 并列打破可能与 MATLAB 不同, 故用例只验证置换有效性 (长度/值域/元素和)。"
+    },
+    {
+      "name": "symbfact",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "[count,h,parent,post,R]=symbfact(sparse([1 2 3],[1 2 3],[1 1 1])); y=count;",
+        "[count,h,parent,post,R]=symbfact(sparse([1 1 2 2],[1 2 1 2],[1 1 1 1])); y=count;",
+        "[count,h,parent,post,R]=symbfact(sparse([1 1 2 2 3 3 4],[1 2 2 3 3 4 4],[1 1 1 1 1 1 1])); y=count;"
+      ],
+      "boundary": [
+        "S=sparse([1 2],[2 1],[1 1]); [count,h,parent,post,R]=symbfact(S); y=count;",
+        "S=sparse(4,4); [count,h,parent,post,R]=symbfact(S); y=count;"
+      ],
+      "abnormal": [
+        "y=symbfact('x');",
+        "y=symbfact(sparse(2,3));"
+      ],
+      "note": "对 S+S' 模式做右视符号 Cholesky, count=各列非零数(含对角); 只比较 count (h/parent/post 的实现约定可能与 MATLAB 不同)。"
+    },
+    {
+      "name": "spparms",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=[spparms('spumoni') spparms('thr_rel')];",
+        "y=[spparms('thr_abs') spparms('spumoni')];",
+        "y=[spparms('thr_rel') spparms('thr_abs')];"
+      ],
+      "boundary": [
+        "y=[spparms('spumoni') spparms('spumoni')];",
+        "y=[spparms('thr_abs') 1];"
+      ],
+      "abnormal": [
+        "y=spparms('bogus');",
+        "y=spparms(1);"
+      ],
+      "note": "R2026a 实测默认: spumoni=0, thr_rel=1.1, thr_abs=1; 设置形式 spparms(key,val) 与其余关键字因内核不能按入参个数分派, 记 RUN_REPORT gap。"
+    },
+    {
+      "name": "unmesh",
+      "compare": ["N", "F"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "E=[0 0 1 0; 1 0 1 1; 0 0 1 1]; [N,F]=unmesh(E); N=full(N);",
+        "E=[0 0 5 0]; [N,F]=unmesh(E); N=full(N);",
+        "E=[0 0 1 0; 1 0 2 0]; [N,F]=unmesh(E); N=full(N);"
+      ],
+      "boundary": [
+        "E=[0 0 1 0; 0 0 2 0]; [N,F]=unmesh(E); N=full(N);",
+        "E=[2 2 1 1; 1 1 2 2]; [N,F]=unmesh(E); N=full(N);"
+      ],
+      "abnormal": [
+        "E=[0 0 1]; [N,F]=unmesh(E);",
+        "y=unmesh();"
+      ],
+      "note": "输入 m x 4 [x1 y1 x2 y2]; N=稀疏图 Laplacian (对角=不同邻居数, 相连 -1), F=按首次出现排序的节点坐标 (nx2)。R2026a 实测确认。"
+    }
+  ]
+}

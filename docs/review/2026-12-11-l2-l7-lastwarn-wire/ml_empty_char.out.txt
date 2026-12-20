@@ -1,0 +1,10 @@
+BEGIN ml_empty_char
+MLVER|26.1.0.3203278 (R2026a)
+S1|class=char|size=[0 0]|numel=0|isempty=1|ischar=1
+S1b|msg_class=char|msg_size=[0 0]|msg_numel=0|id_class=char|id_size=[0 0]|id_numel=0
+S2|class=char|size=[0 0]|numel=0|isempty=1|ischar=1
+S2b|msg_class=char|msg_size=[0 0]|msg_numel=0|id_class=char|id_size=[0 0]|id_numel=0
+S3|class=char|size=[1 3]|numel=3|m=[abc]
+S4|msg_numel=7|id_class=char|id_size=[0 0]|id_numel=0
+S5|pred_numel_ischar=1
+END ml_empty_char

@@ -1,0 +1,82 @@
+TensorLab 0.7.0 (kernel: RunMat 0.6.2) — type 'help' for host commands
+>> >>   NAME           SIZE            BYTES  CLASS
+  ------------  ---------------  ---------------
+  x              1x1                 8  double
+>> x = 1
+>> >>   NAME           SIZE            BYTES  CLASS
+  ------------  ---------------  ---------------
+  ans            1x1                 8  double
+  x              1x1                 8  double
+>> >> >> >>   NAME           SIZE            BYTES  CLASS
+  ------------  ---------------  ---------------
+  A              2x2                32  double
+  ans            1x1                 8  double
+  x              1x1                 8  double
+>> A =
+
+  1  2
+  3  4
+>> >> >>   NAME           SIZE            BYTES  CLASS
+  ------------  ---------------  ---------------
+  A              2x2                32  double
+  ans            2x2                32  double
+  s              0x0                 0  struct
+  x              1x1                 8  double
+>> s = struct {a: 1}
+>> >> >>   NAME           SIZE            BYTES  CLASS
+  ------------  ---------------  ---------------
+  A              2x2                32  double
+  ans            0x0                 0  struct
+  s              0x0                 0  struct
+  x              1x1                 8  double
+  y              1x1                 8  double
+>> >>   NAME           SIZE            BYTES  CLASS
+  ------------  ---------------  ---------------
+  A              2x2                32  double
+  ans            0x0                 0  struct
+  p              1x1                 8  double
+  s              0x0                 0  struct
+  x              1x1                 8  double
+  y              1x1                 8  double
+>> >> >>   NAME           SIZE            BYTES  CLASS
+  ------------  ---------------  ---------------
+  A              2x2                32  double
+  ans            0x0                 0  struct
+  p              1x1                 8  double
+  s              0x0                 0  struct
+  w1             1x1                 8  double
+  x              1x1                 8  double
+  y              1x1                 8  double
+>> >>   NAME           SIZE            BYTES  CLASS
+  ------------  ---------------  ---------------
+  A              2x2                32  double
+  ans            0x0                 0  struct
+  p              1x1                 8  double
+  s              0x0                 0  struct
+  w1             1x1                 8  double
+  x              1x1                 8  double
+  y              1x1                 8  double
+  z              1x1                 8  double
+>> >>   NAME           SIZE            BYTES  CLASS
+  ------------  ---------------  ---------------
+  A              2x2                32  double
+  ans            0x0                 0  struct
+  p              1x1                 8  double
+  s              0x0                 0  struct
+  w1             1x1                 8  double
+  x              1x1                 8  double
+  y              1x1                 8  double
+  z              1x1                 8  double
+>> ans = struct {a: 1}
+>> >>   NAME           SIZE            BYTES  CLASS
+  ------------  ---------------  ---------------
+  A              2x2                32  double
+  ans            0x0                 0  struct
+  p              1x1                 8  double
+  s              0x0                 0  struct
+  w1             1x1                 8  double
+  x              1x1                 8  double
+  y              1x1                 8  double
+  z              1x1                 8  double
+>> x = 1
+>> 

@@ -1,0 +1,134 @@
+category=elfun functions=26
+names=acosd,asind,acot,acotd,acoth,acsc,acscd,acsch,asec,asecd,asech,atan2d,atand,cot,cotd,coth,csc,cscd,csch,nthroot,reallog,realpow,sec,secd,sech,cplxpair
+
+===== atand : normal=3 boundary=2 abnormal=2 matlab=true tol=1e-9
+setup=undefined compare=["y"]
+  normal[0] y=atand([0 1 -1]);
+  normal[1] y=atand([0.5 2100]);
+  normal[2] y=atand([1+1i 2]);
+  boundary[0] y=atand([0 1]);
+  boundary[1] y=atand([1e6 -1e6]);
+  abnormal[0] y=atand('x');
+  abnormal[1] y=atand(int8(1));
+  note=atan(x)*180/pi elementwise; complex supported
+
+===== cot : normal=3 boundary=2 abnormal=2 matlab=true tol=1e-9
+setup=undefined compare=["y"]
+  normal[0] y=cot([0.5 12]);
+  normal[1] y=cot([pi/4 pi/3]);
+  normal[2] y=cot([1+1i 2]);
+  boundary[0] y=cot([pi/2 pi/4]);
+  boundary[1] y=cot([1e-8 1-1e-8]);
+  abnormal[0] y=cot('x');
+  abnormal[1] y=cot(int8(1));
+  note=cot(x)=1/tan(x); finite near pi/2 (1/tan)
+
+===== cotd : normal=3 boundary=2 abnormal=2 matlab=true tol=1e-9
+setup=undefined compare=["y"]
+  normal[0] y=cotd([45 90]);
+  normal[1] y=cotd([30 60]);
+  normal[2] y=cotd([45+45i 90]);
+  boundary[0] y=cotd([0.001 179.999]);
+  boundary[1] y=cotd([1e-6 179.999999]);
+  abnormal[0] y=cotd('x');
+  abnormal[1] y=cotd(int8(1));
+  note=degrees-domain cotangent via exact folding 180-x; the degree-domain subtraction 180-X is exact (Sterbenz) so near the singularity 179.999999 the folded value matches R2026a to ~1 ulp (both -57295779.65774). cotd(90)=0, cotd(0)=Inf, cotd(180)=-Inf preserved.
+
+===== coth : normal=3 boundary=2 abnormal=2 matlab=true tol=1e-9
+setup=undefined compare=["y"]
+  normal[0] y=coth([0.5 1 2]);
+  normal[1] y=coth([1 -1 0.5]);
+  normal[2] y=coth([1+1i 2]);
+  boundary[0] y=coth([1e-8 1+1e-8]);
+  boundary[1] y=coth([30 40]);
+  abnormal[0] y=coth('x');
+  abnormal[1] y=coth(int8(1));
+  note=coth=1/tanh; saturates to 1 for large x
+
+===== cplxpair : normal=3 boundary=2 abnormal=2 matlab=true tol=1e-9
+setup=undefined compare=["y"]
+  normal[0] y=cplxpair([1+1i 1-1i 2]);
+  normal[1] y=cplxpair([3 1+1i 1-1i]);
+  normal[2] y=cplxpair([0.5 1+1i 1-1i]);
+  boundary[0] y=cplxpair([3+1i 3-1i 1+1i 1-1i]);
+  boundary[1] y=cplxpair([1+1i 1-1i]);
+  abnormal[0] y=cplxpair([2+2i 1+1i]);
+  abnormal[1] y=cplxpair('x');
+  note=pairs sorted by real ascending, -imag before +imag, reals tail
+
+===== csc : normal=3 boundary=2 abnormal=2 matlab=true tol=1e-9
+setup=undefined compare=["y"]
+  normal[0] y=csc([0.5 1 2]);
+  normal[1] y=csc([pi/6 pi/2]);
+  normal[2] y=csc([1+1i 2]);
+  boundary[0] y=csc([1e-8 pi-1e-8]);
+  boundary[1] y=csc([pi/2 1]);
+  abnormal[0] y=csc('x');
+  abnormal[1] y=csc(int8(1));
+  note=csc=1/sin
+
+===== cscd : normal=3 boundary=2 abnormal=2 matlab=true tol=1e-9
+setup=undefined compare=["y"]
+  normal[0] y=cscd([30 90]);
+  normal[1] y=cscd([45 150]);
+  normal[2] y=cscd([45+45i 90]);
+  boundary[0] y=cscd([0.001 179.999]);
+  boundary[1] y=cscd([1e-6 90]);
+  abnormal[0] y=cscd('x');
+  abnormal[1] y=cscd(int8(1));
+  note=degrees-domain cosecant via exact 180-x / 360-x folding. CSCD(180)=Inf and CSCD(0)=Inf are implemented, but a pole point cannot appear in a comparison case (Inf-Inf yields NaN), hence 150 is used in normal-2.
+
+===== csch : normal=3 boundary=2 abnormal=2 matlab=true tol=1e-9
+setup=undefined compare=["y"]
+  normal[0] y=csch([0.5 1 2]);
+  normal[1] y=csch([1 -1]);
+  normal[2] y=csch([1+1i 2]);
+  boundary[0] y=csch([1e-8 1+1e-8]);
+  boundary[1] y=csch([20 30]);
+  abnormal[0] y=csch('x');
+  abnormal[1] y=csch(int8(1));
+  note=csch=1/sinh; decays ~2e^-x
+
+===== nthroot : normal=3 boundary=2 abnormal=2 matlab=true tol=1e-9
+setup=undefined compare=["y"]
+  normal[0] y=nthroot([8 27],3);
+  normal[1] y=nthroot([32 -32],5);
+  normal[2] y=nthroot([64 729],6);
+  boundary[0] y=nthroot([2 -2],3);
+  boundary[1] y=nthroot([1024 59049],5);
+  abnormal[0] y=nthroot([-4 4],2);
+  abnormal[1] y=nthroot(8);
+  note=real nth root; negative x requires odd integer n (NegXNotOddIntegerN)
+
+===== reallog : normal=3 boundary=2 abnormal=2 matlab=true tol=1e-9
+setup=undefined compare=["y"]
+  normal[0] y=reallog([1 10]);
+  normal[1] y=reallog([0.5 2]);
+  normal[2] y=reallog([1e10 1e-10]);
+  boundary[0] y=reallog([1 eps]);
+  boundary[1] y=reallog([1e300 1e-300]);
+  abnormal[0] y=reallog([1 -1]);
+  abnormal[1] y=reallog('x');
+  note=log for real x>=0; errors on negative/complex/non-float
+
+===== realpow : normal=3 boundary=2 abnormal=2 matlab=true tol=1e-9
+setup=undefined compare=["y"]
+  normal[0] y=realpow([2 4],[1 2]);
+  normal[1] y=realpow([1 1],[-1 0.5]);
+  normal[2] y=realpow([0 9],[0.5 0.5]);
+  boundary[0] y=realpow([0 1],[1 1]);
+  boundary[1] y=realpow([2 -2],[0 0]);
+  abnormal[0] y=realpow([-2 2],[0.5 1]);
+  abnormal[1] y=realpow([2 3],[1 2 3]);
+  note=x.^p for real; negative base with non-integer p errors; sizes must match
+
+===== sec : normal=3 boundary=2 abnormal=2 matlab=true tol=1e-9
+setup=undefined compare=["y"]
+  normal[0] y=sec([0 1 2]);
+  normal[1] y=sec([pi/3 pi/6]);
+  normal[2] y=sec([1+1i 2]);
+  boundary[0] y=sec([0 1e-300]);
+  boundary[1] y=sec([pi/2 1]);
+  abnormal[0] y=sec('x');
+  abnormal[1] y=sec(int8(1));
+  note=sec=1/cos; sec(pi/2)=1/cos(pi/2) large finite

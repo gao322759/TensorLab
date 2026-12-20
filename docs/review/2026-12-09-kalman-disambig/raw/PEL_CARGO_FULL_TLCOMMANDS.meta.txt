@@ -1,0 +1,1 @@
+﻿STARTED=2026-12-09 04:34:05.246 CWD=F:\软件开发\TensorLab CMD=cargo test -p tl-commands -j 2 --no-fail-fast NOTE=--no-fail-fast 为本次新增：默认 fail-fast 会在第一个失败 test bin 处停，无法回答「是否另有红」，故显式关闭 CARGO_EXE=C:\Users\admin\.cargo\bin\cargo.exe

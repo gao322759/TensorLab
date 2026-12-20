@@ -1,0 +1,13 @@
+PROBE=inv_probe_f32_tensor
+MATLAB_VERSION=26.1.0.3203278 (R2026a)
+S1 fn=asin xcls=single ycls=single re=0 im=Inf invre=Inf
+S2 fn=atanh xcls=single ycls=single re=0 im=1.5707963705062866 invre=Inf
+S3 fn=asin xcls=single ycls=single re=0 im=37.534507751464844 invre=Inf
+S4 fn=atanh xcls=single ycls=single re=0 im=1.5707963705062866 invre=Inf
+T1 fn=asin numel=2 sz=1x2 cls=double
+T1_e1 re=0 im=Inf invre=Inf
+T1_e2 re=0 im=-Inf invre=Inf
+T2 fn=atanh numel=2 sz=1x2 cls=double
+T2_e1 re=0 im=1.5707963267948966 invre=Inf
+T2_e2 re=0 im=-1.5707963267948966 invre=Inf
+PROBE_END=inv_probe_f32_tensor

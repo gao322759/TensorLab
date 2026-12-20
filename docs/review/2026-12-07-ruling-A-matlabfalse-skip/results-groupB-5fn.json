@@ -1,0 +1,3017 @@
+[
+  {
+    "id": "qz-normal-1",
+    "category": "matfun",
+    "name": "qz",
+    "kind": "normal",
+    "code": "[AA, BB, Q, Z] = qz(A, B); resA = Q*A*Z - AA; resB = Q*B*Z - BB; triA = tril(AA,-1); triB = tril(BB,-1); rv = [AA(1,1)/BB(1,1); AA(2,2)/BB(2,2)]; evr = sort(real(rv)); evi = sort(imag(rv));",
+    "setup": "A = [1 2; 3 4]; B = [2 1; 0 3];",
+    "compare": [
+      "resA",
+      "resB",
+      "triA",
+      "triB",
+      "evr",
+      "evi"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Generalized Schur form by (1) rotation of B to upper triangular form, (2) alternating row/column sweeps that leave A upper Hessenberg and B triangular, and (3) single-shift QZ iterations with the shift taken from the trailing 2-by-2 pencil (its characteristic polynomial (e*g)mu^2 + (f*c-a*g-d*e)mu + (a*d-b*c)). A QZ decomposition is not unique, so the case compares Q*A*Z - AA, Q*B*Z - BB, both strict lower triangles and the SORTED generalized eigenvalues AA(i,i)/BB(i,i). Deviations: the form is always complex (MATLAB returns real quasitriangular factors for a real pencil with conjugate pairs); a singular B raises qz:singularPencil instead of deflating an infinite eigenvalue; a single-output call returns AA.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "resA": {
+          "dims": [
+            2,
+            2
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "resB": {
+          "dims": [
+            2,
+            2
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": -2.220446049250313e-16,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "triA": {
+          "dims": [
+            2,
+            2
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "triB": {
+          "dims": [
+            2,
+            2
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "evr": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -0.2152504370215302,
+              "im": 0
+            },
+            {
+              "re": 1.5485837703548637,
+              "im": 0
+            }
+          ]
+        },
+        "evi": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "qz-normal-2",
+    "category": "matfun",
+    "name": "qz",
+    "kind": "normal",
+    "code": "A3 = magic(3); B3 = [4 1 0; 0 3 1; 0 0 2]; [AA, BB, Q, Z] = qz(A3, B3); resA = Q*A3*Z - AA; resB = Q*B3*Z - BB; triA = tril(AA,-1); triB = tril(BB,-1); rv = [AA(1,1)/BB(1,1); AA(2,2)/BB(2,2); AA(3,3)/BB(3,3)]; evr = sort(real(rv)); evi = sort(imag(rv));",
+    "setup": "A = [1 2; 3 4]; B = [2 1; 0 3];",
+    "compare": [
+      "resA",
+      "resB",
+      "triA",
+      "triB",
+      "evr",
+      "evi"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Generalized Schur form by (1) rotation of B to upper triangular form, (2) alternating row/column sweeps that leave A upper Hessenberg and B triangular, and (3) single-shift QZ iterations with the shift taken from the trailing 2-by-2 pencil (its characteristic polynomial (e*g)mu^2 + (f*c-a*g-d*e)mu + (a*d-b*c)). A QZ decomposition is not unique, so the case compares Q*A*Z - AA, Q*B*Z - BB, both strict lower triangles and the SORTED generalized eigenvalues AA(i,i)/BB(i,i). Deviations: the form is always complex (MATLAB returns real quasitriangular factors for a real pencil with conjugate pairs); a singular B raises qz:singularPencil instead of deflating an infinite eigenvalue; a single-output call returns AA.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "resA": {
+          "dims": [
+            3,
+            3
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": -2.1649348980190553e-15,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 1.3322676295501878e-15,
+              "im": 0
+            },
+            {
+              "re": 8.881784197001252e-16,
+              "im": 0
+            },
+            {
+              "re": -3.3306690738754696e-16,
+              "im": 0
+            },
+            {
+              "re": -8.881784197001252e-16,
+              "im": 0
+            },
+            {
+              "re": -1.3322676295501878e-15,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "resB": {
+          "dims": [
+            3,
+            3
+          ],
+          "values": [
+            {
+              "re": -4.440892098500626e-16,
+              "im": 0
+            },
+            {
+              "re": 2.220446049250313e-16,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 1.7763568394002505e-15,
+              "im": 0
+            },
+            {
+              "re": 2.7755575615628914e-16,
+              "im": 0
+            },
+            {
+              "re": -8.881784197001252e-16,
+              "im": 0
+            },
+            {
+              "re": 2.220446049250313e-16,
+              "im": 0
+            },
+            {
+              "re": -4.440892098500626e-16,
+              "im": 0
+            }
+          ]
+        },
+        "triA": {
+          "dims": [
+            3,
+            3
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "triB": {
+          "dims": [
+            3,
+            3
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "evr": {
+          "dims": [
+            3,
+            1
+          ],
+          "values": [
+            {
+              "re": -2.567539174560221,
+              "im": 0
+            },
+            {
+              "re": 1.36224790061649,
+              "im": 0
+            },
+            {
+              "re": 4.288624607277065,
+              "im": 0
+            }
+          ]
+        },
+        "evi": {
+          "dims": [
+            3,
+            1
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "qz-normal-3",
+    "category": "matfun",
+    "name": "qz",
+    "kind": "normal",
+    "code": "A4 = [1 5 2 4; 3 1 6 2; 0 2 1 5; 4 3 2 1]; B4 = [4 1 0 0; 1 3 1 0; 0 1 2 1; 0 0 1 5]; [AA, BB, Q, Z] = qz(A4, B4); resA = Q*A4*Z - AA; resB = Q*B4*Z - BB; triA = tril(AA,-1); triB = tril(BB,-1); rv = [AA(1,1)/BB(1,1); AA(2,2)/BB(2,2); AA(3,3)/BB(3,3); AA(4,4)/BB(4,4)]; evr = sort(real(rv)); evi = sort(imag(rv));",
+    "setup": "A = [1 2; 3 4]; B = [2 1; 0 3];",
+    "compare": [
+      "resA",
+      "resB",
+      "triA",
+      "triB",
+      "evr",
+      "evi"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Generalized Schur form by (1) rotation of B to upper triangular form, (2) alternating row/column sweeps that leave A upper Hessenberg and B triangular, and (3) single-shift QZ iterations with the shift taken from the trailing 2-by-2 pencil (its characteristic polynomial (e*g)mu^2 + (f*c-a*g-d*e)mu + (a*d-b*c)). A QZ decomposition is not unique, so the case compares Q*A*Z - AA, Q*B*Z - BB, both strict lower triangles and the SORTED generalized eigenvalues AA(i,i)/BB(i,i). Deviations: the form is always complex (MATLAB returns real quasitriangular factors for a real pencil with conjugate pairs); a singular B raises qz:singularPencil instead of deflating an infinite eigenvalue; a single-output call returns AA.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "resA": {
+          "dims": [
+            4,
+            4
+          ],
+          "values": [
+            {
+              "re": -3.552713678800501e-15,
+              "im": 2.498001805406602e-16
+            },
+            {
+              "re": 3.3306690738754696e-16,
+              "im": -1.1102230246251565e-15
+            },
+            {
+              "re": 7.771561172376096e-16,
+              "im": -1.096345236817342e-15
+            },
+            {
+              "re": 8.049116928532385e-16,
+              "im": 0
+            },
+            {
+              "re": 1.4432899320127035e-15,
+              "im": -3.552713678800501e-15
+            },
+            {
+              "re": -1.7763568394002505e-15,
+              "im": -8.587140549636626e-16
+            },
+            {
+              "re": 7.771561172376096e-16,
+              "im": 1.7763568394002505e-15
+            },
+            {
+              "re": -1.1102230246251565e-16,
+              "im": 2.55351295663786e-15
+            },
+            {
+              "re": -2.886579864025407e-15,
+              "im": 6.106226635438361e-16
+            },
+            {
+              "re": 0,
+              "im": -1.1102230246251565e-16
+            },
+            {
+              "re": -2.220446049250313e-16,
+              "im": -4.440892098500626e-16
+            },
+            {
+              "re": -2.220446049250313e-16,
+              "im": -1.1102230246251565e-16
+            },
+            {
+              "re": 0,
+              "im": -3.95516952522712e-16
+            },
+            {
+              "re": 0,
+              "im": -1.3322676295501878e-15
+            },
+            {
+              "re": -6.661338147750939e-16,
+              "im": -8.881784197001252e-16
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "resB": {
+          "dims": [
+            4,
+            4
+          ],
+          "values": [
+            {
+              "re": 2.220446049250313e-16,
+              "im": -8.153200337090993e-17
+            },
+            {
+              "re": -2.498001805406602e-16,
+              "im": -6.106226635438361e-16
+            },
+            {
+              "re": 1.6653345369377348e-16,
+              "im": 0
+            },
+            {
+              "re": 2.220446049250313e-16,
+              "im": 1.1102230246251565e-16
+            },
+            {
+              "re": 9.159339953157541e-16,
+              "im": 3.885780586188048e-16
+            },
+            {
+              "re": -4.440892098500626e-15,
+              "im": -3.8846963840155624e-16
+            },
+            {
+              "re": 3.3306690738754696e-16,
+              "im": 8.881784197001252e-16
+            },
+            {
+              "re": -1.1102230246251565e-16,
+              "im": 7.771561172376096e-16
+            },
+            {
+              "re": -1.5543122344752192e-15,
+              "im": 2.7755575615628914e-16
+            },
+            {
+              "re": -1.2212453270876722e-15,
+              "im": -9.992007221626409e-16
+            },
+            {
+              "re": 0,
+              "im": 1.942890293094024e-16
+            },
+            {
+              "re": 0,
+              "im": -6.661338147750939e-16
+            },
+            {
+              "re": 1.1102230246251565e-16,
+              "im": -2.220446049250313e-16
+            },
+            {
+              "re": -1.1102230246251565e-16,
+              "im": 1.1102230246251565e-16
+            },
+            {
+              "re": 6.661338147750939e-16,
+              "im": 4.440892098500626e-16
+            },
+            {
+              "re": -8.881784197001252e-16,
+              "im": -3.608224830031759e-16
+            }
+          ]
+        },
+        "triA": {
+          "dims": [
+            4,
+            4
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "triB": {
+          "dims": [
+            4,
+            4
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "evr": {
+          "dims": [
+            4,
+            1
+          ],
+          "values": [
+            {
+              "re": -3.525292275798304,
+              "im": 0
+            },
+            {
+              "re": -0.2548372092731134,
+              "im": 0
+            },
+            {
+              "re": -0.2548372092731133,
+              "im": 0
+            },
+            {
+              "re": 2.0602831500407333,
+              "im": 0
+            }
+          ]
+        },
+        "evi": {
+          "dims": [
+            4,
+            1
+          ],
+          "values": [
+            {
+              "re": -0.6230485197719186,
+              "im": 0
+            },
+            {
+              "re": -4.586766028565493e-16,
+              "im": 0
+            },
+            {
+              "re": -1.3888720385245031e-16,
+              "im": 0
+            },
+            {
+              "re": 0.6230485197719187,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "qz-boundary-4",
+    "category": "matfun",
+    "name": "qz",
+    "kind": "boundary",
+    "code": "A5 = eye(3); B5 = eye(3); [AA, BB, Q, Z] = qz(A5, B5); resA = Q*A5*Z - AA; resB = Q*B5*Z - BB; triA = tril(AA,-1); triB = tril(BB,-1); rv = [AA(1,1)/BB(1,1); AA(2,2)/BB(2,2); AA(3,3)/BB(3,3)]; evr = sort(real(rv)); evi = sort(imag(rv));",
+    "setup": "A = [1 2; 3 4]; B = [2 1; 0 3];",
+    "compare": [
+      "resA",
+      "resB",
+      "triA",
+      "triB",
+      "evr",
+      "evi"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Generalized Schur form by (1) rotation of B to upper triangular form, (2) alternating row/column sweeps that leave A upper Hessenberg and B triangular, and (3) single-shift QZ iterations with the shift taken from the trailing 2-by-2 pencil (its characteristic polynomial (e*g)mu^2 + (f*c-a*g-d*e)mu + (a*d-b*c)). A QZ decomposition is not unique, so the case compares Q*A*Z - AA, Q*B*Z - BB, both strict lower triangles and the SORTED generalized eigenvalues AA(i,i)/BB(i,i). Deviations: the form is always complex (MATLAB returns real quasitriangular factors for a real pencil with conjugate pairs); a singular B raises qz:singularPencil instead of deflating an infinite eigenvalue; a single-output call returns AA.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "resA": {
+          "dims": [
+            3,
+            3
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "resB": {
+          "dims": [
+            3,
+            3
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "triA": {
+          "dims": [
+            3,
+            3
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "triB": {
+          "dims": [
+            3,
+            3
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "evr": {
+          "dims": [
+            3,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            },
+            {
+              "re": 1,
+              "im": 0
+            },
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        },
+        "evi": {
+          "dims": [
+            3,
+            1
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "qz-boundary-5",
+    "category": "matfun",
+    "name": "qz",
+    "kind": "boundary",
+    "code": "A6 = [0 -1; 1 0]; B6 = [2 0; 0 3]; [AA, BB, Q, Z] = qz(A6, B6); resA = Q*A6*Z - AA; resB = Q*B6*Z - BB; triA = tril(AA,-1); triB = tril(BB,-1); rv = [AA(1,1)/BB(1,1); AA(2,2)/BB(2,2)]; evr = sort(real(rv)); evi = sort(imag(rv));",
+    "setup": "A = [1 2; 3 4]; B = [2 1; 0 3];",
+    "compare": [
+      "resA",
+      "resB",
+      "triA",
+      "triB",
+      "evr",
+      "evi"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Generalized Schur form by (1) rotation of B to upper triangular form, (2) alternating row/column sweeps that leave A upper Hessenberg and B triangular, and (3) single-shift QZ iterations with the shift taken from the trailing 2-by-2 pencil (its characteristic polynomial (e*g)mu^2 + (f*c-a*g-d*e)mu + (a*d-b*c)). A QZ decomposition is not unique, so the case compares Q*A*Z - AA, Q*B*Z - BB, both strict lower triangles and the SORTED generalized eigenvalues AA(i,i)/BB(i,i). Deviations: the form is always complex (MATLAB returns real quasitriangular factors for a real pencil with conjugate pairs); a singular B raises qz:singularPencil instead of deflating an infinite eigenvalue; a single-output call returns AA.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "resA": {
+          "dims": [
+            2,
+            2
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 5.551115123125783e-17,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "resB": {
+          "dims": [
+            2,
+            2
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "triA": {
+          "dims": [
+            2,
+            2
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "triB": {
+          "dims": [
+            2,
+            2
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "evr": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "evi": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -0.4082482904638631,
+              "im": 0
+            },
+            {
+              "re": 0.4082482904638631,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "qz-abnormal-6",
+    "category": "matfun",
+    "name": "qz",
+    "kind": "abnormal",
+    "code": "[AA, BB] = qz([1 2 3], [1 2 3]);",
+    "setup": "A = [1 2; 3 4]; B = [2 1; 0 3];",
+    "compare": [
+      "resA",
+      "resB",
+      "triA",
+      "triB",
+      "evr",
+      "evi"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Generalized Schur form by (1) rotation of B to upper triangular form, (2) alternating row/column sweeps that leave A upper Hessenberg and B triangular, and (3) single-shift QZ iterations with the shift taken from the trailing 2-by-2 pencil (its characteristic polynomial (e*g)mu^2 + (f*c-a*g-d*e)mu + (a*d-b*c)). A QZ decomposition is not unique, so the case compares Q*A*Z - AA, Q*B*Z - BB, both strict lower triangles and the SORTED generalized eigenvalues AA(i,i)/BB(i,i). Deviations: the form is always complex (MATLAB returns real quasitriangular factors for a real pencil with conjugate pairs); a singular B raises qz:singularPencil instead of deflating an infinite eigenvalue; a single-output call returns AA.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Matrix must be square."
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Matrix must be square.",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "qz-abnormal-7",
+    "category": "matfun",
+    "name": "qz",
+    "kind": "abnormal",
+    "code": "[AA, BB] = qz([1 2; 3 4], [1 2 3; 4 5 6]);",
+    "setup": "A = [1 2; 3 4]; B = [2 1; 0 3];",
+    "compare": [
+      "resA",
+      "resB",
+      "triA",
+      "triB",
+      "evr",
+      "evi"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Generalized Schur form by (1) rotation of B to upper triangular form, (2) alternating row/column sweeps that leave A upper Hessenberg and B triangular, and (3) single-shift QZ iterations with the shift taken from the trailing 2-by-2 pencil (its characteristic polynomial (e*g)mu^2 + (f*c-a*g-d*e)mu + (a*d-b*c)). A QZ decomposition is not unique, so the case compares Q*A*Z - AA, Q*B*Z - BB, both strict lower triangles and the SORTED generalized eigenvalues AA(i,i)/BB(i,i). Deviations: the form is always complex (MATLAB returns real quasitriangular factors for a real pencil with conjugate pairs); a singular B raises qz:singularPencil instead of deflating an infinite eigenvalue; a single-output call returns AA.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Matrix dimensions must agree."
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Matrix dimensions must agree.",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "polyeig-normal-1",
+    "category": "matfun",
+    "name": "polyeig",
+    "kind": "normal",
+    "code": "[X, e] = polyeig(A0, A1, A2); R = A0*X + A1*X*diag(e) + A2*X*diag(e)^2; er = sort(real(e)); ei = sort(imag(e)); rf = [norm(R), max(abs(e))];",
+    "setup": "A0 = [1 0; 0 1]; A1 = [2 0; 0 1]; A2 = [1 1; 0 1];",
+    "compare": [
+      "er",
+      "ei",
+      "rf"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "Polynomial eigenvalues through the Gohberg-Lancaster-Rodman companion linearization C = [-Ap\\A(p-1) ... -Ap\\A0; I 0 ...] (size n*(p-1)), whose eigenvalues are the eigenvalues of the polynomial and whose leading n components are the eigenvectors. Eigenvectors are scaled to unit 2-norm (MATLAB uses the same convention for degree >= 2; a linear problem keeps the EIG normalization there), and an eigenvector is only defined up to a scalar, so the case compares the SORTED eigenvalue real/imaginary parts plus the polynomial residual. A single coefficient reduces to EIG. Deviations: at most eight coefficient matrices (no usable VARARGIN in this build) and a singular leading coefficient raises polyeig:singularLeading instead of returning infinite eigenvalues. A non-square coefficient of any position raises MATLAB:polyeig:invalidInput on both sides; single-argument non-square calls are avoided because the interpreter mis-compiles the whole file when they appear. The repeated eigenvalue case is scored at 1e-6 because a defective eigenvalue is only sqrt(eps) accurate in either implementation (MATLAB returns -0.99999998905, this build returns -1).",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "er": {
+          "dims": [
+            4,
+            1
+          ],
+          "values": [
+            {
+              "re": -1,
+              "im": 0
+            },
+            {
+              "re": -0.9999999999999999,
+              "im": 0
+            },
+            {
+              "re": -0.5000000000000003,
+              "im": 0
+            },
+            {
+              "re": -0.5000000000000003,
+              "im": 0
+            }
+          ]
+        },
+        "ei": {
+          "dims": [
+            4,
+            1
+          ],
+          "values": [
+            {
+              "re": -0.866025403784439,
+              "im": 0
+            },
+            {
+              "re": -1.8250120749944284e-8,
+              "im": 0
+            },
+            {
+              "re": 1.8250120749944284e-8,
+              "im": 0
+            },
+            {
+              "re": 0.866025403784439,
+              "im": 0
+            }
+          ]
+        },
+        "rf": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 1.4725213161225192e-15,
+              "im": 0
+            },
+            {
+              "re": 1.0000000000000004,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "polyeig-normal-2",
+    "category": "matfun",
+    "name": "polyeig",
+    "kind": "normal",
+    "code": "[X, e] = polyeig(A0, A1); R = A0*X + A1*X*diag(e); er = sort(real(e)); ei = sort(imag(e)); rf = [norm(R), max(abs(e))];",
+    "setup": "A0 = [1 0; 0 1]; A1 = [2 0; 0 1]; A2 = [1 1; 0 1];",
+    "compare": [
+      "er",
+      "ei",
+      "rf"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "Polynomial eigenvalues through the Gohberg-Lancaster-Rodman companion linearization C = [-Ap\\A(p-1) ... -Ap\\A0; I 0 ...] (size n*(p-1)), whose eigenvalues are the eigenvalues of the polynomial and whose leading n components are the eigenvectors. Eigenvectors are scaled to unit 2-norm (MATLAB uses the same convention for degree >= 2; a linear problem keeps the EIG normalization there), and an eigenvector is only defined up to a scalar, so the case compares the SORTED eigenvalue real/imaginary parts plus the polynomial residual. A single coefficient reduces to EIG. Deviations: at most eight coefficient matrices (no usable VARARGIN in this build) and a singular leading coefficient raises polyeig:singularLeading instead of returning infinite eigenvalues. A non-square coefficient of any position raises MATLAB:polyeig:invalidInput on both sides; single-argument non-square calls are avoided because the interpreter mis-compiles the whole file when they appear. The repeated eigenvalue case is scored at 1e-6 because a defective eigenvalue is only sqrt(eps) accurate in either implementation (MATLAB returns -0.99999998905, this build returns -1).",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "er": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -1,
+              "im": 0
+            },
+            {
+              "re": -0.5,
+              "im": 0
+            }
+          ]
+        },
+        "ei": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "rf": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "polyeig-normal-3",
+    "category": "matfun",
+    "name": "polyeig",
+    "kind": "normal",
+    "code": "P0 = eye(3); P1 = [0 1 0; 0 0 1; 1 0 0]; P2 = eye(3); [X, e] = polyeig(P0, P1, P2); R = P0*X + P1*X*diag(e) + P2*X*diag(e)^2; er = sort(real(e)); ei = sort(imag(e)); rf = [norm(R), max(abs(e))];",
+    "setup": "A0 = [1 0; 0 1]; A1 = [2 0; 0 1]; A2 = [1 1; 0 1];",
+    "compare": [
+      "er",
+      "ei",
+      "rf"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "Polynomial eigenvalues through the Gohberg-Lancaster-Rodman companion linearization C = [-Ap\\A(p-1) ... -Ap\\A0; I 0 ...] (size n*(p-1)), whose eigenvalues are the eigenvalues of the polynomial and whose leading n components are the eigenvectors. Eigenvectors are scaled to unit 2-norm (MATLAB uses the same convention for degree >= 2; a linear problem keeps the EIG normalization there), and an eigenvector is only defined up to a scalar, so the case compares the SORTED eigenvalue real/imaginary parts plus the polynomial residual. A single coefficient reduces to EIG. Deviations: at most eight coefficient matrices (no usable VARARGIN in this build) and a singular leading coefficient raises polyeig:singularLeading instead of returning infinite eigenvalues. A non-square coefficient of any position raises MATLAB:polyeig:invalidInput on both sides; single-argument non-square calls are avoided because the interpreter mis-compiles the whole file when they appear. The repeated eigenvalue case is scored at 1e-6 because a defective eigenvalue is only sqrt(eps) accurate in either implementation (MATLAB returns -0.99999998905, this build returns -1).",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "er": {
+          "dims": [
+            6,
+            1
+          ],
+          "values": [
+            {
+              "re": -0.5000000000000007,
+              "im": 0
+            },
+            {
+              "re": -0.5000000000000007,
+              "im": 0
+            },
+            {
+              "re": 0.14840294359835032,
+              "im": 0
+            },
+            {
+              "re": 0.14840294359835032,
+              "im": 0
+            },
+            {
+              "re": 0.35159705640165057,
+              "im": 0
+            },
+            {
+              "re": 0.35159705640165057,
+              "im": 0
+            }
+          ]
+        },
+        "ei": {
+          "dims": [
+            6,
+            1
+          ],
+          "values": [
+            {
+              "re": -1.498527583003453,
+              "im": 0
+            },
+            {
+              "re": -0.8660254037844402,
+              "im": 0
+            },
+            {
+              "re": -0.6325021792190118,
+              "im": 0
+            },
+            {
+              "re": 0.6325021792190118,
+              "im": 0
+            },
+            {
+              "re": 0.8660254037844399,
+              "im": 0
+            },
+            {
+              "re": 1.498527583003453,
+              "im": 0
+            }
+          ]
+        },
+        "rf": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 7.744114503608464e-15,
+              "im": 0
+            },
+            {
+              "re": 1.5392223384204362,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "polyeig-boundary-4",
+    "category": "matfun",
+    "name": "polyeig",
+    "kind": "boundary",
+    "code": "[X, e] = polyeig([1 2; 3 4]); R = [1 2; 3 4]*X - X*diag(e); er = sort(real(e)); ei = sort(imag(e)); rf = [norm(R), max(abs(e))];",
+    "setup": "A0 = [1 0; 0 1]; A1 = [2 0; 0 1]; A2 = [1 1; 0 1];",
+    "compare": [
+      "er",
+      "ei",
+      "rf"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "Polynomial eigenvalues through the Gohberg-Lancaster-Rodman companion linearization C = [-Ap\\A(p-1) ... -Ap\\A0; I 0 ...] (size n*(p-1)), whose eigenvalues are the eigenvalues of the polynomial and whose leading n components are the eigenvectors. Eigenvectors are scaled to unit 2-norm (MATLAB uses the same convention for degree >= 2; a linear problem keeps the EIG normalization there), and an eigenvector is only defined up to a scalar, so the case compares the SORTED eigenvalue real/imaginary parts plus the polynomial residual. A single coefficient reduces to EIG. Deviations: at most eight coefficient matrices (no usable VARARGIN in this build) and a singular leading coefficient raises polyeig:singularLeading instead of returning infinite eigenvalues. A non-square coefficient of any position raises MATLAB:polyeig:invalidInput on both sides; single-argument non-square calls are avoided because the interpreter mis-compiles the whole file when they appear. The repeated eigenvalue case is scored at 1e-6 because a defective eigenvalue is only sqrt(eps) accurate in either implementation (MATLAB returns -0.99999998905, this build returns -1).",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "er": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -0.37228132326901425,
+              "im": 0
+            },
+            {
+              "re": 5.372281323269014,
+              "im": 0
+            }
+          ]
+        },
+        "ei": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "rf": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 4.742874840267547e-16,
+              "im": 0
+            },
+            {
+              "re": 5.372281323269014,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "polyeig-boundary-5",
+    "category": "matfun",
+    "name": "polyeig",
+    "kind": "boundary",
+    "code": "Q0 = [4 1; 1 3]; Q1 = [-2 0; 1 -1]; Q2 = [1 0.5; 0 2]; [X, e] = polyeig(Q0, Q1, Q2); R = Q0*X + Q1*X*diag(e) + Q2*X*diag(e)^2; er = sort(real(e)); ei = sort(imag(e)); rf = [norm(R), max(abs(e))];",
+    "setup": "A0 = [1 0; 0 1]; A1 = [2 0; 0 1]; A2 = [1 1; 0 1];",
+    "compare": [
+      "er",
+      "ei",
+      "rf"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "Polynomial eigenvalues through the Gohberg-Lancaster-Rodman companion linearization C = [-Ap\\A(p-1) ... -Ap\\A0; I 0 ...] (size n*(p-1)), whose eigenvalues are the eigenvalues of the polynomial and whose leading n components are the eigenvectors. Eigenvectors are scaled to unit 2-norm (MATLAB uses the same convention for degree >= 2; a linear problem keeps the EIG normalization there), and an eigenvector is only defined up to a scalar, so the case compares the SORTED eigenvalue real/imaginary parts plus the polynomial residual. A single coefficient reduces to EIG. Deviations: at most eight coefficient matrices (no usable VARARGIN in this build) and a singular leading coefficient raises polyeig:singularLeading instead of returning infinite eigenvalues. A non-square coefficient of any position raises MATLAB:polyeig:invalidInput on both sides; single-argument non-square calls are avoided because the interpreter mis-compiles the whole file when they appear. The repeated eigenvalue case is scored at 1e-6 because a defective eigenvalue is only sqrt(eps) accurate in either implementation (MATLAB returns -0.99999998905, this build returns -1).",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "er": {
+          "dims": [
+            4,
+            1
+          ],
+          "values": [
+            {
+              "re": 0.28905909562178,
+              "im": 0
+            },
+            {
+              "re": 0.28905909562178006,
+              "im": 0
+            },
+            {
+              "re": 1.0859409043782222,
+              "im": 0
+            },
+            {
+              "re": 1.0859409043782224,
+              "im": 0
+            }
+          ]
+        },
+        "ei": {
+          "dims": [
+            4,
+            1
+          ],
+          "values": [
+            {
+              "re": -1.4750704304383648,
+              "im": 0
+            },
+            {
+              "re": -1.2472930825631383,
+              "im": 0
+            },
+            {
+              "re": 1.2472930825631383,
+              "im": 0
+            },
+            {
+              "re": 1.4750704304383653,
+              "im": 0
+            }
+          ]
+        },
+        "rf": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 2.0032059596468935e-14,
+              "im": 0
+            },
+            {
+              "re": 1.8316933210981077,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "polyeig-abnormal-6",
+    "category": "matfun",
+    "name": "polyeig",
+    "kind": "abnormal",
+    "code": "[X, e] = polyeig([1 2; 3 4], [1 2 3]);",
+    "setup": "A0 = [1 0; 0 1]; A1 = [2 0; 0 1]; A2 = [1 1; 0 1];",
+    "compare": [
+      "er",
+      "ei",
+      "rf"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "Polynomial eigenvalues through the Gohberg-Lancaster-Rodman companion linearization C = [-Ap\\A(p-1) ... -Ap\\A0; I 0 ...] (size n*(p-1)), whose eigenvalues are the eigenvalues of the polynomial and whose leading n components are the eigenvectors. Eigenvectors are scaled to unit 2-norm (MATLAB uses the same convention for degree >= 2; a linear problem keeps the EIG normalization there), and an eigenvector is only defined up to a scalar, so the case compares the SORTED eigenvalue real/imaginary parts plus the polynomial residual. A single coefficient reduces to EIG. Deviations: at most eight coefficient matrices (no usable VARARGIN in this build) and a singular leading coefficient raises polyeig:singularLeading instead of returning infinite eigenvalues. A non-square coefficient of any position raises MATLAB:polyeig:invalidInput on both sides; single-argument non-square calls are avoided because the interpreter mis-compiles the whole file when they appear. The repeated eigenvalue case is scored at 1e-6 because a defective eigenvalue is only sqrt(eps) accurate in either implementation (MATLAB returns -0.99999998905, this build returns -1).",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "All coefficient matrices must be square matrices of the same size."
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：All coefficient matrices must be square matrices of the same size.",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "polyeig-abnormal-7",
+    "category": "matfun",
+    "name": "polyeig",
+    "kind": "abnormal",
+    "code": "[X, e] = polyeig(eye(2), [1 2; 3 4], [1 1; 1 1]);",
+    "setup": "A0 = [1 0; 0 1]; A1 = [2 0; 0 1]; A2 = [1 1; 0 1];",
+    "compare": [
+      "er",
+      "ei",
+      "rf"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "Polynomial eigenvalues through the Gohberg-Lancaster-Rodman companion linearization C = [-Ap\\A(p-1) ... -Ap\\A0; I 0 ...] (size n*(p-1)), whose eigenvalues are the eigenvalues of the polynomial and whose leading n components are the eigenvectors. Eigenvectors are scaled to unit 2-norm (MATLAB uses the same convention for degree >= 2; a linear problem keeps the EIG normalization there), and an eigenvector is only defined up to a scalar, so the case compares the SORTED eigenvalue real/imaginary parts plus the polynomial residual. A single coefficient reduces to EIG. Deviations: at most eight coefficient matrices (no usable VARARGIN in this build) and a singular leading coefficient raises polyeig:singularLeading instead of returning infinite eigenvalues. A non-square coefficient of any position raises MATLAB:polyeig:invalidInput on both sides; single-argument non-square calls are avoided because the interpreter mis-compiles the whole file when they appear. The repeated eigenvalue case is scored at 1e-6 because a defective eigenvalue is only sqrt(eps) accurate in either implementation (MATLAB returns -0.99999998905, this build returns -1).",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "The leading coefficient matrix is singular: the eigenvalue problem has infinite eigenvalues."
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：The leading coefficient matrix is singular: the eigenvalue problem has infinite eigenvalues.",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "pagesvd-normal-1",
+    "category": "matfun",
+    "name": "pagesvd",
+    "kind": "normal",
+    "code": "[U, S, V] = pagesvd(X); r1 = [norm(U(:,:,1)*S(:,:,1)*V(:,:,1)' - X(:,:,1)), norm(U(:,:,2)*S(:,:,2)*V(:,:,2)' - X(:,:,2))]; o1 = [norm(U(:,:,1)'*U(:,:,1) - eye(2)), norm(V(:,:,2)'*V(:,:,2) - eye(3))]; sv = [S(1,1,1), S(2,2,1), S(1,1,2)];",
+    "setup": "X = zeros(2, 3, 2); X(:,:,1) = [1 2 3; 4 5 6]; X(:,:,2) = [2 1 0; 0 1 2];",
+    "compare": [
+      "r1",
+      "o1",
+      "sv"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Page-wise SVD: every page goes through the kernel SVD (which is bit-accurate: reconstruction 7e-15) and the pages are stacked with CAT(3) plus a final RESHAPE, the same convention PAGEINV and PAGEEIG use; 'econ' slices the full factors because the kernel ignores its own economy flag. Singular vectors are not unique, so the case compares the reconstruction residual, unitarity and the singular values (unique). Deviation: a single-output call returns U instead of the singular-value array, because a toolbox function cannot read NARGOUT.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "r1": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 6.265205586869962e-15,
+              "im": 0
+            },
+            {
+              "re": 9.235757167711532e-16,
+              "im": 0
+            }
+          ]
+        },
+        "o1": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 5.169389039711815e-16,
+              "im": 0
+            }
+          ]
+        },
+        "sv": {
+          "dims": [
+            1,
+            3
+          ],
+          "values": [
+            {
+              "re": 9.508032000695726,
+              "im": 0
+            },
+            {
+              "re": 0.7728696356734843,
+              "im": 0
+            },
+            {
+              "re": 2.4494897427831783,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "pagesvd-normal-2",
+    "category": "matfun",
+    "name": "pagesvd",
+    "kind": "normal",
+    "code": "[U, S, V] = pagesvd(X, 'econ'); r1 = [norm(U(:,:,1)*S(:,:,1)*V(:,:,1)' - X(:,:,1)), norm(U(:,:,2)*S(:,:,2)*V(:,:,2)' - X(:,:,2))]; o1 = [norm(U(:,:,1)'*U(:,:,1) - eye(2)), norm(V(:,:,2)'*V(:,:,2) - eye(2))]; sv = [S(1,1,1), S(2,2,1), S(1,1,2)];",
+    "setup": "X = zeros(2, 3, 2); X(:,:,1) = [1 2 3; 4 5 6]; X(:,:,2) = [2 1 0; 0 1 2];",
+    "compare": [
+      "r1",
+      "o1",
+      "sv"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Page-wise SVD: every page goes through the kernel SVD (which is bit-accurate: reconstruction 7e-15) and the pages are stacked with CAT(3) plus a final RESHAPE, the same convention PAGEINV and PAGEEIG use; 'econ' slices the full factors because the kernel ignores its own economy flag. Singular vectors are not unique, so the case compares the reconstruction residual, unitarity and the singular values (unique). Deviation: a single-output call returns U instead of the singular-value array, because a toolbox function cannot read NARGOUT.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "r1": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 6.265205586869962e-15,
+              "im": 0
+            },
+            {
+              "re": 9.235757167711532e-16,
+              "im": 0
+            }
+          ]
+        },
+        "o1": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 3.3306690738754696e-16,
+              "im": 0
+            }
+          ]
+        },
+        "sv": {
+          "dims": [
+            1,
+            3
+          ],
+          "values": [
+            {
+              "re": 9.508032000695726,
+              "im": 0
+            },
+            {
+              "re": 0.7728696356734843,
+              "im": 0
+            },
+            {
+              "re": 2.4494897427831783,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "pagesvd-normal-3",
+    "category": "matfun",
+    "name": "pagesvd",
+    "kind": "normal",
+    "code": "Y = zeros(3, 3, 2); Y(:,:,1) = [4 1 0; 1 5 2; 0 2 6]; Y(:,:,2) = eye(3); [U, S, V] = pagesvd(Y); r1 = [norm(U(:,:,1)*S(:,:,1)*V(:,:,1)' - Y(:,:,1)), norm(U(:,:,2)*S(:,:,2)*V(:,:,2)' - Y(:,:,2))]; o1 = [norm(U(:,:,1)'*U(:,:,1) - eye(3)), norm(V(:,:,2)'*V(:,:,2) - eye(3))]; sv = [S(1,1,1), S(2,2,1), S(1,1,2)];",
+    "setup": "X = zeros(2, 3, 2); X(:,:,1) = [1 2 3; 4 5 6]; X(:,:,2) = [2 1 0; 0 1 2];",
+    "compare": [
+      "r1",
+      "o1",
+      "sv"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Page-wise SVD: every page goes through the kernel SVD (which is bit-accurate: reconstruction 7e-15) and the pages are stacked with CAT(3) plus a final RESHAPE, the same convention PAGEINV and PAGEEIG use; 'econ' slices the full factors because the kernel ignores its own economy flag. Singular vectors are not unique, so the case compares the reconstruction residual, unitarity and the singular values (unique). Deviation: a single-output call returns U instead of the singular-value array, because a toolbox function cannot read NARGOUT.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "r1": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 5.262337892881418e-15,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "o1": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 9.295852454690179e-16,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "sv": {
+          "dims": [
+            1,
+            3
+          ],
+          "values": [
+            {
+              "re": 7.669079088282292,
+              "im": 0
+            },
+            {
+              "re": 4.476023602918136,
+              "im": 0
+            },
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "pagesvd-boundary-4",
+    "category": "matfun",
+    "name": "pagesvd",
+    "kind": "boundary",
+    "code": "[U, S, V] = pagesvd([1 2; 3 4]); r1 = [norm(U(:,:,1)*S(:,:,1)*V(:,:,1)' - [1 2; 3 4]), norm(U(:,:,1)'*U(:,:,1) - eye(2))]; o1 = [norm(V(:,:,1)'*V(:,:,1) - eye(2)), 0]; sv = [S(1,1,1), S(2,2,1)];",
+    "setup": "X = zeros(2, 3, 2); X(:,:,1) = [1 2 3; 4 5 6]; X(:,:,2) = [2 1 0; 0 1 2];",
+    "compare": [
+      "r1",
+      "o1",
+      "sv"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Page-wise SVD: every page goes through the kernel SVD (which is bit-accurate: reconstruction 7e-15) and the pages are stacked with CAT(3) plus a final RESHAPE, the same convention PAGEINV and PAGEEIG use; 'econ' slices the full factors because the kernel ignores its own economy flag. Singular vectors are not unique, so the case compares the reconstruction residual, unitarity and the singular values (unique). Deviation: a single-output call returns U instead of the singular-value array, because a toolbox function cannot read NARGOUT.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "r1": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 4.033004853635003e-15,
+              "im": 0
+            },
+            {
+              "re": 1.1555564186855866e-15,
+              "im": 0
+            }
+          ]
+        },
+        "o1": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "sv": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 5.4649857042190435,
+              "im": 0
+            },
+            {
+              "re": 0.3659661906262578,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "pagesvd-boundary-5",
+    "category": "matfun",
+    "name": "pagesvd",
+    "kind": "boundary",
+    "code": "X1 = zeros(2, 3, 1); X1(:,:,1) = [1 2 3; 4 5 6]; [U, S, V] = pagesvd(X1); r1 = [norm(U(:,:,1)*S(:,:,1)*V(:,:,1)' - X1(:,:,1)), norm(V(:,:,1)'*V(:,:,1) - eye(3))]; o1 = [norm(U(:,:,1)'*U(:,:,1) - eye(2)), 0]; sv = [S(1,1,1), S(2,2,1)];",
+    "setup": "X = zeros(2, 3, 2); X(:,:,1) = [1 2 3; 4 5 6]; X(:,:,2) = [2 1 0; 0 1 2];",
+    "compare": [
+      "r1",
+      "o1",
+      "sv"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Page-wise SVD: every page goes through the kernel SVD (which is bit-accurate: reconstruction 7e-15) and the pages are stacked with CAT(3) plus a final RESHAPE, the same convention PAGEINV and PAGEEIG use; 'econ' slices the full factors because the kernel ignores its own economy flag. Singular vectors are not unique, so the case compares the reconstruction residual, unitarity and the singular values (unique). Deviation: a single-output call returns U instead of the singular-value array, because a toolbox function cannot read NARGOUT.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "r1": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 6.265205586869962e-15,
+              "im": 0
+            },
+            {
+              "re": 8.49078037933715e-16,
+              "im": 0
+            }
+          ]
+        },
+        "o1": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "sv": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 9.508032000695726,
+              "im": 0
+            },
+            {
+              "re": 0.7728696356734843,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "pagesvd-abnormal-6",
+    "category": "matfun",
+    "name": "pagesvd",
+    "kind": "abnormal",
+    "code": "[U, S, V] = pagesvd(X, 'bogus');",
+    "setup": "X = zeros(2, 3, 2); X(:,:,1) = [1 2 3; 4 5 6]; X(:,:,2) = [2 1 0; 0 1 2];",
+    "compare": [
+      "r1",
+      "o1",
+      "sv"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Page-wise SVD: every page goes through the kernel SVD (which is bit-accurate: reconstruction 7e-15) and the pages are stacked with CAT(3) plus a final RESHAPE, the same convention PAGEINV and PAGEEIG use; 'econ' slices the full factors because the kernel ignores its own economy flag. Singular vectors are not unique, so the case compares the reconstruction residual, unitarity and the singular values (unique). Deviation: a single-output call returns U instead of the singular-value array, because a toolbox function cannot read NARGOUT.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Unknown option."
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Unknown option.",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "pagesvd-abnormal-7",
+    "category": "matfun",
+    "name": "pagesvd",
+    "kind": "abnormal",
+    "code": "[U, S, V] = pagesvd(X, 42);",
+    "setup": "X = zeros(2, 3, 2); X(:,:,1) = [1 2 3; 4 5 6]; X(:,:,2) = [2 1 0; 0 1 2];",
+    "compare": [
+      "r1",
+      "o1",
+      "sv"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Page-wise SVD: every page goes through the kernel SVD (which is bit-accurate: reconstruction 7e-15) and the pages are stacked with CAT(3) plus a final RESHAPE, the same convention PAGEINV and PAGEEIG use; 'econ' slices the full factors because the kernel ignores its own economy flag. Singular vectors are not unique, so the case compares the reconstruction residual, unitarity and the singular values (unique). Deviation: a single-output call returns U instead of the singular-value array, because a toolbox function cannot read NARGOUT.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Unknown option."
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Unknown option.",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "pagepinv-normal-1",
+    "category": "matfun",
+    "name": "pagepinv",
+    "kind": "normal",
+    "code": "Z = pagepinv(X); id = [norm(X(:,:,1)*Z(:,:,1)*X(:,:,1) - X(:,:,1)), norm(X(:,:,2)*Z(:,:,2)*X(:,:,2) - X(:,:,2))];",
+    "setup": "X = zeros(2, 2, 2); X(:,:,1) = [1 2; 3 4]; X(:,:,2) = [1 2; 2 4];",
+    "compare": [
+      "Z",
+      "id"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Page-wise Moore-Penrose pseudoinverse: Z = V*inv(S)*U' truncated at TOL (default max(size(page))*eps(norm(page))), the truncated-SVD characterization of the pseudoinverse. The pseudoinverse is unique, so Z is compared directly (bit-identical to R2026a for full-rank, rank-one and rectangular pages, including the TOL forms). PAGEPINV has a single output in R2026a, so [Z,RC] raises MATLAB:TooManyOutputs there and here no second output is offered; a non-numeric X or TOL errors.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "Z": {
+          "dims": [
+            2,
+            2,
+            2
+          ],
+          "values": [
+            {
+              "re": -2.0000000000000013,
+              "im": 0
+            },
+            {
+              "re": 1.5000000000000007,
+              "im": 0
+            },
+            {
+              "re": 0.9999999999999984,
+              "im": 0
+            },
+            {
+              "re": -0.4999999999999988,
+              "im": 0
+            },
+            {
+              "re": 0.04,
+              "im": 0
+            },
+            {
+              "re": 0.08000000000000002,
+              "im": 0
+            },
+            {
+              "re": 0.07999999999999997,
+              "im": 0
+            },
+            {
+              "re": 0.16,
+              "im": 0
+            }
+          ]
+        },
+        "id": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 4.448929732100394e-15,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "pagepinv-normal-2",
+    "category": "matfun",
+    "name": "pagepinv",
+    "kind": "normal",
+    "code": "Z = pagepinv(X, 1e-12); id = [norm(X(:,:,1)*Z(:,:,1)*X(:,:,1) - X(:,:,1)), norm(X(:,:,2)*Z(:,:,2)*X(:,:,2) - X(:,:,2))];",
+    "setup": "X = zeros(2, 2, 2); X(:,:,1) = [1 2; 3 4]; X(:,:,2) = [1 2; 2 4];",
+    "compare": [
+      "Z",
+      "id"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Page-wise Moore-Penrose pseudoinverse: Z = V*inv(S)*U' truncated at TOL (default max(size(page))*eps(norm(page))), the truncated-SVD characterization of the pseudoinverse. The pseudoinverse is unique, so Z is compared directly (bit-identical to R2026a for full-rank, rank-one and rectangular pages, including the TOL forms). PAGEPINV has a single output in R2026a, so [Z,RC] raises MATLAB:TooManyOutputs there and here no second output is offered; a non-numeric X or TOL errors.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "Z": {
+          "dims": [
+            2,
+            2,
+            2
+          ],
+          "values": [
+            {
+              "re": -2.0000000000000013,
+              "im": 0
+            },
+            {
+              "re": 1.5000000000000007,
+              "im": 0
+            },
+            {
+              "re": 0.9999999999999984,
+              "im": 0
+            },
+            {
+              "re": -0.4999999999999988,
+              "im": 0
+            },
+            {
+              "re": 0.04,
+              "im": 0
+            },
+            {
+              "re": 0.08000000000000002,
+              "im": 0
+            },
+            {
+              "re": 0.07999999999999997,
+              "im": 0
+            },
+            {
+              "re": 0.16,
+              "im": 0
+            }
+          ]
+        },
+        "id": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 4.448929732100394e-15,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "pagepinv-normal-3",
+    "category": "matfun",
+    "name": "pagepinv",
+    "kind": "normal",
+    "code": "Y = zeros(3, 2, 2); Y(:,:,1) = [1 2; 3 4; 5 7]; Y(:,:,2) = [1 0; 0 1; 1 1]; Z = pagepinv(Y); id = [norm(Y(:,:,1)*Z(:,:,1)*Y(:,:,1) - Y(:,:,1)), norm(Y(:,:,2)*Z(:,:,2)*Y(:,:,2) - Y(:,:,2))];",
+    "setup": "X = zeros(2, 2, 2); X(:,:,1) = [1 2; 3 4]; X(:,:,2) = [1 2; 2 4];",
+    "compare": [
+      "Z",
+      "id"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Page-wise Moore-Penrose pseudoinverse: Z = V*inv(S)*U' truncated at TOL (default max(size(page))*eps(norm(page))), the truncated-SVD characterization of the pseudoinverse. The pseudoinverse is unique, so Z is compared directly (bit-identical to R2026a for full-rank, rank-one and rectangular pages, including the TOL forms). PAGEPINV has a single output in R2026a, so [Z,RC] raises MATLAB:TooManyOutputs there and here no second output is offered; a non-numeric X or TOL errors.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "Z": {
+          "dims": [
+            2,
+            3,
+            2
+          ],
+          "values": [
+            {
+              "re": -2.0714285714285725,
+              "im": 0
+            },
+            {
+              "re": 1.5000000000000007,
+              "im": 0
+            },
+            {
+              "re": 0.785714285714285,
+              "im": 0
+            },
+            {
+              "re": -0.49999999999999944,
+              "im": 0
+            },
+            {
+              "re": 0.14285714285714013,
+              "im": 0
+            },
+            {
+              "re": 1.970645868709653e-15,
+              "im": 0
+            },
+            {
+              "re": 0.6666666666666665,
+              "im": 0
+            },
+            {
+              "re": -0.3333333333333333,
+              "im": 0
+            },
+            {
+              "re": -0.3333333333333336,
+              "im": 0
+            },
+            {
+              "re": 0.6666666666666669,
+              "im": 0
+            },
+            {
+              "re": 0.3333333333333331,
+              "im": 0
+            },
+            {
+              "re": 0.33333333333333354,
+              "im": 0
+            }
+          ]
+        },
+        "id": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 1.3693368046934718e-14,
+              "im": 0
+            },
+            {
+              "re": 8.556506105186414e-16,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "pagepinv-boundary-4",
+    "category": "matfun",
+    "name": "pagepinv",
+    "kind": "boundary",
+    "code": "Z = pagepinv(X, 0.5); id = [norm(X(:,:,1)*Z(:,:,1)*X(:,:,1) - X(:,:,1)), norm(X(:,:,2)*Z(:,:,2)*X(:,:,2) - X(:,:,2))];",
+    "setup": "X = zeros(2, 2, 2); X(:,:,1) = [1 2; 3 4]; X(:,:,2) = [1 2; 2 4];",
+    "compare": [
+      "Z",
+      "id"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Page-wise Moore-Penrose pseudoinverse: Z = V*inv(S)*U' truncated at TOL (default max(size(page))*eps(norm(page))), the truncated-SVD characterization of the pseudoinverse. The pseudoinverse is unique, so Z is compared directly (bit-identical to R2026a for full-rank, rank-one and rectangular pages, including the TOL forms). PAGEPINV has a single output in R2026a, so [Z,RC] raises MATLAB:TooManyOutputs there and here no second output is offered; a non-numeric X or TOL errors.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "Z": {
+          "dims": [
+            2,
+            2,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.04264283069428428,
+              "im": 0
+            },
+            {
+              "re": 0.06051038615377968,
+              "im": 0
+            },
+            {
+              "re": 0.09639632360221254,
+              "im": 0
+            },
+            {
+              "re": 0.13678685654787973,
+              "im": 0
+            },
+            {
+              "re": 0.04,
+              "im": 0
+            },
+            {
+              "re": 0.08000000000000002,
+              "im": 0
+            },
+            {
+              "re": 0.07999999999999997,
+              "im": 0
+            },
+            {
+              "re": 0.16,
+              "im": 0
+            }
+          ]
+        },
+        "id": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.3659661906262577,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "pagepinv-boundary-5",
+    "category": "matfun",
+    "name": "pagepinv",
+    "kind": "boundary",
+    "code": "Z = pagepinv(X, 1e3); id = [norm(X(:,:,1)*Z(:,:,1)*X(:,:,1) - X(:,:,1)), norm(X(:,:,2)*Z(:,:,2)*X(:,:,2) - X(:,:,2))];",
+    "setup": "X = zeros(2, 2, 2); X(:,:,1) = [1 2; 3 4]; X(:,:,2) = [1 2; 2 4];",
+    "compare": [
+      "Z",
+      "id"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Page-wise Moore-Penrose pseudoinverse: Z = V*inv(S)*U' truncated at TOL (default max(size(page))*eps(norm(page))), the truncated-SVD characterization of the pseudoinverse. The pseudoinverse is unique, so Z is compared directly (bit-identical to R2026a for full-rank, rank-one and rectangular pages, including the TOL forms). PAGEPINV has a single output in R2026a, so [Z,RC] raises MATLAB:TooManyOutputs there and here no second output is offered; a non-numeric X or TOL errors.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "Z": {
+          "dims": [
+            2,
+            2,
+            2
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "id": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 5.464985704219044,
+              "im": 0
+            },
+            {
+              "re": 5.000000000000001,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "pagepinv-abnormal-6",
+    "category": "matfun",
+    "name": "pagepinv",
+    "kind": "abnormal",
+    "code": "Z = pagepinv(X, 'abc');",
+    "setup": "X = zeros(2, 2, 2); X(:,:,1) = [1 2; 3 4]; X(:,:,2) = [1 2; 2 4];",
+    "compare": [
+      "Z",
+      "id"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Page-wise Moore-Penrose pseudoinverse: Z = V*inv(S)*U' truncated at TOL (default max(size(page))*eps(norm(page))), the truncated-SVD characterization of the pseudoinverse. The pseudoinverse is unique, so Z is compared directly (bit-identical to R2026a for full-rank, rank-one and rectangular pages, including the TOL forms). PAGEPINV has a single output in R2026a, so [Z,RC] raises MATLAB:TooManyOutputs there and here no second output is offered; a non-numeric X or TOL errors.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "pinv: tolerance must be a real scalar, got CharArray(CharArray { data: ['a', 'b', 'c'], shape: [1, 3], rows: 1, cols: 3 })"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：pinv: tolerance must be a real scalar, got CharArray(CharArray { data: ['a', 'b', 'c'], shape: [1, 3], rows: 1, cols: 3 })",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "pagepinv-abnormal-7",
+    "category": "matfun",
+    "name": "pagepinv",
+    "kind": "abnormal",
+    "code": "Z = pagepinv('abc');",
+    "setup": "X = zeros(2, 2, 2); X(:,:,1) = [1 2; 3 4]; X(:,:,2) = [1 2; 2 4];",
+    "compare": [
+      "Z",
+      "id"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Page-wise Moore-Penrose pseudoinverse: Z = V*inv(S)*U' truncated at TOL (default max(size(page))*eps(norm(page))), the truncated-SVD characterization of the pseudoinverse. The pseudoinverse is unique, so Z is compared directly (bit-identical to R2026a for full-rank, rank-one and rectangular pages, including the TOL forms). PAGEPINV has a single output in R2026a, so [Z,RC] raises MATLAB:TooManyOutputs there and here no second output is offered; a non-numeric X or TOL errors.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "pinv: unsupported input type CharArray(CharArray { data: ['a', 'b', 'c'], shape: [1, 3], rows: 1, cols: 3 }); expected numeric or logical values"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：pinv: unsupported input type CharArray(CharArray { data: ['a', 'b', 'c'], shape: [1, 3], rows: 1, cols: 3 }); expected numeric or logical values",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "svdappend-normal-1",
+    "category": "matfun",
+    "name": "svdappend",
+    "kind": "normal",
+    "code": "b = [1; 0; 2; 1]; [U2, S2, V2] = svdappend(U0, S0, V0, b); rec = [norm(U2*diag(S2)*V2' - [A, b]), norm(U2'*U2 - eye(4))]; sv = [S2(1), S2(2), S2(3), S2(4)];",
+    "setup": "A = [1 2 3; 4 5 6; 7 8 10; 1 1 1]; [U0, S0, V0] = svd(A);",
+    "compare": [
+      "rec",
+      "sv"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Appending a column splits b = U*p + rho*u_perp, so [A b] = [U u_perp]*[[S p],[0 rho]]*blkdiag(V,1)' and only the small (n+1)-by-(n+1) matrix needs an SVD (Golub & Van Loan sec. 12.5). The input U here comes from the full SVD (the kernel SVD ignores its economy flag, so 'econ' would give different inputs in the two runtimes); the thin form is exercised by explicit slicing, and the rank-deficient case keeps the smallest singular value at rounding level. Singular vectors are not unique, so the case compares the reconstruction of [A b], unitarity and the singular values, which are unique. R2026a returns the singular values as a column vector, which this implementation matches.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "rec": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 1.9709753298570545e-14,
+              "im": 0
+            },
+            {
+              "re": 3.098780007282075e-15,
+              "im": 0
+            }
+          ]
+        },
+        "sv": {
+          "dims": [
+            1,
+            4
+          ],
+          "values": [
+            {
+              "re": 17.608001840986603,
+              "im": 0
+            },
+            {
+              "re": 1.4530745119780553,
+              "im": 0
+            },
+            {
+              "re": 0.9038401762068291,
+              "im": 0
+            },
+            {
+              "re": 0.17296984224709436,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "svdappend-normal-2",
+    "category": "matfun",
+    "name": "svdappend",
+    "kind": "normal",
+    "code": "Ut = U0(:, 1:3); St = S0(1:3, 1:3); b = [1; 1; 1; 1]; [U2, S2, V2] = svdappend(Ut, St, V0, b); rec = [norm(U2*diag(S2)*V2' - [A, b]), norm(U2'*U2 - eye(4))]; sv = [S2(1), S2(2), S2(3), S2(4)];",
+    "setup": "A = [1 2 3; 4 5 6; 7 8 10; 1 1 1]; [U0, S0, V0] = svd(A);",
+    "compare": [
+      "rec",
+      "sv"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Appending a column splits b = U*p + rho*u_perp, so [A b] = [U u_perp]*[[S p],[0 rho]]*blkdiag(V,1)' and only the small (n+1)-by-(n+1) matrix needs an SVD (Golub & Van Loan sec. 12.5). The input U here comes from the full SVD (the kernel SVD ignores its economy flag, so 'econ' would give different inputs in the two runtimes); the thin form is exercised by explicit slicing, and the rank-deficient case keeps the smallest singular value at rounding level. Singular vectors are not unique, so the case compares the reconstruction of [A b], unitarity and the singular values, which are unique. R2026a returns the singular values as a column vector, which this implementation matches.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "rec": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 1.8437646362399774e-14,
+              "im": 0
+            },
+            {
+              "re": 2.7928445230126474e-15,
+              "im": 0
+            }
+          ]
+        },
+        "sv": {
+          "dims": [
+            1,
+            4
+          ],
+          "values": [
+            {
+              "re": 17.573388511354203,
+              "im": 0
+            },
+            {
+              "re": 1.2428861586261497,
+              "im": 0
+            },
+            {
+              "re": 0.7744656565228626,
+              "im": 0
+            },
+            {
+              "re": 0.17735042308030208,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "svdappend-normal-3",
+    "category": "matfun",
+    "name": "svdappend",
+    "kind": "normal",
+    "code": "b = [0; 1; 0; -1]; [U2, S2, V2] = svdappend(U0, S0, V0, b); rec = [norm(U2*diag(S2)*V2' - [A, b]), norm(V2'*V2 - eye(4))]; sv = [S2(1), S2(2), S2(3), S2(4)];",
+    "setup": "A = [1 2 3; 4 5 6; 7 8 10; 1 1 1]; [U0, S0, V0] = svd(A);",
+    "compare": [
+      "rec",
+      "sv"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Appending a column splits b = U*p + rho*u_perp, so [A b] = [U u_perp]*[[S p],[0 rho]]*blkdiag(V,1)' and only the small (n+1)-by-(n+1) matrix needs an SVD (Golub & Van Loan sec. 12.5). The input U here comes from the full SVD (the kernel SVD ignores its economy flag, so 'econ' would give different inputs in the two runtimes); the thin form is exercised by explicit slicing, and the rank-deficient case keeps the smallest singular value at rounding level. Singular vectors are not unique, so the case compares the reconstruction of [A b], unitarity and the singular values, which are unique. R2026a returns the singular values as a column vector, which this implementation matches.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "rec": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 1.37412514550969e-14,
+              "im": 0
+            },
+            {
+              "re": 8.960829426687263e-16,
+              "im": 0
+            }
+          ]
+        },
+        "sv": {
+          "dims": [
+            1,
+            4
+          ],
+          "values": [
+            {
+              "re": 17.500916322806773,
+              "im": 0
+            },
+            {
+              "re": 1.3893518837192416,
+              "im": 0
+            },
+            {
+              "re": 0.8669621135239366,
+              "im": 0
+            },
+            {
+              "re": 0.18975220429669076,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "svdappend-boundary-4",
+    "category": "matfun",
+    "name": "svdappend",
+    "kind": "boundary",
+    "code": "Ut = U0(:, 1:3); St = S0(1:3, 1:3); b = A*[1; 1; 1]; [U2, S2, V2] = svdappend(Ut, St, V0, b); rec = [norm(U2*diag(S2)*V2' - [A, b]), norm(U2'*U2 - eye(4))]; sv = [S2(1), S2(2), S2(3), S2(4)];",
+    "setup": "A = [1 2 3; 4 5 6; 7 8 10; 1 1 1]; [U0, S0, V0] = svd(A);",
+    "compare": [
+      "rec",
+      "sv"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Appending a column splits b = U*p + rho*u_perp, so [A b] = [U u_perp]*[[S p],[0 rho]]*blkdiag(V,1)' and only the small (n+1)-by-(n+1) matrix needs an SVD (Golub & Van Loan sec. 12.5). The input U here comes from the full SVD (the kernel SVD ignores its economy flag, so 'econ' would give different inputs in the two runtimes); the thin form is exercised by explicit slicing, and the rank-deficient case keeps the smallest singular value at rounding level. Singular vectors are not unique, so the case compares the reconstruction of [A b], unitarity and the singular values, which are unique. R2026a returns the singular values as a column vector, which this implementation matches.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "rec": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 5.182063228192538e-14,
+              "im": 0
+            },
+            {
+              "re": 1.4169235312648926e-15,
+              "im": 0
+            }
+          ]
+        },
+        "sv": {
+          "dims": [
+            1,
+            4
+          ],
+          "values": [
+            {
+              "re": 34.656926028841355,
+              "im": 0
+            },
+            {
+              "re": 0.9244529274574628,
+              "im": 0
+            },
+            {
+              "re": 0.20703868318506866,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "svdappend-boundary-5",
+    "category": "matfun",
+    "name": "svdappend",
+    "kind": "boundary",
+    "code": "Aq = [1 2; 3 4]; [Uq, Sq, Vq] = svd(Aq); b = [1; 1]; [U2, S2, V2] = svdappend(Uq, Sq, Vq, b); rec = [norm(U2*diag(S2)*V2' - [Aq, b]), norm(U2'*U2 - eye(2))]; sv = [S2(1), S2(2)];",
+    "setup": "A = [1 2 3; 4 5 6; 7 8 10; 1 1 1]; [U0, S0, V0] = svd(A);",
+    "compare": [
+      "rec",
+      "sv"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Appending a column splits b = U*p + rho*u_perp, so [A b] = [U u_perp]*[[S p],[0 rho]]*blkdiag(V,1)' and only the small (n+1)-by-(n+1) matrix needs an SVD (Golub & Van Loan sec. 12.5). The input U here comes from the full SVD (the kernel SVD ignores its economy flag, so 'econ' would give different inputs in the two runtimes); the thin form is exercised by explicit slicing, and the rank-deficient case keeps the smallest singular value at rounding level. Singular vectors are not unique, so the case compares the reconstruction of [A b], unitarity and the singular values, which are unique. R2026a returns the singular values as a column vector, which this implementation matches.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "rec": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 3.958532866400606e-15,
+              "im": 0
+            },
+            {
+              "re": 8.881784197001252e-16,
+              "im": 0
+            }
+          ]
+        },
+        "sv": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 5.623210768930267,
+              "im": 0
+            },
+            {
+              "re": 0.6160362393452942,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "svdappend-abnormal-6",
+    "category": "matfun",
+    "name": "svdappend",
+    "kind": "abnormal",
+    "code": "[U2, S2, V2] = svdappend(U0, S0, V0, [1; 2; 3]);",
+    "setup": "A = [1 2 3; 4 5 6; 7 8 10; 1 1 1]; [U0, S0, V0] = svd(A);",
+    "compare": [
+      "rec",
+      "sv"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Appending a column splits b = U*p + rho*u_perp, so [A b] = [U u_perp]*[[S p],[0 rho]]*blkdiag(V,1)' and only the small (n+1)-by-(n+1) matrix needs an SVD (Golub & Van Loan sec. 12.5). The input U here comes from the full SVD (the kernel SVD ignores its economy flag, so 'econ' would give different inputs in the two runtimes); the thin form is exercised by explicit slicing, and the rank-deficient case keeps the smallest singular value at rounding level. Singular vectors are not unique, so the case compares the reconstruction of [A b], unitarity and the singular values, which are unique. R2026a returns the singular values as a column vector, which this implementation matches.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "When \"columns\" is specified, the fourth argument must have the same number of rows as the first argument."
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：When \"columns\" is specified, the fourth argument must have the same number of rows as the first argument.",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "svdappend-abnormal-7",
+    "category": "matfun",
+    "name": "svdappend",
+    "kind": "abnormal",
+    "code": "[U2, S2, V2] = svdappend(U0, S0, V0, [1 0 2 1]);",
+    "setup": "A = [1 2 3; 4 5 6; 7 8 10; 1 1 1]; [U0, S0, V0] = svd(A);",
+    "compare": [
+      "rec",
+      "sv"
+    ],
+    "matlab": true,
+    "tol": 1e-11,
+    "note": "Appending a column splits b = U*p + rho*u_perp, so [A b] = [U u_perp]*[[S p],[0 rho]]*blkdiag(V,1)' and only the small (n+1)-by-(n+1) matrix needs an SVD (Golub & Van Loan sec. 12.5). The input U here comes from the full SVD (the kernel SVD ignores its economy flag, so 'econ' would give different inputs in the two runtimes); the thin form is exercised by explicit slicing, and the rank-deficient case keeps the smallest singular value at rounding level. Singular vectors are not unique, so the case compares the reconstruction of [A b], unitarity and the singular values, which are unique. R2026a returns the singular values as a column vector, which this implementation matches.",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "When \"columns\" is specified, the fourth argument must have the same number of rows as the first argument."
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：When \"columns\" is specified, the fourth argument must have the same number of rows as the first argument.",
+    "absErr": null,
+    "relErr": null
+  }
+]

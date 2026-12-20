@@ -1,0 +1,14 @@
+SH2BEGIN
+P1_empty_literal before class=double size=[0  0] numel=0
+P1_empty_literal after class=struct size=[1  1] numel=1 isfield_a=1 fields=[a]
+P2_zeros00 before class=double size=[0  0] numel=0
+P2_zeros00 after class=struct size=[1  1] numel=1 isfield_a=1 fields=[a]
+P3_zeros03 before class=double size=[0  3] numel=0
+P3_zeros03 after class=struct size=[1  1] numel=1 isfield_a=1 fields=[a]
+P4_empty_char before class=char size=[0  0] numel=0
+P4_empty_char after class=struct size=[1  1] numel=1 isfield_a=1 fields=[a]
+P5_empty_cell before class=cell size=[0  0] numel=0
+P5_empty_cell after class=struct size=[1  1] numel=1 isfield_a=1 fields=[a]
+P6_nested_root before class=double size=[0  3]
+P6_nested_root after class=struct size=[1  1] inner_class=struct inner_size=[1  1]
+SH2END

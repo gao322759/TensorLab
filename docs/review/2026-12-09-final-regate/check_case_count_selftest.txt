@@ -1,0 +1,67 @@
+﻿check_case_count.ps1 self-test  at=2026-12-09 04:39:20.638
+SCRIPT=F:\软件开发\TensorLab\docs\review\2026-12-09-final-regate\check_case_count.ps1  BYTES=6161
+
+==== CASE1 REAL elfun 200, expect PASS ====
+CASECOUNT LOG_EXISTS=PASS | observed=F:\软件开发\TensorLab\docs\review\2026-12-09-p0-elfun-3\probes\TL_ELFUN3_FINAL_FULL.out.txt | expected=file present
+CASECOUNT SUMMARY_PRESENT=PASS | observed=200 passed, 0 failed, 0 timeout, 0 crash, 0 warn, 0 known, 0 known-case, 0 skipped | expected=one summary line
+CASECOUNT SUMMARY_NONZERO=PASS | observed=buckets_sum=200 | expected=> 0 (all-zero means nothing was judged)
+CASECOUNT PASSED_POSITIVE=PASS | observed=passed=200 | expected=> 0
+CASECOUNT DECLARED_CASES=PASS | observed=declared=200 | expected=> 0
+CASECOUNT BATCH_TOTAL_EQ_DECL=PASS | observed=batch_sum=200 chunks=1 | expected=== declared 200
+CASECOUNT PASSED_LE_DECLARED=PASS | observed=passed=200 declared=200 | expected=passed <= declared
+CASECOUNT EXPECTED_PASSED=PASS | observed=passed=200 | expected=== 200
+CASECOUNT EXPECTED_CASES=PASS | observed=declared=200 | expected=== 200
+CASECOUNT_VERDICT=PASS
+SCRIPT_EXIT=0
+
+==== CASE2 REAL elfun 198, expect PASS ====
+CASECOUNT LOG_EXISTS=PASS | observed=F:\软件开发\TensorLab\docs\review\2026-12-09-p0-elfun-3\probes\TL_ELFUN3_BASELINE.out.txt | expected=file present
+CASECOUNT SUMMARY_PRESENT=PASS | observed=198 passed, 0 failed, 0 timeout, 0 crash, 0 warn, 0 known, 0 known-case, 0 skipped | expected=one summary line
+CASECOUNT SUMMARY_NONZERO=PASS | observed=buckets_sum=198 | expected=> 0 (all-zero means nothing was judged)
+CASECOUNT PASSED_POSITIVE=PASS | observed=passed=198 | expected=> 0
+CASECOUNT DECLARED_CASES=PASS | observed=declared=198 | expected=> 0
+CASECOUNT BATCH_TOTAL_EQ_DECL=PASS | observed=batch_sum=198 chunks=1 | expected=== declared 198
+CASECOUNT PASSED_LE_DECLARED=PASS | observed=passed=198 declared=198 | expected=passed <= declared
+CASECOUNT EXPECTED_PASSED=PASS | observed=passed=198 | expected=== 198
+CASECOUNT EXPECTED_CASES=PASS | observed=declared=198 | expected=== 198
+CASECOUNT_VERDICT=PASS
+SCRIPT_EXIT=0
+
+==== CASE3 NEG empty-run shape (0 cases/0 passed, no batch), expect FAIL ====
+CASECOUNT LOG_EXISTS=PASS | observed=F:\软件开发\TensorLab\.tmp\ccprobe\neg1_empty.out.txt | expected=file present
+CASECOUNT SUMMARY_PRESENT=PASS | observed=0 passed, 0 failed, 0 timeout, 0 crash, 0 warn, 0 known, 0 known-case, 0 skipped | expected=one summary line
+CASECOUNT SUMMARY_NONZERO=FAIL | observed=buckets_sum=0 | expected=> 0 (all-zero means nothing was judged)
+CASECOUNT PASSED_POSITIVE=FAIL | observed=passed=0 | expected=> 0
+CASECOUNT DECLARED_CASES=FAIL | observed=declared=0 | expected=> 0
+CASECOUNT BATCH_TOTAL_EQ_DECL=FAIL | observed=no batch line | expected=sum of chunks == 0
+CASECOUNT PASSED_LE_DECLARED=PASS | observed=passed=0 declared=0 | expected=passed <= declared
+CASECOUNT EXPECTED_PASSED=FAIL | observed=passed=0 | expected=== 200
+CASECOUNT EXPECTED_CASES=FAIL | observed=declared=0 | expected=== 200
+CASECOUNT_VERDICT=FAIL (6 item(s) failed)
+SCRIPT_EXIT=1
+
+==== CASE4 NEG declared 198 vs passed 200, WITH expected, expect FAIL ====
+CASECOUNT LOG_EXISTS=PASS | observed=F:\软件开发\TensorLab\.tmp\ccprobe\neg2_mismatch.out.txt | expected=file present
+CASECOUNT SUMMARY_PRESENT=PASS | observed=200 passed, 0 failed, 0 timeout, 0 crash, 0 warn, 0 known, 0 known-case, 0 skipped | expected=one summary line
+CASECOUNT SUMMARY_NONZERO=PASS | observed=buckets_sum=200 | expected=> 0 (all-zero means nothing was judged)
+CASECOUNT PASSED_POSITIVE=PASS | observed=passed=200 | expected=> 0
+CASECOUNT DECLARED_CASES=PASS | observed=declared=198 | expected=> 0
+CASECOUNT BATCH_TOTAL_EQ_DECL=PASS | observed=batch_sum=198 chunks=1 | expected=== declared 198
+CASECOUNT PASSED_LE_DECLARED=FAIL | observed=passed=200 declared=198 | expected=passed <= declared
+CASECOUNT EXPECTED_PASSED=PASS | observed=passed=200 | expected=== 200
+CASECOUNT EXPECTED_CASES=FAIL | observed=declared=198 | expected=== 200
+CASECOUNT_VERDICT=FAIL (2 item(s) failed)
+SCRIPT_EXIT=1
+
+==== CASE5 NEG declared 198 vs passed 200, NO expected supplied, expect FAIL via PASSED_LE_DECLARED ====
+CASECOUNT LOG_EXISTS=PASS | observed=F:\软件开发\TensorLab\.tmp\ccprobe\neg2_mismatch.out.txt | expected=file present
+CASECOUNT SUMMARY_PRESENT=PASS | observed=200 passed, 0 failed, 0 timeout, 0 crash, 0 warn, 0 known, 0 known-case, 0 skipped | expected=one summary line
+CASECOUNT SUMMARY_NONZERO=PASS | observed=buckets_sum=200 | expected=> 0 (all-zero means nothing was judged)
+CASECOUNT PASSED_POSITIVE=PASS | observed=passed=200 | expected=> 0
+CASECOUNT DECLARED_CASES=PASS | observed=declared=198 | expected=> 0
+CASECOUNT BATCH_TOTAL_EQ_DECL=PASS | observed=batch_sum=198 chunks=1 | expected=== declared 198
+CASECOUNT PASSED_LE_DECLARED=FAIL | observed=passed=200 declared=198 | expected=passed <= declared
+CASECOUNT EXPECTED_PASSED=SKIPPED | observed=not supplied | expected=n/a
+CASECOUNT EXPECTED_CASES=SKIPPED | observed=not supplied | expected=n/a
+CASECOUNT_VERDICT=FAIL (1 item(s) failed)
+SCRIPT_EXIT=1

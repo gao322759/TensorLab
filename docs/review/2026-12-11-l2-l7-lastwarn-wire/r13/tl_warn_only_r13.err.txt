@@ -1,0 +1,7 @@
+Warning: first message
+Warning: visible text
+Warning: boom text
+Warning: plain warn after single-arg error
+Warning: after restore
+Warning: visible again
+[VM 63.0 ms]

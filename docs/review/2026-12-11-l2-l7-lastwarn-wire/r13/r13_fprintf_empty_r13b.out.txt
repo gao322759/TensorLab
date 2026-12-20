@@ -1,0 +1,6 @@
+BEGIN fprintf_empty
+T1|[]
+T2|ERR|id=RunMat:fprintf:InvalidFormat
+T3|msg_len=0|id_len=0|class_m=char|class_id=char
+T4|ERR|id=RunMat:fprintf:InvalidFormat
+END fprintf_empty

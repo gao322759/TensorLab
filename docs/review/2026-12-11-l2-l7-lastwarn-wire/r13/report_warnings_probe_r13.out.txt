@@ -1,0 +1,8 @@
+BEGIN report_warnings_probe
+TLVER|0.6.2
+Warning: display-msg-one
+identifier: rp:disp
+MARK|D1|ISSUED
+MARK|S1|ISSUED
+MARK|A1|THROW|id=rp:err
+END report_warnings_probe

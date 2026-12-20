@@ -1,0 +1,26 @@
+# ruler_old=tally_oldgap.ps1 (4,945 B / 55D3E9AE...) replicating the pre-fix gap rule
+# ruler_new=verify_post.ps1 (10,587 B / CF2C95FB...) post-fix
+# object=TL_D0286B78_pre_*.stdout.bin (patched build, 21 cells; NOT an acceptance object)
+case	mode	old_lead	old_gap	old_trail	old_verdict	new_lead	new_gap	new_trail	new_verdict	changed
+s01_scalar	compact(mc)	0	0	0	MATCH_JUDGED	0	0	0	MATCH_JUDGED	no
+s01_scalar	loose(m0)	1	1	1	MATCH_JUDGED	1	0	1	GAP_NOT_JUDGED	YES
+s01_scalar	loose(ml)	1	1	1	MATCH_JUDGED	1	0	1	GAP_NOT_JUDGED	YES
+s02_mat2	compact(mc)	0	0	0	MATCH_JUDGED	0	0	0	MATCH_JUDGED	no
+s02_mat2	loose(m0)	1	1	1	MATCH_JUDGED	1	1	1	MATCH_JUDGED	no
+s02_mat2	loose(ml)	1	1	1	MATCH_JUDGED	1	1	1	MATCH_JUDGED	no
+s03_pi	compact(mc)	0	0	0	MATCH_JUDGED	0	0	0	MATCH_JUDGED	no
+s03_pi	loose(m0)	1	1	1	MATCH_JUDGED	1	0	1	GAP_NOT_JUDGED	YES
+s03_pi	loose(ml)	1	1	1	MATCH_JUDGED	1	0	1	GAP_NOT_JUDGED	YES
+s04_row	compact(mc)	0	0	0	MATCH_JUDGED	0	0	0	MATCH_JUDGED	no
+s04_row	loose(m0)	1	1	1	MATCH_JUDGED	1	1	1	MATCH_JUDGED	no
+s04_row	loose(ml)	1	1	1	MATCH_JUDGED	1	1	1	MATCH_JUDGED	no
+s05_tiny	compact(mc)	0	0	0	MATCH_JUDGED	0	0	0	MATCH_JUDGED	no
+s05_tiny	loose(m0)	1	1	1	MATCH_JUDGED	1	0	1	GAP_NOT_JUDGED	YES
+s05_tiny	loose(ml)	1	1	1	MATCH_JUDGED	1	0	1	GAP_NOT_JUDGED	YES
+s06_assign	compact(mc)	0	0	0	MATCH_JUDGED	0	0	0	MATCH_JUDGED	no
+s06_assign	loose(m0)	1	1	1	MATCH_JUDGED	1	0	1	GAP_NOT_JUDGED	YES
+s06_assign	loose(ml)	1	1	1	MATCH_JUDGED	1	0	1	GAP_NOT_JUDGED	YES
+s07_two_blocks	compact(mc)	0	0	0	MATCH_JUDGED	0	0	0	MATCH_JUDGED	no
+s07_two_blocks	loose(m0)	1	1	1	MATCH_JUDGED	1	1	1	MATCH_JUDGED	no
+s07_two_blocks	loose(ml)	1	1	1	MATCH_JUDGED	1	1	1	MATCH_JUDGED	no
+# CHANGED_CELLS=8

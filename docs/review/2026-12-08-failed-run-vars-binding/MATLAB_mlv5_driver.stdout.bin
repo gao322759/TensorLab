@@ -1,0 +1,17 @@
+PRE x=7
+DRIVER_BEGIN
+MATLAB_VERSION=26.1.0.3203278 (R2026a)
+LOCALE=zh_CN
+=== CASE v10_clear_then_error BEGIN ===
+RESULT=ERROR
+ERR_ID=MATLAB:UndefinedFunction
+ERR_MSG=函数或变量 'undefined_fn_cc' 无法识别。
+WHOS_BEGIN
+W ME|MException|[1 1]
+W cname|char|[1 20]
+W msg|char|[1 29]
+WHOS_END
+VAL x|ABSENT
+VAL ans|ABSENT
+=== CASE v10_clear_then_error END ===
+DRIVER_END

@@ -1,0 +1,6 @@
+Q1_sub2ind_three|ID=RunMat:sub2ind:InvalidInput|MSG=sub2ind: unsupported input type char; expected numeric or logical values
+Q2_sub2ind_two|ID=RunMat:sub2ind:InvalidInput|MSG=The number of subscripts supplied must equal the number of dimensions in the size vector.
+Q3_unifrnd_two|ID=RunMat:unifrnd:InvalidArgument|MSG=unifrnd: expected scalar parameter, got CharArray(CharArray { data: ['a'], shape: [1, 1], rows: 1, cols: 1 })
+Q4_mnrfit_xy|ID=RunMat:mnrfit:InvalidArgument|MSG=mnrfit: categorical Y must be a vector with one response per row of X
+Q5_ismembertol_numchar|ID=RunMat:ismembertol:InvalidInput|MSG=ismembertol: inputs must be real full numeric arrays
+Q6_ind2sub_numchar|ID=RunMat:error|MSG=expected 2 args, got 3

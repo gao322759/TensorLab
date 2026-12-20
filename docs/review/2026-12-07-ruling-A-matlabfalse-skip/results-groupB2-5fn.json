@@ -1,0 +1,1016 @@
+[
+  {
+    "id": "fminsearch-normal-1",
+    "category": "optimization",
+    "name": "fminsearch",
+    "kind": "normal",
+    "code": "fun=@(x) (x(1)-1)^2+(x(2)+2)^2; [x,fval]=fminsearch(fun,[0;0]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "fval"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "x": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.000000000333018,
+              "im": 0
+            },
+            {
+              "re": -1.9999999998592086,
+              "im": 0
+            }
+          ]
+        },
+        "fval": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.3072323894625626e-19,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "fminsearch-normal-2",
+    "category": "optimization",
+    "name": "fminsearch",
+    "kind": "normal",
+    "code": "fun=@(x) 100*(x(2)-x(1)^2)^2+(1-x(1))^2; [x,fval]=fminsearch(fun,[-1.2;1]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "fval"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "x": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 0.9999999998727664,
+              "im": 0
+            },
+            {
+              "re": 0.9999999997606799,
+              "im": 0
+            }
+          ]
+        },
+        "fval": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 3.9131523087774767e-20,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "fminsearch-normal-3",
+    "category": "optimization",
+    "name": "fminsearch",
+    "kind": "normal",
+    "code": "fun=@(x) sum((x-[1;2;3]).^2); [x,fval]=fminsearch(fun,[0;0;0]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "fval"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "x": {
+          "dims": [
+            3,
+            1
+          ],
+          "values": [
+            {
+              "re": 0.9999999999161936,
+              "im": 0
+            },
+            {
+              "re": 1.999999999546643,
+              "im": 0
+            },
+            {
+              "re": 2.9999999997994897,
+              "im": 0
+            }
+          ]
+        },
+        "fval": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 2.5276036977259607e-19,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "fminsearch-boundary-4",
+    "category": "optimization",
+    "name": "fminsearch",
+    "kind": "boundary",
+    "code": "fun=@(x) (x(1)-1)^2+(x(2)+2)^2; [x,fval]=fminsearch(fun,[0;0]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "fval"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "x": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.000000000333018,
+              "im": 0
+            },
+            {
+              "re": -1.9999999998592086,
+              "im": 0
+            }
+          ]
+        },
+        "fval": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.3072323894625626e-19,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "fminsearch-boundary-5",
+    "category": "optimization",
+    "name": "fminsearch",
+    "kind": "boundary",
+    "code": "fun=@(x) (x(1)-1)^2+(x(2)+2)^2; [x,fval]=fminsearch(fun,[-10;-10]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "fval"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "x": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.0000000001182303,
+              "im": 0
+            },
+            {
+              "re": -2.0000000001352816,
+              "im": 0
+            }
+          ]
+        },
+        "fval": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 3.2279508734609416e-20,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "fminsearch-abnormal-6",
+    "category": "optimization",
+    "name": "fminsearch",
+    "kind": "abnormal",
+    "code": "fun=@(x) x^2; [x,fval]=fminsearch(fun,0);",
+    "setup": "",
+    "compare": [
+      "x",
+      "fval"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "x0 must have at least 2 elements (use fminbnd for 1-D)"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：x0 must have at least 2 elements (use fminbnd for 1-D)",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "fminsearch-abnormal-7",
+    "category": "optimization",
+    "name": "fminsearch",
+    "kind": "abnormal",
+    "code": "fun=@(x) sum(x.^2); [x,fval]=fminsearch(fun,[]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "fval"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "x0 must have at least 2 elements (use fminbnd for 1-D)"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：x0 must have at least 2 elements (use fminbnd for 1-D)",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "fmincon-normal-1",
+    "category": "optimization",
+    "name": "fmincon",
+    "kind": "normal",
+    "code": "fun=@(x) (x(1)-1)^2+(x(2)-2)^2; [x,fval,ef]=fmincon(fun,[0;0],[],[],[],[],[],[],[],[]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "fval"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "x": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            },
+            {
+              "re": 2,
+              "im": 0
+            }
+          ]
+        },
+        "fval": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "fmincon-normal-2",
+    "category": "optimization",
+    "name": "fmincon",
+    "kind": "normal",
+    "code": "fun=@(x) (x(1)-1)^2+(x(2)-2)^2; [x,fval,ef]=fmincon(fun,[0;0],[1 1],1,[],[],[],[],[],[]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "fval"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "x": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -7.450580596923828e-9,
+              "im": 0
+            },
+            {
+              "re": 1.0000000074505806,
+              "im": 0
+            }
+          ]
+        },
+        "fval": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 2,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "fmincon-normal-3",
+    "category": "optimization",
+    "name": "fmincon",
+    "kind": "normal",
+    "code": "fun=@(x) (x(1)-5)^2+(x(2)+1)^2; [x,fval,ef]=fmincon(fun,[0;0],[],[],[],[],[0;0],[2;2],[],[]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "fval"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "x": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 2,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "fval": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 10,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "fmincon-boundary-4",
+    "category": "optimization",
+    "name": "fmincon",
+    "kind": "boundary",
+    "code": "fun=@(x) (x-3)^2; [x,fval,ef]=fmincon(fun,0,[],[],[],[],0,10,[],[]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "fval"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "x": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 3,
+              "im": 0
+            }
+          ]
+        },
+        "fval": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "fmincon-boundary-5",
+    "category": "optimization",
+    "name": "fmincon",
+    "kind": "boundary",
+    "code": "fun=@(x) (x(1)-1)^2+(x(2)-2)^2; [x,fval,ef]=fmincon(fun,[0;0],[],[],[],[],[0;0],[1;1],[],[]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "fval"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "x": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            },
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        },
+        "fval": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "fmincon-abnormal-6",
+    "category": "optimization",
+    "name": "fmincon",
+    "kind": "abnormal",
+    "code": "fun=@(x) sum(x.^2); [x,fval,ef]=fmincon(fun,[],[],[],[],[],[],[],[],[]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "fval"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "initial point x0 must not be empty"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：initial point x0 must not be empty",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "fmincon-abnormal-7",
+    "category": "optimization",
+    "name": "fmincon",
+    "kind": "abnormal",
+    "code": "fun=@(x) sum(x.^2); [x,fval,ef]=fmincon(fun,[0;0],[],[],[],[],[2;2],[0;0],[],[]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "fval"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "x": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "fval": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "WARN",
+    "detail": "TensorLab 接受了越界输入（未报错）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "lsqlin-normal-1",
+    "category": "optimization",
+    "name": "lsqlin",
+    "kind": "normal",
+    "code": "C=[1 0;0 1;1 1]; d=[1;2;3]; [x,resnorm,r,ef]=lsqlin(C,d,[],[],[],[],[],[],[],[]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "resnorm"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "x": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 0.9999999999999982,
+              "im": 0
+            },
+            {
+              "re": 2.000000000000001,
+              "im": 0
+            }
+          ]
+        },
+        "resnorm": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 4.733165431326071e-30,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "lsqlin-normal-2",
+    "category": "optimization",
+    "name": "lsqlin",
+    "kind": "normal",
+    "code": "C=[1 2;3 4;5 6]; d=[1;0;1]; [x,resnorm,r,ef]=lsqlin(C,d,[],[],[],[],[0;0],[1;1],[],[]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "resnorm"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "x": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 3.0531133177191805e-16,
+              "im": 0
+            },
+            {
+              "re": 0.1428571428571426,
+              "im": 0
+            }
+          ]
+        },
+        "resnorm": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 0.8571428571428574,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "lsqlin-normal-3",
+    "category": "optimization",
+    "name": "lsqlin",
+    "kind": "normal",
+    "code": "C=[1 0;0 1]; d=[2;3]; [x,resnorm,r,ef]=lsqlin(C,d,[1 1],4,[],[],[],[],[],[]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "resnorm"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "x": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.5000000000000016,
+              "im": 0
+            },
+            {
+              "re": 2.4999999999999996,
+              "im": 0
+            }
+          ]
+        },
+        "resnorm": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 0.4999999999999989,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "lsqlin-boundary-4",
+    "category": "optimization",
+    "name": "lsqlin",
+    "kind": "boundary",
+    "code": "C=1; d=2; [x,resnorm,r,ef]=lsqlin(C,d,[],[],[],[],[],[],[],[]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "resnorm"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "x": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 2,
+              "im": 0
+            }
+          ]
+        },
+        "resnorm": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "lsqlin-boundary-5",
+    "category": "optimization",
+    "name": "lsqlin",
+    "kind": "boundary",
+    "code": "C=ones(6,2); d=(1:6)'; [x,resnorm,r,ef]=lsqlin(C,d,[],[],[],[],[],[],[],[]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "resnorm"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "x": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.7499999999999993,
+              "im": 0
+            },
+            {
+              "re": 1.7500000000000007,
+              "im": 0
+            }
+          ]
+        },
+        "resnorm": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 17.5,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "lsqlin-abnormal-6",
+    "category": "optimization",
+    "name": "lsqlin",
+    "kind": "abnormal",
+    "code": "C=[]; d=[]; [x,resnorm,r,ef]=lsqlin(C,d,[],[],[],[],[],[],[],[]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "resnorm"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "the first two arguments must not be empty"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：the first two arguments must not be empty",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "lsqlin-abnormal-7",
+    "category": "optimization",
+    "name": "lsqlin",
+    "kind": "abnormal",
+    "code": "C=[1 0;0 1]; d=[1;2]; [x,resnorm,r,ef]=lsqlin(C,d,[],[],[],[],[2;2],[0;0],[],[]);",
+    "setup": "",
+    "compare": [
+      "x",
+      "resnorm"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "x": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            },
+            {
+              "re": 4.440892098500626e-16,
+              "im": 0
+            }
+          ]
+        },
+        "resnorm": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 3.9999999999999982,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "WARN",
+    "detail": "TensorLab 接受了越界输入（未报错）",
+    "absErr": null,
+    "relErr": null
+  }
+]

@@ -1,0 +1,14 @@
+case	out_byte_eq	out_sha_r10	out_sha_r11	err_eq_raw	err_eq_after_strip_vm
+b01	True	5fcbf380968afd29	5fcbf380968afd29	False	True
+b02	True	5fcbf380968afd29	5fcbf380968afd29	False	True
+b03	True	3de574b6ee85331f	3de574b6ee85331f	False	True
+b04	True	7ab03f5fb18985d6	7ab03f5fb18985d6	False	True
+b05	True	31fafeee55cd312c	31fafeee55cd312c	False	True
+b06	True	5fcbf380968afd29	5fcbf380968afd29	False	True
+b07	True	3f655cd4a4e78964	3f655cd4a4e78964	False	True
+b08	True	48291f3fbcdd40aa	48291f3fbcdd40aa	False	True
+b09	True	7ab03f5fb18985d6	7ab03f5fb18985d6	False	True
+b10	True	be6d9f1bf4e4b6db	be6d9f1bf4e4b6db	False	True
+b11	True	e3c1bd2bf97ccf73	e3c1bd2bf97ccf73	False	True
+b12	True	53c234e5e8472b6a	53c234e5e8472b6a	False	True
+b13	True	53c234e5e8472b6a	53c234e5e8472b6a	False	True

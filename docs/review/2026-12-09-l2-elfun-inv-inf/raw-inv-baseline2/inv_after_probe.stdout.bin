@@ -1,0 +1,35 @@
+A1 asin(Inf)      re=NaN im=NaN
+A2 asin(-Inf)     re=NaN im=NaN
+A3 asin(1e16)     re=1.5707963267948966 im=-37.534508668464674
+A4 asin(-1e16)    re=NaN im=Inf
+A5 asin(2)        re=1.5707963267948966 im=-1.3169578969248166
+A6 asin(-2)       re=-1.5707963267948966 im=1.3169578969248164
+B1 atan(2i)       re=1.5707963267948966 im=0.54930614433405489
+B2 atan(-2i)      re=-1.5707963267948966 im=-0.54930614433405489
+B3 atan(1i)       re=0 im=Inf
+B4 atan(-1i)      re=0 im=-Inf
+B5 atan(0.5i)     re=0 im=0.54930614433405478
+B6 atan(Inf)      re=1.5707963267948966 im=0
+B7 atan(-Inf)     re=-1.5707963267948966 im=0
+C1 atanh(Inf)     re=NaN im=NaN
+C2 atanh(-Inf)    re=NaN im=NaN
+C3 atanh(2)       re=0.54930614433405489 im=1.5707963267948966
+C4 atanh(-2)      re=-0.54930614433405489 im=1.5707963267948966
+C5 atanh(1)       re=Inf im=0
+C6 atanh(-1)      re=-Inf im=0
+C7 atanh(0.5)     re=0.54930614433405489 im=0
+D1 Inf*1i         re=NaN im=Inf
+D2 1i*Inf         re=NaN im=Inf
+E1 angle(0)       re=0
+E2 angle(-0)      re=3.1415926535897931
+E3 angle(-0-0i)   re=3.1415926535897931
+E4 angle(-1e-320) re=3.1415926535897931
+E5 angle(1e-320)  re=0
+F1 asind(1e-16)   re=0 im=0
+F2 asind(-1e-16)  re=0 im=0
+F3 asind(1e16)    re=90 im=-2150.568932800229
+F4 asind(-1e16)   re=NaN im=NaN
+F5 acscd(1e16)    re=0 im=0
+F6 acscd(-1e16)   re=0 im=0
+F7 asecd(1e16)    re=90 im=0
+F8 acosd(0.5)     re=60.000000000000007 im=0

@@ -37,6 +37,9 @@ function [x, fval] = ga(fun, nvars, A, b, Aeq, beq, lb, ub, nonlcon, options)
             hi = ub(:);
         end
     end
+    if any(lo > hi)
+        error('ga:boundsOrder', 'lower bounds must not exceed upper bounds');
+    end
 
     pop = zeros(popsize, nvars);
     for i = 1:popsize

@@ -1,0 +1,4 @@
+Z04_START
+Z04_ID RunMat:minus:SizeMismatch
+Z04_MSG minus: array sizes are not compatible for broadcasting: broadcast: non-singleton dimension mismatch (dimension 1: 2 vs 3)
+Z04_END

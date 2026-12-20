@@ -1,5 +1,6 @@
 use runmat_value::{ComplexTensor, Tensor, Value};
 
+use crate::builtins::introspection::class::class_name_for_value;
 use super::tensor;
 
 /// Perform column-major matrix multiplication for real tensors.
@@ -195,7 +196,8 @@ pub(crate) fn parse_tolerance_arg(name: &str, args: &[Value]) -> Result<Option<f
                 }
                 other => {
                     return Err(format!(
-                        "{name}: tolerance must be a real scalar, got {other:?}"
+                        "{name}: tolerance must be a real scalar, got {}",
+                        class_name_for_value(other)
                     ))
                 }
             };

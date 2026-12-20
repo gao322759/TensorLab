@@ -1,0 +1,47 @@
+{
+  "probe_id": "TL_E1_SYNTAX",
+  "side": "TL",
+  "label": "index-overrun-2A1078CE",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-index-overrun-2a1078ce-20261208-195823.exe",
+  "cmd_argv": [
+    "run",
+    "q3_e1_syntax.m",
+    "--timeout-ms",
+    "60000"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\probes",
+  "exit_code": 1,
+  "signal": null,
+  "elapsed_ms": 27627,
+  "stdout": {
+    "bytes": 0,
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "lf": 0,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "",
+    "visibleLatin1": "",
+    "utf8Valid": true,
+    "visibleUtf8": "",
+    "first16Hex": "",
+    "last16Hex": ""
+  },
+  "stderr": {
+    "bytes": 134,
+    "sha256": "A9D8240B3E4A8D595169209E13A836E204938F7BAEBA121D20A5197679B9C886",
+    "lf": 3,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "4572726F723A2053796E746178206572726F7220617420706F736974696F6E2031303A20756E657870656374656420656E64206F6620696E7075740A5B564D203339342E36206D735D0A4572726F723A2053796E746178206572726F7220617420706F736974696F6E2031303A20756E657870656374656420656E64206F6620696E7075740A",
+    "visibleLatin1": "Error: Syntax error at position 10: unexpected end of input\\n[VM 394.6 ms]\\nError: Syntax error at position 10: unexpected end of input\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "Error: Syntax error at position 10: unexpected end of input\\n[VM 394.6 ms]\\nError: Syntax error at position 10: unexpected end of input\\n",
+    "first16Hex": "4572726F723A2053796E746178206572",
+    "last16Hex": "656420656E64206F6620696E7075740A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\TL_E1_SYNTAX.TL.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\TL_E1_SYNTAX.TL.err.bin"
+  },
+  "judgement": null
+}

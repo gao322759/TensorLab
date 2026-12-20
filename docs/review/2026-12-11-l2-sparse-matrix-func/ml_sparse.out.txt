@@ -1,0 +1,61 @@
+ishermitian|double_eye2|OK|class=logical|sparse=0|val=1
+ishermitian|single_eye2|OK|class=logical|sparse=0|val=1
+ishermitian|logical_eye2|OK|class=logical|sparse=0|val=1
+ishermitian|sparse_eye2|OK|class=logical|sparse=0|val=1
+ishermitian|sparse_eye3|OK|class=logical|sparse=0|val=1
+ishermitian|sparse_zeros2|OK|class=logical|sparse=0|val=1
+ishermitian|sparse_logical_eye2|OK|class=logical|sparse=0|val=1
+ishermitian|int8_eye2|ERR|MATLAB:isHermitian:inputType
+ishermitian|char_ab|ERR|MATLAB:isHermitian:inputType
+ishermitian|string_ab|ERR|MATLAB:isHermitian:inputType
+ishermitian|cell_1x2|ERR|MATLAB:isHermitian:inputType
+ishermitian|complex_eye2|OK|class=logical|sparse=0|val=1
+issymmetric|double_eye2|OK|class=logical|sparse=0|val=1
+issymmetric|single_eye2|OK|class=logical|sparse=0|val=1
+issymmetric|logical_eye2|OK|class=logical|sparse=0|val=1
+issymmetric|sparse_eye2|OK|class=logical|sparse=0|val=1
+issymmetric|sparse_eye3|OK|class=logical|sparse=0|val=1
+issymmetric|sparse_zeros2|OK|class=logical|sparse=0|val=1
+issymmetric|sparse_logical_eye2|OK|class=logical|sparse=0|val=1
+issymmetric|int8_eye2|ERR|MATLAB:issymmetric:inputType
+issymmetric|char_ab|ERR|MATLAB:issymmetric:inputType
+issymmetric|string_ab|ERR|MATLAB:issymmetric:inputType
+issymmetric|cell_1x2|ERR|MATLAB:issymmetric:inputType
+issymmetric|complex_eye2|OK|class=logical|sparse=0|val=1
+bandwidth|double_eye2|OK|class=double|sparse=0|val=0
+bandwidth|single_eye2|OK|class=double|sparse=0|val=0
+bandwidth|logical_eye2|OK|class=double|sparse=0|val=0
+bandwidth|sparse_eye2|OK|class=double|sparse=0|val=0
+bandwidth|sparse_eye3|OK|class=double|sparse=0|val=0
+bandwidth|sparse_zeros2|OK|class=double|sparse=0|val=0
+bandwidth|sparse_logical_eye2|OK|class=double|sparse=0|val=0
+bandwidth|int8_eye2|ERR|MATLAB:bandwidth:inputType
+bandwidth|char_ab|ERR|MATLAB:bandwidth:inputType
+bandwidth|string_ab|ERR|MATLAB:bandwidth:inputType
+bandwidth|cell_1x2|ERR|MATLAB:bandwidth:inputType
+bandwidth|complex_eye2|OK|class=double|sparse=0|val=0
+symrcm|double_eye2|OK|class=double|sparse=0|val=1 2
+symrcm|single_eye2|OK|class=double|sparse=0|val=1 2
+symrcm|logical_eye2|OK|class=double|sparse=0|val=1 2
+symrcm|sparse_eye2|OK|class=double|sparse=0|val=1 2
+symrcm|sparse_eye3|OK|class=double|sparse=0|val=1 2 3
+symrcm|sparse_zeros2|OK|class=double|sparse=0|val=1 2
+symrcm|sparse_logical_eye2|OK|class=double|sparse=0|val=1 2
+symrcm|int8_eye2|ERR|MATLAB:math:mustBeFloatOrLogical
+symrcm|char_ab|ERR|MATLAB:math:mustBeFloatOrLogical
+symrcm|string_ab|ERR|MATLAB:math:mustBeFloatOrLogical
+symrcm|cell_1x2|ERR|MATLAB:math:mustBeFloatOrLogical
+symrcm|complex_eye2|OK|class=double|sparse=0|val=1 2
+isdiag|double_eye2|OK|class=logical|sparse=0|val=1
+isdiag|single_eye2|OK|class=logical|sparse=0|val=1
+isdiag|logical_eye2|OK|class=logical|sparse=0|val=1
+isdiag|sparse_eye2|OK|class=logical|sparse=0|val=1
+isdiag|sparse_eye3|OK|class=logical|sparse=0|val=1
+isdiag|sparse_zeros2|OK|class=logical|sparse=0|val=1
+isdiag|sparse_logical_eye2|OK|class=logical|sparse=0|val=1
+isdiag|int8_eye2|ERR|MATLAB:math:mustBeFloatOrLogical
+isdiag|char_ab|ERR|MATLAB:math:mustBeFloatOrLogical
+isdiag|string_ab|ERR|MATLAB:math:mustBeFloatOrLogical
+isdiag|cell_1x2|ERR|MATLAB:math:mustBeFloatOrLogical
+isdiag|complex_eye2|OK|class=logical|sparse=0|val=1
+MATLAB_VERSION=26.1.0.3203278 (R2026a)

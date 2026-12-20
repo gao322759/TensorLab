@@ -1,0 +1,6 @@
+rev-parse HEAD=64ac33b3f17c0303f08e7453eaf1ce3f78e83131
+refs_heads_main=64ac33b3f17c0303f08e7453eaf1ce3f78e83131
+cross_check=MATCH
+git=git version 2.55.0.windows.5
+git_path=C:\Users\admin\AppData\Local\TensorLab\tools\MinGit\cmd\git.exe
+collected=2026-12-09T21:35+08:00

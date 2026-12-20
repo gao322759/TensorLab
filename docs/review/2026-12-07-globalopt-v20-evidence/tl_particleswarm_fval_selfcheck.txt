@@ -1,0 +1,9 @@
+--- run 1 ---
+CASE U_noseed
+ERR U Not enough input arguments.
+--- run 2 ---
+CASE U_noseed
+ERR U Not enough input arguments.
+--- run 3 ---
+CASE U_noseed
+ERR U Not enough input arguments.

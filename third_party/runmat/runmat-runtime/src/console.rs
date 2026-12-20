@@ -178,7 +178,7 @@ pub fn install_forwarder(forwarder: Option<Arc<StreamForwarder>>) {
 /// Convenience helper to record formatted value output (matching MATLAB's `name = value` layout).
 pub fn record_value_output(label: Option<&str>, value: &Value) {
     with_console_state(|state| state.last_value_output = Some(value.clone()));
-    let value_text = match value {
+    let mut value_text = match value {
         Value::Object(obj) if obj.is_class("datetime") => {
             crate::builtins::datetime::datetime_display_text(value)
                 .ok()
@@ -193,6 +193,14 @@ pub fn record_value_output(label: Option<&str>, value: &Value) {
         }
         _ => value.to_string(),
     };
+    let spacing = runmat_value::get_display_spacing();
+    // `format compact` removes the blank line MATLAB puts between the `name =` header and the
+    // first row of a block display. Our block bodies carry that blank as a leading newline inside
+    // the rendered value text, so drop it here (R2026a: loose `ans =\n\n     1     2`, compact
+    // `ans =\n     1     2`; evidence in docs/review/2026-12-09-format-compact-loose/).
+    if spacing == runmat_value::DisplaySpacing::Compact {
+        value_text = value_text.trim_start_matches('\n').to_string();
+    }
     let text = if let Some(name) = label {
         if is_unlabeled_nd_page_display(&value_text) {
             inject_label_into_nd_page_headers(name, &value_text)
@@ -204,7 +212,19 @@ pub fn record_value_output(label: Option<&str>, value: &Value) {
     } else {
         value_text
     };
-    record_console_line(ConsoleStream::Stdout, text);
+    record_console_line(ConsoleStream::Stdout, apply_display_spacing(text));
+}
+
+/// Wrap an auto-displayed value with the blank lines `format loose` requires.
+///
+/// R2026a truth (`docs/review/2026-12-09-format-compact-loose/`, cells s01..s07): loose puts one
+/// blank line before the block and one after it, compact puts none. `fprintf` output is untouched.
+fn apply_display_spacing(text: String) -> String {
+    if runmat_value::get_display_spacing() == runmat_value::DisplaySpacing::Compact {
+        return text;
+    }
+    let trimmed = text.trim_end_matches('\n');
+    format!("\n{trimmed}\n\n")
 }
 
 pub fn take_last_value_output() -> Option<Value> {

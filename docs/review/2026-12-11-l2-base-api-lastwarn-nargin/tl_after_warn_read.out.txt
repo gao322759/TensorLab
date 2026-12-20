@@ -1,0 +1,4 @@
+Warning: ttt
+identifier: MyPkg:t
+POSTWARN|numel=0|msg=[]
+POSTWARN2|numel_m=0|numel_id=0

@@ -1,0 +1,7 @@
+K|TWOEDGE|n=73|Wn=0.25|beta=5.6532600000000004|ftype=low
+K|FOUREDGE_NYQ|ERR|signal:kaiserord:InvalidRange
+A|assignin-then-static-read|OK|yy=1
+B|eval-brace-inline|OK|2
+B|evalin-brace-inline|OK|9
+B|brace-then-var|OK|2
+DONE

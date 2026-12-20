@@ -1,0 +1,38 @@
+KIND	A1/A2 PRE-BASELINE captured on the frozen anchor BEFORE any lastwarn change
+ORDER	team-leader 2026-12-11 04:29:44 - pin the pre-truth, do not rely on post-window memory
+ANCHOR_PATH	F:\软件开发\TensorLab\docs\review\2026-12-09-l2-elfun-inv-inf\exe-frozen\tensorlab-E223E4F4.exe
+ANCHOR_BYTES	180822528
+ANCHOR_SHA256	E223E4F4154B69D2ABDE47D37308CA701D70166A78ACFAD5222F0C20B67E2396
+TRANSPORT	Start-Process -RedirectStandardError (raw byte copy, no decoding) -WorkingDirectory <repo> -Wait
+CLI_A1	"F:\软件开发\TensorLab\docs\review\2026-12-09-l2-elfun-inv-inf\exe-frozen\tensorlab-E223E4F4.exe" run "F:\软件开发\TensorLab\docs\review\2026-12-11-l2-l7-lastwarn-wire\L05-A1.m"
+CLI_A2	"F:\软件开发\TensorLab\docs\review\2026-12-09-l2-elfun-inv-inf\exe-frozen\tensorlab-E223E4F4.exe" run "F:\软件开发\TensorLab\docs\review\2026-12-11-l2-l7-lastwarn-wire\L05-A2.m"
+CWD	F:\软件开发\TensorLab
+SCRIPT_A1	L05-A1.m bytes = [m,id,j]=lastwarn(); + LF | 21 B | SHA256=A262377683DD473F773792D0DD7A046730C737BD74FD7535BEEC74FE8AC9CCEC
+SCRIPT_A2	L05-A2.m bytes = y=lastwarn('a','b','c'); + LF | 25 B | SHA256=6D7857C209FFC76193BD2E681FD790B6A592CB6F6F07D7EFD6744474823863BC
+CASE_A1	EXIT=1 | STDERR_FILE=L05-A1-stderr-pre.txt | BYTES=82 | LF=2 | CR=0 | LONE_CR=0 | SHA256=0AB64B0E3DEED63640BEF078CA0883F90C7976EDE05CE9B6E49F2D50CD197AC6
+CASE_A1_MSGLINE	BYTES=69 | SHA256=5BB7353FEAC84F4BF4833D7E33A00C366796E38F0627871825AA7E1E781B4138   <== STABLE comparison key
+VERBATIM_A1_BEGIN
+Error (line 1): semantic function lastwarn expected 2 outputs, got 3
+[VM 88.0 ms]
+
+VERBATIM_A1_END
+CASE_A2	EXIT=1 | STDERR_FILE=L05-A2-stderr-pre.txt | BYTES=81 | LF=2 | CR=0 | LONE_CR=0 | SHA256=27CED61DFCD7B7917DEA3F40D01B039365B9A22084BC3A2BA70B32D5BE7131C2
+CASE_A2_MSGLINE	BYTES=68 | SHA256=648D9BBD764503535D2179F8A645F12518D046826EEA04C643F5AE5A68A6ADEE   <== STABLE comparison key
+VERBATIM_A2_BEGIN
+Error (line 1): semantic function lastwarn expected 1 inputs, got 3
+[VM 72.0 ms]
+
+VERBATIM_A2_END
+NOTE_TIMING_LINE	line 2 is "[VM <n> ms]" and is NONDETERMINISTIC: 4 independent runs, same anchor, same script -> 975.0 / 72.0 / 64.0 / 89.0 ms; stderr sizes 83 / 82 / 82 / 82
+NOTE_KEY	whole-file sha is therefore INFORMATIONAL only. The pre/post comparison key is MSGLINE = first line INCLUDING its LF. Post-window rule: compare MSGLINE sha; report line 2 separately as run-time noise; never conclude "text changed" from a whole-file sha mismatch.
+NOTE_BAT_PITFALL	first attempt wrapped the call in a .bat written as UTF-8: cmd.exe could not resolve the CJK path (printed 系统找不到指定的路径) and produced no stderr file at all. Rewritten as ANSI/GBK (Encoding.Default) the same command ran fine. Evidence: L05-A1-repro-bat-utf8-FAILS.bat and L05-A2-repro-bat-utf8-FAILS.bat (broken) vs L05-A1-repro-bat-gbk-WORKS.bat (works).
+CROSS_CHECK_TRANSPORT	cmd.exe 2> via the ANSI bat, A1 -> stderr 82 B | SHA256=
+5C93AC18A5B6EEB5EA307B7BCA3E8DCF4231061F2DBC151981AA38AC65508550
+ | MSGLINE_SHA256=
+5BB7353FEAC84F4BF4833D7E33A00C366796E38F0627871825AA7E1E781B4138
+ | bat itself SHA256=
+F5AE9F58AAC4D4802D37D8DDA222648DA32A1ECDAEA4063D0BA2D7918DB2CD9D
+CROSS_CHECK_RESULT	same MSGLINE through both transports (Start-Process vs cmd 2>); whole-file sha differs only via the nondeterministic [VM n ms] digits
+SELFCHECK_VERBATIM	both blocks above were re-extracted from THIS file by byte search and byte-compared against the two -stderr-pre.txt captures -> A1 BYTE_IDENTICAL=True (82 B), A2 BYTE_IDENTICAL=True (81 B)
+TODO_POST_WINDOW	capture with the r11 exe into L05-A1-post-r11.txt / L05-A2-post-r11.txt, compare MSGLINE sha against CASE_A1_MSGLINE / CASE_A2_MSGLINE, and report "same" or "different + the differing line"
+STATUS	PRE ONLY. No post-window capture exists. Nothing in this file proves anything about the changed build.

@@ -1,0 +1,15 @@
+case | m0_bytes | mc_bytes | ml_bytes | m0_sha8 | mc_sha8 | ml_sha8 | mc_ne_ml | m0_eq_ml
+s01_scalar | 10 | 8 | 10 | 14529EAB | 2F53D30B | 14529EAB | True | True
+s02_mat2 | 23 | 20 | 23 | B1D55C73 | 7464B93B | B1D55C73 | True | True
+s03_pi | 15 | 13 | 15 | C0D7C0B7 | 551B104B | C0D7C0B7 | True | True
+s04_row | 19 | 16 | 19 | 913F5838 | 6B7391C6 | 913F5838 | True | True
+s05_tiny | 19 | 17 | 19 | E39930B2 | 13A5C8B6 | E39930B2 | True | True
+s06_assign | 8 | 6 | 8 | 4B8C04EB | F4C52436 | 4B8C04EB | True | True
+s07_two_blocks | 23 | 20 | 23 | B1D55C73 | 7464B93B | B1D55C73 | True | True
+x01_display | 6 | 6 | 6 | 5A361FF4 | 5A361FF4 | 5A361FF4 | False | True
+x02_disp | 2 | 2 | 2 | F0B5C2C2 | F0B5C2C2 | F0B5C2C2 | False | True
+x03_fprintf | 4 | 4 | 4 | 969E5B31 | 969E5B31 | 969E5B31 | False | True
+x04_format_reset | 10 | 10 | 10 | 14529EAB | 14529EAB | 14529EAB | False | True
+x05_compact_then_loose | 10 | 10 | 10 | 14529EAB | 14529EAB | 14529EAB | False | True
+y01_compact_then_long | 24 | 24 | 24 | 61ABBDD1 | 61ABBDD1 | 61ABBDD1 | False | True
+y02_loose_then_short | 15 | 15 | 15 | C0D7C0B7 | C0D7C0B7 | C0D7C0B7 | False | True

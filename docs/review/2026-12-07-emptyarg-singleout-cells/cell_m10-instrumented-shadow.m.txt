@@ -1,0 +1,73 @@
+function [x, fval] = simulannealbnd(fun, x0, lb, ub, options)
+%SIMULANNEALBND 【本文件是 .tmp\p2 下的**插桩副本**，不是 toolbox 原文】
+%   插桩目的：定位「匿名 fun + 空实参」在函数体内死在哪一行。
+%   与 toolbox/optim_batch/simulannealbnd.m 的差异：加 fprintf 标记 + maxit 2000→3。
+%   因此本格结论只用于定位，**不得**当作影子副本等价性证据。
+    arguments
+        fun
+        x0
+        lb = []
+        ub = []
+        options = []
+    end
+    fprintf('SA_M2_ARGS_OK nargin_unknown lb_empty=%d ub_empty=%d opt_empty=%d\n', isempty(lb), isempty(ub), isempty(options));
+    n = numel(x0);
+    x = x0(:);
+    lo = -10 * ones(n, 1);
+    hi = 10 * ones(n, 1);
+    fprintf('SA_M3_SETUP n=%d\n', n);
+    if ~isempty(lb)
+        if numel(lb) == 1, lo = lb * ones(n, 1); else, lo = lb(:); end
+    end
+    if ~isempty(ub)
+        if numel(ub) == 1, hi = ub * ones(n, 1); else, hi = ub(:); end
+    end
+    if any(lo > hi)
+        error('simulannealbnd:boundsOrder', 'lower bounds must not exceed upper bounds');
+    end
+    for k = 1:n
+        if x(k) < lo(k), x(k) = lo(k); end
+        if x(k) > hi(k), x(k) = hi(k); end
+    end
+    fprintf('SA_M4_PRECALL\n');
+    f = fun(x);
+    fprintf('SA_M5_FCALL_OK f=%g\n', f);
+    xb = x;
+    fb = f;
+    T = 1;
+    maxit = 3;
+    for it = 1:maxit
+        T = 1 * (0.999 ^ it);
+        cand = zeros(n, 1);
+        for k = 1:n
+            step = 0.1 * (hi(k) - lo(k)) * sqrt(T) * randn;
+            v = x(k) + step;
+            if v < lo(k), v = lo(k); end
+            if v > hi(k), v = hi(k); end
+            cand(k) = v;
+        end
+        fprintf('SA_M6_IT%d_PRECALL\n', it);
+        fc = fun(cand);
+        fprintf('SA_M7_IT%d_FCALL_OK fc=%g\n', it, fc);
+        if fc < f
+            accept = 1;
+        else
+            if rand < exp(-(fc - f) / (T + 1e-12))
+                accept = 1;
+            else
+                accept = 0;
+            end
+        end
+        if accept == 1
+            x = cand;
+            f = fc;
+            if fc < fb
+                xb = cand;
+                fb = fc;
+            end
+        end
+    end
+    x = xb;
+    fval = fb;
+    fprintf('SA_M8_DONE\n');
+end

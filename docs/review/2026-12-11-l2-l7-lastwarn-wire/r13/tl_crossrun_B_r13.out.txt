@@ -1,0 +1,11 @@
+BEGIN crossrun_B
+Warning: cross run msg
+identifier: cr:one
+INNER|hit
+CROSSB|mid_id=[cr:one]|mid_state=[last]
+CROSSB|mid_msg_len=13
+Warning: cross run msg
+identifier: cr:one
+INNER|hit
+CROSSB|msg_len=13|msg=[cross run msg]|id_len=6|id=[cr:one]
+END crossrun_B

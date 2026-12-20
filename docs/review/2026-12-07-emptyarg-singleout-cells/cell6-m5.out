@@ -1,0 +1,4 @@
+M5_START
+M5_ID RunMat:NotEnoughInputs
+M5_MSG Not enough input arguments.
+M5_END

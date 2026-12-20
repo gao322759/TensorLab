@@ -1,0 +1,22 @@
+# 分流采集：stdout / stderr / exit code（三者严格分离，不做 2>&1 合并）
+# 口径：bytes 为原始字节数；空 = 0 B
+
+## e8_assignin_silent.m    (最小复现：静态引用 assignin 变量（前置 disp 应打印）)
+EXIT=1   stdout=0 B   stderr=75 B
+stdout>>""
+stderr>>"Error: undefined variable 'y'\n[VM 1594.8 ms]\nError: undefined variable 'y'\n"
+
+## e7_assignin_readback.m    (assignin + evalin 读回 + 静态读（Q1/Q2/Q3）)
+EXIT=1   stdout=0 B   stderr=73 B
+stdout>>""
+stderr>>"Error: undefined variable 'y'\n[VM 11.4 ms]\nError: undefined variable 'y'\n"
+
+## e6_brace.m    (对照组：eval(c{1}) 花括号形态（有声报错）)
+EXIT=0   stdout=153 B   stderr=15 B
+stdout>>"P12|brace-then-var-eval|OK|2\nP13|brace-index-direct|OK|1+1\nP14|brace-to-var-only|OK|abc\nP15|eval-brace-inline|ERR|RunMat:DynamicWorkspaceRequiresVm\nDONE\n"
+stderr>>"[VM 2030.0 ms]\n"
+
+## e1_eval.m    (对照组：eval 字面量（正常）)
+EXIT=0   stdout=26 B   stderr=13 B
+stdout>>"P1|eval-literal|OK|2\nDONE\n"
+stderr>>"[VM 33.0 ms]\n"

@@ -1,0 +1,4 @@
+run('F:/软件开发/TensorLab/docs/review/2026-12-08-failed-run-vars-binding/v10_clear_then_error.m')
+vars
+x
+exit

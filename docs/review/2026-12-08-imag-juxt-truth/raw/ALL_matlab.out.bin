@@ -1,0 +1,108 @@
+CASE:i01
+double
+     1     2
+
+   1.0000 + 0.0000i   0.0000 - 2.0000i
+
+CASE:i02
+double
+     1     1
+
+   1.0000 - 2.0000i
+
+CASE:i03
+double
+     1     2
+
+     1    -2
+
+CASE:i04
+double
+     1     1
+
+    -1
+
+CASE:i05
+double
+     1     3
+
+   1.0000 + 0.0000i   0.0000 - 2.0000i   3.0000 + 0.0000i
+
+CASE:i06
+double
+     1     1
+
+   0.0000 + 2.0000i
+
+CASE:i07a
+double
+     1     2
+
+     1    -2
+
+CASE:i07b
+double
+     1     1
+
+    -1
+
+CASE:i07c
+double
+     1     1
+
+    -1
+
+CASE:i07d
+double
+     1     1
+
+    -1
+
+CASE:i08
+cell
+     1     2
+
+    {[1]}    {[0.0000 - 2.0000i]}
+
+CASE:i09
+double
+     1     2
+
+   1.0000 + 0.0000i   0.0000 - 2.0000i
+
+CASE:i10a
+double
+     1     1
+
+   0.0000 + 2.0000i
+
+CASE:i10b
+double
+     1     2
+
+   2.0000 + 0.0000i   0.0000 + 1.0000i
+
+CASE:i11
+double
+     1     3
+
+   1.0000 + 0.0000i  -2.0000 + 0.0000i   0.0000 + 1.0000i
+
+CASE:i12
+double
+     1     3
+
+   1.0000 + 0.0000i  -2.0000 + 0.0000i   0.0000 + 1.0000i
+
+CASE:n01
+double
+     1     2
+
+   1.0000 + 0.0000i   0.0000 - 2.0000i
+
+CASE:n02
+double
+     1     2
+
+     1    -2
+

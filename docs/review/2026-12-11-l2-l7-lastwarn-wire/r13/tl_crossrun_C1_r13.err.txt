@@ -1,0 +1,2 @@
+Warning: cross process msg
+[VM 26.0 ms]

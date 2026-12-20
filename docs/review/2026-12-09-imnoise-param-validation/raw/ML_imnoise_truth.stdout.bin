@@ -1,0 +1,24 @@
+C1 bad_type_uint8
+  ERR id=images:imnoise:unknownNoiseType
+  msg=无法识别的噪声类型: 'bad'。
+C2 empty_double
+  NOERR class=double size=[0 0]
+C3 anchor_gaussian
+  NOERR class=double size=[4 4] min=0 max=0.38921224299218393
+C4 saltpepper_D0
+  NOERR class=double size=[4 4] changed=0
+C5 saltpepper_D1
+  NOERR class=double size=[4 4] changed=15 nzero=10 none=6
+C6 anchor_speckle
+  NOERR class=double size=[4 4] min=0 max=0.071651624902737257
+C7 char_image
+  ERR id=MATLAB:imnoise:invalidType
+  msg=第 1 个输入, I, 应为以下类型之一:
+
+uint8, uint16, double, int16, single
+C8 negative_variance
+  ERR id=images:imnoise:invalidVariance
+  msg=对于 'gaussian' 噪声，方差必须为非负实数标量。
+C9 case_insensitive
+  NOERR class=double size=[4 4] min=0 max=0.25857513416491013
+DONE

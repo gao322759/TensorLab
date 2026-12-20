@@ -1,0 +1,68 @@
+s01_scalar         loose(m0)        TL 0/0/0   MATLAB 1/1/1   FAIL_LEAD
+s01_scalar         loose(ml)        TL 0/0/0   MATLAB 1/1/1   FAIL_LEAD
+s01_scalar         compact(mc)      TL 0/0/0   MATLAB 0/0/0   MATCH_JUDGED
+s01_scalar         A FAIL loose==compact
+s01_scalar         D MATCH default == loose
+s02_mat2           loose(m0)        TL 0/1/0   MATLAB 1/1/1   FAIL_LEAD
+s02_mat2           loose(ml)        TL 0/1/0   MATLAB 1/1/1   FAIL_LEAD
+s02_mat2           compact(mc)      TL 0/1/0   MATLAB 0/0/0   FAIL_GAP
+s02_mat2           A FAIL loose==compact
+s02_mat2           D MATCH default == loose
+s03_pi             loose(m0)        TL 0/0/0   MATLAB 1/1/1   FAIL_LEAD
+s03_pi             loose(ml)        TL 0/0/0   MATLAB 1/1/1   FAIL_LEAD
+s03_pi             compact(mc)      TL 0/0/0   MATLAB 0/0/0   MATCH_JUDGED
+s03_pi             A FAIL loose==compact
+s03_pi             D MATCH default == loose
+s04_row            loose(m0)        TL 0/1/0   MATLAB 1/1/1   FAIL_LEAD
+s04_row            loose(ml)        TL 0/1/0   MATLAB 1/1/1   FAIL_LEAD
+s04_row            compact(mc)      TL 0/1/0   MATLAB 0/0/0   FAIL_GAP
+s04_row            A FAIL loose==compact
+s04_row            D MATCH default == loose
+s05_tiny           loose(m0)        TL 0/0/0   MATLAB 1/1/1   FAIL_LEAD
+s05_tiny           loose(ml)        TL 0/0/0   MATLAB 1/1/1   FAIL_LEAD
+s05_tiny           compact(mc)      TL 0/0/0   MATLAB 0/0/0   MATCH_JUDGED
+s05_tiny           A FAIL loose==compact
+s05_tiny           D MATCH default == loose
+s06_assign         loose(m0)        TL 0/0/0   MATLAB 1/1/1   FAIL_LEAD
+s06_assign         loose(ml)        TL 0/0/0   MATLAB 1/1/1   FAIL_LEAD
+s06_assign         compact(mc)      TL 0/0/0   MATLAB 0/0/0   MATCH_JUDGED
+s06_assign         A FAIL loose==compact
+s06_assign         D MATCH default == loose
+s07_two_blocks     loose(m0)        TL 0/1/0   MATLAB 1/1/1   FAIL_LEAD
+s07_two_blocks     loose(ml)        TL 0/1/0   MATLAB 1/1/1   FAIL_LEAD
+s07_two_blocks     compact(mc)      TL 0/1/0   MATLAB 0/0/0   FAIL_GAP
+s07_two_blocks     A FAIL loose==compact
+s07_two_blocks     D MATCH default == loose
+guard mc: y01 TL 0/0/0 (MATLAB 0/0/0) ; y02 TL 0/0/0 (MATLAB 1/1/1)
+guard mc: y02 C FAIL loose spacing TL 0/0 vs MATLAB 1/1
+guard ml: y01 TL 0/0/0 (MATLAB 0/0/0) ; y02 TL 0/0/0 (MATLAB 1/1/1)
+guard ml: y02 C FAIL loose spacing TL 0/0 vs MATLAB 1/1
+--- failures: 26
+  s01_scalar/m0/loose -> FAIL_LEAD
+  s01_scalar/ml/loose -> FAIL_LEAD
+  s01_scalar A: loose == compact
+  s02_mat2/m0/loose -> FAIL_LEAD
+  s02_mat2/ml/loose -> FAIL_LEAD
+  s02_mat2/mc/compact -> FAIL_GAP
+  s02_mat2 A: loose == compact
+  s03_pi/m0/loose -> FAIL_LEAD
+  s03_pi/ml/loose -> FAIL_LEAD
+  s03_pi A: loose == compact
+  s04_row/m0/loose -> FAIL_LEAD
+  s04_row/ml/loose -> FAIL_LEAD
+  s04_row/mc/compact -> FAIL_GAP
+  s04_row A: loose == compact
+  s05_tiny/m0/loose -> FAIL_LEAD
+  s05_tiny/ml/loose -> FAIL_LEAD
+  s05_tiny A: loose == compact
+  s06_assign/m0/loose -> FAIL_LEAD
+  s06_assign/ml/loose -> FAIL_LEAD
+  s06_assign A: loose == compact
+  s07_two_blocks/m0/loose -> FAIL_LEAD
+  s07_two_blocks/ml/loose -> FAIL_LEAD
+  s07_two_blocks/mc/compact -> FAIL_GAP
+  s07_two_blocks A: loose == compact
+  y02/mc C: loose spacing != MATLAB
+  y02/ml C: loose spacing != MATLAB
+SUMMARY judged_pass=4  not_judged=0  fail=17  unclassified=0  (not_judged is NOT a pass)
+DENOMINATOR rows=21  expected=21  bucket_sum=21  MISMATCH=False

@@ -1,0 +1,17 @@
+@MATLAB_VER 26.1.0.3203278 (R2026a)
+@CASE s5_c1_var_brace
+size=1 2 numel=2
+e1 class=double
+e2 class=cell
+@CASE s5_c2_brace_brace
+size=1 2 numel=2
+e1 class=cell
+e2 class=cell
+@CASE s5_c3_nested_second
+size=1 2 numel=2
+inner_size=1 2
+@CASE fprintf_no_newline
+a=1 b=2
+
+@FPRINTF_LINE_END
+@DONE

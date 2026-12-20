@@ -1,0 +1,6 @@
+TA1BEGIN
+T1 id=[MATLAB:structAssToNonStruct]
+T1 msg=[无法执行赋值，因为类型为 double 的变量不支持使用点进行索引。]
+T2 OK class=struct numel=1
+T3 id=[MATLAB:structAssToNonStruct]
+TA1END

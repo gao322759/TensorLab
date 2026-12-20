@@ -1,0 +1,17 @@
+﻿file	local_defs	shared_calls	local_calls	inline_unsupported	class
+math/linalg/structure/bandwidth.rs	1	0	1	1	LOCAL_ONLY
+math/linalg/structure/ishermitian.rs	1	0	1	3	LOCAL_ONLY
+math/linalg/structure/issymmetric.rs	1	0	1	2	LOCAL_ONLY
+math/linalg/structure/symrcm.rs	1	0	1	1	LOCAL_ONLY
+stats/ml/linkage.rs	1	1	1	0	MIXED
+stats/ml/ridge.rs	1	1	3	0	MIXED
+stats/random/distribution_random.rs	1	3	7	0	MIXED
+stats/random/mvnrnd.rs	1	1	3	0	MIXED
+stats/summary/corr.rs	1	1	3	0	MIXED
+stats/summary/cov.rs	0	2	0	1	SHARED_ONLY(thin-alias)
+stats/summary/descriptive.rs	1	5	2	1	MIXED
+stats/summary/distributions.rs	1	4	5	0	MIXED
+stats/summary/fitdist.rs	1	3	9	0	MIXED
+stats/summary/order_stats.rs	1	2	1	0	MIXED
+stats/summary/outliers.rs	1	2	2	0	MIXED
+stats/summary/qqplot.rs	1	1	6	0	MIXED

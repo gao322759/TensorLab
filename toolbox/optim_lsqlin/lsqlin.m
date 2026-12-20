@@ -17,6 +17,12 @@ function [x, resnorm, residual, exitflag] = lsqlin(C, d, A, b, Aeq, beq, lb, ub,
         x0 = []
         options = []
     end
+    % R2026a: optimlib:lsqlin:FirstTwoArgsEmpty — C and D carry the problem.
+    % Without this guard an empty problem silently yields x = zeros(0,1) and
+    % resnorm = 0, i.e. "perfect fit" for something that is not a problem.
+    if isempty(C) || isempty(d)
+        error('lsqlin:FirstTwoArgsEmpty', 'the first two arguments must not be empty');
+    end
     n = size(C, 2);
     d = d(:);
 

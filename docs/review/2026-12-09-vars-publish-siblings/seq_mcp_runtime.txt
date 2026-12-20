@@ -1,0 +1,9 @@
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"tl-evidence","version":"1.0"}}}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"eval","arguments":{"code":"run('F:/软件开发/TensorLab/docs/review/2026-12-09-vars-publish-siblings/s3_runtime_error_after_assign.m')"}}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"vars","arguments":{}}}
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"eval","arguments":{"code":"run('F:/软件开发/TensorLab/docs/review/2026-12-09-vars-publish-siblings/s4_inner_runtime_error.m')"}}}
+{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"vars","arguments":{}}}
+{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"eval","arguments":{"code":"x3 = 11;"}}}
+{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"eval","arguments":{"code":"y3 = 12;"}}}
+{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"eval","arguments":{"code":"z3 = [1 2] * [1 2];"}}}
+{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"vars","arguments":{}}}

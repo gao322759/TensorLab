@@ -1,0 +1,45 @@
+{
+  "probe_id": "P4",
+  "side": "ML",
+  "label": "matlab-r2026a",
+  "bin_path": "D:\\Program Files\\MATLAB\\R2026a\\bin\\win64\\MATLAB.exe",
+  "cmd_argv": [
+    "-batch",
+    "run('F:/软件开发/TensorLab/docs/review/2026-12-08-warning-event-join/probes/P4.m')"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab",
+  "exit_code": 0,
+  "signal": null,
+  "elapsed_ms": 8482,
+  "stdout": {
+    "bytes": 6,
+    "sha256": "94C1DC2F3087F8BDAB990BDA40608B0E51606354ECEA4B052C409A5004DC8128",
+    "lf": 0,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "613D31623D32",
+    "visibleLatin1": "a=1b=2",
+    "utf8Valid": true,
+    "visibleUtf8": "a=1b=2",
+    "first16Hex": "613D31623D32",
+    "last16Hex": "613D31623D32"
+  },
+  "stderr": {
+    "bytes": 0,
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "lf": 0,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "",
+    "visibleLatin1": "",
+    "utf8Valid": true,
+    "visibleUtf8": "",
+    "first16Hex": "",
+    "last16Hex": ""
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-warning-event-join\\raw\\P4.ML.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-warning-event-join\\raw\\P4.ML.err.bin"
+  },
+  "judgement": null
+}

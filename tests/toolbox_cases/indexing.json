@@ -1,0 +1,25 @@
+{
+  "category": "indexing",
+  "functions": [
+    {
+      "name": "substruct",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "s=substruct('()',{1,2}); y=[s.subs{1} s.subs{2}];",
+        "s=substruct('()',{3}); y=[s.subs{1} 0];",
+        "s=substruct('.','Field'); y=double(s.subs);"
+      ],
+      "boundary": [
+        "s=substruct('{}',{1}); y=double(s.type);",
+        "s=substruct('.','A'); y=[double(s.type) 0];"
+      ],
+      "abnormal": [
+        "s=substruct(); y=[1 1];",
+        "s=substruct('()'); y=[1 1];"
+      ],
+      "note": "返回含 type/subs 字段的标量 struct；subs 为 cell 或 char。"
+    }
+  ]
+}

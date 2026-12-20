@@ -1,0 +1,2231 @@
+[
+  {
+    "id": "ss2zp-normal-1",
+    "category": "control",
+    "name": "ss2zp",
+    "kind": "normal",
+    "code": "[z,p,k]=ss2zp(A,B,C,D);",
+    "setup": "A=[0 1;-2 -3]; B=[0;1]; C=[1 0]; D=0;",
+    "compare": [
+      "z",
+      "p",
+      "k"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "本项目 ss2zp 为 4 参数形式，不支持 MATLAB 的通道索引 IU",
+    "tl": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            0,
+            1
+          ],
+          "values": []
+        },
+        "p": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -1,
+              "im": 0
+            },
+            {
+              "re": -2,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "ml": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            0,
+            1
+          ],
+          "values": []
+        },
+        "p": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -1,
+              "im": 0
+            },
+            {
+              "re": -2,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "PASS",
+    "detail": "max_abs=0.000e+0 max_rel=0.000e+0",
+    "absErr": 0,
+    "relErr": 0
+  },
+  {
+    "id": "ss2zp-normal-2",
+    "category": "control",
+    "name": "ss2zp",
+    "kind": "normal",
+    "code": "[z,p,k]=ss2zp([0 1;-1 -2],[0;1],[1 0],0);",
+    "setup": "A=[0 1;-2 -3]; B=[0;1]; C=[1 0]; D=0;",
+    "compare": [
+      "z",
+      "p",
+      "k"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "本项目 ss2zp 为 4 参数形式，不支持 MATLAB 的通道索引 IU",
+    "tl": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            0,
+            1
+          ],
+          "values": []
+        },
+        "p": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -1,
+              "im": 0
+            },
+            {
+              "re": -1,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "ml": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            0,
+            1
+          ],
+          "values": []
+        },
+        "p": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -1,
+              "im": 0
+            },
+            {
+              "re": -1,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "PASS",
+    "detail": "max_abs=0.000e+0 max_rel=0.000e+0",
+    "absErr": 0,
+    "relErr": 0
+  },
+  {
+    "id": "ss2zp-normal-3",
+    "category": "control",
+    "name": "ss2zp",
+    "kind": "normal",
+    "code": "[z,p,k]=ss2zp([-1 0;0 -2],[1;1],[1 0],0);",
+    "setup": "A=[0 1;-2 -3]; B=[0;1]; C=[1 0]; D=0;",
+    "compare": [
+      "z",
+      "p",
+      "k"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "本项目 ss2zp 为 4 参数形式，不支持 MATLAB 的通道索引 IU",
+    "tl": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": -2,
+              "im": 0
+            }
+          ]
+        },
+        "p": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -1,
+              "im": 0
+            },
+            {
+              "re": -2,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "ml": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": -1.9999999999999993,
+              "im": 0
+            }
+          ]
+        },
+        "p": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -2,
+              "im": 0
+            },
+            {
+              "re": -1,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "FAIL",
+    "detail": "p: abs=1.000e+0 rel=5.000e-1",
+    "absErr": 1,
+    "relErr": 0.5
+  },
+  {
+    "id": "ss2zp-boundary-4",
+    "category": "control",
+    "name": "ss2zp",
+    "kind": "boundary",
+    "code": "[z,p,k]=ss2zp(-1,1,1,0);",
+    "setup": "A=[0 1;-2 -3]; B=[0;1]; C=[1 0]; D=0;",
+    "compare": [
+      "z",
+      "p",
+      "k"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "本项目 ss2zp 为 4 参数形式，不支持 MATLAB 的通道索引 IU",
+    "tl": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            0,
+            1
+          ],
+          "values": []
+        },
+        "p": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": -1,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "ml": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            0,
+            1
+          ],
+          "values": []
+        },
+        "p": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": -1,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "PASS",
+    "detail": "max_abs=0.000e+0 max_rel=0.000e+0",
+    "absErr": 0,
+    "relErr": 0
+  },
+  {
+    "id": "ss2zp-boundary-5",
+    "category": "control",
+    "name": "ss2zp",
+    "kind": "boundary",
+    "code": "[z,p,k]=ss2zp([0 1;-2 -3],[0;1],[0 1],0);",
+    "setup": "A=[0 1;-2 -3]; B=[0;1]; C=[1 0]; D=0;",
+    "compare": [
+      "z",
+      "p",
+      "k"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "本项目 ss2zp 为 4 参数形式，不支持 MATLAB 的通道索引 IU",
+    "tl": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "p": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -1,
+              "im": 0
+            },
+            {
+              "re": -2,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "ml": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "p": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -1,
+              "im": 0
+            },
+            {
+              "re": -2,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "PASS",
+    "detail": "max_abs=0.000e+0 max_rel=0.000e+0",
+    "absErr": 0,
+    "relErr": 0
+  },
+  {
+    "id": "ss2zp-abnormal-6",
+    "category": "control",
+    "name": "ss2zp",
+    "kind": "abnormal",
+    "code": "[z,p,k]=ss2zp(A,B,C,D,2);",
+    "setup": "A=[0 1;-2 -3]; B=[0;1]; C=[1 0]; D=0;",
+    "compare": [
+      "z",
+      "p",
+      "k"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "本项目 ss2zp 为 4 参数形式，不支持 MATLAB 的通道索引 IU",
+    "tl": {
+      "ok": false,
+      "error": "semantic function ss2zp expected 4 inputs, got 5"
+    },
+    "ml": {
+      "ok": false,
+      "error": "Controllib:general:IncorrectIU IU 不能超过系统输入的数目。"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：semantic function ss2zp expected 4 inputs, got 5",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ss2zp-abnormal-7",
+    "category": "control",
+    "name": "ss2zp",
+    "kind": "abnormal",
+    "code": "[z,p,k]=ss2zp([],[],[],[],1);",
+    "setup": "A=[0 1;-2 -3]; B=[0;1]; C=[1 0]; D=0;",
+    "compare": [
+      "z",
+      "p",
+      "k"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "本项目 ss2zp 为 4 参数形式，不支持 MATLAB 的通道索引 IU",
+    "tl": {
+      "ok": false,
+      "error": "semantic function ss2zp expected 4 inputs, got 5"
+    },
+    "ml": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            0,
+            0
+          ],
+          "values": []
+        },
+        "p": {
+          "dims": [
+            0,
+            1
+          ],
+          "values": []
+        },
+        "k": {
+          "dims": [
+            0,
+            0
+          ],
+          "values": []
+        }
+      }
+    },
+    "verdict": "WARN",
+    "detail": "TensorLab 按预期报错：semantic function ss2zp expected 4 inputs, got 5；MATLAB 接受了该输入",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "tf2zp-normal-1",
+    "category": "control",
+    "name": "tf2zp",
+    "kind": "normal",
+    "code": "[z,p,k]=tf2zp(num,den);",
+    "setup": "num=[1 2]; den=[1 3 2];",
+    "compare": [
+      "z",
+      "p",
+      "k"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "",
+    "tl": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": -2,
+              "im": 0
+            }
+          ]
+        },
+        "p": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -1,
+              "im": 0
+            },
+            {
+              "re": -2,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "ml": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": -2,
+              "im": 0
+            }
+          ]
+        },
+        "p": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -2,
+              "im": 0
+            },
+            {
+              "re": -1,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "FAIL",
+    "detail": "p: abs=1.000e+0 rel=5.000e-1",
+    "absErr": 1,
+    "relErr": 0.5
+  },
+  {
+    "id": "tf2zp-normal-2",
+    "category": "control",
+    "name": "tf2zp",
+    "kind": "normal",
+    "code": "[z,p,k]=tf2zp([1],[1 2 1]);",
+    "setup": "num=[1 2]; den=[1 3 2];",
+    "compare": [
+      "z",
+      "p",
+      "k"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "",
+    "tl": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            0,
+            1
+          ],
+          "values": []
+        },
+        "p": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -1,
+              "im": 0
+            },
+            {
+              "re": -1,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "ml": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            0,
+            1
+          ],
+          "values": []
+        },
+        "p": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -1,
+              "im": 0
+            },
+            {
+              "re": -1,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "PASS",
+    "detail": "max_abs=0.000e+0 max_rel=0.000e+0",
+    "absErr": 0,
+    "relErr": 0
+  },
+  {
+    "id": "tf2zp-normal-3",
+    "category": "control",
+    "name": "tf2zp",
+    "kind": "normal",
+    "code": "[z,p,k]=tf2zp([2 1],[1 4 3]);",
+    "setup": "num=[1 2]; den=[1 3 2];",
+    "compare": [
+      "z",
+      "p",
+      "k"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "",
+    "tl": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": -0.5,
+              "im": 0
+            }
+          ]
+        },
+        "p": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -1,
+              "im": 0
+            },
+            {
+              "re": -3,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 2,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "ml": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": -0.5,
+              "im": 0
+            }
+          ]
+        },
+        "p": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -3,
+              "im": 0
+            },
+            {
+              "re": -1,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 2,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "FAIL",
+    "detail": "p: abs=2.000e+0 rel=6.667e-1",
+    "absErr": 2,
+    "relErr": 0.6666666666666666
+  },
+  {
+    "id": "tf2zp-boundary-4",
+    "category": "control",
+    "name": "tf2zp",
+    "kind": "boundary",
+    "code": "[z,p,k]=tf2zp([1],[1 1]);",
+    "setup": "num=[1 2]; den=[1 3 2];",
+    "compare": [
+      "z",
+      "p",
+      "k"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "",
+    "tl": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            0,
+            1
+          ],
+          "values": []
+        },
+        "p": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": -1,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "ml": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            0,
+            1
+          ],
+          "values": []
+        },
+        "p": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": -1,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "PASS",
+    "detail": "max_abs=0.000e+0 max_rel=0.000e+0",
+    "absErr": 0,
+    "relErr": 0
+  },
+  {
+    "id": "tf2zp-boundary-5",
+    "category": "control",
+    "name": "tf2zp",
+    "kind": "boundary",
+    "code": "[z,p,k]=tf2zp([1 0 0],[1 3 3 1]);",
+    "setup": "num=[1 2]; den=[1 3 2];",
+    "compare": [
+      "z",
+      "p",
+      "k"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "",
+    "tl": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "p": {
+          "dims": [
+            3,
+            1
+          ],
+          "values": [
+            {
+              "re": -1,
+              "im": 0
+            },
+            {
+              "re": -1,
+              "im": 0
+            },
+            {
+              "re": -1,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "ml": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        },
+        "p": {
+          "dims": [
+            3,
+            1
+          ],
+          "values": [
+            {
+              "re": -0.9999967109551287,
+              "im": 0.0000056968468871119
+            },
+            {
+              "re": -0.9999967109551287,
+              "im": -0.0000056968468871119
+            },
+            {
+              "re": -1.000006578089738,
+              "im": 0
+            }
+          ]
+        },
+        "k": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "FAIL",
+    "detail": "p: abs=6.578e-6 rel=6.578e-6",
+    "absErr": 0.000006578136561437888,
+    "relErr": 0.00000657809329014992
+  },
+  {
+    "id": "tf2zp-abnormal-6",
+    "category": "control",
+    "name": "tf2zp",
+    "kind": "abnormal",
+    "code": "[z,p,k]=tf2zp([1],[0 1]);",
+    "setup": "num=[1 2]; den=[1 3 2];",
+    "compare": [
+      "z",
+      "p",
+      "k"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "",
+    "tl": {
+      "ok": false,
+      "error": "the denominator must have a nonzero leading coefficient"
+    },
+    "ml": {
+      "ok": false,
+      "error": "Controllib:general:DenomZeroLeadCoef 分母必须有非零首项系数。"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：the denominator must have a nonzero leading coefficient",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "tf2zp-abnormal-7",
+    "category": "control",
+    "name": "tf2zp",
+    "kind": "abnormal",
+    "code": "[z,p,k]=tf2zp([],[]);",
+    "setup": "num=[1 2]; den=[1 3 2];",
+    "compare": [
+      "z",
+      "p",
+      "k"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "",
+    "tl": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            0,
+            0
+          ],
+          "values": []
+        },
+        "p": {
+          "dims": [
+            0,
+            0
+          ],
+          "values": []
+        },
+        "k": {
+          "dims": [
+            0,
+            0
+          ],
+          "values": []
+        }
+      }
+    },
+    "ml": {
+      "ok": true,
+      "vars": {
+        "z": {
+          "dims": [
+            0,
+            0
+          ],
+          "values": []
+        },
+        "p": {
+          "dims": [
+            0,
+            1
+          ],
+          "values": []
+        },
+        "k": {
+          "dims": [
+            0,
+            1
+          ],
+          "values": []
+        }
+      }
+    },
+    "verdict": "WARN",
+    "detail": "TensorLab 接受了越界输入（未报错）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "normfit-normal-1",
+    "category": "stats",
+    "name": "normfit",
+    "kind": "normal",
+    "code": "[muhat,sigmahat,muci,sigmaci]=normfit(x,0.05);",
+    "setup": "x=[1 2 3 4 5];",
+    "compare": [
+      "muhat",
+      "sigmahat",
+      "muci",
+      "sigmaci"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "",
+    "tl": {
+      "ok": true,
+      "vars": {
+        "muhat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 3,
+              "im": 0
+            }
+          ]
+        },
+        "sigmahat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.5811388300841898,
+              "im": 0
+            }
+          ]
+        },
+        "muci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.0367568385224415,
+              "im": 0
+            },
+            {
+              "re": 4.963243161477559,
+              "im": 0
+            }
+          ]
+        },
+        "sigmaci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 0.9473126706752238,
+              "im": 0
+            },
+            {
+              "re": 4.543490393448267,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "ml": {
+      "ok": true,
+      "vars": {
+        "muhat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 3,
+              "im": 0
+            }
+          ]
+        },
+        "sigmahat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.5811388300841898,
+              "im": 0
+            }
+          ]
+        },
+        "muci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.0367568385224428,
+              "im": 0
+            },
+            {
+              "re": 4.963243161477557,
+              "im": 0
+            }
+          ]
+        },
+        "sigmaci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 0.9473126706752236,
+              "im": 0
+            },
+            {
+              "re": 4.543490393448268,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "PASS",
+    "detail": "max_abs=1.776e-15 max_rel=3.579e-16",
+    "absErr": 1.7763568394002505e-15,
+    "relErr": 3.5790244032118493e-16
+  },
+  {
+    "id": "normfit-normal-2",
+    "category": "stats",
+    "name": "normfit",
+    "kind": "normal",
+    "code": "[muhat,sigmahat,muci,sigmaci]=normfit([2 4 4 4 5 5 7 9],0.1);",
+    "setup": "x=[1 2 3 4 5];",
+    "compare": [
+      "muhat",
+      "sigmahat",
+      "muci",
+      "sigmaci"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "",
+    "tl": {
+      "ok": true,
+      "vars": {
+        "muhat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 5,
+              "im": 0
+            }
+          ]
+        },
+        "sigmahat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 2.138089935299395,
+              "im": 0
+            }
+          ]
+        },
+        "muci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 3.5678331919051995,
+              "im": 0
+            },
+            {
+              "re": 6.4321668080948005,
+              "im": 0
+            }
+          ]
+        },
+        "sigmaci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.5082456359474468,
+              "im": 0
+            },
+            {
+              "re": 3.842469891560101,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "ml": {
+      "ok": true,
+      "vars": {
+        "muhat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 5,
+              "im": 0
+            }
+          ]
+        },
+        "sigmahat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 2.138089935299395,
+              "im": 0
+            }
+          ]
+        },
+        "muci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 3.5678331919051964,
+              "im": 0
+            },
+            {
+              "re": 6.432166808094802,
+              "im": 0
+            }
+          ]
+        },
+        "sigmaci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.5082456359474472,
+              "im": 0
+            },
+            {
+              "re": 3.842469891560104,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "PASS",
+    "detail": "max_abs=3.109e-15 max_rel=6.934e-16",
+    "absErr": 3.1086244689504383e-15,
+    "relErr": 6.934433669741865e-16
+  },
+  {
+    "id": "normfit-normal-3",
+    "category": "stats",
+    "name": "normfit",
+    "kind": "normal",
+    "code": "[muhat,sigmahat,muci,sigmaci]=normfit([-2 -1 0 1 2 3],0.01);",
+    "setup": "x=[1 2 3 4 5];",
+    "compare": [
+      "muhat",
+      "sigmahat",
+      "muci",
+      "sigmaci"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "",
+    "tl": {
+      "ok": true,
+      "vars": {
+        "muhat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 0.5,
+              "im": 0
+            }
+          ]
+        },
+        "sigmahat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.8708286933869707,
+              "im": 0
+            }
+          ]
+        },
+        "muci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -2.5796000725044848,
+              "im": 0
+            },
+            {
+              "re": 3.5796000725044848,
+              "im": 0
+            }
+          ]
+        },
+        "sigmaci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.0221550389669705,
+              "im": 0
+            },
+            {
+              "re": 6.519382917701945,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "ml": {
+      "ok": true,
+      "vars": {
+        "muhat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 0.5,
+              "im": 0
+            }
+          ]
+        },
+        "sigmahat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.8708286933869707,
+              "im": 0
+            }
+          ]
+        },
+        "muci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -2.57960007250448,
+              "im": 0
+            },
+            {
+              "re": 3.57960007250448,
+              "im": 0
+            }
+          ]
+        },
+        "sigmaci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.0221550389669691,
+              "im": 0
+            },
+            {
+              "re": 6.519382917701947,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "PASS",
+    "detail": "max_abs=4.885e-15 max_rel=1.365e-15",
+    "absErr": 4.884981308350689e-15,
+    "relErr": 1.3646723682550644e-15
+  },
+  {
+    "id": "normfit-boundary-4",
+    "category": "stats",
+    "name": "normfit",
+    "kind": "boundary",
+    "code": "[muhat,sigmahat,muci,sigmaci]=normfit(x,0.001);",
+    "setup": "x=[1 2 3 4 5];",
+    "compare": [
+      "muhat",
+      "sigmahat",
+      "muci",
+      "sigmaci"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "",
+    "tl": {
+      "ok": true,
+      "vars": {
+        "muhat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 3,
+              "im": 0
+            }
+          ]
+        },
+        "sigmahat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.5811388300841898,
+              "im": 0
+            }
+          ]
+        },
+        "muci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -3.0884026362547203,
+              "im": 0
+            },
+            {
+              "re": 9.08840263625472,
+              "im": 0
+            }
+          ]
+        },
+        "sigmaci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 0.7071535433447458,
+              "im": 0
+            },
+            {
+              "re": 12.50761980234095,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "ml": {
+      "ok": true,
+      "vars": {
+        "muhat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 3,
+              "im": 0
+            }
+          ]
+        },
+        "sigmahat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.5811388300841898,
+              "im": 0
+            }
+          ]
+        },
+        "muci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": -3.0884026362545365,
+              "im": 0
+            },
+            {
+              "re": 9.088402636254717,
+              "im": 0
+            }
+          ]
+        },
+        "sigmaci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 0.7071535433447416,
+              "im": 0
+            },
+            {
+              "re": 12.50761980234094,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "PASS",
+    "detail": "max_abs=1.839e-13 max_rel=2.023e-14",
+    "absErr": 1.8385293287792592e-13,
+    "relErr": 2.0229400064706063e-14
+  },
+  {
+    "id": "normfit-boundary-5",
+    "category": "stats",
+    "name": "normfit",
+    "kind": "boundary",
+    "code": "[muhat,sigmahat,muci,sigmaci]=normfit(x,0.5);",
+    "setup": "x=[1 2 3 4 5];",
+    "compare": [
+      "muhat",
+      "sigmahat",
+      "muci",
+      "sigmaci"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "",
+    "tl": {
+      "ok": true,
+      "vars": {
+        "muhat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 3,
+              "im": 0
+            }
+          ]
+        },
+        "sigmahat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.5811388300841898,
+              "im": 0
+            }
+          ]
+        },
+        "muci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 2.4762480690188213,
+              "im": 0
+            },
+            {
+              "re": 3.5237519309811787,
+              "im": 0
+            }
+          ]
+        },
+        "sigmaci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.3626875775349905,
+              "im": 0
+            },
+            {
+              "re": 2.2806588584223424,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "ml": {
+      "ok": true,
+      "vars": {
+        "muhat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 3,
+              "im": 0
+            }
+          ]
+        },
+        "sigmahat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.5811388300841898,
+              "im": 0
+            }
+          ]
+        },
+        "muci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 2.476248069018821,
+              "im": 0
+            },
+            {
+              "re": 3.523751930981179,
+              "im": 0
+            }
+          ]
+        },
+        "sigmaci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.362687577534994,
+              "im": 0
+            },
+            {
+              "re": 2.280658858422343,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "PASS",
+    "detail": "max_abs=3.553e-15 max_rel=1.558e-15",
+    "absErr": 3.552713678800501e-15,
+    "relErr": 1.5577576039838366e-15
+  },
+  {
+    "id": "normfit-abnormal-6",
+    "category": "stats",
+    "name": "normfit",
+    "kind": "abnormal",
+    "code": "[muhat,sigmahat,muci,sigmaci]=normfit(x,0);",
+    "setup": "x=[1 2 3 4 5];",
+    "compare": [
+      "muhat",
+      "sigmahat",
+      "muci",
+      "sigmaci"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "",
+    "tl": {
+      "ok": true,
+      "vars": {
+        "muhat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 3,
+              "im": 0
+            }
+          ]
+        },
+        "sigmahat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.5811388300841898,
+              "im": 0
+            }
+          ]
+        },
+        "muci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": null,
+              "im": 0
+            },
+            {
+              "re": null,
+              "im": 0
+            }
+          ]
+        },
+        "sigmaci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 0.3484862265521659,
+              "im": 0
+            },
+            {
+              "re": 5.669105827657463e+30,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "ml": {
+      "ok": true,
+      "vars": {
+        "muhat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 3,
+              "im": 0
+            }
+          ]
+        },
+        "sigmahat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.5811388300841898,
+              "im": 0
+            }
+          ]
+        },
+        "muci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": null,
+              "im": 0
+            },
+            {
+              "re": null,
+              "im": 0
+            }
+          ]
+        },
+        "sigmaci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 0,
+              "im": 0
+            },
+            {
+              "re": null,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "WARN",
+    "detail": "TensorLab 接受了越界输入（未报错）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "normfit-abnormal-7",
+    "category": "stats",
+    "name": "normfit",
+    "kind": "abnormal",
+    "code": "[muhat,sigmahat,muci,sigmaci]=normfit(x,1.1);",
+    "setup": "x=[1 2 3 4 5];",
+    "compare": [
+      "muhat",
+      "sigmahat",
+      "muci",
+      "sigmaci"
+    ],
+    "matlab": true,
+    "tol": 1e-8,
+    "note": "",
+    "tl": {
+      "ok": true,
+      "vars": {
+        "muhat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 3,
+              "im": 0
+            }
+          ]
+        },
+        "sigmahat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.5811388300841898,
+              "im": 0
+            }
+          ]
+        },
+        "muci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 3.0946323601135393,
+              "im": 0
+            },
+            {
+              "re": 2.9053676398864607,
+              "im": 0
+            }
+          ]
+        },
+        "sigmaci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.811622020903812,
+              "im": 0
+            },
+            {
+              "re": 1.6468557069681902,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "ml": {
+      "ok": true,
+      "vars": {
+        "muhat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 3,
+              "im": 0
+            }
+          ]
+        },
+        "sigmahat": {
+          "dims": [
+            1,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.5811388300841898,
+              "im": 0
+            }
+          ]
+        },
+        "muci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 3.09463236011354,
+              "im": 0
+            },
+            {
+              "re": 2.90536763988646,
+              "im": 0
+            }
+          ]
+        },
+        "sigmaci": {
+          "dims": [
+            2,
+            1
+          ],
+          "values": [
+            {
+              "re": 1.8116220209038132,
+              "im": 0
+            },
+            {
+              "re": 1.646855706968192,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "WARN",
+    "detail": "TensorLab 接受了越界输入（未报错）",
+    "absErr": null,
+    "relErr": null
+  }
+]

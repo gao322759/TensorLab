@@ -1,0 +1,474 @@
+# K55 最终取证（TL 侧，冻结 exe E274FD2D，顶层脚本 + toolbox 内文件目标函数）
+time(UTC): 2026-12-07T09:04:18.513Z
+exe_sha256: E274FD2D280F46E29DA3DE479EA747945B21A3DD56C3CC4B919DB8391EF54C12
+说明：匿名句柄直接传给 particleswarm 在本 exe 上必然报 `Not enough input arguments.`（见 trig/shape 诊断）；
+      文件目标函数路径可用。单分量候选用脚本内顶层匿名句柄 fs 计算（顶层句柄调用本身正常）。
+
+==============================================================================
+PROBE f1_n1_scalar1_s42 | script_sha256=538A03ACE6712CBADEA2C4DAF9D0B916A9D5E9408BA93EC653877AC788116ABD
+SCRIPT_SOURCE_BEGIN
+addpath('F:/软件开发/TensorLab/toolbox/optim_batch');
+rng(42);
+fun = @tl_testobj_scalar1;
+fs = @(v) (v-1)^2;
+[x, fval] = particleswarm(fun, 1);
+fprintf('PROBE f1_n1_scalar1_s42 obj=tl_testobj_scalar1 nvars=1 seed=42\n');
+nx = numel(x);
+fprintf('NUMEL_X=%d\n', nx);
+for i = 1:nx
+    fprintf('X[%d]=%.17g\n', i, x(i));
+end
+fprintf('FVAL=%.17g\n', fval);
+fx = fun(x);
+fprintf('FUN_X=%.17g\n', fx);
+fprintf('D_FVAL_MINUS_FUNX=%.17g\n', fval - fx);
+for i = 1:nx
+    vv = fs(x(i));
+    fprintf('CAND_SINGLE[%d]=%.17g D=%.17g\n', i, vv, fval - vv);
+end
+sx = 0;
+for i = 1:nx
+    sx = sx + x(i);
+end
+fprintf('SUM_X=%.17g\n', sx);
+rng(42);
+np = 12; maxit = 50; w = 0.72; c1 = 1.49; c2 = 1.49;
+nv = 1;
+lo = -10*ones(nv,1); hi = 10*ones(nv,1);
+pos = zeros(np,nv); vel = zeros(np,nv);
+for i = 1:np
+    for j = 1:nv
+        pos(i,j) = lo(j) + (hi(j)-lo(j))*rand;
+        vel(i,j) = 0.1*(hi(j)-lo(j))*randn;
+    end
+end
+fit = zeros(np,1);
+for i = 1:np
+    fit(i) = fun(pos(i,:)');
+end
+pbest = pos; pbestf = fit;
+[gbestf, gi] = min(fit);
+gbest = pos(gi,:);
+for it = 1:maxit
+    for i = 1:np
+        for j = 1:nv
+            r1 = rand; r2 = rand;
+            vel(i,j) = w*vel(i,j) + c1*r1*(pbest(i,j)-pos(i,j)) + c2*r2*(gbest(j)-pos(i,j));
+            v = pos(i,j) + vel(i,j);
+            if v < lo(j), v = lo(j); end
+            if v > hi(j), v = hi(j); end
+            pos(i,j) = v;
+        end
+        f = fun(pos(i,:)');
+        fit(i) = f;
+        if f < pbestf(i)
+            pbestf(i) = f;
+            pbest(i,:) = pos(i,:);
+            if f < gbestf
+                gbestf = f;
+                gbest = pos(i,:);
+            end
+        end
+    end
+end
+xr = gbest';
+fprintf('REPL_NUMEL_X=%d\n', numel(xr));
+for i = 1:numel(xr)
+    fprintf('REPL_X[%d]=%.17g\n', i, xr(i));
+end
+fprintf('REPL_GBESTF=%.17g\n', gbestf);
+fprintf('REPL_FUN_XR=%.17g\n', fun(xr));
+fprintf('D_FVAL_MINUS_REPLGBESTF=%.17g\n', fval - gbestf);
+fprintf('D_X1_MINUS_REPLX1=%.17g\n', x(1) - xr(1));
+fprintf('REPL_PBESTF1=%.17g D_FVAL_MINUS_PBESTF1=%.17g\n', pbestf(1), fval - pbestf(1));
+fprintf('REPL_FIT1=%.17g D_FVAL_MINUS_FIT1=%.17g\n', fit(1), fval - fit(1));
+sf = 0; mfit = fit(1); mpb = pbestf(1);
+for i = 1:np
+    sf = sf + fit(i);
+    if fit(i) < mfit, mfit = fit(i); end
+    if pbestf(i) > mpb, mpb = pbestf(i); end
+end
+fprintf('REPL_MEANFIT=%.17g D=%.17g\n', sf/np, fval - sf/np);
+fprintf('REPL_MINFIT=%.17g D=%.17g\n', mfit, fval - mfit);
+fprintf('REPL_MAXPBESTF=%.17g D=%.17g\n', mpb, fval - mpb);
+fprintf('__PROBE_END__\n');
+SCRIPT_SOURCE_END
+3RUNS: IDENTICAL(忽略 [VM x ms])
+RUN1_OUT_BEGIN
+PROBE f1_n1_scalar1_s42 obj=tl_testobj_scalar1 nvars=1 seed=42
+NUMEL_X=1
+X[1]=0.9999950016392972
+FVAL=2.4983609715087965e-11
+FUN_X=2.4983609715087965e-11
+D_FVAL_MINUS_FUNX=0.0000000000000000
+CAND_SINGLE[1]=2.4983609715087965e-11 D=0.0000000000000000
+SUM_X=0.9999950016392972
+REPL_NUMEL_X=1
+REPL_X[1]=0.9999950016392972
+REPL_GBESTF=2.4983609715087965e-11
+REPL_FUN_XR=2.4983609715087965e-11
+D_FVAL_MINUS_REPLGBESTF=0.0000000000000000
+D_X1_MINUS_REPLX1=0.0000000000000000
+REPL_PBESTF1=0.0001005506104644 D_FVAL_MINUS_PBESTF1=-0.0001005505854808
+REPL_FIT1=0.0017213610583916 D_FVAL_MINUS_FIT1=-0.001721361033408
+REPL_MEANFIT=0.0021607665995139 D=-0.0021607665745303
+REPL_MINFIT=1.1058476382480537e-9 D=-1.0808640285329657e-9
+REPL_MAXPBESTF=0.0019538795306103 D=-0.0019538795056267
+__PROBE_END__
+[VM <ms>]
+RUN1_OUT_END
+status(run1)=0 ms=40930/42018/42083
+
+==============================================================================
+PROBE f2_n2_quad2_s42 | script_sha256=BD0ECF640EBA9F90F64314BB74B9FD4F88800CB412542759F78545E608B8EDA7
+SCRIPT_SOURCE_BEGIN
+addpath('F:/软件开发/TensorLab/toolbox/optim_batch');
+rng(42);
+fun = @tl_testobj_quad2;
+fs = @(v) sum((v-[1;2]).^2);
+[x, fval] = particleswarm(fun, 2);
+fprintf('PROBE f2_n2_quad2_s42 obj=tl_testobj_quad2 nvars=2 seed=42\n');
+nx = numel(x);
+fprintf('NUMEL_X=%d\n', nx);
+for i = 1:nx
+    fprintf('X[%d]=%.17g\n', i, x(i));
+end
+fprintf('FVAL=%.17g\n', fval);
+fx = fun(x);
+fprintf('FUN_X=%.17g\n', fx);
+fprintf('D_FVAL_MINUS_FUNX=%.17g\n', fval - fx);
+for i = 1:nx
+    vv = fs(x(i));
+    fprintf('CAND_SINGLE[%d]=%.17g D=%.17g\n', i, vv, fval - vv);
+end
+sx = 0;
+for i = 1:nx
+    sx = sx + x(i);
+end
+fprintf('SUM_X=%.17g\n', sx);
+rng(42);
+np = 12; maxit = 50; w = 0.72; c1 = 1.49; c2 = 1.49;
+nv = 2;
+lo = -10*ones(nv,1); hi = 10*ones(nv,1);
+pos = zeros(np,nv); vel = zeros(np,nv);
+for i = 1:np
+    for j = 1:nv
+        pos(i,j) = lo(j) + (hi(j)-lo(j))*rand;
+        vel(i,j) = 0.1*(hi(j)-lo(j))*randn;
+    end
+end
+fit = zeros(np,1);
+for i = 1:np
+    fit(i) = fun(pos(i,:)');
+end
+pbest = pos; pbestf = fit;
+[gbestf, gi] = min(fit);
+gbest = pos(gi,:);
+for it = 1:maxit
+    for i = 1:np
+        for j = 1:nv
+            r1 = rand; r2 = rand;
+            vel(i,j) = w*vel(i,j) + c1*r1*(pbest(i,j)-pos(i,j)) + c2*r2*(gbest(j)-pos(i,j));
+            v = pos(i,j) + vel(i,j);
+            if v < lo(j), v = lo(j); end
+            if v > hi(j), v = hi(j); end
+            pos(i,j) = v;
+        end
+        f = fun(pos(i,:)');
+        fit(i) = f;
+        if f < pbestf(i)
+            pbestf(i) = f;
+            pbest(i,:) = pos(i,:);
+            if f < gbestf
+                gbestf = f;
+                gbest = pos(i,:);
+            end
+        end
+    end
+end
+xr = gbest';
+fprintf('REPL_NUMEL_X=%d\n', numel(xr));
+for i = 1:numel(xr)
+    fprintf('REPL_X[%d]=%.17g\n', i, xr(i));
+end
+fprintf('REPL_GBESTF=%.17g\n', gbestf);
+fprintf('REPL_FUN_XR=%.17g\n', fun(xr));
+fprintf('D_FVAL_MINUS_REPLGBESTF=%.17g\n', fval - gbestf);
+fprintf('D_X1_MINUS_REPLX1=%.17g\n', x(1) - xr(1));
+fprintf('REPL_PBESTF1=%.17g D_FVAL_MINUS_PBESTF1=%.17g\n', pbestf(1), fval - pbestf(1));
+fprintf('REPL_FIT1=%.17g D_FVAL_MINUS_FIT1=%.17g\n', fit(1), fval - fit(1));
+sf = 0; mfit = fit(1); mpb = pbestf(1);
+for i = 1:np
+    sf = sf + fit(i);
+    if fit(i) < mfit, mfit = fit(i); end
+    if pbestf(i) > mpb, mpb = pbestf(i); end
+end
+fprintf('REPL_MEANFIT=%.17g D=%.17g\n', sf/np, fval - sf/np);
+fprintf('REPL_MINFIT=%.17g D=%.17g\n', mfit, fval - mfit);
+fprintf('REPL_MAXPBESTF=%.17g D=%.17g\n', mpb, fval - mpb);
+fprintf('__PROBE_END__\n');
+SCRIPT_SOURCE_END
+3RUNS: IDENTICAL(忽略 [VM x ms])
+RUN1_OUT_BEGIN
+PROBE f2_n2_quad2_s42 obj=tl_testobj_quad2 nvars=2 seed=42
+NUMEL_X=2
+X[1]=1.0034657928062447
+X[2]=2.0006793311872277
+FVAL=1.2473210637757798e-5
+FUN_X=1.2473210637757798e-5
+D_FVAL_MINUS_FUNX=0.0000000000000000
+CAND_SINGLE[1]=0.9930924378270622 D=-0.9930799646164244
+CAND_SINGLE[2]=1.0013595853561794 D=-1.0013471121455417
+SUM_X=3.0041451239934727
+REPL_NUMEL_X=2
+REPL_X[1]=1.0034657928062447
+REPL_X[2]=2.0006793311872277
+REPL_GBESTF=1.2473210637757798e-5
+REPL_FUN_XR=1.2473210637757798e-5
+D_FVAL_MINUS_REPLGBESTF=0.0000000000000000
+D_X1_MINUS_REPLX1=0.0000000000000000
+REPL_PBESTF1=0.0001974199558828 D_FVAL_MINUS_PBESTF1=-0.000184946745245
+REPL_FIT1=0.0051468571091938 D_FVAL_MINUS_FIT1=-0.005134383898556
+REPL_MEANFIT=0.7977705391487991 D=-0.7977580659381613
+REPL_MINFIT=0.0001459409706387 D=-0.0001334677600009
+REPL_MAXPBESTF=0.6429802754410474 D=-0.6429678022304096
+__PROBE_END__
+[VM <ms>]
+RUN1_OUT_END
+status(run1)=0 ms=46150/45422/43693
+
+==============================================================================
+PROBE f3_n3_quad3_s42 | script_sha256=333374E9E85A37221E5581FDF0E4EBC709BBBF17D99AB578423E7323341785C3
+SCRIPT_SOURCE_BEGIN
+addpath('F:/软件开发/TensorLab/toolbox/optim_batch');
+rng(42);
+fun = @tl_testobj_quad3;
+fs = @(v) sum((v-[1;2;3]).^2);
+[x, fval] = particleswarm(fun, 3);
+fprintf('PROBE f3_n3_quad3_s42 obj=tl_testobj_quad3 nvars=3 seed=42\n');
+nx = numel(x);
+fprintf('NUMEL_X=%d\n', nx);
+for i = 1:nx
+    fprintf('X[%d]=%.17g\n', i, x(i));
+end
+fprintf('FVAL=%.17g\n', fval);
+fx = fun(x);
+fprintf('FUN_X=%.17g\n', fx);
+fprintf('D_FVAL_MINUS_FUNX=%.17g\n', fval - fx);
+for i = 1:nx
+    vv = fs(x(i));
+    fprintf('CAND_SINGLE[%d]=%.17g D=%.17g\n', i, vv, fval - vv);
+end
+sx = 0;
+for i = 1:nx
+    sx = sx + x(i);
+end
+fprintf('SUM_X=%.17g\n', sx);
+rng(42);
+np = 12; maxit = 50; w = 0.72; c1 = 1.49; c2 = 1.49;
+nv = 3;
+lo = -10*ones(nv,1); hi = 10*ones(nv,1);
+pos = zeros(np,nv); vel = zeros(np,nv);
+for i = 1:np
+    for j = 1:nv
+        pos(i,j) = lo(j) + (hi(j)-lo(j))*rand;
+        vel(i,j) = 0.1*(hi(j)-lo(j))*randn;
+    end
+end
+fit = zeros(np,1);
+for i = 1:np
+    fit(i) = fun(pos(i,:)');
+end
+pbest = pos; pbestf = fit;
+[gbestf, gi] = min(fit);
+gbest = pos(gi,:);
+for it = 1:maxit
+    for i = 1:np
+        for j = 1:nv
+            r1 = rand; r2 = rand;
+            vel(i,j) = w*vel(i,j) + c1*r1*(pbest(i,j)-pos(i,j)) + c2*r2*(gbest(j)-pos(i,j));
+            v = pos(i,j) + vel(i,j);
+            if v < lo(j), v = lo(j); end
+            if v > hi(j), v = hi(j); end
+            pos(i,j) = v;
+        end
+        f = fun(pos(i,:)');
+        fit(i) = f;
+        if f < pbestf(i)
+            pbestf(i) = f;
+            pbest(i,:) = pos(i,:);
+            if f < gbestf
+                gbestf = f;
+                gbest = pos(i,:);
+            end
+        end
+    end
+end
+xr = gbest';
+fprintf('REPL_NUMEL_X=%d\n', numel(xr));
+for i = 1:numel(xr)
+    fprintf('REPL_X[%d]=%.17g\n', i, xr(i));
+end
+fprintf('REPL_GBESTF=%.17g\n', gbestf);
+fprintf('REPL_FUN_XR=%.17g\n', fun(xr));
+fprintf('D_FVAL_MINUS_REPLGBESTF=%.17g\n', fval - gbestf);
+fprintf('D_X1_MINUS_REPLX1=%.17g\n', x(1) - xr(1));
+fprintf('REPL_PBESTF1=%.17g D_FVAL_MINUS_PBESTF1=%.17g\n', pbestf(1), fval - pbestf(1));
+fprintf('REPL_FIT1=%.17g D_FVAL_MINUS_FIT1=%.17g\n', fit(1), fval - fit(1));
+sf = 0; mfit = fit(1); mpb = pbestf(1);
+for i = 1:np
+    sf = sf + fit(i);
+    if fit(i) < mfit, mfit = fit(i); end
+    if pbestf(i) > mpb, mpb = pbestf(i); end
+end
+fprintf('REPL_MEANFIT=%.17g D=%.17g\n', sf/np, fval - sf/np);
+fprintf('REPL_MINFIT=%.17g D=%.17g\n', mfit, fval - mfit);
+fprintf('REPL_MAXPBESTF=%.17g D=%.17g\n', mpb, fval - mpb);
+fprintf('__PROBE_END__\n');
+SCRIPT_SOURCE_END
+3RUNS: IDENTICAL(忽略 [VM x ms])
+RUN1_OUT_BEGIN
+PROBE f3_n3_quad3_s42 obj=tl_testobj_quad3 nvars=3 seed=42
+NUMEL_X=3
+X[1]=0.996027888406159
+X[2]=1.9957148644411873
+X[3]=2.9805300839685462
+FVAL=0.0004132176875432
+FUN_X=0.0004132176875432
+D_FVAL_MINUS_FUNX=0.0000000000000000
+CAND_SINGLE[1]=5.0238800025745878 D=-5.0234667848870442
+CAND_SINGLE[2]=2.0000550871602725 D=-1.9996418694727294
+CAND_SINGLE[3]=4.8843177367020925 D=-4.8839045190145489
+SUM_X=5.9722728368158924
+REPL_NUMEL_X=3
+REPL_X[1]=0.996027888406159
+REPL_X[2]=1.9957148644411873
+REPL_X[3]=2.9805300839685462
+REPL_GBESTF=0.0004132176875432
+REPL_FUN_XR=0.0004132176875432
+D_FVAL_MINUS_REPLGBESTF=0.0000000000000000
+D_X1_MINUS_REPLX1=0.0000000000000000
+REPL_PBESTF1=0.0009402700211085 D_FVAL_MINUS_PBESTF1=-0.0005270523335653
+REPL_FIT1=0.0293335809609407 D_FVAL_MINUS_FIT1=-0.0289203632733975
+REPL_MEANFIT=0.0150238814230188 D=-0.0146106637354756
+REPL_MINFIT=0.0004331199768995 D=-1.9902289356264725e-5
+REPL_MAXPBESTF=0.0432370244512395 D=-0.0428238067636963
+__PROBE_END__
+[VM <ms>]
+RUN1_OUT_END
+status(run1)=0 ms=52027/41023/35560
+
+==============================================================================
+PROBE f4_n1_scalar1_s7 | script_sha256=C981F5D7D8294636DBCEB9129E08299B3A12DEE5EA9E196C034B8CBB218F1EDD
+SCRIPT_SOURCE_BEGIN
+addpath('F:/软件开发/TensorLab/toolbox/optim_batch');
+rng(7);
+fun = @tl_testobj_scalar1;
+fs = @(v) (v-1)^2;
+[x, fval] = particleswarm(fun, 1);
+fprintf('PROBE f4_n1_scalar1_s7 obj=tl_testobj_scalar1 nvars=1 seed=7\n');
+nx = numel(x);
+fprintf('NUMEL_X=%d\n', nx);
+for i = 1:nx
+    fprintf('X[%d]=%.17g\n', i, x(i));
+end
+fprintf('FVAL=%.17g\n', fval);
+fx = fun(x);
+fprintf('FUN_X=%.17g\n', fx);
+fprintf('D_FVAL_MINUS_FUNX=%.17g\n', fval - fx);
+for i = 1:nx
+    vv = fs(x(i));
+    fprintf('CAND_SINGLE[%d]=%.17g D=%.17g\n', i, vv, fval - vv);
+end
+sx = 0;
+for i = 1:nx
+    sx = sx + x(i);
+end
+fprintf('SUM_X=%.17g\n', sx);
+rng(7);
+np = 12; maxit = 50; w = 0.72; c1 = 1.49; c2 = 1.49;
+nv = 1;
+lo = -10*ones(nv,1); hi = 10*ones(nv,1);
+pos = zeros(np,nv); vel = zeros(np,nv);
+for i = 1:np
+    for j = 1:nv
+        pos(i,j) = lo(j) + (hi(j)-lo(j))*rand;
+        vel(i,j) = 0.1*(hi(j)-lo(j))*randn;
+    end
+end
+fit = zeros(np,1);
+for i = 1:np
+    fit(i) = fun(pos(i,:)');
+end
+pbest = pos; pbestf = fit;
+[gbestf, gi] = min(fit);
+gbest = pos(gi,:);
+for it = 1:maxit
+    for i = 1:np
+        for j = 1:nv
+            r1 = rand; r2 = rand;
+            vel(i,j) = w*vel(i,j) + c1*r1*(pbest(i,j)-pos(i,j)) + c2*r2*(gbest(j)-pos(i,j));
+            v = pos(i,j) + vel(i,j);
+            if v < lo(j), v = lo(j); end
+            if v > hi(j), v = hi(j); end
+            pos(i,j) = v;
+        end
+        f = fun(pos(i,:)');
+        fit(i) = f;
+        if f < pbestf(i)
+            pbestf(i) = f;
+            pbest(i,:) = pos(i,:);
+            if f < gbestf
+                gbestf = f;
+                gbest = pos(i,:);
+            end
+        end
+    end
+end
+xr = gbest';
+fprintf('REPL_NUMEL_X=%d\n', numel(xr));
+for i = 1:numel(xr)
+    fprintf('REPL_X[%d]=%.17g\n', i, xr(i));
+end
+fprintf('REPL_GBESTF=%.17g\n', gbestf);
+fprintf('REPL_FUN_XR=%.17g\n', fun(xr));
+fprintf('D_FVAL_MINUS_REPLGBESTF=%.17g\n', fval - gbestf);
+fprintf('D_X1_MINUS_REPLX1=%.17g\n', x(1) - xr(1));
+fprintf('REPL_PBESTF1=%.17g D_FVAL_MINUS_PBESTF1=%.17g\n', pbestf(1), fval - pbestf(1));
+fprintf('REPL_FIT1=%.17g D_FVAL_MINUS_FIT1=%.17g\n', fit(1), fval - fit(1));
+sf = 0; mfit = fit(1); mpb = pbestf(1);
+for i = 1:np
+    sf = sf + fit(i);
+    if fit(i) < mfit, mfit = fit(i); end
+    if pbestf(i) > mpb, mpb = pbestf(i); end
+end
+fprintf('REPL_MEANFIT=%.17g D=%.17g\n', sf/np, fval - sf/np);
+fprintf('REPL_MINFIT=%.17g D=%.17g\n', mfit, fval - mfit);
+fprintf('REPL_MAXPBESTF=%.17g D=%.17g\n', mpb, fval - mpb);
+fprintf('__PROBE_END__\n');
+SCRIPT_SOURCE_END
+3RUNS: IDENTICAL(忽略 [VM x ms])
+RUN1_OUT_BEGIN
+PROBE f4_n1_scalar1_s7 obj=tl_testobj_scalar1 nvars=1 seed=7
+NUMEL_X=1
+X[1]=0.9996534615287779
+FVAL=1.2008891203696702e-7
+FUN_X=1.2008891203696702e-7
+D_FVAL_MINUS_FUNX=0.0000000000000000
+CAND_SINGLE[1]=1.2008891203696702e-7 D=0.0000000000000000
+SUM_X=0.9996534615287779
+REPL_NUMEL_X=1
+REPL_X[1]=0.9996534615287779
+REPL_GBESTF=1.2008891203696702e-7
+REPL_FUN_XR=1.2008891203696702e-7
+D_FVAL_MINUS_REPLGBESTF=0.0000000000000000
+D_X1_MINUS_REPLX1=0.0000000000000000
+REPL_PBESTF1=5.1079111873819287e-5 D_FVAL_MINUS_PBESTF1=-5.0959022961782321e-5
+REPL_FIT1=0.0023269138093677 D_FVAL_MINUS_FIT1=-0.0023267937204557
+REPL_MEANFIT=0.0023957716309656 D=-0.0023956515420535
+REPL_MINFIT=2.9297302412018505e-7 D=-1.7288411208321803e-7
+REPL_MAXPBESTF=0.0008560828146206 D=-0.0008559627257086
+__PROBE_END__
+[VM <ms>]
+RUN1_OUT_END
+status(run1)=0 ms=31620/38347/40086

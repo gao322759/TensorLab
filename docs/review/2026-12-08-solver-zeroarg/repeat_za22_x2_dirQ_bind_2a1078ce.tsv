@@ -1,0 +1,7 @@
+#meta captured_at=2026-12-08 22:52:22
+#meta exe=F:\软件开发\TensorLab\target\artifacts\tensorlab-index-overrun-2a1078ce-20261208-195823.exe
+#meta exe_sha256=2A1078CEA45ABBC97090BF07CE96CDE856D053E8FCE24152BF552E6F86E9B61F
+#meta case=F:\软件开发\TensorLab\docs\review\2026-12-08-solver-zeroarg\dirQ\za22_bindcheck.m
+#meta workdir=F:\软件开发\TensorLab\docs\review\2026-12-08-solver-zeroarg\dirQ
+run	exit	stdout_bytes	stdout_sha256	stderr_first_line	stdout_text
+1	0	279	72F65598468E49D5DCD37733735D4BFDAD426EA3C3FF8CC6C5592353C1608AD4	[VM 1525.0 ms]<LF>	Z22_START<LF>Z22_6_ID RunMat:TooManyInputs<LF>Z22_6_MSG semantic function simulannealbnd expected 5 inputs, got 6<LF>Z22_1_ID RunMat:NotEnoughInputs<LF>Z22_1_MSG Not enough input arguments.<LF>Z22_FNA2_ID RunMat:TooManyInputs<LF>Z22_FNA2_MSG semantic function fnA expected 1 inputs, got 2<LF>Z22_END<LF>

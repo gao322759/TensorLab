@@ -1,0 +1,8 @@
+===== 复跑 c11.m（2026-12-07 15:0x）=====
+E_clear_sa ERR Not enough input arguments.
+G_clear_ps OK x=1.5004772860575495
+H_clear_rng_sa OK x=1.9995970767544489
+===== 复跑 e1.m（2026-12-07 15:0x）=====
+NO_CLEAR ERR Not enough input arguments.
+WITH_CLEAR ERR minus: array sizes are not compatible for broadcasting: broadcast: non-singleton dimension mismatch (dimension 1: 0 vs 2)
+WITH_CLEAR_SEED ERR minus: array sizes are not compatible for broadcasting: broadcast: non-singleton dimension mismatch (dimension 1: 0 vs 3)

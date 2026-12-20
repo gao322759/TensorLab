@@ -1,0 +1,6 @@
+ver=26.1.0.3203278 (R2026a)
+rng42_rand=0.37454011884736249 rng42_randn=0.86723215762957329
+exist_particleswarm=2
+exist_simulannealbnd=2
+exist_ga=2
+globaloptim_ver=26.1

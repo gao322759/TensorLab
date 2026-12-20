@@ -1,0 +1,11 @@
+BEGIN ml_lastwarn_states2
+MLVER|26.1.0.3203278 (R2026a)
+OUT|S8|ERR|id=MATLAB:warning:OnceAndAlwaysObsolete
+OUT|S1|msg_len=3|msg=[g:1]|id_len=0|id=[]
+OUT|S2|msg_len=3|msg=[g:1]|id_len=0|id=[]
+OUT|S4|ERR|id=MATLAB:warning:unknownSettingOrId
+OUT|S5|ERR|id=MATLAB:warning:unknownSettingOrId
+OUT|S6|msg_len=0|msg=[]|id_len=0|id=[]
+OUT|S7|ERR|id=MATLAB:warning:unknownSettingOrId
+OUT|S9|msg_len=0|msg=[]|id_len=0|id=[]
+END ml_lastwarn_states2

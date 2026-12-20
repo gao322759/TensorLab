@@ -1,0 +1,2 @@
+Warning: displayed msg
+[VM 46.0 ms]

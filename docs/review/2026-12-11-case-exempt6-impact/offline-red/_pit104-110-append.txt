@@ -1,0 +1,56 @@
+
+---
+
+### 坑 104：`$LASTEXITCODE = -1` 是「进程被终止」的呈现，**不是** cargo 的失败码 101（2026-12-11T08:08 platform-eng 现场记录；team-leader 2026-12-11T08:28 确认成号）
+
+- **现象**：`Stop-Process` 终止 `cargo test` 之后，包装脚本取到的 `$LASTEXITCODE` 是 **-1**。cargo 编译失败的**标准退出码是 101**，两者不同 ⇒ 极易把「被终止」读成「编译失败退出」。
+- **成因**：Windows 对被终止的进程给出 `0xFFFFFFFF`，PowerShell 以 `int32` 呈现即 `-1`。
+- **最小复现（真实发生，非构造）**：2026-12-11 `08:08:18.360` 终止 `cargo test`（PID 16108），日志尾为 `EXIT=-1`；终止后计数 `CARGO_LEFT=0 / RUSTC_LEFT=0 / RUSTUP_LEFT=0 / TENSORLAB_LEFT=0`；留痕 `F:\tl_tmp\r12\cut-at.txt`。
+- **判据**：日志出现 `EXIT=-1` ⇒ **先查是否有人终止过进程**，再谈失败原因；报告措辞必须写「**被终止（非自然退出）**」，不得写「编译失败退出」。
+- **规避**：门禁脚本若终止进程，必须同时落「`CUT_AT` 时刻 + 终止者 + 终止后的进程残留计数」，否则这个退出码无法被第三方解释。
+
+### 坑 105：停 `rustup` 会连带打死同一时刻启动的 `cargo` 子任务 —— 门禁「非零退出 + 秒级结束 + 零输出」须先判「被人为终止波及」（2026-12-11T08:08 platform-eng 现场记录；team-leader 2026-12-11T08:28 确认成号）
+
+- **现象**：`cargo test` 被终止后 **1 秒**，`cargo xtask -- layers` 起跑；其 rustup 代理进程与被停掉的 `rustup`（PID 12696）同批退出 ⇒ 该门 `EXIT=-1`、耗时 **1 秒**、**无任何输出**。
+- **判据（三条同时出现即判「无效」）**：① 退出码为负；② 时长 `< 2 s`；③ 输出为空。三者齐备时**判「无效」——不记通过、也不记失败**，不许当成「门失败」的结论。
+- **规避**：任何门要重跑必须**独占窗口**（前置断言 `cargo` / `rustup` / `rustc` 三进程为空），且**门禁脚本内不得停止任何进程**（停止者与被执行者可能同属一棵进程树）。
+- **与坑 103 的关系**：103 是「后到者等 `target` 文件锁」，本条是「后来者被前一次终止波及」，**同族不同机制，交叉引用、不合并**。
+
+### 坑 106：运行期日志被 cargo 持有 ⇒ `ReadAllBytes` 抛 `IOException`，必须共享读，且 `ComputeHash` 前要显式 `[byte[]]` 转型（2026-12-11 platform-eng 现场记录；team-leader 2026-12-11T08:28 确认成号）
+
+- **现象**：cargo 正在写日志时，`[IO.File]::ReadAllBytes($p)` 抛「文件正由另一进程使用」。
+- **规避（可用写法）**：`[IO.File]::Open($p, [IO.FileMode]::Open, [IO.FileAccess]::Read, ([IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete))` + `CopyTo(MemoryStream)` + `ToArray()`。
+- **附带坑**：`(New-Object Security.Cryptography.SHA256Managed).ComputeHash($MemoryStream.ToArray())` 会报「多个不确定重载」⇒ 必须先 `[byte[]]$Bytes = $MemoryStream.ToArray()` 再传入。
+- **教训**：首次读数出现 `BYTES=0` 时**不得当结果**，必须查明是实现异常还是文件真空；本次 `BYTES=0` 读数已整体作废并重采。
+
+### 坑 109：PowerShell 里「自定义函数名 / 变量名」撞内置别名或只读自动变量会**静默改行为**（2026-12-11 platform-eng 现场记录；team-leader 2026-12-11T08:28 确认成号）
+
+- **现象一（别名优先）**：自定义函数与内置别名（如 `where` / `foreach` / `sc` 一类）同名时，**别名优先级高于函数**，脚本走了另一条命令，**不报错、结果不同**。
+- **现象二（自动变量）**：`$pid` 在 PowerShell 里是**只读自动变量**；把它用作循环变量会在赋值处报错或行为异常。
+- **现象三（大小写）**：PowerShell **变量名大小写不敏感**，`$PID` 与 `$pid` 是同一个变量。
+- **规避**：变量一律用语义化长名（禁单字母）；不复用自动变量与内置别名；需要时先 `Get-Command -CommandType Function` 核同名冲突。
+
+### 坑 110：`param()` 不是脚本第一条语句时**不报解析错误、不终止**，参数**静默丢失**并回落默认值（2026-12-11T08:2x platform-eng 现采复现；team-leader 2026-12-11T08:28 确认成号）
+
+- **最小复现（可执行，4 行）**：`F:\tl_tmp\r13\param-repro.ps1`（**132 B** / `F62C0BBCCFD4457198B87878BFDC0170A1AECAD51D55B6C1EADDDBADBDE44FCA` / LF 4 / CR 0）：
+  1. `# repro: param() is not the first statement`
+  2. `Write-Output 'BEFORE_PARAM'`
+  3. `param([string]$Label = 'dummy')`
+  4. `Write-Output "LABEL=$Label"`
+- **调用与实测输出（原文）**：`powershell -NoProfile -ExecutionPolicy Bypass -File 'F:\tl_tmp\r13\param-repro.ps1' -Label 'probe'` ⇒
+  `param : 无法将"param"项识别为 cmdlet、函数、脚本文件或可运行程序的名称。…` ／ `所在位置 …param-repro.ps1:3 字符: 1` ／ `+ param([string]$Label = 'dummy')` ／ `LABEL=dummy` ／ **`EXIT=0`**。
+- **危害形态（关键）**：`param()` 被当作**命令名**去解析（`CommandNotFoundException`，**非终止性错误**），脚本**继续执行完毕**；传入的 `-Label 'probe'` **完全没有绑定**，回落默认值 `dummy`，**退出码 0** ⇒ **参数丢失而不失败**，属典型「静默改行为」。
+- **判据**：脚本首行（`#requires` / 注释之后）必须是 `param(...)`。
+- **检出法**：每个脚本断言一个必填参数取到**非默认值**（如 `if ($Label -eq 'dummy') { throw 'PARAM_NOT_BOUND' }`），否则参数绑定失效无任何信号。
+
+### 坑 100 附注（**中文锚串匹配不上不是一个独立机制，它就是坑 100 解码失败的文本匹配形态**；2026-12-11T08:2x platform-eng 立附注，team-leader 2026-12-11T08:28 批准并入、不新增号）
+
+- **主张**：`.ps1` 无 BOM 被按 CP936 解码后，脚本里的**中文锚串**与目标文件里的中文**不再是同一串字节**，于是「替换 0 处 / 匹配 0 处」却**不报错**；这不是新坑，是坑 100 在**文本匹配**场景的表现。
+- **判据**：写前断言 `EXPECT_MATCHES == ACTUAL_MATCHES == 1`；`ACTUAL_MATCHES=0` 时先怀疑解码，不要先怀疑文档被改。
+- **规避**：锚串一律 ASCII（与坑 100 的「脚本纯 ASCII + 路径由 `$PSScriptRoot` 派生」同一条做法）。
+
+### 坑 98 附注（**参数绑定侧的同族形态：数组实参传到 `[string]` 形参后被拼成单串**；2026-12-11T08:2x platform-eng 立附注，team-leader 2026-12-11T08:28 批准并入、不新增号）
+
+- **现象**：`-Param 'a','b'` 传到 `[string]` 形参后变成**单个字符串**（实测 `$RequireCompile.Count = 1`），门禁「检查项少了一半」而脚本不报错。
+- **与坑 98 的关系（同族不同机制，须写明）**：坑 98 是**构造侧**（`@()` 内逗号/`+` 绑定把 N 项并成 1 项，N→1）；本条是**参数绑定侧**（数组 → `[string]` 形参被拼成单串）。**判据相同**：一律数条目数。
+- **规避**：数组实参写成 `-Param @('a','b')`，并在脚本内断言 `$Param.Count -eq <期望>`；分母可能为 0 的先断言 `> 0`。

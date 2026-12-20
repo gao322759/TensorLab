@@ -1,0 +1,14 @@
+A = [1 2; 3 4];
+B = [5 6; 7 8];
+X1 = [1 2; 3 4];
+fprintf('Q1_OK %s\n', mat2str(X1));
+X2 = [A, B];
+fprintf('Q2_OK size=%s\n', mat2str(size(X2)));
+X3 = [A B];
+fprintf('Q3_OK size=%s\n', mat2str(size(X3)));
+X4 = [A, B; B, A];
+fprintf('Q4_OK size=%s\n', mat2str(size(X4)));
+X5 = horzcat(A, B);
+fprintf('Q5_OK size=%s\n', mat2str(size(X5)));
+X6 = vertcat(A, B);
+fprintf('Q6_OK size=%s\n', mat2str(size(X6)));

@@ -1,0 +1,5 @@
+TL_D2C_SS ERROR Undefined property 'Numerator' for class ss
+TL_D2D_SS ERROR Undefined property 'Numerator' for class ss
+TL_D2C_CONTINUOUS_SS ERROR Undefined property 'Numerator' for class ss
+TL_D2D_TF OK den=[1 -0.818731]
+[VM 2002.0 ms]

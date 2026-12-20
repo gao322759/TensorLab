@@ -1,0 +1,5 @@
+@@73:dbstop	CAUGHT	Undefined function: dbstop
+@@76:edit	CAUGHT	Undefined function: edit
+@@93:openvar	CAUGHT	Undefined function: openvar
+@@96:profsave	CAUGHT	Undefined function: profsave
+@@113:more	CAUGHT	Undefined function: more

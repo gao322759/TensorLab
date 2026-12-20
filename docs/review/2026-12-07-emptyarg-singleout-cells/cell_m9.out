@@ -1,0 +1,5 @@
+M9_START
+MYPROBE_NARGIN 5 lb_empty=1 ub_empty=1 opt_empty=1
+MYPROBE_CALLED 1
+M9_OK y=0.00000
+M9_END

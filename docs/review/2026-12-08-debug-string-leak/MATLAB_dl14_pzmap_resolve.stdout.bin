@@ -1,0 +1,6 @@
+CASE pzmap_resolve
+WHICH <D:\Program Files\MATLAB\R2026a\toolbox\control\ctrlobsolete\pzmap.m>
+EXIST <2>
+NARGIN <4>
+NARGOUT <2>
+VER <26.1.0.3203278 (R2026a)>

@@ -1,5 +1,5 @@
 use runmat_builtins::BuiltinExtensionDescriptor;
-use runmat_value::{CharArray, StructValue, Tensor, Value};
+use runmat_value::{CharArray, LogicalArray, StructValue, Tensor, Value};
 
 use crate::builtins::common::tensor;
 use crate::{build_runtime_error, BuiltinResult, RuntimeError};
@@ -355,6 +355,18 @@ pub(crate) fn lookup_option<'a>(options: &'a StructValue, name: &str) -> Option<
         .map(|(_, value)| value)
 }
 
+/// MATLAB semantics: an option whose value is `[]` means "not set", so the solver
+/// default applies. This matters here because `optimset` now materialises all 55
+/// R2026a fields with `[]` values; without this check every option reader would
+/// type-error on the empty default instead of falling back.
+pub(crate) fn option_value_is_empty(value: &Value) -> bool {
+    match value {
+        Value::Tensor(tensor) => tensor::tensor_element_len(tensor) == 0,
+        Value::LogicalArray(LogicalArray { data, .. }) => data.is_empty(),
+        _ => false,
+    }
+}
+
 pub(crate) fn option_f64(
     builtin: &str,
     options: Option<&StructValue>,
@@ -367,6 +379,9 @@ pub(crate) fn option_f64(
     let Some(value) = lookup_option(options, field) else {
         return Ok(default);
     };
+    if option_value_is_empty(value) {
+        return Ok(default);
+    }
     let parsed = match value {
         Value::Num(n) => *n,
         Value::Int(i) if crate::builtins::math::trigonometry::cos::integer_is_exact_f64(i) => {
@@ -404,6 +419,9 @@ pub(crate) fn option_usize(
     let Some(raw) = lookup_option(options, field) else {
         return Ok(default);
     };
+    if option_value_is_empty(raw) {
+        return Ok(default);
+    }
     if let Some(integer) = tensor::scalar_integer_value(raw) {
         return integer.try_to_usize().ok_or_else(|| {
             optim_error(
@@ -445,6 +463,9 @@ pub(crate) fn option_string(
     let Some(value) = lookup_option(options, field) else {
         return Ok(default.to_string());
     };
+    if option_value_is_empty(value) {
+        return Ok(default.to_string());
+    }
     match value {
         Value::String(s) => Ok(s.to_ascii_lowercase()),
         Value::StringArray(sa) if sa.data.len() == 1 => Ok(sa.data[0].to_ascii_lowercase()),

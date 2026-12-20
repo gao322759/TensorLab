@@ -1,0 +1,5 @@
+Error (line 1): Undefined function: undefined_fn_cc
+[VM 94.0 ms]
+Error: undefined variable 'x'
+[VM 0.4 ms]
+Error: 2 REPL line(s) failed in a non-interactive session (stdin is not a terminal); exiting 1

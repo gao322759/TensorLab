@@ -2,6 +2,14 @@
 
 use serde::{Deserialize, Serialize};
 
+/// 跨 IPC payload 的契约版本（冻结契约标识）。
+///
+/// 语义是**形状版本**：仅新增常量/注释/辅助函数不升版本；任何字段增删改名、字段类型
+/// 变化，或 `output` / `error` / `clearConsole` 流标签取值变化，必须升版本并在
+/// `CHANGELOG.md` 记录兼容性判断。当前形状的机器可读快照见
+/// `crates/tl-commands/tests/engine_contract.rs`（`run_report_payload_snapshot_is_frozen`）。
+pub const PAYLOAD_VERSION: &str = "v0.1";
+
 /// 控制台事件流中的一条输出
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -89,12 +97,20 @@ impl RunReport {
         let mut out = String::new();
         for e in &self.events {
             match e {
-                StreamEntryPayload::Output { text } => {
-                    out.push_str(text);
-                    if !text.ends_with('\n') {
-                        out.push('\n');
-                    }
-                }
+                // Output 分支：**原样拼接，不补换行**。
+                //
+                // 内核按调用逐条产出 output entry（`fprintf('a=%d',1)` 不带换行时，文本就是
+                // `a=1`），若在这里补 `'\n'`，会把本该拼在同一行的多次 `fprintf` 切开。
+                // 根因定位见 `docs/review/2026-12-08-fprintf-newline-localization.md`：
+                // 内核产出的字节是忠实的，缺的是「每条 entry 当一行」这层展示假设。
+                //
+                // 契约：必须与 `apps/tl-cli/src/main.rs::print_report` 的 Output 分支
+                // **逐字节一致**（L8 侧已按同一口径改）；两侧不同步 = CLI 输出正确、MCP 输出错，
+                // 这种分叉在验收里最难发现。
+                StreamEntryPayload::Output { text } => out.push_str(text),
+                // Error 侧**仍为行导向假设**：其文本本就带 `'\n'`，此处补换行兜底"未带换行"的
+                // 极端情形。刻意**不**与 Output 分支对称修改——错误文本按行导向拼到 stdout 是
+                // 既有行为，改成原样会把相邻错误粘连。
                 StreamEntryPayload::Error { text } => {
                     out.push_str(text);
                     if !text.ends_with('\n') {

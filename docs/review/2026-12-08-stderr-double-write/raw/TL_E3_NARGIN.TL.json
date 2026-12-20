@@ -1,0 +1,47 @@
+{
+  "probe_id": "TL_E3_NARGIN",
+  "side": "TL",
+  "label": "index-overrun-2A1078CE",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-index-overrun-2a1078ce-20261208-195823.exe",
+  "cmd_argv": [
+    "run",
+    "q3_e3_nargin.m",
+    "--timeout-ms",
+    "60000"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\probes",
+  "exit_code": 1,
+  "signal": null,
+  "elapsed_ms": 593,
+  "stdout": {
+    "bytes": 0,
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "lf": 0,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "",
+    "visibleLatin1": "",
+    "utf8Valid": true,
+    "visibleUtf8": "",
+    "first16Hex": "",
+    "last16Hex": ""
+  },
+  "stderr": {
+    "bytes": 110,
+    "sha256": "41D3A18AE8E6D2C0786919E30518D35A7C5D5DC771C7AC944D5D5305D4DBA72E",
+    "lf": 3,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "4572726F7220286C696E652031293A206578706563746564206174206C65617374203120617267732C20676F7420300A5B564D203231392E30206D735D0A4572726F7220286C696E652031293A206578706563746564206174206C65617374203120617267732C20676F7420300A",
+    "visibleLatin1": "Error (line 1): expected at least 1 args, got 0\\n[VM 219.0 ms]\\nError (line 1): expected at least 1 args, got 0\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "Error (line 1): expected at least 1 args, got 0\\n[VM 219.0 ms]\\nError (line 1): expected at least 1 args, got 0\\n",
+    "first16Hex": "4572726F7220286C696E652031293A20",
+    "last16Hex": "74203120617267732C20676F7420300A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\TL_E3_NARGIN.TL.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\TL_E3_NARGIN.TL.err.bin"
+  },
+  "judgement": null
+}

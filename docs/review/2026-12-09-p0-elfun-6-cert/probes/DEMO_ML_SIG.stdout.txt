@@ -1,0 +1,10 @@
+xcorr peak = 44.0
+dct/idct roundtrip err = 1.11e-15
+convn 3x3 sum = 20.0
+freqs |H(1j)| = 0.0995
+upfirdn = 1.0 3.0 5.0 3.0
+pspectrum peak f = 5.0 p = 0.5000
+czt(4) |y1| = 0.0000
+goertzel bin 6 |Y| = 16.0000
+kaiserord n = 73 beta = 5.653
+fir2 dc gain = 0.995

@@ -1,0 +1,19 @@
+Error (line 1): run: lowering error: undefined variable 'missing_q'
+[VM 30.0 ms]
+Error: undefined variable 'a'
+[VM 0.4 ms]
+Error: undefined variable 'b'
+[VM 0.3 ms]
+Error: undefined variable 'c'
+[VM 0.3 ms]
+[VM 24.0 ms]
+[VM 27.0 ms]
+Error: undefined variable 'missing_q3'
+[VM 0.3 ms]
+Error (line 1): run: lowering error: undefined variable 'missing_q2'
+[VM 27.0 ms]
+Error: undefined variable 'p'
+[VM 0.2 ms]
+Error: undefined variable 'q'
+[VM 0.3 ms]
+Error: 8 REPL line(s) failed in a non-interactive session (stdin is not a terminal); exiting 1

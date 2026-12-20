@@ -1,0 +1,21 @@
+# Expectations for TL-L5-INDEX-OVERRUN-MSG (scalar index overrun message alignment).
+# Source of truth: MATLAB R2026a 26.1.0.3203278, byte-level capture, one -batch per case
+#   (MATLAB_<case>.stdout.bin / MATLAB_<case>.stderr.bin in this directory).
+# Judge kinds:
+#   align_msg      = the case's TL message MUST change to expected_msg (exact substring,
+#                    byte-for-byte) and exit code MUST stay 1
+#   unchanged      = TL output bytes MUST be identical to the pre-change exe (zero-hypothesis
+#                    control: legal cases and the reverse-control error cases)
+#   unchanged_opt  = informational only, no verdict (recorded)
+# expected_msg supports the token <NUMEL> which is substituted with the base element count
+# (1 for a scalar). If expected_msg is still the literal PENDING token the script refuses to
+# judge instead of guessing.
+# ASCII only (PS 5.1 reads .ps1 as ANSI). Tabs separate columns.
+case	kind	expected_msg	matlab_truth	note
+o1_scalar_x2	align_msg	Index exceeds the number of array elements. Index must not exceed 1.	<x>索引超过数组元素的数量。索引不能超过 1。	scalar linear-index overrun, message family under change
+o2_scalar_x12	unchanged		<x>位置 2 处的索引超出数组边界。索引不能超过 1。	multi-subscript; order says DO NOT change
+o6_scalar_x22	unchanged		<x>位置 1 处的索引超出数组边界。索引不能超过 1。	multi-subscript; order says DO NOT change
+o3_scalar_x0	unchanged		<x>数组索引必须为正整数或逻辑值。	zero index; order says DO NOT change
+o4_scalar_x11	unchanged		<x>ans = 5	legal control, exit 0
+o5_scalar_xend	unchanged		<x>ans = 5	legal control, exit 0
+c1_canary_legal	unchanged		<x>canary y=15	canary, exit 0

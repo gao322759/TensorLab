@@ -1,0 +1,8 @@
+VBEGIN
+V1_empty class=double size=[0  0] numel=0 ndims=2
+V2_zero class=double size=[1  1] numel=1 ndims=2
+V3_zeros00 class=double size=[0  0] numel=0
+V4_emptychar class=char size=[1  0] numel=0
+V5_emptycell class=cell size=[0  0] numel=0
+V6_emptylogical class=logical size=[0  0] numel=0
+VEND

@@ -1,0 +1,45 @@
+{
+  "probe_id": "Q3_E3_NARGIN",
+  "side": "ML",
+  "label": "matlab-R2026a",
+  "bin_path": "D:\\Program Files\\MATLAB\\R2026a\\bin\\win64\\MATLAB.exe",
+  "cmd_argv": [
+    "-batch",
+    "run('q3_e3_nargin.m')"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\probes",
+  "exit_code": 1,
+  "signal": null,
+  "elapsed_ms": 10496,
+  "stdout": {
+    "bytes": 0,
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "lf": 0,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "",
+    "visibleLatin1": "",
+    "utf8Valid": true,
+    "visibleUtf8": "",
+    "first16Hex": "",
+    "last16Hex": ""
+  },
+  "stderr": {
+    "bytes": 234,
+    "sha256": "ED3214BCCAF619E19ED0422A791C02A683888800110B4E8CA19C145A38435DA9",
+    "lf": 10,
+    "crlf": 10,
+    "endsLF": true,
+    "hex": "7B08E99499E8AFAFE4BDBFE794A8206E756D656C0D0AE8BE93E585A5E58F82E695B0E79A84E695B0E79BAEE4B88DE8B6B3E380820D0A0D0AE587BAE994992071335F65335F6E617267696E2028E7ACAC203120E8A18C290D0A71203D206E756D656C28293B0D0A202020205E5E5E5E5E5E5E0D0AE587BAE994992072756E2028E7ACAC2031303020E8A18C290D0A6576616C696E282763616C6C6572272C20737472636174287363726970745374656D2C20273B2729293B0D0A5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E0D0A7D08200D0A",
+    "visibleLatin1": "{\\x08éè¯¯ä½¿ç¨ numel\\r\\nè¾å¥åæ°çæ°ç®ä¸è¶³ã\\r\\n\\r\\nåºé q3_e3_nargin (ç¬¬ 1 è¡)\\r\\nq = numel();\\r\\n    ^^^^^^^\\r\\nåºé run (ç¬¬ 100 è¡)\\r\\nevalin('caller', strcat(scriptStem, ';'));\\r\\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\r\\n}\\x08 \\r\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "{\\x08错误使用 numel\\r\\n输入参数的数目不足。\\r\\n\\r\\n出错 q3_e3_nargin (第 1 行)\\r\\nq = numel();\\r\\n    ^^^^^^^\\r\\n出错 run (第 100 行)\\r\\nevalin('caller', strcat(scriptStem, ';'));\\r\\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\r\\n}\\x08 \\r\\n",
+    "first16Hex": "7B08E99499E8AFAFE4BDBFE794A8206E",
+    "last16Hex": "5E5E5E5E5E5E5E5E5E0D0A7D08200D0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\Q3_E3_NARGIN.ML.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\Q3_E3_NARGIN.ML.err.bin"
+  },
+  "judgement": null
+}

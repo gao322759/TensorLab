@@ -1,0 +1,3 @@
+Error (line 1): boom_repl
+[VM 24.0 ms]
+Error: 1 REPL line(s) failed in a non-interactive session (stdin is not a terminal); exiting 1

@@ -1,0 +1,41 @@
+{
+  "probe_id": "Q1_E7A_REPL_OK2",
+  "side": "TL",
+  "label": "index-overrun-2A1078CE-repl-ok2lines",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-index-overrun-2a1078ce-20261208-195823.exe",
+  "cmd_argv": [],
+  "stdin_file": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\probes\\repl_a_two_lines_ok.txt",
+  "stdin_bytes": 9,
+  "stdin_visible": "1+1\\nexit\\n",
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\probes",
+  "exit_code": 0,
+  "signal": null,
+  "elapsed_ms": 945,
+  "stdout": {
+    "bytes": 87,
+    "sha256": "B1320741CEF4458EC1BF375BA0FE431F1AC76971D5859901D04354E7AE887EAD",
+    "lf": 2,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "54656E736F724C616220302E372E3020286B65726E656C3A2052756E4D617420302E362E322920E280942074797065202768656C702720666F7220686F737420636F6D6D616E64730A3E3E20616E73203D20320A3E3E20",
+    "utf8Valid": true,
+    "visibleUtf8": "TensorLab 0.7.0 (kernel: RunMat 0.6.2) — type 'help' for host commands\\n>> ans = 2\\n>> ",
+    "visibleLatin1": "TensorLab 0.7.0 (kernel: RunMat 0.6.2) â type 'help' for host commands\\n>> ans = 2\\n>> "
+  },
+  "stderr": {
+    "bytes": 13,
+    "sha256": "948D19EF33D05D440508B41AA4C22156EA1434A0EF0B9248D35395B6382E44B1",
+    "lf": 1,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "5B564D2032352E30206D735D0A",
+    "utf8Valid": true,
+    "visibleUtf8": "[VM 25.0 ms]\\n",
+    "visibleLatin1": "[VM 25.0 ms]\\n"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\Q1_E7A_REPL_OK2.TL.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\Q1_E7A_REPL_OK2.TL.err.bin"
+  },
+  "judgement": null
+}

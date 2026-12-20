@@ -1,0 +1,125 @@
+{
+  "category": "graphics",
+  "functions": [
+    {
+      "name": "hsv",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "c=hsv(6); y=c(:)';",
+        "c=hsv(7); y=c(:)';",
+        "c=hsv(1); y=c(:)';"
+      ],
+      "boundary": [
+        "c=hsv(0); y=[size(c,1) size(c,2) 0];",
+        "c=hsv(2); y=c(:)';"
+      ],
+      "abnormal": [
+        "y=hsv(1,2);",
+        "[a,b]=hsv(3);"
+      ],
+      "note": "m 层 `toolbox/graphics_hsv/hsv.m`：hue 从 0 到 (m-1)/m、S=V=1，经内核 `hsv2rgb` 转换；R2026a 实测 m=6/7/1/2 逐值一致，m=0 → **0×3** 空矩阵。"
+    },
+    {
+      "name": "flag",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "c=flag(4); y=c(:)';",
+        "c=flag(7); y=c(:)';",
+        "c=flag(1); y=c(:)';"
+      ],
+      "boundary": [
+        "c=flag(0); y=[size(c,1) size(c,2) 0];",
+        "c=flag(6); y=c(:)';"
+      ],
+      "abnormal": [
+        "y=flag(1,2);",
+        "[a,b]=flag(3);"
+      ],
+      "note": "m 层 `toolbox/graphics_flag/flag.m`：4 色循环 [红;白;蓝;黑]，R2026a 实测 m=1/4/6/7 逐值一致，m=0 → 0×3。"
+    },
+    {
+      "name": "prism",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "c=prism(6); y=c(:)';",
+        "c=prism(7); y=c(:)';",
+        "c=prism(1); y=c(:)';"
+      ],
+      "boundary": [
+        "c=prism(3); y=c(:)';",
+        "c=prism(2); y=c(:)';"
+      ],
+      "abnormal": [
+        "y=prism(1,2);",
+        "[a,b]=prism(3);"
+      ],
+      "note": "m 层 `toolbox/graphics_prism/prism.m`：6 色循环 [红;橙;黄;绿;蓝;紫]，R2026a 实测 m=1/2/3/6/7 逐值一致。"
+    },
+    {
+      "name": "im2frame",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "X=[1 2;3 4]; map=[1 0 0;0 1 0;0 0 1;1 1 0]; fr=im2frame(X,map); [Y,m]=frame2im(fr); y=[double(Y(1,1)) double(Y(2,2)) double(size(m,1))];",
+        "rgb=reshape([1;0;0;1;0;0;0;0;0;0;0;0],2,2,3); fr=im2frame(rgb); [Y,m]=frame2im(fr); y=[double(Y(1,1)) double(numel(m))];",
+        "X=uint8([0 1;2 3]); map=[1 0 0;0 1 0;0 0 1;1 1 0]; fr=im2frame(X,map); [Y,m]=frame2im(fr); y=[double(Y(1,2)) double(Y(2,1))];"
+      ],
+      "boundary": [
+        "X=[1 2]; map=[0 0 1;1 0 0;0 1 0]; fr=im2frame(X,map); [Y,m]=frame2im(fr); y=[double(Y(1,1)) double(size(m,1))];",
+        "fr=im2frame([1 2],[1 0 0;0 1 0]); y=[double(fr.cdata(1)) double(size(fr.colormap,1))];"
+      ],
+      "abnormal": [
+        "y=im2frame(1,2,3);",
+        "y=im2frame();"
+      ],
+      "note": "m 层 `toolbox/graphics_im2frame/im2frame.m`：返回 struct(cdata,colormap)；索引图像（double）转 **uint8 的 X-1**（R2026a 实测 [1 2;3 4] → [0 1;2 3]），uint8 输入保持 0 基并校验 ≤ 颜色数-1（越界报 invalidIndex）；真彩色输入 `uint8(round(255*x))` 且 colormap 为空。"
+    },
+    {
+      "name": "frame2im",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "X=[1 2;3 4]; map=[1 0 0;0 1 0;0 0 1;1 1 0]; fr=im2frame(X,map); [Y,m]=frame2im(fr); y=[double(Y(1,1)) double(Y(2,2)) double(size(m,1))];",
+        "X=[1 3;2 4]; map=[0 0 1;1 1 0;0 1 0;1 0 0]; fr=im2frame(X,map); [Y,m]=frame2im(fr); y=[double(Y(1,2)) double(Y(2,1)) double(m(2,2))];",
+        "X=[2 3]; map=[1 0 0;0 1 0;0 0 1]; fr=im2frame(X,map); [Y,m]=frame2im(fr); y=[double(Y(1,1)) double(size(m,1)) double(m(3,3))];"
+      ],
+      "boundary": [
+        "X=uint8([0 1]); map=[1 0 0;0 1 0]; fr=im2frame(X,map); [Y,m]=frame2im(fr); y=[double(Y(1,1)) double(Y(1,2))];",
+        "X=[1 1;1 1]; map=[0 0 1]; fr=im2frame(X,map); [Y,m]=frame2im(fr); y=[double(numel(Y)) double(size(m,1))];"
+      ],
+      "abnormal": [
+        "y=frame2im(1);",
+        "y=frame2im();"
+      ],
+      "note": "m 层 `toolbox/graphics_frame2im/frame2im.m`：直接返回 frame 的 cdata 与 colormap（R2026a 实测 Y 为 uint8 0 基、M 保持 double）。"
+    },
+    {
+      "name": "brighten",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-6,
+      "normal": [
+        "map=[0.1 0.2 0.3;0.4 0.5 0.6;0.7 0.8 0.9]; m=brighten(map,-0.5); y=[m(1,1) m(2,2) m(3,3)];",
+        "map=[0.1 0.2 0.3;0.4 0.5 0.6;0.7 0.8 0.9]; m=brighten(map,0.3); y=[m(1,1) m(2,2) m(3,3)];",
+        "map=[0.2 0.4;0.6 0.8]; m=brighten(map,0); y=[m(1,1) m(2,2)];"
+      ],
+      "boundary": [
+        "map=[0.1 0.5;0.9 1]; m=brighten(map,-1); y=[m(1,1) m(1,2) m(2,1) m(2,2)];",
+        "map=[0.5 0.25]; m=brighten(map,1); y=[m(1,1) m(1,2)];"
+      ],
+      "abnormal": [
+        "y=brighten();",
+        "y=brighten([0.5 0.5],0.5,1);"
+      ],
+      "note": "m 层 `toolbox/graphics_brighten/brighten.m`：BETA>0 → `MAP.^(1-BETA)`；BETA<=0 → `MAP.^(1/(1+BETA))`；结果截断到 [0,1]。R2026a 实测 b=0 恒等、b=-0.5 为平方、b=0.3 得 0.1^0.7=0.1995262315、b=-1 除白色外全为 0、b=1 接近 1（0.9999999657，单参形式报 nonLogicalConditional → 记 gap）。用例 tol=1e-6 吸收 b=1 的末位差。"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+case	kind	code	tl	ml_kind	ml_error	files_seen
+acker-abnormal-7	abnormal	`K=acker([1 0;0 1],[0;0],[-1;-2]);`	ok	ok		1
+bode-abnormal-6	abnormal	`[mag,phase,wout]=bode(sys,-1); mag=squeeze(mag); phase=squeeze(phase);`	ok	N/A		1
+bodemag-abnormal-6	abnormal	`mag=squeeze(bodemag(sys,-1));`	ok	N/A		1
+bwconncomp-abnormal-7	abnormal	`s=bwconncomp([],4); n=s.NumObjects;`	ok	ok		2
+bwdist-abnormal-6	abnormal	`D=bwdist([]);`	ok	ok		2
+bwdist-abnormal-7	abnormal	`D=bwdist([1 0;0 1]);`	ok	ok		2
+bwlabel-abnormal-7	abnormal	`[L,n]=bwlabel([],8);`	ok	ok		2
+dlqr-abnormal-6	abnormal	`[K,S,e]=dlqr(A,B,Q,0);`	ok	ok		1
+dlqr-abnormal-7	abnormal	`[K,S,e]=dlqr(A,B,-Q,1);`	ok	error	Control:design:lqr2 无法计算 LQR 设计的稳定黎卡提解 S。 这可能是因为: * (A,E) 具有不可通过 B 控制的虚轴或单位圆模式， * R 不是正定矩阵， * [Q N;N' R] 需要是不定矩阵， * 状态方程中的 E 矩阵是奇异矩阵。	1
+edge-abnormal-7	abnormal	`E=edge([],'sobel');`	ok	ok		2
+evalfr-abnormal-6	abnormal	`h=evalfr(sys,-1);`	ok	ok		1
+freqresp-abnormal-6	abnormal	`H=squeeze(freqresp(sys,-1));`	ok	ok		1
+imadjust-abnormal-6	abnormal	`J=imadjust(A,[0 1],[0 1],0);`	ok	ok		2
+imadjust-abnormal-7	abnormal	`J=imadjust(A,[1 0],[0 1]);`	ok	error	images:imadjust:lowMustBeSmallerThanHigh LOW_IN 必须小于 HIGH_IN。	2
+imclose-abnormal-6	abnormal	`J=imclose(BW,[]);`	ok	ok		2
+imcrop-abnormal-6	abnormal	`B=imcrop(A,[-1 -1 2 2]);`	ok	ok		2
+imcrop-abnormal-7	abnormal	`B=imcrop(A,[]);`	ok	error	MATLAB:parseInputsOverTwo:expectedVector 第 2 个输入, RECT, 应为 向量。	2
+imdilate-abnormal-6	abnormal	`J=imdilate(BW,[]);`	ok	ok		2
+imerode-abnormal-6	abnormal	`J=imerode(BW,[]);`	ok	ok		2
+imfill-abnormal-7	abnormal	`J=imfill([],'holes');`	ok	ok		2
+imnoise-abnormal-6	abnormal	`J=imnoise(A,'bad');`	ok	N/A		2
+imnoise-abnormal-7	abnormal	`J=imnoise([],'gaussian');`	ok	N/A		2
+imopen-abnormal-6	abnormal	`J=imopen(BW,[]);`	ok	ok		2
+imquantize-abnormal-6	abnormal	`J=imquantize(A,[]);`	ok	error	MATLAB:imquantize:expectedVector 第 2 个输入, LEVELS, 应为 向量。	2
+imquantize-abnormal-7	abnormal	`J=imquantize(A,[8 5 2]);`	ok	error	MATLAB:imquantize:expectedIncreasing 第 2 个输入, LEVELS, 应为 严格递增。	2
+imrotate-abnormal-6	abnormal	`J=imrotate(A,45,'bad');`	ok	error	images:imrotate:unrecognizedInputString 插值方法或 BBOX 未知: bad	2
+imrotate-abnormal-7	abnormal	`J=imrotate([],45);`	ok	ok		2
+imtranslate-abnormal-7	abnormal	`J=imtranslate(A,[1 2 3]);`	ok	error	images:imtranslate:threeDimensionalTranslationImageMismatch 当 TRANSLATION 是三元素向量时，输入图像 A 必须为三维。	2
+initial-abnormal-6	abnormal	`[y,tout]=initial(sys,[1],t);`	ok	error	Control:analysis:utCheckComputability1 仅状态空间模型支持初始条件响应。	1
+label2rgb-abnormal-6	abnormal	`RGB=label2rgb(L,[1 0 0]);`	ok	error	images:label2rgb:colormapNumColorsTooSmall 无效的颜色图: MAP 的颜色数量不得少于标签矩阵 L 中的标签数量。	2
+mat2gray-abnormal-6	abnormal	`J=mat2gray(A,[9 1]);`	ok	ok		2
+nichols-abnormal-6	abnormal	`[mag,phase,wout]=nichols(sys,-1); mag=squeeze(mag); phase=squeeze(phase);`	ok	N/A		1
+place-abnormal-7	abnormal	`K=place([1 0;0 1],[0;0],[-1;-2]);`	ok	error	Control:design:place4 在 "place(A,B,P)" 命令中，矩阵 B 的秩必须为非零值。	1
+sortrowsc-abnormal-6	abnormal	`ok=1; try   y0=sortrowsc([1 2],'up'); catch   ok=0; end y=ok;`	ok	ok		1
+sortrowsc-abnormal-7	abnormal	`ok=1; try   y0=sortrowsc([1 2],3); catch   ok=0; end y=ok;`	ok	ok		1
+ss2tf-abnormal-6	abnormal	`[num,den]=ss2tf(A,B,C,D,2);`	ok	error	Controllib:general:IncorrectIU IU 不能超过系统输入的数目。	1
+strel-abnormal-7	abnormal	`s=strel('square',0); N=s.Neighborhood;`	ok	ok		2
+tf2zp-abnormal-7	abnormal	`[z,p,k]=tf2zp([],[]);`	ok	ok		1
+zp2tf-abnormal-6	abnormal	`[num,den]=zp2tf(z,[],k);`	ok	ok		1
+zp2tf-abnormal-7	abnormal	`[num,den]=zp2tf([],[],0);`	ok	ok		1

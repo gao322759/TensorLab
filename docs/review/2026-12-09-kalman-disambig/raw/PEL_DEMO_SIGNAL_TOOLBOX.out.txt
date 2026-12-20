@@ -1,0 +1,21 @@
+CMD_EXE=F:\软件开发\TensorLab\target\artifacts\tensorlab-fmt3-B3569631-20261209-031823.exe
+CMD_ARGS=run "demos\signal_toolbox.m"
+CWD=F:\软件开发\TensorLab
+STARTED=2026-12-09 05:05:39.078
+HAS_EXITED=True
+EXIT_CODE=1
+ELAPSED_SEC=4.84
+STDOUT_BYTES=206
+STDERR_BYTES=61
+--- STDOUT ---
+xcorr peak = 44.0
+dct/idct roundtrip err = 8.88e-16
+convn 3x3 sum = 20.0
+freqs |H(1j)| = 0.0995
+upfirdn = 1.0 3.0 5.0 3.0
+pspectrum peak f = 5.0 p = 0.5000
+czt(4) |y1| = 0.0000
+goertzel bin 6 |Y| = 16.0000
+--- STDERR ---
+Error: band edges must lie between 0 and fs/2
+[VM 3369.0 ms]

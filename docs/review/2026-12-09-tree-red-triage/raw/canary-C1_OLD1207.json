@@ -1,0 +1,12 @@
+{
+  "probe": "docs/review/2026-12-09-tree-red-triage/probes/c1_tf2ss_companion.m",
+  "exe": "target/artifacts/tensorlab-printfg-614f2b43-20261207-211112.exe",
+  "exe_bytes": 180756480,
+  "exe_sha256": "614F2B43F23AB873029253778D60CF1874BBFB738297CCB714EFBD19CEFEA457",
+  "exit": 0,
+  "signal": null,
+  "out_bytes": 20,
+  "out_sha256": "D72BE05C451488F094BDE17041DFA3BAAF4D65AE406F5C413210E8456598F431",
+  "err_bytes": 14,
+  "err_sha256": "122F4EDD67184AD30FA711CEF4CA3890988582F4D0C9834042EC4ABC9C1161DC"
+}

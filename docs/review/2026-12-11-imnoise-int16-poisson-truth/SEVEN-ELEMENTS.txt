@@ -1,0 +1,11 @@
+# seven elements  taken 2026-12-11T05:06:02.309
+# BASE = F:\软件开发\TensorLab\   (all paths below are ABSOLUTE; note .tmp lives at PROJECT ROOT, there is NO .tmp inside the review directory)
+F:\软件开发\TensorLab\docs\review\2026-12-11-imnoise-int16-poisson-truth\t1_int16_poisson_matrix.m | bytes=2425 | sha256=E31C7A748D36BB046E0A2BE94F36A2D1C6379963FDD48ABB0E6C1603CE6A1466 | LF=52 | CR=0 | BARE_LF=52 | BOM=False | mtime=2026-12-11T04:58:10.074
+F:\软件开发\TensorLab\docs\review\2026-12-11-imnoise-int16-poisson-truth\t2_int16_seed_sensitivity.m | bytes=812 | sha256=41DE7DED5227B0DA7749A79D3BDFF0DD98A8782FD60EC2C5402FBF165CF5CF4C | LF=18 | CR=0 | BARE_LF=18 | BOM=False | mtime=2026-12-11T04:58:40.100
+F:\软件开发\TensorLab\docs\review\2026-12-11-imnoise-int16-poisson-truth\t3_int16_bigmatrix.m | bytes=1275 | sha256=936C6DA588EB7AAC27FAC2F00EA2A9DFC966CCE4E655C3AFDBB397E9C5096D9C | LF=33 | CR=0 | BARE_LF=33 | BOM=False | mtime=2026-12-11T05:02:15.514
+F:\软件开发\TensorLab\docs\review\2026-12-11-imnoise-int16-poisson-truth\t4_reproduce_old_number.m | bytes=1520 | sha256=9700CD0EF7F91979570B76463F9F6457EBEF0F13BA49139F43276FD6001F25CF | LF=29 | CR=0 | BARE_LF=29 | BOM=False | mtime=2026-12-11T05:04:37.581
+F:\软件开发\TensorLab\docs\review\2026-12-11-imnoise-int16-poisson-truth\INT16-POISSON-TRUTH-R1.md | bytes=9406 | sha256=60D8EFA8622D40071A0F54770B7BF253FB7D95C2BA9E6F354894464460C3A11A | LF=118 | CR=0 | BARE_LF=118 | BOM=False | mtime=2026-12-11T05:05:43.068
+F:\软件开发\TensorLab\.tmp\t1_int16_poisson.stdout.txt | bytes=5900 | sha256=28D576C40485EE0407531D4F19C4E121E26809A0537571953F772C61426B1E55 | LF=47 | CR=47 | BARE_LF=0 | BOM=False | mtime=2026-12-11T04:58:24.853
+F:\软件开发\TensorLab\.tmp\t2_int16_seed.stdout.txt | bytes=2178 | sha256=97B3C8D2E8AE6B7EBF365847B167DD6A1276BE2E30BA7A4793A4E3C664C7777D | LF=22 | CR=22 | BARE_LF=0 | BOM=False | mtime=2026-12-11T04:58:57.960
+F:\软件开发\TensorLab\.tmp\t3_int16_big.stdout.txt | bytes=1202 | sha256=F0510CF7A245AAE2E1C7A6B5AA9506932541CAFC006FA47F13EB244FB175D9A8 | LF=11 | CR=11 | BARE_LF=0 | BOM=False | mtime=2026-12-11T05:03:46.234
+F:\软件开发\TensorLab\.tmp\t4_int16_repro.stdout.txt | bytes=476 | sha256=5D8B1E5E51C5C1A1688C4E728DAEFAB8C67C5B1F4E08D56DE585CE8BBCB30C12 | LF=7 | CR=7 | BARE_LF=0 | BOM=False | mtime=2026-12-11T05:05:05.366

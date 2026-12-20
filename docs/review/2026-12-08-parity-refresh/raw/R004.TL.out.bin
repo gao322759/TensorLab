@@ -1,0 +1,5 @@
+@@297:type	CAUGHT	Undefined function: type
+@@428:gtext	CAUGHT	Undefined function: gtext
+@@507:printdlg	CAUGHT	Undefined function: printdlg
+@@516:rbbox	CAUGHT	Undefined function: rbbox
+@@534:rotate3d	CAUGHT	Undefined function: rotate3d

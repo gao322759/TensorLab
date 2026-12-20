@@ -1,0 +1,10 @@
+acot only_block_removed_equals_main=true block_lines=13 block_bytes=408
+acotd only_block_removed_equals_main=true block_lines=13 block_bytes=402
+acoth only_block_removed_equals_main=true block_lines=13 block_bytes=444
+acsch only_block_removed_equals_main=true block_lines=13 block_bytes=405
+asech only_block_removed_equals_main=true block_lines=13 block_bytes=405
+acsc only_block_removed_equals_main=true block_lines=13 block_bytes=453
+acscd only_block_removed_equals_main=true block_lines=13 block_bytes=447
+asec only_block_removed_equals_main=true block_lines=13 block_bytes=441
+asecd only_block_removed_equals_main=true block_lines=13 block_bytes=441
+ALL_OK=9/9

@@ -1,0 +1,11 @@
+{
+  "probe": "docs/review/2026-12-09-tree-red-triage/probes/c6_batch_optimizers.m",
+  "exe": "target/artifacts/tensorlab-v2final-C6BAF980-20261208-220605.exe",
+  "exe_sha256": "C6BAF9809B468271FF43868B8CEC6C66D0B9D068C38F516868F33F310CCDDAAD",
+  "exit": 1,
+  "signal": null,
+  "out_bytes": 0,
+  "out_sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+  "err_bytes": 291,
+  "err_sha256": "56C86BB2A7EE58952FCB14CC50A22609E3FD2CCFC68B90341B924C0236A72F5A"
+}

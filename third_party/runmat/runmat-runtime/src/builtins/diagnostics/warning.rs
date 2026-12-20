@@ -350,6 +350,20 @@ where
     func(&mut guard)
 }
 
+/// Snapshot of the recorded last warning (identifier, message).
+///
+/// Used by the lastwarn builtin; kept pub(crate) so WarningManager stays private.
+pub(crate) fn last_warning_snapshot() -> Option<(String, String)> {
+    with_manager(|mgr| mgr.last_warning.clone())
+}
+
+/// Replace the recorded last warning, returning the previous value.
+///
+/// Passing None clears the record (same effect on this field as reset).
+pub(crate) fn replace_last_warning(next: Option<(String, String)>) -> Option<(String, String)> {
+    with_manager(|mgr| std::mem::replace(&mut mgr.last_warning, next))
+}
+
 fn warning_flow(identifier: &str, message: impl Into<String>) -> RuntimeError {
     build_runtime_error(message)
         .with_builtin(BUILTIN_NAME)
@@ -483,7 +497,10 @@ fn emit_warning(identifier_raw: &str, fmt: &str, args: &[Value]) -> crate::Built
 
     let action = with_manager(|mgr| {
         let action = mgr.action_for(&identifier);
-        if matches!(action, WarningAction::Display | WarningAction::AsError) {
+        // lastwarn record condition, measured on R2026a in
+        // docs/review/2026-12-11-l2-l7-lastwarn-wire: suppressed warnings ARE recorded,
+        // warnings promoted to errors are NOT.
+        if matches!(action, WarningAction::Display | WarningAction::Suppress) {
             mgr.record_last(&identifier, &message);
         }
         action

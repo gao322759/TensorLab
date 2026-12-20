@@ -1,0 +1,12 @@
+{
+  "probe": "docs/review/2026-12-09-tree-red-triage/probes/c4_prop_disambig.m",
+  "exe": "target/artifacts/tensorlab-v2final-C6BAF980-20261208-220605.exe",
+  "exe_bytes": 180750848,
+  "exe_sha256": "C6BAF9809B468271FF43868B8CEC6C66D0B9D068C38F516868F33F310CCDDAAD",
+  "exit": 1,
+  "signal": null,
+  "out_bytes": 105,
+  "out_sha256": "FDC6A67095A862A8C1A3B16EF0F81241051485B86D89DA5D96317641CD5EE345",
+  "err_bytes": 135,
+  "err_sha256": "4249B69A0CD0D5512EC1E8F91A68F4A8C8917F406C1DEB07BF18B1781260C44F"
+}

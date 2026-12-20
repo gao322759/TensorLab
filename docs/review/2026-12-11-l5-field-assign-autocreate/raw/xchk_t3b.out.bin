@@ -1,0 +1,11 @@
+ASSERT|X3B|locale_messages=[zh_CN.UTF-8]
+ASSERT|X3B|culture_name=[zh-CN]
+ASSERT|X3B|default_charset=[UTF-8]
+ASSERT|X3B|sampled_at=2026-12-11T07:53:22
+ASSERT|X3B|errored=1|EXPECT=1
+ASSERT|X3B|err_id=[MATLAB:structAssToNonStruct]
+ASSERT|X3B|msg_bytes_utf8=86
+ASSERT|X3B|msg_chars=34
+ASSERT|X3B|msg_sha256=819a547dd73a1c44d29737c35d41f28b9f8024815d94246ca079c3eb99de4b01|src=dotnet
+ASSERT|X3B|msg_utf8_hex=e697a0e6b395e689a7e8a18ce8b58be580bcefbc8ce59ba0e4b8bae7b1bbe59e8be4b8ba20646f75626c6520e79a84e58f98e9878fe4b88de694afe68c81e4bdbfe794a8e782b9e8bf9be8a18ce7b4a2e5bc95e38082
+ASSERT_COUNT|X3B|EXPECT_N=10|ACTUAL_N=10

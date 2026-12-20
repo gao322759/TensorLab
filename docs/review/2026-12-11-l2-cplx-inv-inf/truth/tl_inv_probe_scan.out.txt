@@ -1,0 +1,14 @@
+PROBE=inv_probe_scan_tl
+A_R1e+06 fn=asin re=0.78563099226402111 im=14.855223687235171 isreal=0
+A_R1e+07 fn=asin re=0.78539816339744828 im=17.189745288496905 isreal=0
+A_R1e+08 fn=asin re=-0.78539816339744828 im=17.675253104278607 isreal=0
+A_R1e+09 fn=asin re=NaN im=Inf isreal=0
+A_R1e+10 fn=asin re=-0.78539816339744828 im=12.823222840358989 isreal=0
+A_R1e+12 fn=asin re=NaN im=Inf isreal=0
+T_R1e+06 fn=atanh re=4.9999999962579977e-07 im=1.5707958267948965 isreal=0
+T_R1e+07 fn=atanh re=4.9999998807948032e-08 im=1.5707962767948966 isreal=0
+T_R1e+08 fn=atanh re=5.000000413701855e-09 im=1.5707963217948966 isreal=0
+T_R1e+09 fn=atanh re=5.000000413701855e-10 im=1.5707963262948965 isreal=0
+T_R1e+10 fn=atanh re=4.999911595859885e-11 im=1.5707963267448966 isreal=0
+T_R1e+12 fn=atanh re=0 im=1.5707963267943965 isreal=0
+PROBE_END=inv_probe_scan_tl

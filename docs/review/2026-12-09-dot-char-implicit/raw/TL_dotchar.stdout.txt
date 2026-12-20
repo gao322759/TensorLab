@@ -1,0 +1,39 @@
+CASE|A1|dot(a,b)
+ERR|RunMat:dot:InvalidInput|dot: unsupported input type char; expected numeric or logical values
+CASE|A2|dot(ab,cd)
+ERR|RunMat:dot:InvalidInput|dot: unsupported input type char; expected numeric or logical values
+CASE|A3|dot(abc,def)
+ERR|RunMat:dot:InvalidInput|dot: unsupported input type char; expected numeric or logical values
+CASE|A4|dot(a b,c d) space
+ERR|RunMat:dot:InvalidInput|dot: unsupported input type char; expected numeric or logical values
+CASE|A5|dot(cjk2,cjk2)
+ERR|RunMat:dot:InvalidInput|dot: unsupported input type char; expected numeric or logical values
+CASE|A6|dot(abc,[1 2 3]) char x double
+ERR|RunMat:dot:InvalidInput|dot: unsupported input type char; expected numeric or logical values
+CASE|A7|dot(abc,def,1) with dim
+ERR|RunMat:dot:InvalidInput|dot: unsupported input type char; expected numeric or logical values
+CASE|A8|dot(a,bc) length mismatch
+ERR|RunMat:dot:InvalidInput|dot: unsupported input type char; expected numeric or logical values
+CASE|A9|dot empty
+ERR|RunMat:dot:InvalidInput|dot: unsupported input type char; expected numeric or logical values
+CASE|A10|dot(a,98) char x numeric scalar
+ERR|RunMat:dot:InvalidInput|dot: unsupported input type char; expected numeric or logical values
+CASE|A11|dot(digits char)
+ERR|RunMat:dot:InvalidInput|dot: unsupported input type char; expected numeric or logical values
+CASE|A12|cross(a,b) size2 char
+ERR|RunMat:cross:InvalidInput|cross: unsupported input type char; expected numeric or logical values
+CASE|A13|cross(abc,def) size3 char
+ERR|RunMat:cross:InvalidInput|cross: unsupported input type char; expected numeric or logical values
+CASE|A14|cross([1 2],[3 4]) numeric size2
+ERR|RunMat:cross:InvalidInput|cross: inputs must have a dimension of length 3
+CASE|A15|cross([1 2 3],[4 5 6]) numeric size3
+OK|vals=-3 6 -3 
+CASE|A16|abs/plus/double char baseline
+ERR|abs|RunMat:compatibility:AbsCharacterInputExtension|abs: abs with character input is a RunMat extension; enable runmat compatibility mode to use it
+SUBCASE|plus=195
+SUBCASE|double=97
+CASE|A17|dot(abc,[1 2 3]) already; now sum(char)/mean(char)/max(char)
+ERR|sum|RunMat:sum:InvalidInput|sum: invalid input: sum: unsupported input type char; expected numeric or logical values
+ERR|prod|RunMat:prod:InvalidInput|prod: invalid input: unsupported input value CharArray(CharArray { data: ['a', 'b', 'c'], shape: [1, 3], rows: 1, cols: 3 })
+ERR|mtimes|RunMat:mtimes:InvalidInput|mtimes: unsupported operand types
+DONE

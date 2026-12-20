@@ -1,0 +1,13 @@
+F1 asin(complex(0,-Inf))  re=0 im=-Inf isreal=0
+F2 atanh(complex(0,-Inf)) re=0 im=-1.5707963267948966 isreal=0
+F3 asin(complex(0,1e16))  re=0 im=37.534508668464682
+F4 atanh(complex(0,1e16)) re=0 im=1.5707963267948966
+F5 asin(complex(Inf,Inf)) re=0.78539816339744828 im=Inf
+F6 atanh(complex(Inf,Inf)) re=0 im=1.5707963267948966
+G1 complex(0,Inf)*complex(1,1) re=-Inf im=Inf
+G2 2*complex(0,Inf)  re=0 im=Inf
+G3 complex(0,Inf)*complex(0,1) re=-Inf im=0
+G4 1i*Inf  re=0 im=Inf
+G5 (Inf*1i)*1i re=-Inf im=0
+G6 complex(Inf,0)*complex(0,1) re=0 im=Inf
+MATLAB_VERSION=26.1.0.3203278 (R2026a)

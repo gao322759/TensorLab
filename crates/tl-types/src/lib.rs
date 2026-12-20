@@ -9,3 +9,5 @@ pub mod payload;
 
 pub use display::{body_text, class_name, compact, echo_line, size_of};
 pub use payload::{DiagnosticPayload, FigurePayload, RunReport, StreamEntryPayload, VariableInfo};
+// 冻结契约的版本标识（语义见 `payload::PAYLOAD_VERSION` 的文档注释）。
+pub use payload::PAYLOAD_VERSION;

@@ -1,0 +1,9 @@
+BEGIN crossrun_A2
+Warning: first msg
+identifier: cr:one
+INNERA|hit
+SILENT|hit
+CROSSA2|msg_len=9|id_len=6
+CROSSA2|msg=[first msg]
+CROSSA2|id=[cr:one]
+END crossrun_A2

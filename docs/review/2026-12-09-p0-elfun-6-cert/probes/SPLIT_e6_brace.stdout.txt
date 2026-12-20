@@ -1,0 +1,5 @@
+P12|brace-then-var-eval|OK|2
+P13|brace-index-direct|OK|1+1
+P14|brace-to-var-only|OK|abc
+P15|eval-brace-inline|ERR|RunMat:DynamicWorkspaceRequiresVm
+DONE

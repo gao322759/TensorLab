@@ -17,6 +17,8 @@ use runmat_core::{
     WorkspaceMaterializeOptions, WorkspaceMaterializeTarget,
 };
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 use std::time::Instant;
 use tl_types::{
     body_text, echo_line, DiagnosticPayload, FigurePayload, RunReport, StreamEntryPayload,
@@ -30,8 +32,70 @@ const WORKSPACE_PREVIEW_ELEMENTS: usize = 128;
 /// 超过该元素数不再逐变量物化，避免大矩阵拖慢每次 run。
 const WORKSPACE_MATERIALIZE_LIMIT: usize = 4096;
 
+/// TensorLab 侧兼容档位（`(a) 通模式档` 的落点）。
+///
+/// 刻意**不**直接暴露 `runmat_core::CompatMode`：App 层（CLI / Tauri / MCP）
+/// 不允许直接依赖 runmat 类型，档位只在 `tl-kernel` 边界翻译一次。
+///
+/// - `Matlab`（默认）：RunMat-only 扩展全部关闭；`char` 等扩展输入按历史错误抛出；
+/// - `RunMat`：打开 RunMat-only 扩展（含 `char` → `double` 隐式转换）。
+///
+/// 档位随执行请求进内核：`runmat-core\src\session\run.rs:457` 写入会话，
+/// `:342` → `config.rs:8-17` 用**同一个** `compat_mode` 同时设置 parser 语言模式与
+/// runtime 扩展开关，因此**结构上不存在「只通一个门」的半开态**。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum KernelCompatMode {
+    #[default]
+    Matlab,
+    RunMat,
+}
+
+impl KernelCompatMode {
+    /// 解析档位名（`matlab` / `runmat`，大小写与首尾空白不敏感）。
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "matlab" => Some(Self::Matlab),
+            "runmat" => Some(Self::RunMat),
+            _ => None,
+        }
+    }
+
+    /// 档位名（用于回显/诊断）。
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Matlab => "matlab",
+            Self::RunMat => "runmat",
+        }
+    }
+
+    /// 从环境变量 `TENSORLAB_COMPAT_MODE` 读取档位。
+    ///
+    /// - 未设置 ⇒ `Matlab`（**默认仍是关门**）；
+    /// - 取值非法 ⇒ 返回错误，**不静默回落**（静默回落会把「我以为开了」变成假证据）。
+    pub fn from_env() -> anyhow::Result<Self> {
+        match std::env::var("TENSORLAB_COMPAT_MODE") {
+            Err(std::env::VarError::NotPresent) => Ok(Self::Matlab),
+            Err(err) => Err(anyhow::anyhow!("TENSORLAB_COMPAT_MODE unreadable: {err}")),
+            Ok(raw) => Self::parse(&raw).ok_or_else(|| {
+                anyhow::anyhow!(
+                    "TENSORLAB_COMPAT_MODE='{raw}' is not supported (expected 'matlab' or 'runmat')"
+                )
+            }),
+        }
+    }
+
+    fn to_runmat(self) -> CompatMode {
+        match self {
+            Self::Matlab => CompatMode::Matlab,
+            Self::RunMat => CompatMode::RunMat,
+        }
+    }
+}
+
 pub struct Engine {
     session: RunMatSession,
+    /// 兼容档位（默认 `Matlab`）。只用于构造执行请求，不参与别的语义。
+    compat_mode: KernelCompatMode,
 }
 
 /// 已编译的固定函数单元。
@@ -64,12 +128,35 @@ impl Engine {
     /// - `true`：默认路径，RunMat tiering 在重复执行后进入 JIT 层；
     /// - `false`：解释器-only，用于 VM/JIT 性能对照与回归测试。
     pub fn with_jit(enable_jit: bool) -> anyhow::Result<Self> {
+        Self::with_jit_and_compat(enable_jit, KernelCompatMode::from_env()?)
+    }
+
+    /// 创建引擎并显式指定兼容档位（默认档 = `KernelCompatMode::Matlab`）。
+    ///
+    /// 档位只落进执行请求；`Matlab` 档的可见行为与改造前逐字一致。
+    pub fn with_jit_and_compat(
+        enable_jit: bool,
+        compat_mode: KernelCompatMode,
+    ) -> anyhow::Result<Self> {
         let session = RunMatSession::with_options(enable_jit, false)?;
         // 调试器 stop 语义需要直接置内核中断标志（见 debug.rs）
         debug::set_interrupt_handle(session.interrupt_handle());
-        let mut engine = Engine { session };
+        let mut engine = Engine {
+            session,
+            compat_mode,
+        };
         engine.mount_toolbox();
         Ok(engine)
+    }
+
+    /// 当前兼容档位。
+    pub fn compat_mode(&self) -> KernelCompatMode {
+        self.compat_mode
+    }
+
+    /// 运行期切换兼容档位（下一次执行即生效）。
+    pub fn set_compat_mode(&mut self, compat_mode: KernelCompatMode) {
+        self.compat_mode = compat_mode;
     }
 
     /// 把仓库根 `toolbox/` 挂到内核搜索路径（见 docs/decisions.md ADR-012）。
@@ -212,7 +299,7 @@ impl Engine {
     fn execute(&mut self, input: SourceInput, source: &str) -> RunReport {
         let request = ExecutionRequest::for_source(
             input,
-            CompatMode::Matlab,
+            self.compat_mode.to_runmat(),
             HostExecutionPolicy::default(),
             self.session.workspace_handle(),
         );
@@ -227,6 +314,18 @@ impl Engine {
     /// 请求取消当前执行（协作式；由内核在语句边界响应）
     pub fn cancel(&self) {
         self.session.cancel_execution();
+    }
+
+    /// 协作式中断句柄：置 `true` 后内核在下一个指令/语句边界退出。
+    /// 非强杀：不会立即终止正在执行的单条指令。
+    ///
+    /// 与 [`Engine::cancel`] 的唯一区别是**可跨线程持有**：`cancel` 需要 `&self`，
+    /// 而 `Engine` 独占在执行线程上（长任务期间桌面/MCP 侧读不到它）；拿到本句柄
+    /// 的任意线程不必借用 `Engine` 即可置位。句柄与内核内部是**同一个**
+    /// `Arc<AtomicBool>`（`third_party/runmat/runmat-core/src/session/config.rs:106`），
+    /// 每次 run 开始时内核会自动清零（`runmat-core/src/session/run.rs:477`）。
+    pub fn interrupt_handle(&self) -> Arc<AtomicBool> {
+        self.session.interrupt_handle()
     }
 
     /// 读取内核累计执行统计（用于 `tensorlab bench` / 性能诊断）。

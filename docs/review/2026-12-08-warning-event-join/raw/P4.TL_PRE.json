@@ -1,0 +1,47 @@
+{
+  "probe_id": "P4",
+  "side": "TL_PRE",
+  "label": "build4-3EFAC5A2",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-build4-preserved-20261208-053516.exe",
+  "cmd_argv": [
+    "run",
+    "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-warning-event-join\\probes\\P4.m",
+    "--timeout-ms",
+    "60000"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab",
+  "exit_code": 0,
+  "signal": null,
+  "elapsed_ms": 361,
+  "stdout": {
+    "bytes": 8,
+    "sha256": "4A73850FDE34AAD40FF8649B93A66523A5FE744357A3931CAEA0F10609D0D930",
+    "lf": 2,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "613D310A623D320A",
+    "visibleLatin1": "a=1\\nb=2\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "a=1\\nb=2\\n",
+    "first16Hex": "613D310A623D320A",
+    "last16Hex": "613D310A623D320A"
+  },
+  "stderr": {
+    "bytes": 13,
+    "sha256": "A431A6DD5642430BEA26CDA6EE9B5CE3D586869F1DC5FAC5CCAB00F5E3554896",
+    "lf": 1,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "5B564D2032342E30206D735D0A",
+    "visibleLatin1": "[VM 24.0 ms]\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "[VM 24.0 ms]\\n",
+    "first16Hex": "5B564D2032342E30206D735D0A",
+    "last16Hex": "5B564D2032342E30206D735D0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-warning-event-join\\raw\\P4.TL_PRE.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-warning-event-join\\raw\\P4.TL_PRE.err.bin"
+  },
+  "judgement": null
+}

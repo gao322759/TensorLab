@@ -14,6 +14,10 @@ use std::path::{Path, PathBuf};
 const LAYERS: &[(&str, u32)] = &[
     ("tl-types", 0),
     ("tl-linalg", 1),
+    // tl-mesh：结构化柱坐标 3D FVM 网格（r, theta, z）。无内部依赖（Cargo.toml 无 [dependencies]），
+    // 且工作区内无任何 crate 依赖它，故归 L1 与 tl-linalg 同层不产生同层互依。
+    // 2026-12-07 TL-ARCH-VERSION 裁决：由「未入表、被 is_app() 误判为 app」改为显式 L1。
+    ("tl-mesh", 1),
     ("tl-kernel", 2),
     ("tl-parser", 3),
     ("tl-interpreter", 4),

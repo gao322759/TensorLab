@@ -1,0 +1,17 @@
+G1 uint8_plus_doublerow
+  ERR id=plus
+  msg=integer arrays can only be combined with scalar double values
+G2 imnoise_uint8_gaussian
+  ERR id=plus
+  msg=integer arrays can only be combined with scalar double values
+G3 saltpepper_D_over1
+  NOERR class=double size=[4 4] min=0 max=1 changed=16
+G4 gaussian_nonnum_a
+  ERR id=RunMat:ArgumentValidationClass
+  msg=Function 'imnoise' argument #3 failed class validation (expected double)
+G5 error_bare_identifier
+  ERR id=RunMat:compatibility:ErrorUnqualifiedIdentifierExtension
+  msg=error: Treating an unqualified leading token as an error identifier is a RunMat extension; enable runmat compatibility mode to use it
+G6 uint8_plus_scalar
+  NOERR class=uint8 vals=2 3
+DONE

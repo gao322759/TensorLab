@@ -1,0 +1,43 @@
+{
+  "id": "PA_NB3",
+  "premise": "fnB 第 3 次",
+  "bin": {
+    "path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-index-overrun-2a1078ce-20261208-195823.exe",
+    "bytes": 180771328,
+    "sha256": "2A1078CEA45ABBC97090BF07CE96CDE856D053E8FCE24152BF552E6F86E9B61F"
+  },
+  "argv": [
+    "run",
+    "pa_n_b.m",
+    "--timeout-ms",
+    "120000"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-premise-audit\\probes",
+  "timeout_sec": 120,
+  "exit": 1,
+  "signal": null,
+  "wall_ms": 1033,
+  "stdout": {
+    "stream": "stdout",
+    "bytes": 0,
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "LF": 0,
+    "CRLF": 0,
+    "endsWithLF": false,
+    "lines_kjB": 0,
+    "utf8_valid": true,
+    "text": ""
+  },
+  "stderr": {
+    "stream": "stderr",
+    "bytes": 84,
+    "sha256": "6B1BFBB65F9C47B3671F4880465350829A1111D7BDC3AA88A7DC3E998766FC3C",
+    "LF": 3,
+    "CRLF": 0,
+    "endsWithLF": true,
+    "lines_kjB": 3,
+    "utf8_valid": true,
+    "text": "Error: Not enough input arguments.\n[VM 673.0 ms]\nError: Not enough input arguments.\n"
+  },
+  "selfcheck": "passed(C1/C2/C3)"
+}

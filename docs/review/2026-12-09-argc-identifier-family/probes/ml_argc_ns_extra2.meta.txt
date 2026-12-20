@@ -1,0 +1,15 @@
+captured_at=2026-12-09 20:58:46
+exe=D:\Program Files\MATLAB\R2026a\bin\win64\MATLAB.exe
+exe_bytes=136920
+exe_sha256=7D9B6DCC3295142C762FB92CDDBFB56E2752393503FECFF3465828B0BC93C381
+batch_code=run('F:\????\TensorLab\docs\review\2026-12-09-argc-identifier-family\probes\argc_ns_extra2.m');
+work_dir=F:\????\TensorLab\docs\review\2026-12-09-argc-identifier-family\probes
+timeout_sec=120
+timed_out=False
+wall_ms=14534
+stdout_bytes=222
+stderr_bytes=0
+stdout_sha256=EC987DE30541751003E3D1A78B224210FE515162232F3379E1914EB327D88E66
+stderr_sha256=E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855
+stdout_first4_hex=4E 30 34 20
+stderr_first4_hex=

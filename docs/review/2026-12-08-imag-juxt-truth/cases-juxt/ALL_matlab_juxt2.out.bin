@@ -1,0 +1,12 @@
+CASE:j4
+ERR MATLAB:m_missing_operator
+CASE:j5
+double
+     1     1
+
+   0.0000 + 1.0000i
+
+CASE:j6
+ERR MATLAB:m_missing_operator
+CASE:j7
+ERR MATLAB:m_missing_operator

@@ -1,0 +1,26 @@
+runtime 清单: docs\review\2026-12-09-format-compact-loose\mtree_pre_fmt3.tsv
+  文件 105429 B / 行 964 / CRLF=964
+  头 5 行 + 表头 1 行 + 数据 956 行 + 尾 2 行
+  H: #meta tag=pre_fmt3
+  H: #meta at=2026-12-09 03:09:20
+  H: #meta repo=F:\软件开发\TensorLab
+  H: #meta exclude=target,.tmp,docs\review,third_party
+  H: #meta files=956
+  F: #manifest_files=956
+  F: #manifest_digest_sha256=861035B6B0AFC13CA3B3E7A825257FBE557151F079F2C6C47A258DC0863D2957
+我方清单: docs\review\2026-12-09-p0-elfun-3\probes\TREE_ELFUN3_PRE.txt
+  数据行 956
+
+[集合] 仅 runtime 有 0 个；仅我方有 0 个；共有 956 个
+[内容] 共有行中 bytes 不同 1 个；sha256 不同 1 个；内容差异文件 1 个
+  DIFF toolbox/ml-elfun/realpow.m rt=1669/A353B987E1E6593F22B25F2EAD31563F38582361256C4E93BD3811D50EEC8778 me=1735/071F8FFD55681C5F0F18E14A56559C9542981879E9A016AD1D09F99D7F197EE1
+
+[排序] 首个顺序分歧 index=367
+  rt: tests/sickh/k1_spec.m
+  me: tests/sickh/k10_portability.m
+[digest 复算]
+  rt 行序 + 反斜杠分隔 = 75267A73EC8A87D9625EA38D6BD50BBBC61532FAD881D2A52414143C7D508A9A   （应与 runtime 自报 861035B6… 对比）
+  rt 行序 + 正斜杠分隔 = 421F37C3260A7C32E58F598A6B719381B21907E349B03B3A370F997D6D5DA693
+  me 行序 + tab(原样)   = C7F259121ED5AA3958114BACEBD78FFA2341F99AF1282FFED235612DFF476B4E   （应与 §4.4 的 C7F25912… 对比）
+  双方 rel 规范化(正斜杠)排序 + tab = C7F259121ED5AA3958114BACEBD78FFA2341F99AF1282FFED235612DFF476B4E
+  以我方集合为准、正斜杠排序 + tab = C7F259121ED5AA3958114BACEBD78FFA2341F99AF1282FFED235612DFF476B4E

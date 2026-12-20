@@ -1,0 +1,10 @@
+﻿RUN_START	2026-12-06T23:08:41.0461597+08:00	HEAD=64ac33b3f17c0303f08e7453eaf1ce3f78e83131 dirtyTracked=50 diffSha256=0da7a95c6eb019497866549fc4ea7ad91dc4c17642c0f8009de8477270dd9f29
+layers	EXIT=-1	SECONDS=99	CMD=cargo run -p xtask -- layers
+AFTER_LAYERS	HEAD=64ac33b3f17c0303f08e7453eaf1ce3f78e83131 dirtyTracked=50 diffSha256=0da7a95c6eb019497866549fc4ea7ad91dc4c17642c0f8009de8477270dd9f29
+test	EXIT=-1	SECONDS=6	CMD=cargo test --workspace -j 2
+AFTER_TEST	HEAD=64ac33b3f17c0303f08e7453eaf1ce3f78e83131 dirtyTracked=50 diffSha256=0da7a95c6eb019497866549fc4ea7ad91dc4c17642c0f8009de8477270dd9f29
+build-cli	EXIT=0	SECONDS=1392	CMD=cargo build -p tl-cli
+gui	EXIT=0	SECONDS=13	CMD=node gui_smoke.mjs --browser C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe --expected-version 0.7.0
+compare	EXIT=1	SECONDS=2052	CMD=node tests/toolbox_compare.mjs --matlab D:/Program Files/MATLAB/R2026a/bin/win64/MATLAB.exe
+AFTER_COMPARE	HEAD=64ac33b3f17c0303f08e7453eaf1ce3f78e83131 dirtyTracked=57 diffSha256=698adcee3df42a6c6b74bba83427951b6b4a83840f3172a6bbdd6e00858e3512
+RUN_END	2026-12-07T00:08:08.3108647+08:00

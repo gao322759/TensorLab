@@ -1,0 +1,11 @@
+id	side	case_key	core_utf8_len	core	occurrences	err_bytes
+Q3_E1_SYNTAX	ML	E1	24	语句不完整或为空	1	273
+Q3_E2_INDEX	ML	E2	33	索引超过数组元素的数量	1	236
+Q3_E3_NARGIN	ML	E3	27	输入参数的数目不足	1	234
+TL_E1_SYNTAX	TL	E1	23	unexpected end of input	2	134
+TL_E2_INDEX	TL	E2	23	Index must not exceed 1	2	184
+TL_E3_NARGIN	TL	E3	24	expected at least 1 args	2	110
+TL_E4_EXE2	TL	E4	7	boom_q1	2	62
+TL_E4_R1	TL	E4	7	boom_q1	2	63
+TL_E4_R2	TL	E4	7	boom_q1	2	61
+TL_E5_UNDEF	TL	E5	31	Undefined function: nosuchfn_q1	2	111

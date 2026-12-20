@@ -1,0 +1,6 @@
+N01 acot_char ERRID=MATLAB:math:mustBeFloat ERRMSG=数据类型无效。参量必须为双精度值或单精度值。
+N02 atan2d_char ERRID=MATLAB:math:mustBeFloat ERRMSG=数据类型无效。参量必须为双精度值或单精度值。
+N03 acotd_char ERRID=MATLAB:math:mustBeFloat ERRMSG=数据类型无效。参量必须为双精度值或单精度值。
+N04 narginchk_toofew ERRID=MATLAB:TooManyOutputs ERRMSG=输出参数太多。
+N05 nargoutchk_toofew ERRID=MATLAB:TooManyOutputs ERRMSG=输出参数太多。
+ARGC_NS_EXTRA_DONE

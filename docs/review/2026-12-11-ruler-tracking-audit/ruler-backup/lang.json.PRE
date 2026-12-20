@@ -1,0 +1,145 @@
+{
+  "category": "lang",
+  "functions": [
+    {
+      "name": "nargchk",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=[isempty(nargchk(1,3,2)) isempty(nargchk(2,3,1)) isempty(nargchk(1,3,4))];",
+        "y=[isempty(nargchk(0,2,1)) isempty(nargchk(0,2,2)) isempty(nargchk(3,5,2))];",
+        "y=[isempty(nargchk(2,4,4)) strcmp(class(nargchk(2,4,4)),'double') strcmp(class(nargchk(2,3,1)),'char')];"
+      ],
+      "boundary": [
+        "y=[isempty(nargchk(3,3,2)) isempty(nargchk(3,3,3)) isempty(nargchk(3,3,4))];",
+        "y=[isempty(nargchk(0,0,0)) isempty(nargchk(-3,-3,-3)) isempty(nargchk(-3,3,0))];"
+      ],
+      "abnormal": [
+        "y=nargchk();",
+        "y=nargchk(1,2);"
+      ],
+      "note": "LOW<=N<=HIGH 时 R2026a 返回空 double []（不是空 char），否则返回字符向量（英文文案本地化，用例只比较 isempty/class）。"
+    },
+    {
+      "name": "validatestring",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=double(validatestring('foo',{'foo','bar','baz'}));",
+        "y=double(validatestring('fo',{'foo','bar'}));",
+        "y=double(validatestring('FOO',{'foo'}));"
+      ],
+      "boundary": [
+        "y=double(validatestring('f',{'foo','food'}));",
+        "y=double(validatestring('foo',{'FOO','bar'}));"
+      ],
+      "abnormal": [
+        "y=double(validatestring('zzz',{'foo'}));",
+        "y=double(validatestring('ba',{'bar','baz'}));"
+      ],
+      "note": "精确(忽略大小写)优先; 多前缀匹配时 R2026a 只接受『最短匹配是其余匹配的前缀』的情形(如 {fo,foo} 中 f -> fo); 否则 ambiguousStringChoice。返回匹配项原始大小写。只支持两参形式且 validStrings 为 cell。"
+    },
+    {
+      "name": "validateattributes",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "validateattributes([1 2 3],{'numeric'},{'vector'}); y=[1 1];",
+        "validateattributes('abc',{'char'},{'row'}); y=[2 2];",
+        "validateattributes([1 2;3 4],{'double'},{'size',[2 2]}); y=[3 3];"
+      ],
+      "boundary": [
+        "validateattributes([1 2 3],{'numeric'},{'>',0}); y=[4 4];",
+        "validateattributes(5,{'numeric'},{'scalar','nonempty','integer'}); y=[5 5];"
+      ],
+      "abnormal": [
+        "validateattributes([],{'numeric'},{'nonempty'}); y=6;",
+        "validateattributes([1 2 3],{'char'},{'vector'}); y=7;"
+      ],
+      "note": "校验通过时无输出, 用例用 y 哨兵确认未报错。支持 class 名/'numeric'/'float'/'integer' 与 2d/3d/scalar/vector/row/column/nonempty/nonnan/finite/real/positive/negative/nonpositive/nonnegative/nonzero/integer/size 及比较对。classes/attributes 必须是 cell; 参数名/序号形式为 gap。"
+    },
+    {
+      "name": "isprop",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=[isprop(struct('a',1),'a') isprop(struct('a',1),'b')];",
+        "y=[isprop(tf(1,[1 2]),'Numerator') isprop(tf(1,[1 2]),'Variable')];",
+        "y=[isprop(tf(1,[1 2]),'Numerator') isprop(ss([-1],[1],[1],[0]),'A')];"
+      ],
+      "boundary": [
+        "y=[isprop(tf(1,[1 2]),'Bogus') isprop(struct('a',1),'zz')];",
+        "y=[isprop(ss([-1],[1],[1],[0]),'A') isprop(ss([-1],[1],[1],[0]),'D')];"
+      ],
+      "abnormal": [
+        "y=isprop();",
+        "[y,z]=isprop(struct('a',1),'a');"
+      ],
+      "note": "struct 的字段不算属性 -> 恒 false; 对象通过动态属性访问探测。gap: R2026a 本机 isprop(1,'a') 触发 Access Violation, 非对象输入未纳入对比(本实现返回 false); MATLAB 接受多余输入但本实现报错(未纳入用例)。"
+    },
+    {
+      "name": "lasterr",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "lasterr(''); y=[numel(lasterr()) isempty(lasterr())];",
+        "lasterr(''); [m,id]=lasterr(); y=[numel(m) numel(id)];",
+        "lasterr(''); o=lasterr(''); y=[numel(o) strcmp(class(o),'char')];"
+      ],
+      "boundary": [
+        "try; error('x:id','x'); catch; end; lasterr(''); y=[numel(lasterr()) isempty(lasterr())];",
+        "lasterr(''); [m,id]=lasterr(); y=[isempty(m) isempty(id)];"
+      ],
+      "abnormal": [
+        "[m,id,j]=lasterr();",
+        "y=lasterr('a','b');"
+      ],
+      "note": "R2026a 实测: lasterr('') 可清空; 本实现在用例先清空后返回空态。gap: 不能记录真实错误状态(内核无错误状态钩子)。"
+    },
+    {
+      "name": "lastwarn",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "lastwarn(''); y=[numel(lastwarn()) isempty(lastwarn())];",
+        "lastwarn(''); [m,id]=lastwarn(); y=[numel(m) numel(id)];",
+        "lastwarn(''); o=lastwarn(''); y=[numel(o) strcmp(class(o),'char')];"
+      ],
+      "boundary": [
+        "warning('x:probe','x'); lastwarn(''); y=[numel(lastwarn()) isempty(lastwarn())];",
+        "lastwarn(''); [m,id]=lastwarn(); y=[isempty(m) isempty(id)];"
+      ],
+      "abnormal": [
+        "[m,id,j]=lastwarn();",
+        "y=lastwarn('a','b','c');"
+      ],
+      "note": "R2026a 实测: lastwarn('') 可清空; 本实现在用例先清空后返回空态。gap: 不能记录真实警告状态(内核无警告状态钩子)。"
+    },
+    {
+      "name": "lasterror",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "lasterror('reset'); s=lasterror(); y=[numel(s.message) numel(s.identifier) numel(s.stack)];",
+        "lasterror('reset'); s=lasterror(); y=[isfield(s,'message') isfield(s,'identifier') isfield(s,'stack')];",
+        "lasterror('reset'); s=lasterror(); y=[isempty(s.message) isempty(s.identifier)];"
+      ],
+      "boundary": [
+        "try; error('x:id','x'); catch; end; lasterror('reset'); s=lasterror(); y=[numel(s.message) numel(s.stack)];",
+        "lasterror('reset'); s=lasterror(); y=[isfield(s,'stack') numel(s.stack)];"
+      ],
+      "abnormal": [
+        "[s,t]=lasterror();",
+        "y=lasterror('a','b');"
+      ],
+      "note": "空态 struct 含 message/identifier/stack 三字段; R2026a 实测 lasterror('reset') 可复位。gap: stack 用空 double 占位(内核无法构造 0×0 struct 数组), 故只比较 numel; 也不能记录真实错误状态与调用栈。"
+    }
+  ]
+}

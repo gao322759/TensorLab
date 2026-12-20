@@ -1,0 +1,10 @@
+{错误使用 error
+输出参数太多。
+
+出错 s2_multi_assign_then_fail (第 3 行)
+y = error('boom2')
+    ^^^^^^^^^^^^^^
+出错 run (第 100 行)
+evalin('caller', strcat(scriptStem, ';'));
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+} 

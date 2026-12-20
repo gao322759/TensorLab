@@ -1,0 +1,89 @@
+# 比对 BEFORE  probes=89  ML=89 TL=89  DIFF=22  SAME=67
+DIFF v15 secd(90.0000001)
+  ML re=-572957829.14628458 im=0
+  TL re=-572957827.54532826 im=0
+  rel: re=2.79e-9 im=0.00e+0
+DIFF v16 secd(89.9999999)
+  ML re=572957829.14628458 im=0
+  TL re=572957787.3425436 im=0
+  rel: re=7.30e-8 im=0.00e+0
+DIFF v17 secd(270-1e-9)
+  ML re=-57296385445.315079 im=0
+  TL re=-57297102106.898773 im=0
+  rel: re=1.25e-5 im=0.00e+0
+DIFF v18 secd(-270+1e-9)
+  ML re=-57296385445.315079 im=0
+  TL re=-57297102106.898773 im=0
+  rel: re=1.25e-5 im=0.00e+0
+DIFF v20 secd(90+1i)
+  ML re=0 im=57.292870734370233
+  TL re=2.0102411874011669e-13 im=57.29287073437024
+  rel: re=1.00e+0 im=1.24e-16
+DIFF v22 secd(1e6)
+  ML re=5.7587704831436337 im=0
+  TL re=5.758770483205252 im=0
+  rel: re=1.07e-11 im=0.00e+0
+DIFF v23 secd(1e15)
+  ML re=5.7587704831436337 im=0
+  TL re=5.7865807126105562 im=0
+  rel: re=4.81e-3 im=0.00e+0
+DIFF p13 cosd(1e6)
+  ML re=0.17364817766693033 im=0
+  TL re=0.17364817766507232 im=0
+  rel: re=1.07e-11 im=0.00e+0
+DIFF p14 cosd(1e9)
+  ML re=0.17364817766693033 im=0
+  TL re=0.17364817878970509 im=0
+  rel: re=6.47e-9 im=0.00e+0
+DIFF p15 cosd(1e12)
+  ML re=0.17364817766693033 im=0
+  TL re=0.17364695247690165 im=0
+  rel: re=7.06e-6 im=0.00e+0
+DIFF p16 cosd(1e13)
+  ML re=0.17364817766693033 im=0
+  TL re=0.17364343925286227 im=0
+  rel: re=2.73e-5 im=0.00e+0
+DIFF p17 cosd(1e14)
+  ML re=0.17364817766693033 im=0
+  TL re=0.17366090142693719 im=0
+  rel: re=7.33e-5 im=0.00e+0
+DIFF p18 cosd(1e15)
+  ML re=0.17364817766693033 im=0
+  TL re=0.17281362684887883 im=0
+  rel: re=4.81e-3 im=0.00e+0
+DIFF p19 cosd(1e16)
+  ML re=0.17364817766693033 im=0
+  TL re=0.18452698043894297 im=0
+  rel: re=5.90e-2 im=0.00e+0
+DIFF p20 cosd(1e15+30)
+  ML re=0.64278760968653925 im=0
+  TL re=0.6420146216911331 im=0
+  rel: re=1.20e-3 im=0.00e+0
+DIFF p21 cosd(2.5e15)
+  ML re=-0.93969262078590843 im=0
+  TL re=-0.94063451217020788 im=0
+  rel: re=1.00e-3 im=0.00e+0
+DIFF h13 sech(1000+1i)
+  ML re=0 im=0
+  TL re=NaN im=NaN
+  rel: re=n/a im=n/a
+DIFF h26 sech(710+1i)
+  ML re=4.8370955389161314e-309 im=-7.5333299572017447e-309
+  TL re=0 im=0
+  rel: re=1.00e+0 im=1.00e+0
+DIFF h27 sech(711+1i)
+  ML re=0 im=0
+  TL re=NaN im=NaN
+  rel: re=n/a im=n/a
+DIFF h28 sech(715+1i)
+  ML re=0 im=0
+  TL re=NaN im=NaN
+  rel: re=n/a im=n/a
+DIFF h29 sech(-1000+1i)
+  ML re=0 im=0
+  TL re=NaN im=NaN
+  rel: re=n/a im=n/a
+DIFF h30 sech(700+2i)
+  ML re=-8.206146406127382e-305 im=-1.7930757021148581e-304
+  TL re=0 im=0
+  rel: re=1.00e+0 im=1.00e+0

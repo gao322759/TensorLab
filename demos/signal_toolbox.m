@@ -47,7 +47,7 @@ fprintf('czt(4) |y1| = %.4f\n', abs(z(1)));
 g = goertzel(sig, 6);
 fprintf('goertzel bin 6 |Y| = %.4f\n', abs(g));
 
-[nk, Wn, beta, ftype] = kaiserord([0 0.2 0.3 1], [1 0], [0.01 0.001], 2);
+[nk, Wn, beta, ftype] = kaiserord([0.2 0.3], [1 0], [0.01 0.001], 2);
 fprintf('kaiserord n = %d beta = %.3f\n', nk, beta);
 
 b = fir2(10, [0 0.3 0.4 1], [1 1 0 0]);

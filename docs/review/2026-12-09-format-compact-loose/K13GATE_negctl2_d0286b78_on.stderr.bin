@@ -1,0 +1,4 @@
+K13DUMP TABLE unit=1 slot=2 func=k13_probe_inner src=1
+K13DUMP CALL unit=1 id=2 local=true callee=k13_probe_inner
+K13DUMP TABLE unit=1 slot=2 func=k13_probe_inner src=1
+[VM 49.0 ms]

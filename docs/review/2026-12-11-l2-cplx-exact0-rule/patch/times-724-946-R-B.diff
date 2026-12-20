@@ -1,0 +1,104 @@
+# G6 rule-R patch, VARIANT B  (two change points: scalar :724 + tensor :945-951)
+#
+# STATUS: **NOT APPLIED** (draft only; the 4-step landing discipline applies when a window opens)
+#
+# WHY B EXISTS (this is the whole point of B)
+#   Variant A (patch/times-946-R.diff) changes only :945-951, i.e. multiply_complex_f64/_f32.
+#   P7 (complex(Inf,0)*complex(0,1)) never reaches them: complex() of two f64 scalars is folded
+#   back into Value::Complex by complex_tensor_into_value (builtins/common/random_args.rs:250-262,
+#   "len()==1 && dtype==F64 -> Value::Complex"), so scalar_times_value (:713) takes the pair,
+#   :714-718 does not early-return, :723 sees bi=1.0 and returns the inline four-term product at
+#   :724. Hence A is a NO-OP for P7. Full chain with line numbers: G6-PATH-DECISION.md.
+#
+# WHAT IT CHANGES (three points)
+#   - :724  inline four-term product inside scalar_times_value -> gate + rule-R products
+#           (THIS is what makes P7 reachable; E2 gate keeps (0,0) operands on the raw formula)
+#   - fn multiply_complex_f64 body (old :946) -> same gate + rule-R products
+#   - fn multiply_complex_f32 body (old :950) -> same, f32
+#   - new fn g6_prod / g6_prod_f32      -> P(x,y): 0 iff one side exact +/-0 and the other +/-Inf
+#   No use/import added.
+#
+# RED LINE (narrowed, per Leader 05:17; the old ":713-727 623 B unchanged" rule is impossible to
+# keep if P7 is to be fixed, because :724 lives inside that segment):
+#   - :726  Some(Value::Num(ar * br))  MUST stay byte-identical  <- machine-proved below
+#   - N5 = (NaN,0)*(0,0) -> (NaN,0) and N8 = (Inf,0)*(Inf,0) -> (Inf,0) unchanged
+#   - F3..F8 / F13 unchanged (all of them ride the real branch at :726)
+
+# PRE-CHANGE TRIPLES (measured 2026-12-11 05:33:27)
+#   whole file  : 68067 B / sha256 E05AAD5FD578A058FEA29827D46EC9F324E75F631424590837E0D10593D5F51A
+#   :726 line   : 30 B / sha256 405DE9E8C674BD86CADDEDE3DFE6936127670C4A1131F116D49815B72DE398EB
+#   patched copy: :726 byte-identical = True
+#   patched copy: :724 changed = True
+#   git apply --check : OK (applies cleanly to the current file content)
+
+# RULE R (evidence-backed revision), for the record:
+#   re = P(ar,br) - P(ai,bi) ; im = P(ar,bi) + P(ai,br)
+#   P(x,y) = 0 if exactly one side is exact +/-0 and the other is +/-Inf ; else x*y
+#   E1 NaN not absorbed; E2 if either operand is exactly (0,0) the gate is closed entirely;
+#   E3 real domain not applicable; E4 Inf-Inf inside the subtraction is left alone.
+
+diff --git a/third_party/runmat/runmat-runtime/src/builtins/math/elementwise/times.rs b/third_party/runmat/runmat-runtime/src/builtins/math/elementwise/times.rs
+index 0000000..2222222 100644
+--- a/third_party/runmat/runmat-runtime/src/builtins/math/elementwise/times.rs
++++ b/third_party/runmat/runmat-runtime/src/builtins/math/elementwise/times.rs
+@@ -721,7 +721,13 @@ fn scalar_times_value(lhs: &Value, rhs: &Value) -> Option<Value> {
+     let (ar, ai) = left;
+     let (br, bi) = right;
+     if ai != 0.0 || bi != 0.0 {
+-        return Some(Value::Complex(ar * br - ai * bi, ar * bi + ai * br));
++        if (ar == 0.0 && ai == 0.0) || (br == 0.0 && bi == 0.0) {
++            return Some(Value::Complex(ar * br - ai * bi, ar * bi + ai * br));
++        }
++        return Some(Value::Complex(
++            g6_prod(ar, br) - g6_prod(ai, bi),
++            g6_prod(ar, bi) + g6_prod(ai, br),
++        ));
+     }
+     Some(Value::Num(ar * br))
+ }
+@@ -943,11 +949,43 @@ fn multiply_complex_real_storage(
+ }
+ 
+ fn multiply_complex_f64(lhs: (f64, f64), rhs: (f64, f64)) -> (f64, f64) {
+-    (lhs.0 * rhs.0 - lhs.1 * rhs.1, lhs.0 * rhs.1 + lhs.1 * rhs.0)
++    if (lhs.0 == 0.0 && lhs.1 == 0.0) || (rhs.0 == 0.0 && rhs.1 == 0.0) {
++        return (lhs.0 * rhs.0 - lhs.1 * rhs.1, lhs.0 * rhs.1 + lhs.1 * rhs.0);
++    }
++    (
++        g6_prod(lhs.0, rhs.0) - g6_prod(lhs.1, rhs.1),
++        g6_prod(lhs.0, rhs.1) + g6_prod(lhs.1, rhs.0),
++    )
+ }
+ 
+ fn multiply_complex_f32(lhs: (f32, f32), rhs: (f32, f32)) -> (f32, f32) {
+-    (lhs.0 * rhs.0 - lhs.1 * rhs.1, lhs.0 * rhs.1 + lhs.1 * rhs.0)
++    if (lhs.0 == 0.0 && lhs.1 == 0.0) || (rhs.0 == 0.0 && rhs.1 == 0.0) {
++        return (lhs.0 * rhs.0 - lhs.1 * rhs.1, lhs.0 * rhs.1 + lhs.1 * rhs.0);
++    }
++    (
++        g6_prod_f32(lhs.0, rhs.0) - g6_prod_f32(lhs.1, rhs.1),
++        g6_prod_f32(lhs.0, rhs.1) + g6_prod_f32(lhs.1, rhs.0),
++    )
++}
++
++// G6 rule R (evidence-backed revision, see G6-UNIFIED-RULE-DESIGN.md / G6-PATH-DECISION.md)
++// P(x,y) = 0 iff exactly one side is an exact zero and the other side is +/-Inf
++// NaN is NOT absorbed (0*NaN stays NaN); the guards above close the gate when either operand
++// is exactly (0,0); Inf-Inf inside the subtraction is untouched (another mechanism).
++fn g6_prod(x: f64, y: f64) -> f64 {
++    if (x == 0.0 && y.is_infinite()) || (y == 0.0 && x.is_infinite()) {
++        0.0
++    } else {
++        x * y
++    }
++}
++
++fn g6_prod_f32(x: f32, y: f32) -> f32 {
++    if (x == 0.0 && y.is_infinite()) || (y == 0.0 && x.is_infinite()) {
++        0.0
++    } else {
++        x * y
++    }
+ }
+ 
+ enum TimesOperand {

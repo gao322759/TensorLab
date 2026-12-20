@@ -1,0 +1,2 @@
+Error (line 1): isdiag: invalid input: unsupported input type string; expected numeric, logical, sparse, complex, or gpuArray matrix
+[VM 23.0 ms]

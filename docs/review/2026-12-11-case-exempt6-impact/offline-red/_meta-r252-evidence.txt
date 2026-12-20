@@ -1,0 +1,14 @@
+### R25.2 实证段（2026-12-11T07:06 platform-eng 实测，先到此；行号待 numeric 补）
+
+**同一份冻结件并排两条观测** —— `tensorlab-B68AA427.exe`（180,812,800 B / `B68AA42703101936808949E2143D5D64B30746312ED30D7EDCE4B5427C1EC08A` / mtime `2026-12-11 06:35:48.521`），同一构建、同一台机：
+
+| # | 输入形态 | 实测 | 判定 |
+|---|---|---|---|
+| ① | **往返态**（先 set 再 get）：`lastwarn('first msg','MyPkg:s1'); [m, id] = lastwarn(); disp(m); disp(id)` | `m = first msg` / `id = MyPkg:s1`，`exit 0` | **看起来全对** |
+| ② | **原始态**（不经 set，直接读）：P1 / P6 | `msg = [MyPkg:s1]` / `id = [suppressed msg]` —— 两字段**互换** | **错** |
+
+- 出处 ①：本轮 `TL-R12-REGRESSION` 的 CLI 抽验原文（脚本 `F:\tl_tmp\r12\sp\s3.m`，跑的就是上面那份冻结副本）。
+- 出处 ②：`docs\review\2026-12-11-l2-l7-lastwarn-wire\R12-WINDOW-CLOSE-PROBE-REPORT.md`（7,759 B / LF 126 / `387E26A4D812D4F58287242F886706CD00965B05B41BB4CC551F239353274844` / `2026-12-11 06:41:02`）。
+- **机理**：setter 与 getter 用**同一种错序**（写 `(identifier, message)`、读按 `(message, identifier)` 解包），错序在往返中相互抵消 ⇒ ①**必然**通过。`P4` 的假通过即此形态。
+- **结论（照 team-leader 2026-12-11 07:01 原话）**：**「往返一致 ≠ 与规范一致，只有外部真值能破」**。
+- **待补（开口保留）**：`warning.rs:353` / `:1115` 的元组序、`lastwarn.rs:200` 的解包序，行号由 numeric 交证据段后补写；**在此之前本段只作「实测现象 + 位置推断」，不得被引作「已定位到行」**。

@@ -1,0 +1,43 @@
+{
+  "id": "PA_N2A3",
+  "premise": "同 body 文件名 a 第 3 次",
+  "bin": {
+    "path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-index-overrun-2a1078ce-20261208-195823.exe",
+    "bytes": 180771328,
+    "sha256": "2A1078CEA45ABBC97090BF07CE96CDE856D053E8FCE24152BF552E6F86E9B61F"
+  },
+  "argv": [
+    "run",
+    "pa_n2_a.m",
+    "--timeout-ms",
+    "120000"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-premise-audit\\probes",
+  "timeout_sec": 120,
+  "exit": 0,
+  "signal": null,
+  "wall_ms": 18469,
+  "stdout": {
+    "stream": "stdout",
+    "bytes": 25,
+    "sha256": "CF5B372FE2C276E18BCA6AC885876D616D448C2C6E12188123C2AA82E9853EDA",
+    "LF": 1,
+    "CRLF": 0,
+    "endsWithLF": true,
+    "lines_kjB": 1,
+    "utf8_valid": true,
+    "text": "NA2_Y 1.9995672769228576\n"
+  },
+  "stderr": {
+    "stream": "stderr",
+    "bytes": 16,
+    "sha256": "C6B7F0925D72E26B956391EA6325A31607AD4EC0628EC2EE7C71E29B05953546",
+    "LF": 1,
+    "CRLF": 0,
+    "endsWithLF": true,
+    "lines_kjB": 1,
+    "utf8_valid": true,
+    "text": "[VM 18081.0 ms]\n"
+  },
+  "selfcheck": "passed(C1/C2/C3)"
+}

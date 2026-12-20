@@ -332,10 +332,7 @@ fn atan_complex_tensor(ct: ComplexTensor) -> BuiltinResult<Value> {
         ct,
         BUILTIN_NAME,
         |(real, imag)| atan_complex_components(real, imag),
-        |(real, imag)| {
-            let result = num_complex::Complex32::new(real, imag).atan();
-            (result.re, result.im)
-        },
+        |(re, im)| atan_complex_components_f32(re, im),
     )?;
     Ok(complex_tensor_into_value(tensor))
 }
@@ -351,9 +348,37 @@ fn atan_char_array(array: CharArray) -> BuiltinResult<Value> {
     Ok(tensor::tensor_into_value(tensor))
 }
 
+// R2026a truth (truth/truth_probe2.out.txt, sha256 207B93FA...0A8B9B):
+//   atan(2i)   = (-1.5707963267948966,  0.54930614433405489)
+//   atan(-2i)  = ( 1.5707963267948966, -0.54930614433405489)
+//   atan(1.5i) = (-1.5707963267948966,  0.80471895621705014)
+//   atan(-1.5i)= ( 1.5707963267948966, -0.80471895621705014)
+//   atan(1i)   = (0, +Inf)   (|Im| == 1 is NOT in this branch, num_complex is kept)
+// So on the pure imaginary axis with finite |Im| > 1:
+//   (re, im) = (-sign(im)*pi/2, sign(im)*atanh(1/|im|))
 #[inline]
 fn atan_complex_components(re: f64, im: f64) -> (f64, f64) {
+    if re == 0.0 && im.is_finite() && im.abs() > 1.0 {
+        let sign = if im.is_sign_negative() { -1.0 } else { 1.0 };
+        return (
+            -sign * std::f64::consts::FRAC_PI_2,
+            sign * (1.0 / im.abs()).atanh(),
+        );
+    }
     let value = Complex64::new(re, im).atan();
+    (value.re, value.im)
+}
+
+#[inline]
+fn atan_complex_components_f32(re: f32, im: f32) -> (f32, f32) {
+    if re == 0.0 && im.is_finite() && im.abs() > 1.0 {
+        let sign = if im.is_sign_negative() { -1.0 } else { 1.0 };
+        return (
+            -sign * std::f32::consts::FRAC_PI_2,
+            sign * (1.0 / im.abs()).atanh(),
+        );
+    }
+    let value = num_complex::Complex32::new(re, im).atan();
     (value.re, value.im)
 }
 

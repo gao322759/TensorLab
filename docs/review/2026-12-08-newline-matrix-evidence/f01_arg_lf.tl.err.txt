@@ -1,0 +1,5 @@
+Error: Syntax error at position 11: unexpected token: Newline (found: '
+')
+[VM 9.2 ms]
+Error: Syntax error at position 11: unexpected token: Newline (found: '
+')

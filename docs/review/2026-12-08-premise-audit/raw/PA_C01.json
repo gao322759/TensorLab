@@ -1,0 +1,43 @@
+{
+  "id": "PA_C01",
+  "premise": "错例 m2 {{1 2} [3 4] {5}} 应为 1x3",
+  "bin": {
+    "path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-index-overrun-2a1078ce-20261208-195823.exe",
+    "bytes": 180771328,
+    "sha256": "2A1078CEA45ABBC97090BF07CE96CDE856D053E8FCE24152BF552E6F86E9B61F"
+  },
+  "argv": [
+    "run",
+    "pa_c01_m2.m",
+    "--timeout-ms",
+    "20000"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-premise-audit\\probes",
+  "timeout_sec": 20,
+  "exit": 1,
+  "signal": null,
+  "wall_ms": 327,
+  "stdout": {
+    "stream": "stdout",
+    "bytes": 0,
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "LF": 0,
+    "CRLF": 0,
+    "endsWithLF": false,
+    "lines_kjB": 0,
+    "utf8_valid": true,
+    "text": ""
+  },
+  "stderr": {
+    "stream": "stderr",
+    "bytes": 168,
+    "sha256": "63D5F8F28E87A4FFF8FF3527EFE124A2E09A8BABACA658D5E09A218D1657D516",
+    "LF": 3,
+    "CRLF": 0,
+    "endsWithLF": true,
+    "lines_kjB": 3,
+    "utf8_valid": true,
+    "text": "Error: Syntax error at position 14: expected ']' (found: '4') (expected: ']')\n[VM 8.6 ms]\nError: Syntax error at position 14: expected ']' (found: '4') (expected: ']')\n"
+  },
+  "selfcheck": "passed(C1/C2/C3)"
+}

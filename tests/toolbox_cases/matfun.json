@@ -1,0 +1,881 @@
+{
+  "category": "matfun",
+  "functions": [
+    {
+      "name": "balance",
+      "setup": "A = [4 1 0; 1 5 2; 0 2 6];",
+      "compare": [
+        "B"
+      ],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "B = balance(A);",
+        "A = [1 2 0; 3 4 0; 0 0 5]; B = balance(A);",
+        "A = [0 0 1; 0 0 0; 1 0 0]; B = balance(A);"
+      ],
+      "boundary": [
+        "A = eye(2); B = balance(A);",
+        "A = [2 0; 0 3]; B = balance(A);"
+      ],
+      "abnormal": [
+        "B = balance([1 2 3; 4 5 6]);",
+        "B = balance([1 2 3]);"
+      ],
+      "note": "缩放阶段非唯一：本实现用 LAPACK DGEBAL（radix 2），MATLAB R2026a 在需要缩放的矩阵上给出不同的 2 的幂（文档示例 S=[512;8;1/16]，DGEBAL 给 [1024;32;1/4]）；用例只覆盖缩放为恒等的输入（实测 R2026a T=I、B=A 以及孤立特征值置换用例逐位一致），缩放路径在实现内由相似残差 norm(B - T\\A*T) 自检"
+    },
+    {
+      "name": "cdf2rdf",
+      "setup": "V = zeros(3,3); V(1,1) = 1; V(1,2) = complex(1,1); V(1,3) = complex(1,-1); V(2,2) = 2; V(2,3) = 2; V(3,2) = complex(0,3); V(3,3) = complex(0,-3); D = zeros(3,3); D(1,1) = 2; D(2,2) = complex(4,5); D(3,3) = complex(4,-5);",
+      "compare": [
+        "Vr",
+        "Dr"
+      ],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "[Vr,Dr] = cdf2rdf(V,D);",
+        "V = zeros(3,3); V(1,1) = 2; V(1,2) = complex(0,1); V(1,3) = complex(0,-1); V(2,1) = 1; V(2,2) = 3; V(2,3) = 3; V(3,2) = 1; V(3,3) = 1; D = zeros(3,3); D(1,1) = 5; D(2,2) = complex(0,2); D(3,3) = complex(0,-2); [Vr,Dr] = cdf2rdf(V,D);",
+        "V = zeros(2,2); V(1,1) = 1; V(2,1) = complex(0,1); V(1,2) = 1; V(2,2) = complex(0,-1); D = zeros(2,2); D(1,1) = complex(1,2); D(2,2) = complex(1,-2); [Vr,Dr] = cdf2rdf(V,D);"
+      ],
+      "boundary": [
+        "V = 2; D = 5; [Vr,Dr] = cdf2rdf(V,D); Vr = [Vr, 0]; Dr = [Dr, 0];",
+        "V = zeros(2,2); V(1,1) = 1; V(2,1) = complex(0,1); V(1,2) = 1; V(2,2) = complex(0,-1); D = zeros(2,2); D(1,1) = complex(0,2); D(2,2) = complex(0,-2); [Vr,Dr] = cdf2rdf(V,D);"
+      ],
+      "abnormal": [
+        "V = eye(2); D = eye(3); [Vr,Dr] = cdf2rdf(V,D);",
+        "V = eye(2); D = [1 2; 3 4]; [Vr,Dr] = cdf2rdf(V,D);"
+      ],
+      "note": "复共轭对按 sqrt(2)*[real(v) imag(v)] 重组，2x2 块为 [[a b];[-b a]]（与 R2026a 在 Vc/Dr 基准矩阵上逐位一致：cdfres 1.8e-15）。用例用元素赋值构造复数矩阵——RunMat 0.6.2 无法解析含虚数分量的 [..] 矩阵字面量。两例异常输入（V/D 尺寸不一致、D 非对角）本实现比 R2026a 更严格：R2026a 静默接受并按对角取值，本实现报标识符——用例判定为 WARN（TensorLab 已按预期报错）"
+    },
+    {
+      "name": "cholupdate",
+      "setup": "R = chol([4 2 0; 2 5 1; 0 1 3]); x = [1; 2; 1];",
+      "compare": [
+        "R1"
+      ],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "R1 = cholupdate(R,x);",
+        "R1 = cholupdate(R,x,'+');",
+        "R1 = cholupdate(R,[0.5; 1; 0.2]);"
+      ],
+      "boundary": [
+        "R1 = cholupdate(R,zeros(3,1));",
+        "Rb = chol(eye(2)); R1 = cholupdate(Rb,[0; 0]);"
+      ],
+      "abnormal": [
+        "R = [1 1; 0 1]; R1 = cholupdate(R,[1;1],'-');",
+        "R = [1 0; 1 1]; R1 = cholupdate(R,[1;1]);"
+      ],
+      "note": "Givens 旋转的秩 1 更新/降级；降级失败报 MATLAB:cholupdate:downdatedMatrixNotPosDef（内核无 NARGOUT，无法复现 MATLAB 的 [R1,p] 双输出形式，p 恒为 0）。非上三角 R 的异常用例中 R2026a 静默只取上三角，本实现报标识符（WARN，TensorLab 已按预期报错）"
+    },
+    {
+      "name": "condeig",
+      "setup": "A = [1 2 3; 4 5 6; 7 8 0];",
+      "compare": [
+        "c"
+      ],
+      "matlab": true,
+      "tol": 1e-10,
+      "normal": [
+        "c = condeig(A); c = sort(c);",
+        "A = [2 1 0; 1 3 1; 0 1 2]; c = condeig(A); c = sort(c);",
+        "A = [1 2; 3 4]; c = condeig(A); c = sort(c);"
+      ],
+      "boundary": [
+        "A = [5 0; 0 7]; c = condeig(A); c = sort(c);",
+        "A = eye(3); c = condeig(A); c = sort(c);"
+      ],
+      "abnormal": [
+        "c = condeig([1 2 3; 4 5 6]);",
+        "c = condeig([1 2; 3 4; 5 6]);"
+      ],
+      "note": "s(i)=1/|v_i'*w_i|（左右特征向量均归一化到单位 2-范数）；特征值顺序随 EIG 而异，用例比较排序后的条件数（R2026a 实测 1.046250/1.032947/1.037710）"
+    },
+    {
+      "name": "condest",
+      "setup": "A = [1 2 3; 4 5 6; 7 8 10];",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y = [condest(A); cond(A,1)];",
+        "A = [4 1 0; 1 4 1; 0 1 4]; y = [condest(A); cond(A,1)];",
+        "A = [2 1 0; 1 3 1; 0 1 2]; y = [condest(A); cond(A,1)];"
+      ],
+      "boundary": [
+        "A = [5 2; 1 3]; y = [condest(A); cond(A,1)];",
+        "A = eye(4); y = [condest(A); cond(A,1)];"
+      ],
+      "abnormal": [
+        "y = condest([1 2 3; 4 5 6]);",
+        "y = condest([1 2; 3 4; 5 6]);"
+      ],
+      "note": "本构建无稀疏存储/LU 句柄，直接由 INV 精确计算 norm(A,1)*norm(inv(A),1)（即 condest 所估计的量），并与 cond(A,1) 交叉核对；与 R2026a 估计值实测相对差 <= 1e-12（133.00000000000011 vs 133）"
+    },
+    {
+      "name": "expm",
+      "setup": "A = [1 2; 3 4];",
+      "compare": [
+        "Y"
+      ],
+      "matlab": true,
+      "tol": 1e-10,
+      "normal": [
+        "Y = expm(A);",
+        "A = [0 1 0; 0 0 1; 0 0 0]; Y = expm(A);",
+        "A = [1 2 3; 4 5 6; 7 8 10]; Y = expm(A);"
+      ],
+      "boundary": [
+        "Y = [expm(2), expm(0.5)];",
+        "A = zeros(3,3); Y = expm(A);"
+      ],
+      "abnormal": [
+        "Y = expm([1 2 3; 4 5 6]);",
+        "Y = expm([1 2; 3 4; 5 6]);"
+      ],
+      "note": "[13/13] Pade + 缩放平方（Higham 2005，theta_13=5.371920351148152）；与 R2026a 实测相对差 ~1.5e-15"
+    },
+    {
+      "name": "expmv",
+      "setup": "A = [1 2; 3 4]; b = [1; 0]; t = 1;",
+      "compare": [
+        "F"
+      ],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "F = expmv(A,b,t);",
+        "F = expmv(A,b,0.5);",
+        "F = expmv(A,b,[0 1 2]);"
+      ],
+      "boundary": [
+        "F = expmv(A,b,0);",
+        "A = [0 1; -1 0]; b = [1; 0]; F = expmv(A,b,2);"
+      ],
+      "abnormal": [
+        "F = expmv(A,[1;0;0],1);",
+        "F = expmv([1 2 3; 4 5 6],[1;0],1);"
+      ],
+      "note": "R2026a 签名为 F = expmv(A,b,t)（矩阵-向量-时间），t 向量时返回 n x numel(t)（实测 2x3）；本构建不支持 A 为函数句柄（MATLAB 支持）"
+    },
+    {
+      "name": "funm",
+      "setup": "A = [1 2; 3 4];",
+      "compare": [
+        "F"
+      ],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "F = funm(A,@exp);",
+        "A = [1 2 3; 4 5 6; 7 8 10]; F = funm(A,@sin);",
+        "A = [4 1 2; 1 5 3; 2 3 6]; F = funm(A,@sin);"
+      ],
+      "boundary": [
+        "A = 2*eye(2); F = funm(A,@exp);",
+        "A = [1 1; 0 1]; F = funm(A,@log);"
+      ],
+      "abnormal": [
+        "F = funm([1 2 3; 4 5 6],@exp);",
+        "F = funm(A,3);"
+      ],
+      "note": "复数 Schur（Householder Hessenberg + Wilkinson 移位 QR/Givens，全矩阵相似保证右上方块同步更新）+ Parlett 递推；2 阶重特征值走导数极限（Jordan 块阶数 > 2 报标识符）；char 函数名经 str2func 支持。实测 funm(A,@exp) 与 expm(A) 相对差 2.7e-15；Jordan log 与 R2026a 一致到 3e-11"
+    },
+    {
+      "name": "gsvd",
+      "setup": "A = [1 2; 3 4]; B = [5 6; 7 8];",
+      "compare": [
+        "y",
+        "sig"
+      ],
+      "matlab": true,
+      "tol": 1e-10,
+      "normal": [
+        "[U,V,X,C,S] = gsvd(A,B); y = [norm(A - U*C*X','fro'); norm(B - V*S*X','fro'); norm(C'*C + S'*S - eye(2),'fro')]; sig = sort(diag(C)./diag(S));",
+        "A = [4 1; 1 2]; B = [1 0; 0 1]; [U,V,X,C,S] = gsvd(A,B); y = [norm(A - U*C*X','fro'); norm(B - V*S*X','fro'); norm(C'*C + S'*S - eye(2),'fro')]; sig = sort(diag(C)./diag(S));",
+        "A = [1 2 3; 4 5 6; 7 8 10]; B = [2 0 1; 0 3 1; 1 1 1]; [U,V,X,C,S] = gsvd(A,B); y = [norm(A - U*C*X','fro'); norm(B - V*S*X','fro'); norm(C'*C + S'*S - eye(3),'fro')]; sig = sort(diag(C)./diag(S));"
+      ],
+      "boundary": [
+        "A = eye(3); B = eye(3); [U,V,X,C,S] = gsvd(A,B); y = [norm(A - U*C*X','fro'); norm(B - V*S*X','fro'); norm(C'*C + S'*S - eye(3),'fro')]; sig = sort(diag(C)./diag(S));",
+        "A = 2*eye(2); B = eye(2); [U,V,X,C,S] = gsvd(A,B); y = [norm(A - U*C*X','fro'); norm(B - V*S*X','fro'); norm(C'*C + S'*S - eye(2),'fro')]; sig = sort(diag(C)./diag(S));"
+      ],
+      "abnormal": [
+        "[U,V,X,C,S] = gsvd([1 2; 3 4],[5 6 7; 8 9 10]);",
+        "[U,V,X,C,S] = gsvd([1 2 3; 4 5 6],[1 0 1; 0 1 1]);"
+      ],
+      "note": "U/V/X 存在符号自由度，逐元素对比无意义：比较定义恒等式残差 y（A=UCX'、B=VSX'、C'C+S'S=I）与排序后的广义奇异值 sig（唯一量；R2026a 实测 0.236068/4.236068）。本构建要求 rows(A)>=cols(A) 且 rows(B)>=cols(A)"
+    },
+    {
+      "name": "hess",
+      "setup": "A = [1 2 3; 4 5 6; 7 8 9];",
+      "compare": [
+        "H",
+        "y"
+      ],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "H = hess(A); y = [norm(tril(H,-2),'fro'); norm(H,'fro')];",
+        "A = [1 2 3 4; 5 6 7 8; 9 10 11 12; 13 14 16 17]; H = hess(A); y = [norm(tril(H,-2),'fro'); norm(H,'fro')];",
+        "A = [1 2; 3 4]; H = hess(A); y = [norm(tril(H,-2),'fro'); norm(H,'fro')];"
+      ],
+      "boundary": [
+        "A = eye(3); H = hess(A); y = [norm(tril(H,-2),'fro'); norm(H,'fro')];",
+        "A = [2 1 0; 0 3 1; 0 0 4]; H = hess(A); y = [norm(tril(H,-2),'fro'); norm(H,'fro')];"
+      ],
+      "abnormal": [
+        "H = hess([1 2 3; 4 5 6]);",
+        "H = hess([1 2 3]);"
+      ],
+      "note": "MATLAB 文档的双输出顺序是 [P,H]，本内核无 NARGOUT（K1），单输出沿用 MATLAB 的 H = hess(A)，变换矩阵退为第二输出。H 在非对称输入上与 R2026a 的 Householder 结果逐位一致（实测 H(2:3,1)=[-8.0622577482985491,0]、H(2,:)=[-3.5970073,14.0461538,0.8307692]）；R2026a 对对称输入走另一条等价正交相似（其自身 P'AP=H 残差 1.6e-15，但 H 不同），故用例只对非对称输入逐元素比较 H"
+    },
+    {
+      "name": "isbanded",
+      "setup": "A = [1 2 0 0; 3 4 5 0; 0 6 7 8; 0 0 9 10];",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y = [isbanded(A,1,1); isbanded(A,0,1); isbanded(A,2,1)];",
+        "y = [isbanded(A,3,3); isbanded(A,0,0); isbanded(A,2,2)];",
+        "B = [1 2 3; 4 5 6]; y = [isbanded(B,1,1); isbanded(B,0,5); isbanded(B,2,2)];"
+      ],
+      "boundary": [
+        "y = [isbanded(eye(3),0,0); isbanded(eye(3),0,1); isbanded(zeros(3),0,0)];",
+        "y = [isbanded(1i*eye(3),0,0); isbanded(ones(3),0,0)];"
+      ],
+      "abnormal": [
+        "y = isbanded(A,-1,2);",
+        "y = isbanded(A,1.5,2);"
+      ],
+      "note": "R2026a 语法为 tf = isbanded(A,lower,upper)，两个带宽均为必填非负整数标量（实测 1 参数报 MATLAB:minrhs）；用例把多组判据拼成向量以避开内核 K2 对 1x1 变量做 X(:) 的限制"
+    },
+    {
+      "name": "ldl",
+      "setup": "A = [4 1 0; 1 5 2; 0 2 6];",
+      "compare": [
+        "L",
+        "D"
+      ],
+      "matlab": true,
+      "tol": 1e-10,
+      "normal": [
+        "[L,D] = ldl(A);",
+        "A = [2 1 0; 1 3 1; 0 1 2]; [L,D] = ldl(A);",
+        "A = [4 1 0 0; 1 5 1 0; 0 1 6 2; 0 0 2 7]; [L,D] = ldl(A);"
+      ],
+      "boundary": [
+        "A = [2 1; 1 3]; [L,D] = ldl(A);",
+        "A = eye(3); [L,D] = ldl(A);"
+      ],
+      "abnormal": [
+        "L = ldl([1 2 3; 4 5 6]);",
+        "L = ldl([1 2 3; 4 5 6; 7 8 9]);"
+      ],
+      "note": "Bunch-Kaufman 对称主元（alpha=(1+sqrt(17))/8）。正定且无需换行的输入与 R2026a 逐位一致（[4 1 0;1 5 2;0 2 6] → L=[1,0,0;0.25,1,0;0,0.42105263157894735,1]、D=diag(4,4.75,5.1578947368421053)）；不定矩阵主元选择不唯一（同一矩阵 R2026a 选 {2,3} 块、BK 选 {1,3} 块），故用例只覆盖无换行正定输入"
+    },
+    {
+      "name": "logm",
+      "setup": "A = [2 0; 0 3];",
+      "compare": [
+        "L"
+      ],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "L = logm(A);",
+        "A = [0 -1; 1 0]; L = logm(A);",
+        "A = [4 1 0; 0 3 1; 0 0 2]; L = logm(A);"
+      ],
+      "boundary": [
+        "A = [1 1; 0 1]; L = logm(A);",
+        "A = [2 1 0; 0 2 1; 0 0 2]; L = logm(A);"
+      ],
+      "abnormal": [
+        "L = logm([1 2 3; 4 5 6]);",
+        "L = logm(zeros(2));"
+      ],
+      "note": "Schur-Parlett（复用本工具箱 funm）+ 逆缩放平方回退（Denman-Beavers 平方根 + Taylor 级数）处理 3 阶以上 Jordan 块。实测：logm([2 0;0 3]) 逐位一致；logm([0 -1;1 0])=[[0,-pi/2],[pi/2,0]]；logm([2 1 0;0 2 1;0 0 2]) 与 R2026a 一致到 1e-15（0.5/0.5/-0.125）。差异：奇异矩阵在 MATLAB 返回 -Inf/NaN 项，本实现按“矩阵对数不存在”报错"
+    },
+    {
+      "name": "lsqminnorm",
+      "setup": "A = [1 2; 3 4; 5 6]; b = [1; 2; 3];",
+      "compare": [
+        "X"
+      ],
+      "matlab": true,
+      "tol": 1e-10,
+      "normal": [
+        "X = lsqminnorm(A, b);",
+        "A = [1 2]; b = 3; X = lsqminnorm(A, b);",
+        "A = [1 2; 3 4; 5 6]; Bm = [1 0; 0 1; 1 1]; X = lsqminnorm(A, Bm);"
+      ],
+      "boundary": [
+        "A = [1 2; 2 4]; b = [1; 2]; X = lsqminnorm(A, b);",
+        "X = lsqminnorm(zeros(2, 2), [1; 2]);"
+      ],
+      "abnormal": [
+        "X = lsqminnorm(A, [1; 2]);",
+        "X = lsqminnorm([1 2; 3 4], [1; 2], -1);"
+      ],
+      "note": "截断 SVD 求伪逆解（唯一最小范数最小二乘解）。实测与 R2026a 全部一致到 1e-14：lsqminnorm([1 2;3 4;5 6],[1;2;3])=[-1.2e-15,0.5]、欠定 [1 2]\\3=[0.6,1.2]、秩亏 [1 2;2 4]=[0.2,0.4]、多右端、零矩阵→0。差异：不支持 name=value 形式 RegularizationFactor（解释器无此语法）"
+    },
+    {
+      "name": "normest",
+      "setup": "A = [1 2; 3 4; 5 6];",
+      "compare": [
+        "nm"
+      ],
+      "matlab": true,
+      "tol": 1e-8,
+      "normal": [
+        "nrm = normest(A); nm = [nrm, norm(A, 'fro')];",
+        "nrm = normest(A, 1e-12); nm = [nrm, norm(A, 'fro')];",
+        "A = [1 2; 3 4; 5 6; 7 8; 9 11]; nrm = normest(A); nm = [nrm, norm(A, 'fro')];"
+      ],
+      "boundary": [
+        "A = eye(4); nrm = normest(A); nm = [nrm, norm(A, 'fro')];",
+        "A = zeros(3, 4); nrm = normest(A); nm = [nrm, norm(A, 'fro')];"
+      ],
+      "abnormal": [
+        "nrm = normest(A, -1); nm = [nrm, 0];",
+        "nrm = normest(A, 'fro'); nm = [nrm, 0];"
+      ],
+      "note": "列 1-范数为初值的幂迭代（Higham-Tisseur 标量形式）。实测：normest([1 2;3 4;5 6])=9.5255180915650（R2026a 9.5255180914929，差 7e-11）、normest([1 2;3 4],1e-12)=5.4649857042190。比较变量 nm=[估计值, Frobenius 范数] 把标量扩成二元向量以避开 K2 标量切片限制"
+    },
+    {
+      "name": "normest1",
+      "setup": "A5 = [4 1 0 0 0; 1 5 1 0 0; 0 1 6 1 0; 0 0 1 7 1; 0 0 0 1 8];",
+      "compare": [
+        "cv"
+      ],
+      "matlab": true,
+      "tol": 1e-8,
+      "normal": [
+        "cv = [normest1([1 2; 3 4]), norm([1 2; 3 4], 1)];",
+        "cv = [normest1(A5), norm(A5, 1)];",
+        "A6 = zeros(6, 6); A6(1,1) = 3; A6(2,2) = 1; A6(3,3) = 1; A6(4,4) = 1; A6(5,5) = 1; A6(6,6) = 1; A6(6,1) = 5; cv = [normest1(A6), norm(A6, 1)];"
+      ],
+      "boundary": [
+        "cv = [normest1(eye(3)), 1];",
+        "cv = [normest1([1 2; 3 4], 2), 6];"
+      ],
+      "abnormal": [
+        "c = normest1([1 2; 3 4], 5);",
+        "c = normest1([1 2 3; 4 5 6]);"
+      ],
+      "note": "块 1-范数幂法（Higham-Tisseur 2000）；按 MATLAB 约定 N<=4 或 T>=N 走精确列和。实测：normest1([1 2;3 4])=6 且 V=e2、W=[2;4] 与 R2026a 逐位一致；5x5/6x6 例给出精确 1-范数 9 和 8。比较变量 cv=[估计值, 精确 norm(A,1)]（标量经二元向量扩维，避开 K2）"
+    },
+    {
+      "name": "ordeig",
+      "setup": "T = [1 5; 0 3];",
+      "compare": [
+        "e"
+      ],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "e = ordeig(T);",
+        "T = [0 -1 2; 1 0 3; 0 0 5]; e = ordeig(T);",
+        "e = ordeig([1 2; 0 3], [2 0; 0 4]);"
+      ],
+      "boundary": [
+        "e = ordeig([2 1 0; 0 2 1; 0 0 2]);",
+        "T = zeros(2, 2); T(1,1) = complex(1, 2); T(1,2) = 5; T(2,2) = complex(3, -2); e = ordeig(T);"
+      ],
+      "abnormal": [
+        "e = ordeig([1 2 3; 4 5 6]);",
+        "e = ordeig([1 2; 3 4], [1 0 0; 0 1 0]);"
+      ],
+      "note": "按对角顺序取特征值，2x2 块给出共轭对（正虚部在前），广义形式为 diag(AA)./diag(BB)。实测与 R2026a 逐位一致：[0 -1 2;1 0 3;0 0 5]→[i;-i;5]，[1 2;0 3]/[2 0;0 4]→[0.5;0.75]。MATLAB 的 ordeig 只允许 1 个输出（[e,ord] 报 maxlhs），本实现同样只声明 1 个输出"
+    },
+    {
+      "name": "ordschur",
+      "setup": "th = 0.3; U = [cos(th) -sin(th) 0; sin(th) cos(th) 0; 0 0 1]; T = [3 1 0.5; 0 1 2; 0 0 2];",
+      "compare": [
+        "R",
+        "d"
+      ],
+      "matlab": true,
+      "tol": 1e-10,
+      "normal": [
+        "[US, TS] = ordschur(U, T, logical([0 1 1])); R = US * TS * US'; d = diag(TS);",
+        "[US, TS] = ordschur(U, T, logical([1 0 0])); R = US * TS * US'; d = diag(TS);",
+        "[US, TS] = ordschur(U, T, 'udi'); R = US * TS * US'; d = diag(TS);"
+      ],
+      "boundary": [
+        "U2 = [cos(0.2) -sin(0.2); sin(0.2) cos(0.2)]; T2 = [2 1; 0 0.5]; [US, TS] = ordschur(U2, T2, logical([0 1])); R = US * TS * US'; d = diag(TS);",
+        "[US, TS] = ordschur(U, T, logical([1 1 1])); R = US * TS * US'; d = diag(TS);"
+      ],
+      "abnormal": [
+        "[US, TS] = ordschur(U, T, logical([1 0]));",
+        "[US, TS] = ordschur(eye(2), T, logical([1 0 1]));"
+      ],
+      "note": "用 2x2 酉相似（取待上移特征值的特征向量作 W 首列，T<-W'*T*W，U<-U*W）交换相邻对角块，再按选择掩码做稳定冒泡排序；真实 2x2 块先拆成复三角。比较变量 R=US*TS*US'（相似不变量，唯一）与 d=diag(TS)（排序后的特征值序列，唯一）。实测：T=[3 1 0.5;0 1 2;0 0 2]、sel=[0 1 1] → d=[1,2,3]（与 R2026a 排序规则一致），重构残差 1.9e-15。差异：输入含 2x2 共轭块时返回复三角 TS（MATLAB 返回实拟三角），两者满足同一 A=US*TS*US' 与同一特征值顺序"
+    },
+    {
+      "name": "ordqz",
+      "setup": "AA = [1 2; 0 3]; BB = [2 0; 0 4]; Q = eye(2); Z = eye(2);",
+      "compare": [
+        "R1",
+        "R2",
+        "tri",
+        "d"
+      ],
+      "matlab": true,
+      "tol": 1e-10,
+      "normal": [
+        "[AAS, BBS, QS, ZS] = ordqz(AA, BB, Q, Z, logical([0 1])); R1 = QS * AAS * ZS'; R2 = QS * BBS * ZS'; d = [AAS(1,1)/BBS(1,1); AAS(2,2)/BBS(2,2)]; tri = [abs(AAS - triu(AAS)), abs(BBS - triu(BBS))];",
+        "[AAS, BBS, QS, ZS] = ordqz(AA, BB, Q, Z, logical([1 0])); R1 = QS * AAS * ZS'; R2 = QS * BBS * ZS'; d = [AAS(1,1)/BBS(1,1); AAS(2,2)/BBS(2,2)]; tri = [abs(AAS - triu(AAS)), abs(BBS - triu(BBS))];",
+        "AA3 = [4 0 0; 0 3 0; 0 0 2]; BB3 = [1 0 0; 0 2 0; 0 0 3]; [AAS, BBS, QS, ZS] = ordqz(AA3, BB3, eye(3), eye(3), logical([0 1 0])); R1 = QS * AAS * ZS'; R2 = QS * BBS * ZS'; d = [AAS(1,1)/BBS(1,1); AAS(2,2)/BBS(2,2); AAS(3,3)/BBS(3,3)]; tri = [abs(AAS - triu(AAS)), abs(BBS - triu(BBS))];"
+      ],
+      "boundary": [
+        "[AAS, BBS, QS, ZS] = ordqz(AA, BB, Q, Z, 'lhp'); R1 = QS * AAS * ZS'; R2 = QS * BBS * ZS'; d = [AAS(1,1)/BBS(1,1); AAS(2,2)/BBS(2,2)]; tri = [abs(AAS - triu(AAS)), abs(BBS - triu(BBS))];",
+        "AA4 = [1 1; 0 2]; BB4 = [2 0; 0 1]; [AAS, BBS, QS, ZS] = ordqz(AA4, BB4, eye(2), eye(2), logical([0 1])); R1 = QS * AAS * ZS'; R2 = QS * BBS * ZS'; d = [AAS(1,1)/BBS(1,1); AAS(2,2)/BBS(2,2)]; tri = [abs(AAS - triu(AAS)), abs(BBS - triu(BBS))];"
+      ],
+      "abnormal": [
+        "[AAS, BBS] = ordqz(AA, BB, Q, Z, logical([1 0 1]));",
+        "[AAS, BBS] = ordqz(AA, BB, eye(3), Z, logical([1 0]));"
+      ],
+      "note": "按 (A2-lambda*B2)*v=0 的特征向量构造右变换 Gr（首列 v/||v||）与左变换 Gl（首列 B2*v/||B2*v||），使 Gl'*A2*Gr、Gl'*B2*Gr 重新上三角且特征值交换；随后按选择键稳定冒泡。比较变量取规范不变量：R1=QS*AAS*ZS'、R2=QS*BBS*ZS'（应等于输入 AA、BB，与具体算法无关）、tri=[|AAS 严格下三角|,|BBS 严格下三角|]（应为 0，用 triu 取上三角后相减，尺寸无关）、d=对角特征值比序列（唯一顺序）。实测 d 与 R2026a 一致（[0.75;0.5] / [1.5;4;0.6667]），重构残差 5.6e-17。差异：实对含 2x2 块时返回复三角（MATLAB 亦如此当排序拆开共轭对）；R2026a 无 3 参数简写形式（minrhs）"
+    },
+    {
+      "name": "orth",
+      "setup": "A = [1 2; 3 4; 5 6];",
+      "compare": [
+        "P",
+        "nn"
+      ],
+      "matlab": true,
+      "tol": 1e-10,
+      "normal": [
+        "Q = orth(A); P = Q * Q'; nn = [size(Q,2), numel(Q)];",
+        "A = [1 2; 2 4; 3 6]; Q = orth(A); P = Q * Q'; nn = [size(Q,2), numel(Q)];",
+        "A = [1 2 3; 4 5 6]; Q = orth(A); P = Q * Q'; nn = [size(Q,2), numel(Q)];"
+      ],
+      "boundary": [
+        "A = zeros(3); Q = orth(A); P = Q * Q'; nn = [size(Q,2), numel(Q)];",
+        "A = [4 0; 0 4]; Q = orth(A); P = Q * Q'; nn = [size(Q,2), numel(Q)];"
+      ],
+      "abnormal": [
+        "Q = orth(A, -1);",
+        "Q = orth(A, 'x');"
+      ],
+      "note": "SVD 左奇异向量前 r 列（Golub & Van Loan 2.5.5），默认容差 max(size(A))*eps(norm(A))。列符号不唯一，故比较列空间投影 P=Q*Q'（唯一）与维度向量 nn=[秩, 元素数]；实测投影与 R2026a 一致（orth([1 2;3 4;5 6]) 秩 2、QQ' 残差 2e-16），秩 1 输入给出 3x1、零矩阵给出 3x0、标量给出 1x1"
+    },
+    {
+      "name": "pageeig",
+      "setup": "AX = zeros(2, 2, 3); AX(:,:,1) = [2 1; 0 3]; AX(:,:,2) = [4 0; 0 4]; AX(:,:,3) = [1 2; 2 4];",
+      "compare": [
+        "R",
+        "Ev"
+      ],
+      "matlab": true,
+      "tol": 1e-10,
+      "normal": [
+        "[V, D] = pageeig(AX); R = pagemtimes(AX, V) - pagemtimes(V, D); Ev = [D(1,1,1); D(2,2,1); D(1,1,2); D(2,2,2); D(1,1,3); D(2,2,3)];",
+        "AX = zeros(2, 2, 2); AX(:,:,1) = [1 2; 2 4]; AX(:,:,2) = [2 0; 0 5]; [V, D] = pageeig(AX); R = pagemtimes(AX, V) - pagemtimes(V, D); Ev = [D(1,1,1); D(2,2,1); D(1,1,2); D(2,2,2)];",
+        "AX = zeros(3, 3, 2); AX(:,:,1) = [1 2 0; 0 3 1; 0 0 2]; AX(:,:,2) = [2 0 0; 0 5 0; 0 0 7]; [V, D] = pageeig(AX); R = pagemtimes(AX, V) - pagemtimes(V, D); Ev = [D(1,1,1); D(2,2,1); D(3,3,1); D(1,1,2); D(2,2,2); D(3,3,2)];"
+      ],
+      "boundary": [
+        "A2 = [4 1; 1 3]; [V, D] = pageeig(A2); R = A2 * V - V * D; Ev = diag(D);",
+        "AX = zeros(2, 2, 2); AX(:,:,1) = [2 0; 0 2]; AX(:,:,2) = [1 1; 1 1]; [V, D] = pageeig(AX); R = pagemtimes(AX, V) - pagemtimes(V, D); Ev = [D(1,1,1); D(2,2,1); D(1,1,2); D(2,2,2)];"
+      ],
+      "abnormal": [
+        "AX = zeros(2, 3, 2); [V, D] = pageeig(AX);",
+        "[V, D] = pageeig(AX, 'bogus');"
+      ],
+      "note": "逐页调用内核 EIG，并把特征值顺序规范到 MATLAB 文档的规则：对称页升序、共轭对正虚部在前（实测页 [0 -1;1 0] 给出 0+1i 在前，与 R2026a 一致）。比较变量 R=逐页重构残差（pagemtimes，全零矩阵）与 Ev=按页顺序拼出的特征值列（唯一顺序）。差异：单输出形式 D=pageeig(X) 返回特征向量矩阵（NARGOUT 在目录加载器下不可用，任何以 nargout 决定赋值的分支都会报 “local may be read before it is assigned”，见 K1）"
+    },
+    {
+      "name": "pageinv",
+      "setup": "AP = zeros(2, 2, 3); AP(:,:,1) = [1 2; 3 4]; AP(:,:,2) = [2 0; 0 4]; AP(:,:,3) = [1 0; 0 1];",
+      "compare": [
+        "Y",
+        "rc"
+      ],
+      "matlab": true,
+      "tol": 1e-10,
+      "normal": [
+        "[Y, RC] = pageinv(AP); rc = reshape(RC, 3, 1);",
+        "AP = zeros(3, 3, 2); AP(:,:,1) = [4 1 0; 1 5 2; 0 2 6]; AP(:,:,2) = [2 0 1; 0 3 0; 1 0 2]; [Y, RC] = pageinv(AP); rc = reshape(RC, 2, 1);",
+        "AP = zeros(2, 2, 2); AP(:,:,1) = [3 1; 1 2]; AP(:,:,2) = [4 2; 2 3]; [Y, RC] = pageinv(AP); rc = reshape(RC, 2, 1);"
+      ],
+      "boundary": [
+        "AP = zeros(1, 1, 2); AP(1,1,1) = 2; AP(1,1,2) = 5; [Y, RC] = pageinv(AP); rc = reshape(RC, 2, 1);",
+        "[Y, RC] = pageinv([1 2; 3 4]); rc = [RC, 0];"
+      ],
+      "abnormal": [
+        "Y = pageinv(zeros(2, 3, 2));",
+        "AP = zeros(2, 2, 2); AP(:,:,1) = [1 2; 2 4]; AP(:,:,2) = [1 0; 0 1]; Y = pageinv(AP);"
+      ],
+      "note": "逐页 LU 求逆 + 1-范数倒数条件数 1/(norm(A,1)*norm(inv(A),1))（LAPACK DGECON 的量）。实测与 R2026a 一致：[1 2;3 4] 的逆为 [-2,1.5;1,-0.5]、RC=0.047619，[2 0;0 4] 的 RC=0.5。差异：奇异页由 LU 报错而非返回 Inf"
+    },
+    {
+      "name": "pagelsqminnorm",
+      "setup": "AL = zeros(3, 2, 2); AL(:,:,1) = [1 2; 3 4; 5 6]; AL(:,:,2) = [2 0; 0 2; 1 1]; bl = zeros(3, 1, 2); bl(:,:,1) = [1; 2; 3]; bl(:,:,2) = [1; 1; 1];",
+      "compare": [
+        "X"
+      ],
+      "matlab": true,
+      "tol": 1e-10,
+      "normal": [
+        "X = pagelsqminnorm(AL, bl);",
+        "AL = zeros(2, 2, 2); AL(:,:,1) = [1 2; 3 4]; AL(:,:,2) = [2 0; 0 3]; bl = zeros(2, 1, 2); bl(:,:,1) = [1; 2]; bl(:,:,2) = [0; 1]; X = pagelsqminnorm(AL, bl);",
+        "bl = zeros(3, 2, 2); bl(:,:,1) = [1 0; 2 1; 3 0]; bl(:,:,2) = [1 1; 1 0; 1 1]; X = pagelsqminnorm(AL, bl);"
+      ],
+      "boundary": [
+        "X = pagelsqminnorm([1 2; 3 4; 5 6], [1; 2; 3]);",
+        "AL = zeros(2, 2, 2); AL(:,:,1) = [1 2; 2 4]; AL(:,:,2) = [1 0; 0 1]; bl = ones(2, 1, 2); X = pagelsqminnorm(AL, bl);"
+      ],
+      "abnormal": [
+        "X = pagelsqminnorm(zeros(2, 2, 2), [1; 2]);",
+        "AL = zeros(2, 2, 2); AL(:,:,1) = [1 0; 0 1]; bl = zeros(2, 1, 3); X = pagelsqminnorm(AL, bl);"
+      ],
+      "note": "逐页调用 lsqminnorm（截断 SVD 伪逆，唯一最小范数最小二乘解）。实测与 R2026a 一致：[1 2;3 4;5 6]\\[1;2;3] 页给 [-1.2e-15;0.5]、[2 0;0 2;1 1]\\[1;1;1] 页给 [0.5;0.5]。差异：不支持 RegularizationFactor name=value 形式"
+    },
+    {
+      "name": "pagenorm",
+      "setup": "AN = zeros(2, 2, 3); AN(:,:,1) = [1 2; 3 4]; AN(:,:,2) = [2 0; 0 4]; AN(:,:,3) = [1 0; 0 1];",
+      "compare": [
+        "N"
+      ],
+      "matlab": true,
+      "tol": 1e-10,
+      "normal": [
+        "N = pagenorm(AN);",
+        "N = pagenorm(AN, 1);",
+        "N = pagenorm(AN, 'fro');"
+      ],
+      "boundary": [
+        "N = pagenorm(AN, inf);",
+        "AV = zeros(1, 3, 2); AV(:,:,1) = [3 4 0]; AV(:,:,2) = [1 0 0]; N = pagenorm(AV);"
+      ],
+      "abnormal": [
+        "N = pagenorm(AN, 3);",
+        "N = pagenorm(AN, 0);"
+      ],
+      "note": "逐页调用内核 NORM：矩阵页 2-范数为最大奇异值、1-范数取列和最大、inf 取行和最大、'fro' 为 Frobenius；向量页按对应 Holder 范数。实测与 R2026a 全部一致（[5.4649857042190426,4,1]、[6,4,1]、[5.4772,4.4721,1.4142]、[7,4]、向量页 [5,1]）。矩阵页 p 只允许 1/2/Inf/'fro'，其余报 unknownNorm"
+    },
+    {
+      "name": "planerot",
+      "setup": "x = [3; 4];",
+      "compare": [
+        "G",
+        "y"
+      ],
+      "tol": 1e-14,
+      "normal": [
+        "[G, y] = planerot(x);",
+        "[G, y] = planerot([-2; 5]);",
+        "[G, y] = planerot([0; -7]);"
+      ],
+      "boundary": [
+        "[G, y] = planerot([0; 0]);",
+        "[G, y] = planerot([1+1i; 2]);"
+      ],
+      "abnormal": [
+        "[G, y] = planerot([1 2 3]);",
+        "[G, y] = planerot(5);"
+      ],
+      "note": "Givens rotation G = [conj(c) -s; s c] with c = x(1)/r, s = x(2)/r and y = G'*x = [r; 0]; r takes the sign of a negative real x(1) (planerot([-1;0]) = eye(2), y = [-1;0]) and the norm is computed with a scaling factor, exactly as R2026a does. G and y are compared directly because both are unique. Complex column input is accepted and reproduces R2026a bit for bit; row vectors, scalars and matrices raise MATLAB:planerot:InputSizeInvalid on both sides."
+    },
+    {
+      "name": "qrupdate",
+      "setup": "Q = [0.6 0.8 0; -0.8 0.6 0; 0 0 1]; R = [2 1 3; 0 3 1; 0 0 -2]; A = Q*R; u = [1; 0; -1]; v = [0; 2; 1];",
+      "compare": [
+        "rec",
+        "Ra",
+        "tri",
+        "Qa"
+      ],
+      "tol": 1e-12,
+      "normal": [
+        "[Q1, R1] = qrupdate(Q, R, u, v); rec = Q1*R1; Ra = abs(R1); tri = tril(R1,-1); Qa = abs(Q1);",
+        "[Q1, R1] = qrupdate(Q, R, [0; 1; 0], [1; 1; 1]); rec = Q1*R1; Ra = abs(R1); tri = tril(R1,-1); Qa = abs(Q1);",
+        "Q4 = eye(4); R4 = [2 1 0; 0 3 1; 0 0 1; 0 0 0]; [Q1, R1] = qrupdate(Q4, R4, [1; 0; 1; 0], [0; 1; 0]); rec = Q1*R1; Ra = abs(R1); tri = tril(R1,-1); Qa = abs(Q1);"
+      ],
+      "boundary": [
+        "[Q1, R1] = qrupdate(Q, R, zeros(3, 1), v); rec = Q1*R1; Ra = abs(R1); tri = tril(R1,-1); Qa = abs(Q1);",
+        "[Q1, R1] = qrupdate(Q, R, -2*u, 3*v); rec = Q1*R1; Ra = abs(R1); tri = tril(R1,-1); Qa = abs(Q1);"
+      ],
+      "abnormal": [
+        "[Q1, R1] = qrupdate(Q, R, [1; 0], v);",
+        "[Q1, R1] = qrupdate(Q, R, u, [1 2 3]);"
+      ],
+      "note": "Rank-one update: A + u*v' = Q*(R + (Q'*u)*v'), so only the compressed factor R is re-triangularized (Householder QR here, MATLAB's Givens sweep there). The factors of a full-rank QR are unique up to column signs, so the case compares the unique quantities Q1*R1, |Q1|, |R1| and the strict lower triangle of R1. Q and R are built explicitly instead of with QR, because the RunMat kernel QR is not a valid factorization of its input (see RUN_REPORT). The update is rank one in R2026a, so a matrix u or v errors on both sides."
+    },
+    {
+      "name": "qrdelete",
+      "setup": "Q = [0.6 0.8 0; -0.8 0.6 0; 0 0 1]; R = [2 1 3; 0 3 1; 0 0 -2]; A = Q*R;",
+      "compare": [
+        "rec",
+        "Ra",
+        "tri"
+      ],
+      "tol": 1e-12,
+      "normal": [
+        "[Q1, R1] = qrdelete(Q, R, 2); rec = Q1*R1; Ra = abs(R1); tri = tril(R1,-1);",
+        "[Q1, R1] = qrdelete(Q, R, 1, 'col'); rec = Q1*R1; Ra = abs(R1); tri = tril(R1,-1);",
+        "[Q1, R1] = qrdelete(Q, R, 2, 'row'); rec = Q1*R1; Ra = abs(R1); tri = tril(R1,-1);"
+      ],
+      "boundary": [
+        "[Q1, R1] = qrdelete(Q, R, 3); rec = Q1*R1; Ra = abs(R1); tri = tril(R1,-1);",
+        "[Q1, R1] = qrdelete(Q, R, 1, 'row'); rec = Q1*R1; Ra = abs(R1); tri = tril(R1,-1);"
+      ],
+      "abnormal": [
+        "[Q1, R1] = qrdelete(Q, R, 7);",
+        "[Q1, R1] = qrdelete(Q, R, 2, 'bogus');"
+      ],
+      "note": "Removing a column acts on the triangular factor only (A(:,j removed) = Q*(R with column j removed)), so the compressed factor is re-triangularized; removing a row is not a low-rank perturbation and the row-deleted matrix is re-factorized. Both return the canonical QR up to column signs, so the case compares Q1*R1, |R1| and the strict lower triangle. Q and R are explicit (the kernel QR is not usable). Out-of-range indices and unknown options raise identifiers on both sides."
+    },
+    {
+      "name": "qrinsert",
+      "setup": "Q = [0.6 0.8 0; -0.8 0.6 0; 0 0 1]; R = [2 1 3; 0 3 1; 0 0 -2]; A = Q*R; x = [1; 1; 1];",
+      "compare": [
+        "rec",
+        "Ra",
+        "tri"
+      ],
+      "tol": 1e-12,
+      "normal": [
+        "[Q1, R1] = qrinsert(Q, R, 2, x); rec = Q1*R1; Ra = abs(R1); tri = tril(R1,-1);",
+        "[Q1, R1] = qrinsert(Q, R, 1, [2; 0; 1]); rec = Q1*R1; Ra = abs(R1); tri = tril(R1,-1);",
+        "[Q1, R1] = qrinsert(Q, R, 2, [1 2 3], 'row'); rec = Q1*R1; Ra = abs(R1); tri = tril(R1,-1);"
+      ],
+      "boundary": [
+        "[Q1, R1] = qrinsert(Q, R, 4, x); rec = Q1*R1; Ra = abs(R1); tri = tril(R1,-1);",
+        "[Q1, R1] = qrinsert(Q, R, 4, [1 0 2], 'row'); rec = Q1*R1; Ra = abs(R1); tri = tril(R1,-1);"
+      ],
+      "abnormal": [
+        "[Q1, R1] = qrinsert(Q, R, 9, x);",
+        "[Q1, R1] = qrinsert(Q, R, 2, [1 2 3]);"
+      ],
+      "note": "Inserting a column acts on the compressed factor ([A(:,1:j-1), x, A(:,j:end)] = Q*[R(:,1:j-1), Q'*x, R(:,j:end)]); inserting a row re-factorizes the row-augmented matrix. The case compares the unique quantities Q1*R1, |R1| and the strict lower triangle. j = n+1 appends. MATLAB R2026a requires a square Q for QRINSERT; this implementation also accepts a thin Q (documented superset). Out-of-range indices and a wrong-size column raise identifiers on both sides."
+    },
+    {
+      "name": "rsf2csf",
+      "setup": "Tq = [1 2 0; -3 1 0; 0 0 4]; Uq = eye(3);",
+      "compare": [
+        "rec",
+        "tri",
+        "dg"
+      ],
+      "tol": 1e-12,
+      "normal": [
+        "[U2, T2] = rsf2csf(Uq, Tq); rec = U2*T2*U2' - Uq*Tq*Uq'; tri = tril(T2,-1); dg = [sort(real(diag(T2))); sort(imag(diag(T2)))];",
+        "T2q = [1 2 0 0; -3 1 0 0; 0 0 5 1; 0 0 -2 5]; U2q = eye(4); [U2, T2] = rsf2csf(U2q, T2q); rec = U2*T2*U2' - U2q*T2q*U2q'; tri = tril(T2,-1); dg = [sort(real(diag(T2))); sort(imag(diag(T2)))];",
+        "Th = [0 -1 2; 1 0 3; 0 0 5]; Uh = eye(3); [U2, T2] = rsf2csf(Uh, Th); rec = U2*T2*U2' - Uh*Th*Uh'; tri = tril(T2,-1); dg = [sort(real(diag(T2))); sort(imag(diag(T2)))];"
+      ],
+      "boundary": [
+        "Tt = [2 1 3; 0 4 1; 0 0 5]; Ut = eye(3); [U2, T2] = rsf2csf(Ut, Tt); rec = U2*T2*U2' - Ut*Tt*Ut'; tri = tril(T2,-1); dg = [sort(real(diag(T2))); sort(imag(diag(T2)))];",
+        "Tr = [1 2 0; 3 4 0; 0 0 2]; Ur = eye(3); [U2, T2] = rsf2csf(Ur, Tr); rec = U2*T2*U2' - Ur*Tr*Ur'; tri = tril(T2,-1); dg = [sort(real(diag(T2))); sort(imag(diag(T2)))];"
+      ],
+      "abnormal": [
+        "[U2, T2] = rsf2csf(eye(2), [1 2 3; 4 5 6]);",
+        "[U2, T2] = rsf2csf(eye(3), [1 2 3; 4 5 6; 7 8 9]);"
+      ],
+      "note": "Each 2-by-2 diagonal block is triangularized with the unitary W = [v/||v||, [conj(v2); -conj(v1)]] built from the eigenvector of the eigenvalue with positive imaginary part, so W'*B*W has that eigenvalue in the (1,1) position. The phases of the Schur vectors are not unique, so the case compares the similarity residual, the strict lower triangle and the SORTED real/imaginary parts of the diagonal (the order inside a block is convention-dependent). A non-quasitriangular T raises an identifier; a block-free T is returned unchanged."
+    },
+    {
+      "name": "schur",
+      "setup": "A = [1 2 3; 4 5 6; 7 8 10];",
+      "compare": [
+        "res",
+        "ort",
+        "tri",
+        "evr",
+        "evi"
+      ],
+      "tol": 1e-11,
+      "normal": [
+        "[U, T] = schur(A); res = U*T*U' - A; ort = U'*U - eye(3); tri = tril(T,-2); evr = sort(real(eig(T))); evi = sort(imag(eig(T)));",
+        "[U, T] = schur(A, 'complex'); res = U*T*U' - A; ort = U'*U - eye(3); tri = tril(T,-2); evr = sort(real(eig(T))); evi = sort(imag(eig(T)));",
+        "B = [4 1 2 0; 1 5 3 1; 2 3 6 2; 0 1 2 7]; [U, T] = schur(B); res = U*T*U' - B; ort = U'*U - eye(4); tri = tril(T,-2); evr = sort(real(eig(T))); evi = sort(imag(eig(T)));"
+      ],
+      "boundary": [
+        "C = [0 -1; 1 0]; [U, T] = schur(C); res = U*T*U' - C; ort = U'*U - eye(2); tri = tril(T,-2); evr = sort(real(eig(T))); evi = sort(imag(eig(T)));",
+        "D = [1+1i 2; 3 4]; [U, T] = schur(D, 'complex'); res = U*T*U' - D; ort = U'*U - eye(2); tri = tril(T,-2); evr = sort(real(eig(T))); evi = sort(imag(eig(T)));"
+      ],
+      "abnormal": [
+        "[U, T] = schur([1 2 3]);",
+        "[U, T] = schur(A, 'bogus');"
+      ],
+      "note": "Schur form by Householder reduction to Hessenberg form (HESS) plus shifted QR iterations with the Wilkinson shift, using the function's own Givens QR because the kernel QR does not factor its input. A Schur form is not unique, so the case compares the similarity residual, unitarity, the strict lower triangle and the SORTED eigenvalue real/imaginary parts of T. Deviation from MATLAB: for a real input with complex conjugate pairs MATLAB returns the real quasitriangular form, this build returns the complex triangular form (same identities, same spectrum). A single-output call returns U, not T, because a toolbox function cannot read NARGOUT. The strict lower triangle is compared at offset 2 because MATLAB returns the real quasitriangular form for a real input (one subdiagonal entry per 2-by-2 block), while this build returns the complex triangular form; both have tril(T,-2) = 0."
+    },
+    {
+      "name": "qz",
+      "setup": "A = [1 2; 3 4]; B = [2 1; 0 3];",
+      "compare": [
+        "resA",
+        "resB",
+        "triA",
+        "triB",
+        "evr",
+        "evi"
+      ],
+      "tol": 1e-11,
+      "normal": [
+        "[AA, BB, Q, Z] = qz(A, B); resA = Q*A*Z - AA; resB = Q*B*Z - BB; triA = tril(AA,-1); triB = tril(BB,-1); rv = [AA(1,1)/BB(1,1); AA(2,2)/BB(2,2)]; evr = sort(real(rv)); evi = sort(imag(rv));",
+        "A3 = magic(3); B3 = [4 1 0; 0 3 1; 0 0 2]; [AA, BB, Q, Z] = qz(A3, B3); resA = Q*A3*Z - AA; resB = Q*B3*Z - BB; triA = tril(AA,-1); triB = tril(BB,-1); rv = [AA(1,1)/BB(1,1); AA(2,2)/BB(2,2); AA(3,3)/BB(3,3)]; evr = sort(real(rv)); evi = sort(imag(rv));",
+        "A4 = [1 5 2 4; 3 1 6 2; 0 2 1 5; 4 3 2 1]; B4 = [4 1 0 0; 1 3 1 0; 0 1 2 1; 0 0 1 5]; [AA, BB, Q, Z] = qz(A4, B4); resA = Q*A4*Z - AA; resB = Q*B4*Z - BB; triA = tril(AA,-1); triB = tril(BB,-1); rv = [AA(1,1)/BB(1,1); AA(2,2)/BB(2,2); AA(3,3)/BB(3,3); AA(4,4)/BB(4,4)]; evr = sort(real(rv)); evi = sort(imag(rv));"
+      ],
+      "boundary": [
+        "A5 = eye(3); B5 = eye(3); [AA, BB, Q, Z] = qz(A5, B5); resA = Q*A5*Z - AA; resB = Q*B5*Z - BB; triA = tril(AA,-1); triB = tril(BB,-1); rv = [AA(1,1)/BB(1,1); AA(2,2)/BB(2,2); AA(3,3)/BB(3,3)]; evr = sort(real(rv)); evi = sort(imag(rv));",
+        "A6 = [0 -1; 1 0]; B6 = [2 0; 0 3]; [AA, BB, Q, Z] = qz(A6, B6); resA = Q*A6*Z - AA; resB = Q*B6*Z - BB; triA = tril(AA,-1); triB = tril(BB,-1); rv = [AA(1,1)/BB(1,1); AA(2,2)/BB(2,2)]; evr = sort(real(rv)); evi = sort(imag(rv));"
+      ],
+      "abnormal": [
+        "[AA, BB] = qz([1 2 3], [1 2 3]);",
+        "[AA, BB] = qz([1 2; 3 4], [1 2 3; 4 5 6]);"
+      ],
+      "note": "Generalized Schur form by (1) rotation of B to upper triangular form, (2) alternating row/column sweeps that leave A upper Hessenberg and B triangular, and (3) single-shift QZ iterations with the shift taken from the trailing 2-by-2 pencil (its characteristic polynomial (e*g)mu^2 + (f*c-a*g-d*e)mu + (a*d-b*c)). A QZ decomposition is not unique, so the case compares Q*A*Z - AA, Q*B*Z - BB, both strict lower triangles and the SORTED generalized eigenvalues AA(i,i)/BB(i,i). Deviations: the form is always complex (MATLAB returns real quasitriangular factors for a real pencil with conjugate pairs); a singular B raises qz:singularPencil instead of deflating an infinite eigenvalue; a single-output call returns AA."
+    },
+    {
+      "name": "sqrtm",
+      "setup": "A = [4 1; 1 4];",
+      "compare": [
+        "X",
+        "res"
+      ],
+      "tol": 1e-11,
+      "normal": [
+        "[X, rn] = sqrtm(A); res = [norm(A - X*X, 1), norm(X, 'fro')];",
+        "A2 = [2 1 0; 0 2 1; 0 0 2]; [X, rn] = sqrtm(A2); res = [norm(A2 - X*X, 1), norm(X, 'fro')];",
+        "A3 = [1 2; 3 4]; [X, rn] = sqrtm(A3); res = [norm(A3 - X*X, 1), norm(X, 'fro')];"
+      ],
+      "boundary": [
+        "A4 = [4 0; 0 9]; [X, rn] = sqrtm(A4); res = [norm(A4 - X*X, 1), norm(X, 'fro')];",
+        "A5 = [-1 0; 0 -1]; [X, rn] = sqrtm(A5); res = [norm(A5 - X*X, 1), norm(X, 'fro')];"
+      ],
+      "abnormal": [
+        "[X, rn] = sqrtm([1 2 3]);",
+        "[X, rn] = sqrtm([0 1; 0 0]);"
+      ],
+      "note": "Principal square root by the Schur method: complex Schur form, then sqrt of the triangular factor blockwise -- confluent diagonal entries are handled by the terminating binomial series sqrt(lambda)*(I + c1*E/lambda + ...) with a nilpotent E, distinct blocks by the Parlett recurrence. The principal root is unique, so X is compared directly (bit-identical to R2026a for the symmetric, Jordan, diagonal and complex cases). A zero eigenvalue raises sqrtm:singularMatrix (MATLAB warns and returns Inf entries, so that case is a WARN); the second output is the relative residual, MATLAB's ALPHA is not provided."
+    },
+    {
+      "name": "polyeig",
+      "setup": "A0 = [1 0; 0 1]; A1 = [2 0; 0 1]; A2 = [1 1; 0 1];",
+      "compare": [
+        "er",
+        "ei",
+        "rf"
+      ],
+      "tol": 0.000001,
+      "normal": [
+        "[X, e] = polyeig(A0, A1, A2); R = A0*X + A1*X*diag(e) + A2*X*diag(e)^2; er = sort(real(e)); ei = sort(imag(e)); rf = [norm(R), max(abs(e))];",
+        "[X, e] = polyeig(A0, A1); R = A0*X + A1*X*diag(e); er = sort(real(e)); ei = sort(imag(e)); rf = [norm(R), max(abs(e))];",
+        "P0 = eye(3); P1 = [0 1 0; 0 0 1; 1 0 0]; P2 = eye(3); [X, e] = polyeig(P0, P1, P2); R = P0*X + P1*X*diag(e) + P2*X*diag(e)^2; er = sort(real(e)); ei = sort(imag(e)); rf = [norm(R), max(abs(e))];"
+      ],
+      "boundary": [
+        "[X, e] = polyeig([1 2; 3 4]); R = [1 2; 3 4]*X - X*diag(e); er = sort(real(e)); ei = sort(imag(e)); rf = [norm(R), max(abs(e))];",
+        "Q0 = [4 1; 1 3]; Q1 = [-2 0; 1 -1]; Q2 = [1 0.5; 0 2]; [X, e] = polyeig(Q0, Q1, Q2); R = Q0*X + Q1*X*diag(e) + Q2*X*diag(e)^2; er = sort(real(e)); ei = sort(imag(e)); rf = [norm(R), max(abs(e))];"
+      ],
+      "abnormal": [
+        "[X, e] = polyeig([1 2; 3 4], [1 2 3]);",
+        "[X, e] = polyeig(eye(2), [1 2; 3 4], [1 1; 1 1]);"
+      ],
+      "note": "Polynomial eigenvalues through the Gohberg-Lancaster-Rodman companion linearization C = [-Ap\\A(p-1) ... -Ap\\A0; I 0 ...] (size n*(p-1)), whose eigenvalues are the eigenvalues of the polynomial and whose leading n components are the eigenvectors. Eigenvectors are scaled to unit 2-norm (MATLAB uses the same convention for degree >= 2; a linear problem keeps the EIG normalization there), and an eigenvector is only defined up to a scalar, so the case compares the SORTED eigenvalue real/imaginary parts plus the polynomial residual. A single coefficient reduces to EIG. Deviations: at most eight coefficient matrices (no usable VARARGIN in this build) and a singular leading coefficient raises polyeig:singularLeading instead of returning infinite eigenvalues. A non-square coefficient of any position raises MATLAB:polyeig:invalidInput on both sides; single-argument non-square calls are avoided because the interpreter mis-compiles the whole file when they appear. The repeated eigenvalue case is scored at 1e-6 because a defective eigenvalue is only sqrt(eps) accurate in either implementation (MATLAB returns -0.99999998905, this build returns -1)."
+    },
+    {
+      "name": "pagesvd",
+      "setup": "X = zeros(2, 3, 2); X(:,:,1) = [1 2 3; 4 5 6]; X(:,:,2) = [2 1 0; 0 1 2];",
+      "compare": [
+        "r1",
+        "o1",
+        "sv"
+      ],
+      "tol": 1e-11,
+      "normal": [
+        "[U, S, V] = pagesvd(X); r1 = [norm(U(:,:,1)*S(:,:,1)*V(:,:,1)' - X(:,:,1)), norm(U(:,:,2)*S(:,:,2)*V(:,:,2)' - X(:,:,2))]; o1 = [norm(U(:,:,1)'*U(:,:,1) - eye(2)), norm(V(:,:,2)'*V(:,:,2) - eye(3))]; sv = [S(1,1,1), S(2,2,1), S(1,1,2)];",
+        "[U, S, V] = pagesvd(X, 'econ'); r1 = [norm(U(:,:,1)*S(:,:,1)*V(:,:,1)' - X(:,:,1)), norm(U(:,:,2)*S(:,:,2)*V(:,:,2)' - X(:,:,2))]; o1 = [norm(U(:,:,1)'*U(:,:,1) - eye(2)), norm(V(:,:,2)'*V(:,:,2) - eye(2))]; sv = [S(1,1,1), S(2,2,1), S(1,1,2)];",
+        "Y = zeros(3, 3, 2); Y(:,:,1) = [4 1 0; 1 5 2; 0 2 6]; Y(:,:,2) = eye(3); [U, S, V] = pagesvd(Y); r1 = [norm(U(:,:,1)*S(:,:,1)*V(:,:,1)' - Y(:,:,1)), norm(U(:,:,2)*S(:,:,2)*V(:,:,2)' - Y(:,:,2))]; o1 = [norm(U(:,:,1)'*U(:,:,1) - eye(3)), norm(V(:,:,2)'*V(:,:,2) - eye(3))]; sv = [S(1,1,1), S(2,2,1), S(1,1,2)];"
+      ],
+      "boundary": [
+        "[U, S, V] = pagesvd([1 2; 3 4]); r1 = [norm(U(:,:,1)*S(:,:,1)*V(:,:,1)' - [1 2; 3 4]), norm(U(:,:,1)'*U(:,:,1) - eye(2))]; o1 = [norm(V(:,:,1)'*V(:,:,1) - eye(2)), 0]; sv = [S(1,1,1), S(2,2,1)];",
+        "X1 = zeros(2, 3, 1); X1(:,:,1) = [1 2 3; 4 5 6]; [U, S, V] = pagesvd(X1); r1 = [norm(U(:,:,1)*S(:,:,1)*V(:,:,1)' - X1(:,:,1)), norm(V(:,:,1)'*V(:,:,1) - eye(3))]; o1 = [norm(U(:,:,1)'*U(:,:,1) - eye(2)), 0]; sv = [S(1,1,1), S(2,2,1)];"
+      ],
+      "abnormal": [
+        "[U, S, V] = pagesvd(X, 'bogus');",
+        "[U, S, V] = pagesvd(X, 42);"
+      ],
+      "note": "Page-wise SVD: every page goes through the kernel SVD (which is bit-accurate: reconstruction 7e-15) and the pages are stacked with CAT(3) plus a final RESHAPE, the same convention PAGEINV and PAGEEIG use; 'econ' slices the full factors because the kernel ignores its own economy flag. Singular vectors are not unique, so the case compares the reconstruction residual, unitarity and the singular values (unique). Deviation: a single-output call returns U instead of the singular-value array, because a toolbox function cannot read NARGOUT."
+    },
+    {
+      "name": "pagepinv",
+      "setup": "X = zeros(2, 2, 2); X(:,:,1) = [1 2; 3 4]; X(:,:,2) = [1 2; 2 4];",
+      "compare": [
+        "Z",
+        "id"
+      ],
+      "tol": 1e-11,
+      "normal": [
+        "Z = pagepinv(X); id = [norm(X(:,:,1)*Z(:,:,1)*X(:,:,1) - X(:,:,1)), norm(X(:,:,2)*Z(:,:,2)*X(:,:,2) - X(:,:,2))];",
+        "Z = pagepinv(X, 1e-12); id = [norm(X(:,:,1)*Z(:,:,1)*X(:,:,1) - X(:,:,1)), norm(X(:,:,2)*Z(:,:,2)*X(:,:,2) - X(:,:,2))];",
+        "Y = zeros(3, 2, 2); Y(:,:,1) = [1 2; 3 4; 5 7]; Y(:,:,2) = [1 0; 0 1; 1 1]; Z = pagepinv(Y); id = [norm(Y(:,:,1)*Z(:,:,1)*Y(:,:,1) - Y(:,:,1)), norm(Y(:,:,2)*Z(:,:,2)*Y(:,:,2) - Y(:,:,2))];"
+      ],
+      "boundary": [
+        "Z = pagepinv(X, 0.5); id = [norm(X(:,:,1)*Z(:,:,1)*X(:,:,1) - X(:,:,1)), norm(X(:,:,2)*Z(:,:,2)*X(:,:,2) - X(:,:,2))];",
+        "Z = pagepinv(X, 1e3); id = [norm(X(:,:,1)*Z(:,:,1)*X(:,:,1) - X(:,:,1)), norm(X(:,:,2)*Z(:,:,2)*X(:,:,2) - X(:,:,2))];"
+      ],
+      "abnormal": [
+        "Z = pagepinv(X, 'abc');",
+        "Z = pagepinv('abc');"
+      ],
+      "note": "Page-wise Moore-Penrose pseudoinverse: Z = V*inv(S)*U' truncated at TOL (default max(size(page))*eps(norm(page))), the truncated-SVD characterization of the pseudoinverse. The pseudoinverse is unique, so Z is compared directly (bit-identical to R2026a for full-rank, rank-one and rectangular pages, including the TOL forms). PAGEPINV has a single output in R2026a, so [Z,RC] raises MATLAB:TooManyOutputs there and here no second output is offered; a non-numeric X or TOL errors."
+    },
+    {
+      "name": "svdappend",
+      "setup": "A = [1 2 3; 4 5 6; 7 8 10; 1 1 1]; [U0, S0, V0] = svd(A);",
+      "compare": [
+        "rec",
+        "sv"
+      ],
+      "tol": 1e-11,
+      "normal": [
+        "b = [1; 0; 2; 1]; [U2, S2, V2] = svdappend(U0, S0, V0, b); rec = [norm(U2*diag(S2)*V2' - [A, b]), norm(U2'*U2 - eye(4))]; sv = [S2(1), S2(2), S2(3), S2(4)];",
+        "Ut = U0(:, 1:3); St = S0(1:3, 1:3); b = [1; 1; 1; 1]; [U2, S2, V2] = svdappend(Ut, St, V0, b); rec = [norm(U2*diag(S2)*V2' - [A, b]), norm(U2'*U2 - eye(4))]; sv = [S2(1), S2(2), S2(3), S2(4)];",
+        "b = [0; 1; 0; -1]; [U2, S2, V2] = svdappend(U0, S0, V0, b); rec = [norm(U2*diag(S2)*V2' - [A, b]), norm(V2'*V2 - eye(4))]; sv = [S2(1), S2(2), S2(3), S2(4)];"
+      ],
+      "boundary": [
+        "Ut = U0(:, 1:3); St = S0(1:3, 1:3); b = A*[1; 1; 1]; [U2, S2, V2] = svdappend(Ut, St, V0, b); rec = [norm(U2*diag(S2)*V2' - [A, b]), norm(U2'*U2 - eye(4))]; sv = [S2(1), S2(2), S2(3), S2(4)];",
+        "Aq = [1 2; 3 4]; [Uq, Sq, Vq] = svd(Aq); b = [1; 1]; [U2, S2, V2] = svdappend(Uq, Sq, Vq, b); rec = [norm(U2*diag(S2)*V2' - [Aq, b]), norm(U2'*U2 - eye(2))]; sv = [S2(1), S2(2)];"
+      ],
+      "abnormal": [
+        "[U2, S2, V2] = svdappend(U0, S0, V0, [1; 2; 3]);",
+        "[U2, S2, V2] = svdappend(U0, S0, V0, [1 0 2 1]);"
+      ],
+      "note": "Appending a column splits b = U*p + rho*u_perp, so [A b] = [U u_perp]*[[S p],[0 rho]]*blkdiag(V,1)' and only the small (n+1)-by-(n+1) matrix needs an SVD (Golub & Van Loan sec. 12.5). The input U here comes from the full SVD (the kernel SVD ignores its economy flag, so 'econ' would give different inputs in the two runtimes); the thin form is exercised by explicit slicing, and the rank-deficient case keeps the smallest singular value at rounding level. Singular vectors are not unique, so the case compares the reconstruction of [A b], unitarity and the singular values, which are unique. R2026a returns the singular values as a column vector, which this implementation matches."
+    },
+    {
+      "name": "sylvester",
+      "setup": "A = [1 2; 3 4]; B = [5 6; 7 8]; C = [1 0; 0 1];",
+      "compare": [
+        "X"
+      ],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "A = [1 2; 3 4]; B = [5 6; 7 8]; C = [1 0; 0 1]; X = sylvester(A, B, C);",
+        "A = [0.5 1 0; 0 2 -1; 1 0 3]; B = [1 2; 3 -1]; C = [1 2; 3 4; 5 6]; X = sylvester(A, B, C);",
+        "A = [1 2; 3 4]; A(1,1) = complex(1,1); A(2,2) = complex(4,-1); B = [5 6; 7 8]; C = [1 0; 0 1]; X = sylvester(A, B, C);"
+      ],
+      "boundary": [
+        "A = [0 1 0 0; -2 -0.5 0 0; 0 0 1 2; 0 0 3 4]; B = [0 1 0; -1 -0.25 0; 0 0 2.5]; C = [1 2 3; 4 5 6; 7 8 9; 10 11 12]; X = sylvester(A, B, C);",
+        "A = [1 2 0; 0 3 1; 1 0 2]; B = 2; C = [1; 2; 3]; X = sylvester(A, B, C);"
+      ],
+      "abnormal": [
+        "X = sylvester([1 2 3; 4 5 6], [1 0; 0 1], [1 2; 3 4]);",
+        "X = sylvester([1 0; 0 1], [1 0; 0 1], ones(3,2));"
+      ],
+      "note": "Bartels-Stewart: the two Schur forms turn A*X + X*B = C into S1*Y + Y*S2 = F (F = U1*C*U2), which is solved by column-wise back substitution, and X = U1*Y*U2' (Bartels & Stewart, Comm. ACM 15 (1972) 820-826; Golub & Van Loan sec. 7.6.3). The solution is unique whenever A and -B share no eigenvalue, so the case compares X itself. Measured against R2026a: real, rectangular, complex-eigenvalue-pair and complex-input cases agree to <=4e-15, and R2026a also errors with MATLAB:sylvester:inputMustBeSquare / inputMustBeCompatibleSize / inputType / inputMustBeFull on the four rejected input families, which this implementation reproduces. R2026a warns and returns Inf for a singular pencil (A = -B) where this build returns Inf without a warning, and single inputs return double here (the Schur routine works in double)."
+    }
+  ]
+}

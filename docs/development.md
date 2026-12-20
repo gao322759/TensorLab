@@ -38,11 +38,36 @@ cargo run -p tl-mcp-server                    # 启动 MCP 服务器（stdio）
 
 ```bash
 cargo fmt --all
-cargo test                                   # 102 个测试（v0.2 基线）
+cargo test                                   # 全量测试（数量与通过数以输出为准，本文不写死）
 cargo xtask layers                           # 分层校验（也被纳入 cargo test）
 ```
 
 四项全过才算通过。清单见 [AGENTS.md](../AGENTS.md) §五。
+
+### 文档与证据纪律（R1–R4，2026-12-09 起；措辞照录，不得改写）
+
+以下四条从本轮返工中提炼，台账原文见 [ERRATA.md](ERRATA.md) 的 `E-004`（按 R3：**只引条目，不引其整体 sha，也不引旁挂 `.sha256`**）。
+
+**R1 规则对自己也生效**
+
+不得以「补一句说明 / 修一个错字」为由改写已受纯追加约束的文件；补说明随下一次追加携带，不回头改本体。否则规则退化为口头承诺——只要"补一句说明"能成为改写理由，下一次"修一个错字"也可以。
+
+**R2 度量信息不写在被度量对象内部**
+
+被度量对象内部不记自身 sha / bytes / 行数（自指方程 `sha = f(内容含 sha)` 无解）；基线 sha、当前快照、验证记录一律写外部载体（旁挂 `.sha256`）。「活文件不记、已冻结文件可记」是这条的推论。
+
+**R3 活对象不得被引整体 sha**
+
+活台账本体与其旁挂文件都是活对象，整体 sha 必随时间失效。引用只能到条目/单元（如 `E-00X`）。引用旁挂 sha 与引用 ERRATA 整体 sha 是同一个错误。
+
+**R4 「基线自校验」≠「追加后校验」**
+
+- 基线自校验只证明：验证器能跑、基线可读、当前文件 == 基线 —— 不构成「追加已验证」，它证明的是"此刻还没有追加"。
+- 真检验必须发生在追加之后：current = baseline + 新增段落，且前 N 字节（N = baseline 字节数）的 sha256 必须仍等于 baseline 全文 sha256。
+- 边界写成兑现条件（带必须逐字出现的原文），不写成模糊待办。
+
+> 落实践行：验证器 `node .tmp\verify_prefix.cjs <baseline> <当前文件>`，输出 `baseline=/current=/prefix=` 与 `PREFIX_IDENTICAL=true|false`。
+> 按 R4，凡记录「校验通过」必须写明是哪一种；只写「verify 通过」等同于未验证。
 
 ## 四、AI 辅助开发工作流（Kent Beck 实操清单）
 
@@ -240,7 +265,7 @@ crates/tl-kernel        L2  Engine 门面（唯一接触 RunMat 类型）
 crates/tl-parser        L3  编辑器 tokenizer
 crates/tl-interpreter   L4  结果后处理 / help 主题 / demo 验收器
 crates/tl-jit           L5  桩
-crates/tl-mex           L6  桩（v0.2 实现）
+crates/tl-mex           L6  动态库加载/入口探测桥（v0.2 实现；透明调用按 ADR-014 走编译期包装）
 crates/tl-toolbox       L7  宿主命令注册表（inventory）
 crates/tl-commands      L8  应用门面（run / repl_line / host_command / demos）
 apps/tl-cli             CLI（bin: tensorlab）

@@ -1,0 +1,5 @@
+P9|eval-runtime-built-string|OK|3
+P10|eval-from-handle-call|OK|2
+P11|eval-from-handle-arg|OK|2
+DONE
+[VM 43.0 ms]

@@ -1,0 +1,555 @@
+{
+  "category": "elfun",
+  "functions": [
+    {
+      "name": "acosd",
+      "setup": "a=[0.5 -0.5 1 -1];",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=acosd([0.5 0.25]);",
+        "y=acosd(a);",
+        "y=acosd([0.5 0.25+0.5i; -0.5 1i]);"
+      ],
+      "boundary": [
+        "y=acosd([1 -1 0]);",
+        "y=acosd([2 3]);"
+      ],
+      "abnormal": [
+        "y=acosd('x');",
+        "y=acosd(int8(1));"
+      ],
+      "note": "R2026a 实测：acosd(x)=rad2deg(acos(x))，real |x|>1 走复分支。内核 acos 在 real x>1 的虚部符号与 MATLAB 相反，m 层用 conj 修正（RUN_REPORT §4）。用例都取 >=2 元素是为了绕开内核 K2（1x1 结果无法 y(:) 切片，会被判 KNOWN 而非真对比）。"
+    },
+    {
+      "name": "asind",
+      "setup": "a=[-1 0 0.5 1];",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=asind([0.5 -0.5]);",
+        "y=asind(a);",
+        "y=asind([0.5 1i; -0.5 1+1i]);"
+      ],
+      "boundary": [
+        "y=asind([1 -1]);",
+        "y=asind([-2 2]);"
+      ],
+      "abnormal": [
+        "y=asind('x');",
+        "y=asind(true);"
+      ],
+      "note": "R2026a 实测：asind(x)=rad2deg(asin(x))；real |x|>1 走复分支，内核 asin 与 MATLAB 一致。"
+    },
+    {
+      "name": "acot",
+      "setup": "a=[1 -1 2 -2];",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=acot([0.5 2]);",
+        "y=acot(a);",
+        "y=acot([1+1i 0.5i]);"
+      ],
+      "boundary": [
+        "y=acot([0 -0.5]);",
+        "y=acot([1e-8 -1e-8]);",
+        "y=[acot(0), acot(-1*0)];"
+      ],
+      "abnormal": [
+        "y=acot('x');",
+        "y=acot(1,2);"
+      ],
+      "note": "R2026a 实测：real x 上 acot(x)=atan(1/x)，值域 (-pi/2,pi/2]，acot(0)=pi/2（不是 [0,pi]）。纯虚 |x|<1 的内核 atan 分支偏差在 m 层按 sign(imag(x)) 补 ±pi。 【本批加尺子·±0】boundary 该条为本轮新增：改前该点符号丢失/给 NaN，改后与 R2026a 逐位一致（见 docs/review/2026-12-09-p0-elfun-1/REPORT.md §2.2/§7.1）。"
+    },
+    {
+      "name": "acotd",
+      "setup": "a=[1 -1 2 -2];",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=acotd([0.5 2]);",
+        "y=acotd(a);",
+        "y=acotd([1+1i 0.5i]);"
+      ],
+      "boundary": [
+        "y=acotd([0 -0.5]);",
+        "y=acotd([1e-8 -1e-8]);",
+        "y=[acotd(0), acotd(-1*0)];"
+      ],
+      "abnormal": [
+        "y=acotd('x');",
+        "y=acotd(int8(1));"
+      ],
+      "note": "R2026a 实测：acotd(x)=rad2deg(atan(1/x))，值域 (-90,90]，acotd(0)=90。 【本批加尺子·±0】boundary 该条为本轮新增：改前该点符号丢失/给 NaN，改后与 R2026a 逐位一致（见 docs/review/2026-12-09-p0-elfun-1/REPORT.md §2.2/§7.1）。"
+    },
+    {
+      "name": "acoth",
+      "setup": "a=[2 -2 3];",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=acoth([2 -2]);",
+        "y=acoth(a);",
+        "y=acoth([1+1i 2+3i]);"
+      ],
+      "boundary": [
+        "y=acoth([0.5 -0.5]);",
+        "y=acoth([1.5 -1.5]);",
+        "y=[imag(acoth(0)), imag(acoth(-1*0))];"
+      ],
+      "abnormal": [
+        "y=acoth('x');",
+        "y=acoth(true);"
+      ],
+      "note": "R2026a 实测：acoth(x)=atanh(1/x)；real x in (-1,0) 的内核 atanh 虚部符号相反，m 层用 conj 修正。 【本批加尺子·±0】boundary 该条为本轮新增：改前该点符号丢失/给 NaN，改后与 R2026a 逐位一致（见 docs/review/2026-12-09-p0-elfun-1/REPORT.md §2.2/§7.1）。"
+    },
+    {
+      "name": "acsc",
+      "setup": "a=[2 -2 3];",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=acsc([2 -2]);",
+        "y=acsc(a);",
+        "y=acsc([1+1i 2+3i]);"
+      ],
+      "boundary": [
+        "y=acsc([1 -1]);",
+        "y=acsc([0.5 -0.5]);",
+        "y=[real(acsc(0)), real(acsc(-1*0)), sign(imag(acsc(0))), sign(imag(acsc(-1*0)))];"
+      ],
+      "abnormal": [
+        "y=acsc('x');",
+        "y=acsc(int8(1));"
+      ],
+      "note": "R2026a 实测：acsc(x)=asin(1/x)；acsc(0) 的极限是 pi/2 - Inf*i（R2026a 分支伪影，m 层按实测值实现）。 【本批加尺子·±0】boundary 该条为本轮新增：改前该点符号丢失/给 NaN，改后与 R2026a 逐位一致（见 docs/review/2026-12-09-p0-elfun-1/REPORT.md §2.2/§7.1）。"
+    },
+    {
+      "name": "acscd",
+      "setup": "a=[2 -2 3];",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=acscd([2 -2]);",
+        "y=acscd(a);",
+        "y=acscd([1+1i 2+3i]);"
+      ],
+      "boundary": [
+        "y=acscd([1 -1]);",
+        "y=acscd([0.5 -0.5]);",
+        "y=[real(acscd(0)), real(acscd(-1*0)), sign(imag(acscd(0))), sign(imag(acscd(-1*0)))];"
+      ],
+      "abnormal": [
+        "y=acscd('x');",
+        "y=acscd(int8(1));"
+      ],
+      "note": "R2026a 实测：acscd(x)=rad2deg(asin(1/x))；acscd(0) = 90 - Inf*i（实测值）。 【本批加尺子·±0】boundary 该条为本轮新增：改前该点符号丢失/给 NaN，改后与 R2026a 逐位一致（见 docs/review/2026-12-09-p0-elfun-1/REPORT.md §2.2/§7.1）。"
+    },
+    {
+      "name": "acsch",
+      "setup": "a=[2 -2 3];",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=acsch([2 -2]);",
+        "y=acsch(a);",
+        "y=acsch([1+1i 2+3i]);"
+      ],
+      "boundary": [
+        "y=acsch([1 -1]);",
+        "y=acsch([1e-8 -1e-8]);",
+        "y=[sign(acsch(0)), sign(acsch(-1*0))];"
+      ],
+      "abnormal": [
+        "y=acsch('x');",
+        "y=acsch(false);"
+      ],
+      "note": "R2026a 实测：acsch(x)=asinh(1/x)，acsch(0)=Inf。 【本批加尺子·±0】boundary 该条为本轮新增：改前该点符号丢失/给 NaN，改后与 R2026a 逐位一致（见 docs/review/2026-12-09-p0-elfun-1/REPORT.md §2.2/§7.1）。"
+    },
+    {
+      "name": "asec",
+      "setup": "a=[2 -2 3];",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=asec([2 -2]);",
+        "y=asec(a);",
+        "y=asec([1+1i 2+3i]);"
+      ],
+      "boundary": [
+        "y=asec([1 -1]);",
+        "y=asec([0.5 -0.5]);",
+        "y=[real(asec(0)), real(asec(-1*0)), sign(imag(asec(0))), sign(imag(asec(-1*0)))];"
+      ],
+      "abnormal": [
+        "y=asec('x');",
+        "y=asec(1,2);"
+      ],
+      "note": "R2026a 实测：asec(x)=acos(1/x)=pi/2-asin(1/x)（主值），值域 [0,pi]；m 层用 asin 形式以避开内核 acos 的实轴分支偏差。 【本批加尺子·±0】boundary 该条为本轮新增：改前该点符号丢失/给 NaN，改后与 R2026a 逐位一致（见 docs/review/2026-12-09-p0-elfun-1/REPORT.md §2.2/§7.1）。"
+    },
+    {
+      "name": "asecd",
+      "setup": "a=[2 -2 3];",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=asecd([2 -2]);",
+        "y=asecd(a);",
+        "y=asecd([1+1i 2+3i]);"
+      ],
+      "boundary": [
+        "y=asecd([1 -1]);",
+        "y=asecd([0.5 -0.5]);",
+        "y=[real(asecd(0)), real(asecd(-1*0)), sign(imag(asecd(0))), sign(imag(asecd(-1*0)))];"
+      ],
+      "abnormal": [
+        "y=asecd('x');",
+        "y=asecd(int8(1));"
+      ],
+      "note": "R2026a 实测：asecd(x)=rad2deg(acos(1/x))=90-rad2deg(asin(1/x))，值域 [0,180]。 【本批加尺子·±0】boundary 该条为本轮新增：改前该点符号丢失/给 NaN，改后与 R2026a 逐位一致（见 docs/review/2026-12-09-p0-elfun-1/REPORT.md §2.2/§7.1）。"
+    },
+    {
+      "name": "asech",
+      "setup": "a=[0.5 0.9 1];",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=asech([0.5 0.9]);",
+        "y=asech(a);",
+        "y=asech([1+1i 2+3i]);"
+      ],
+      "boundary": [
+        "y=asech([1 -1]);",
+        "y=asech([0.5 2]);",
+        "y=[sign(asech(0)), double(isnan(asech(-1*0)))];"
+      ],
+      "abnormal": [
+        "y=asech('x');",
+        "y=asech(true);"
+      ],
+      "note": "R2026a 实测：asech(x)=acosh(1/x)；asech(1)=0，asech(-1)=0+pi*i，asech(0)=Inf。 【本批加尺子·±0】boundary 该条为本轮新增：改前该点符号丢失/给 NaN，改后与 R2026a 逐位一致（见 docs/review/2026-12-09-p0-elfun-1/REPORT.md §2.2/§7.1）。"
+    },
+    {
+      "name": "atan2d",
+      "setup": "p=[1 0 -1 -1 1]; q=[0 -1 0 1 1];",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=atan2d([1 0.5],[1 -0.5]);",
+        "y=atan2d(p,q);",
+        "y=atan2d([0.5 -0.5],[0.5 1]);"
+      ],
+      "boundary": [
+        "y=atan2d([0 0],[0 -1]);",
+        "y=atan2d([1 -1],[-1 -1]);",
+        "y=atan2d([-1*0, -1*0], [0, -1]);"
+      ],
+      "abnormal": [
+        "y=atan2d('x',1);",
+        "y=atan2d(1);"
+      ],
+      "note": "R2026a 实测：atan2d(y,x)=rad2deg(atan2(y,x))，四象限；atan2d(0,0)=0，atan2d(0,-1)=180，atan2d(1,0)=90。"
+    },
+    {
+      "name": "atand",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=atand([0 1 -1]);",
+        "y=atand([0.5 2100]);",
+        "y=atand([1+1i 2]);"
+      ],
+      "boundary": [
+        "y=atand([0 1]);",
+        "y=atand([1e6 -1e6]);",
+        "y=[sign(real(atand(1i))) real(atand(2i)) imag(atand(2i)) real(atand(-2i)) imag(atand(-2i))];"
+      ],
+      "abnormal": [
+        "y=atand('x');",
+        "y=atand(int8(1));"
+      ],
+      "note": "atan(x)*180/pi elementwise; complex supported. 【elfun-2·判别力=实测级】改前 atand(±1i) 实部为 NaN（复数乘法遇 Inf 虚部产生 0*Inf），atand(±2i/±3i/±1.5i) 实部符号与 R2026a 相反（-90 给成 +90）；改后与 R2026a 一致。atand(1i) 的虚部是 Inf，进不了对比口径，boundary 新增条只断言 sign(real(atand(1i)))=0 这一有限投影。见 docs/review/2026-12-09-p0-elfun-2/REPORT.md §2/§7。"
+    },
+    {
+      "name": "cot",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=cot([0.5 12]);",
+        "y=cot([pi/4 pi/3]);",
+        "y=cot([1+1i 2]);"
+      ],
+      "boundary": [
+        "y=cot([pi/2 pi/4]);",
+        "y=cot([1e-8 1-1e-8]);"
+      ],
+      "abnormal": [
+        "y=cot('x');",
+        "y=cot(int8(1));"
+      ],
+      "note": "cot(x)=1/tan(x); finite near pi/2 (1/tan)"
+    },
+    {
+      "name": "cotd",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=cotd([45 90]);",
+        "y=cotd([30 60]);",
+        "y=cotd([45+45i 90]);"
+      ],
+      "boundary": [
+        "y=cotd([0.001 179.999]);",
+        "y=cotd([1e-6 179.999999]);",
+        "y=[sign(cotd(-180)) sign(cotd(180)) sign(cotd(-1*0)) sign(cotd(-360))];"
+      ],
+      "abnormal": [
+        "y=cotd('x');",
+        "y=cotd(int8(1));"
+      ],
+      "note": "degrees-domain cotangent via exact folding 180-x; the degree-domain subtraction 180-X is exact (Sterbenz) so near the singularity 179.999999 the folded value matches R2026a to ~1 ulp (both -57295779.65774). cotd(90)=0, cotd(0)=Inf, cotd(180)=-Inf preserved. 【elfun-2·判别力=实测级】极点符号 = (-1)^n ÷ sign(SIND 的零)，而 SIND 的零符号跟随输入符号（R2026a 的 SIND(-180)=-0）；内核 SIND 不保号、折叠又把输入符号丢了，故极点值在 cotd 内直接组装。改前 cotd(-180)/cotd(-1*0)/cotd(-360) 三个极点符号全错（-Inf/+Inf/-Inf 写成 +Inf/+Inf/+Inf）。boundary 新增条用 sign() 有限投影断言 4 个极点符号（Inf 不能进对比口径）。"
+    },
+    {
+      "name": "coth",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=coth([0.5 1 2]);",
+        "y=coth([1 -1 0.5]);",
+        "y=coth([1+1i 2]);"
+      ],
+      "boundary": [
+        "y=coth([1e-8 1+1e-8]);",
+        "y=coth([30 40]);",
+        "y=[coth(1000) coth(-1000) coth(1e3+1i) sign(coth(Inf))];"
+      ],
+      "abnormal": [
+        "y=coth('x');",
+        "y=coth(int8(1));"
+      ],
+      "note": "coth=1/tanh; saturates to 1 for large x. 【elfun-2·判别力=实测级】|real(x)|>~710 及 x=±Inf 时 COSH 与 SINH 同时溢出为 Inf，商为 NaN；改前 coth(1000)/coth(±Inf)/coth(1000+1i) 全返回 NaN，改后按 sign(real(x)) 恢复为 ±1（R2026a 实测 coth(1000)=1、coth(-1000)=-1、coth(1000+1i)=1+0i）。boundary 新增条为本轮加尺子。"
+    },
+    {
+      "name": "csc",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=csc([0.5 1 2]);",
+        "y=csc([pi/6 pi/2]);",
+        "y=csc([1+1i 2]);"
+      ],
+      "boundary": [
+        "y=csc([1e-8 pi-1e-8]);",
+        "y=csc([pi/2 1]);"
+      ],
+      "abnormal": [
+        "y=csc('x');",
+        "y=csc(int8(1));"
+      ],
+      "note": "csc=1/sin"
+    },
+    {
+      "name": "cscd",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=cscd([30 90]);",
+        "y=cscd([45 150]);",
+        "y=cscd([45+45i 90]);"
+      ],
+      "boundary": [
+        "y=cscd([0.001 179.999]);",
+        "y=cscd([1e-6 90]);",
+        "y=[sign(cscd(-180)) sign(cscd(180)) sign(cscd(-360)) sign(cscd(360))];"
+      ],
+      "abnormal": [
+        "y=cscd('x');",
+        "y=cscd(int8(1));"
+      ],
+      "note": "degrees-domain cosecant via exact 180-x / 360-x folding. CSCD(180)=Inf and CSCD(0)=Inf are implemented, but a pole point cannot appear in a comparison case (Inf-Inf yields NaN), hence 150 is used in normal-2. 【elfun-2·判别力=实测级】极点符号：CSCD(n*180)=1/SIND(n*180)，符号跟随输入符号（R2026a 实测 CSCD(-180)=-Inf、CSCD(-360)=-Inf），改前一律给 +Inf；现由 cscd 按 sign(x) 直接组装极点值。boundary 新增条用 sign() 有限投影断言 4 个极点符号，未把采样点从极点挪开。"
+    },
+    {
+      "name": "csch",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=csch([0.5 1 2]);",
+        "y=csch([1 -1]);",
+        "y=csch([1+1i 2]);"
+      ],
+      "boundary": [
+        "y=csch([1e-8 1+1e-8]);",
+        "y=csch([20 30]);"
+      ],
+      "abnormal": [
+        "y=csch('x');",
+        "y=csch(int8(1));"
+      ],
+      "note": "csch=1/sinh; decays ~2e^-x"
+    },
+    {
+      "name": "nthroot",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=nthroot([8 27],3);",
+        "y=nthroot([32 -32],5);",
+        "y=nthroot([64 729],6);"
+      ],
+      "boundary": [
+        "y=nthroot([2 -2],3);",
+        "y=nthroot([1024 59049],5);"
+      ],
+      "abnormal": [
+        "y=nthroot([-4 4],2);",
+        "y=nthroot(8);"
+      ],
+      "note": "real nth root; negative x requires odd integer n (NegXNotOddIntegerN)"
+    },
+    {
+      "name": "reallog",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=reallog([1 10]);",
+        "y=reallog([0.5 2]);",
+        "y=reallog([1e10 1e-10]);"
+      ],
+      "boundary": [
+        "y=reallog([1 eps]);",
+        "y=reallog([1e300 1e-300]);"
+      ],
+      "abnormal": [
+        "y=reallog([1 -1]);",
+        "y=reallog('x');",
+        "y=reallog([1 2i]);  % 守门用例·非判别用例（改前改后同绿，仅防回归；不计入判别用例条数，identifier 差异只在探针级取证）"
+      ],
+      "note": "log for real x>=0; errors on negative/complex/non-float. 【elfun-2】错误 identifier 对齐 R2026a：复数入参 MATLAB:validators:mustBeReal（改前 reallog:complexInput）、负数入参 MATLAB:reallog:complexResult（改前 reallog:negativeInput），msg 为本项目自写。abnormal 新增条断言复数入参必须被拒——不绑 identifier（两侧都拒绝即通过，见 docs/review/2026-12-09-p0-elfun-2/REPORT.md §8 陷阱①）。"
+    },
+    {
+      "name": "realpow",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=realpow([2 4],[1 2]);",
+        "y=realpow([1 1],[-1 0.5]);",
+        "y=realpow([0 9],[0.5 0.5]);"
+      ],
+      "boundary": [
+        "y=realpow([0 1],[1 1]);",
+        "y=realpow([2 -2],[0 0]);"
+      ],
+      "abnormal": [
+        "y=realpow([-2 2],[0.5 1]);",
+        "y=realpow([2 3],[1 2 3]);",
+        "y=realpow([1i 2],[1 2]);"
+      ],
+      "note": "x.^p for real; negative base with non-integer p errors; sizes must match. 【elfun-2·判别力=实测级】改前 realpow(1i,2)/realpow(2,1i) 静默返回复数值（R2026a 报 mustBeReal），现补实数校验；负底非整数指数的 identifier 由 realpow:negativeBaseNonInteger 对齐为 MATLAB:realpow:complexResult。abnormal 新增条断言复数入参必须被拒（不绑 identifier）。"
+    },
+    {
+      "name": "sec",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=sec([0 1 2]);",
+        "y=sec([pi/3 pi/6]);",
+        "y=sec([1+1i 2]);"
+      ],
+      "boundary": [
+        "y=sec([0 1e-300]);",
+        "y=sec([pi/2 1]);"
+      ],
+      "abnormal": [
+        "y=sec('x');",
+        "y=sec(int8(1));"
+      ],
+      "note": "sec=1/cos; sec(pi/2)=1/cos(pi/2) large finite"
+    },
+    {
+      "name": "secd",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=secd([0 60]);",
+        "y=secd([45 30]);",
+        "y=secd([45+45i 60]);"
+      ],
+      "boundary": [
+        "y=secd([89.999 90.001]);",
+        "y=secd([180 360]);",
+        "y=secd([1e6 1e9 1e15]);  % 判别用例(实测级)：改前 1e9 相对误差 6.5e-9、1e15 相对误差 4.8e-3，必红；改后逐位对齐"
+      ],
+      "abnormal": [
+        "y=secd('x');",
+        "y=secd(int8(1));"
+      ],
+      "note": "degrees-domain secant; avoids exact 90 (pole)"
+    },
+    {
+      "name": "sech",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=sech([0 1 2]);",
+        "y=sech([0.5 -0.5]);",
+        "y=sech([1+1i 2]);"
+      ],
+      "boundary": [
+        "y=sech([0 1e-300]);",
+        "y=sech([40 50]);",
+        "y=sech([710+1i 715+1i 1000+1i]);  % 判别用例(实测级)：改前返回 [0 NaN+NaNi NaN+NaNi]，必红；改后 710+1i 逐位对齐 R2026a、其余为 0"
+      ],
+      "abnormal": [
+        "y=sech('x');",
+        "y=sech(int8(1));"
+      ],
+      "note": "sech=1/cosh; decays"
+    },
+    {
+      "name": "cplxpair",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=cplxpair([1+1i 1-1i 2]);",
+        "y=cplxpair([3 1+1i 1-1i]);",
+        "y=cplxpair([0.5 1+1i 1-1i]);"
+      ],
+      "boundary": [
+        "y=cplxpair([3+1i 3-1i 1+1i 1-1i]);",
+        "y=cplxpair([1+1i 1-1i]);"
+      ],
+      "abnormal": [
+        "y=cplxpair([2+2i 1+1i]);",
+        "y=cplxpair('x');"
+      ],
+      "note": "pairs sorted by real ascending, -imag before +imag, reals tail"
+    }
+  ]
+}

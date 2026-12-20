@@ -1,0 +1,15 @@
+vars
+run('F:/软件开发/TensorLab/docs/review/2026-12-09-vars-publish-siblings/s1_assign_then_error.m')
+vars
+a
+b
+c
+x1 = 11
+y1 = 12
+z1 = x1 * missing_q3
+vars
+run('F:/软件开发/TensorLab/docs/review/2026-12-09-vars-publish-siblings/s2_inner_assign_then_error.m')
+vars
+p
+q
+exit

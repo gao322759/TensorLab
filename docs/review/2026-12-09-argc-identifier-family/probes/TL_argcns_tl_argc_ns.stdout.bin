@@ -1,0 +1,4 @@
+N01 acot_char ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+N02 atan2d_char ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Arguments must be double or single.
+N03 acotd_char ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+ARGC_NS_DONE

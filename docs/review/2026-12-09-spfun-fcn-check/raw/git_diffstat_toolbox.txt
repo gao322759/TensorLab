@@ -1,0 +1,24 @@
+ toolbox/control/c2d.m                | 195 ++++++++++++++++++++++-------------
+ toolbox/control/d2c.m                | 128 +++++++++++++++++++++--
+ toolbox/control/d2d.m                |  57 ++++++++--
+ toolbox/control/isdt.m               |  18 ++++
+ toolbox/control/minreal.m            |   6 ++
+ toolbox/control/tf2zp.m              |  19 +++-
+ toolbox/image/regionprops.m          |  28 +++++
+ toolbox/optim_batch/ga.m             |   3 +
+ toolbox/optim_batch/particleswarm.m  |   8 ++
+ toolbox/optim_batch/patternsearch.m  |   8 ++
+ toolbox/optim_batch/simulannealbnd.m |   3 +
+ toolbox/optim_extra/optimget.m       |  59 ++++++++++-
+ toolbox/optim_fmincon/fmincon.m      | 123 ++++++++++++++++++++++
+ toolbox/optim_lsqlin/lsqlin.m        |   6 ++
+ toolbox/signal/convn.m               | 102 ++++++++++++------
+ toolbox/signal/decimate.m            |  55 ++++------
+ toolbox/signal/freqs.m               |  31 +++++-
+ toolbox/signal/kaiserord.m           | 130 ++++++++++++++++++-----
+ toolbox/stats/normfit.m              |   6 +-
+ toolbox/stats/ttest.m                |   4 +
+ toolbox/stats/vartest.m              |   6 ++
+ toolbox/stats/zscore.m               |  10 +-
+ toolbox/stats_extra/mle/mle.m        |  18 +++-
+ 23 files changed, 827 insertions(+), 196 deletions(-)

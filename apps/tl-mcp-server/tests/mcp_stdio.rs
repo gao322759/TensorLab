@@ -146,6 +146,30 @@ fn eval_tool_surfaces_errors_as_text() {
     assert!(text.contains("ERROR"), "expected ERROR marker: {text:?}");
 }
 
+/// ADR-008：`help` 由宿主层提供。MCP `eval` 必须与 REPL / 桌面控制台同路由，
+/// 否则 `help fft` 会漏到内核走未定义函数路径。
+#[test]
+fn eval_tool_help_topic_returns_host_help_text() {
+    let resps = session(&[
+        call(16, "eval", r#"{"code":"help fft"}"#),
+        call(17, "eval", r#"{"code":"help('eig')"}"#),
+    ]);
+    let bare = tool_text(&resps[0]);
+    assert!(
+        bare.contains("Discrete Fourier transform"),
+        "eval `help fft` 应返回宿主 help 文本，实际: {bare:?}"
+    );
+    assert!(
+        !bare.to_lowercase().contains("undefined"),
+        "eval `help fft` 不得落到内核未定义函数路径，实际: {bare:?}"
+    );
+    let paren = tool_text(&resps[1]);
+    assert!(
+        paren.contains("Eigenvalues"),
+        "eval `help('eig')` 应返回宿主 help 文本，实际: {paren:?}"
+    );
+}
+
 #[test]
 fn vars_tool_returns_json_and_reset_clears_it() {
     let resps = session(&[

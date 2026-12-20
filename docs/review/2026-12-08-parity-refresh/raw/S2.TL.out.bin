@@ -1,0 +1,15 @@
+S2	pi	CAUGHT	Undefined function: pi
+S2	eps	CAUGHT	Undefined function: eps
+S2	NaN	CAUGHT	Undefined function: NaN
+S2	nan	NOERROR
+S2	Inf	CAUGHT	Undefined function: Inf
+S2	inf	NOERROR
+S2	i	CAUGHT	Undefined function: i
+S2	j	CAUGHT	Undefined function: j
+S2	true	NOERROR
+S2	false	NOERROR
+S2	value_pi	3.141593
+S2	value_eps	2.220e-16
+S2	value_nan	1
+S2	value_true	1
+S2	value_i	1

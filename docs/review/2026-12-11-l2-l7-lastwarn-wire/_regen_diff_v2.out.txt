@@ -1,0 +1,18 @@
+PHASE|APPLY
+--- 0. preconditions ---
+GIT_STATUS_LINES=3
+GIT   M third_party/runmat/runmat-runtime/src/builtins/diagnostics/mod.rs
+GIT   M third_party/runmat/runmat-runtime/src/builtins/diagnostics/warning.rs
+GIT  ?? third_party/runmat/runmat-runtime/src/builtins/diagnostics/lastwarn.rs
+OLD_DIFF_EXISTS=False (will be preserved as superseded copy)
+--- 1. build the three sections ---
+SECTION|mod.rs|HUNKS=1|BYTES=460
+SECTION|warning.rs|HUNKS=2|BYTES=1781
+SECTION|lastwarn.rs|LINES=209|NEW_FILE_HUNK=1|ENDS_WITH_LF=True
+DIFF|BYTES=10407|SHA=pending|CR=0
+--- 2. apply --check in a throwaway repo built from HEAD ---
+GIT_APPLY_CHECK|OK=True
+--- 3. write (preserve old copy first) ---
+SUPERSEDED_COPY|diagnostics.superseded-0330.diff|BYTES=2340|SHA=A83711B6A92E6E9F3609FBF65563C6082C6BC58CCD464F0474B8F1AA84D018C4
+WROTE|diagnostics.diff|BYTES=10407|LF=263|CR=0|BOM=False|SHA=5F68F4F498D7D9E04FA2045DAEFEC38E56A57ECCDE3B81DC074BA426C755F638
+REGEN_VERDICT=OK

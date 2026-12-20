@@ -7,6 +7,10 @@
 //!
 //! 使用方**只** import 本 crate（+tl-types 载荷），不触碰下层。
 
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{mpsc, Arc};
+use std::time::Duration;
+
 /// 调试控制器（断点/步进/停止），供 Tauri/MCP 宿主直接操作。
 pub use tl_kernel::debug;
 pub use tl_kernel::Engine;
@@ -62,7 +66,126 @@ pub fn repl_line_at_debug(engine: &mut Engine, line: &str, path: Option<&str>) -
     })
 }
 
-fn dispatch<F>(engine: &mut Engine, line: &str, run_code: F) -> CommandResult
+// ---------------------------------------------------------------- 执行超时
+
+/// 三端统一的默认执行超时：30 s。
+///
+/// CLI `--timeout-ms`、MCP `TENSORLAB_RUN_TIMEOUT_MS`、桌面端共用本默认值；
+/// 显式传 0 表示不设超时（仅建议用于受控脚本）。
+pub const DEFAULT_RUN_TIMEOUT_MS: u64 = 30_000;
+
+/// 从环境变量 `TENSORLAB_RUN_TIMEOUT_MS` 读取超时（毫秒），未设置或非法时
+/// 回落到 [`DEFAULT_RUN_TIMEOUT_MS`]。
+pub fn run_timeout_from_env() -> Duration {
+    let ms = std::env::var("TENSORLAB_RUN_TIMEOUT_MS")
+        .ok()
+        .and_then(|raw| raw.trim().parse::<u64>().ok())
+        .unwrap_or(DEFAULT_RUN_TIMEOUT_MS);
+    Duration::from_millis(ms)
+}
+
+/// 给一次阻塞执行套超时，返回 `(结果, 是否超时)`。
+///
+/// **中断点**：看门狗线程到点后只做 `interrupt.store(true)`；真正的中断检查在
+/// 内核 VM 的指令边界（`runmat-vm` interpreter 的 `is_cancelled()`），由内核在
+/// 长循环的下一轮迭代自己读到，因此 `while true; end` 也能退出。看门狗不持有
+/// `Engine`，不与 `f` 的执行争用；执行结束（含正常结束）即通知看门狗退出，
+/// 不会留下按 timeout 计时的常驻线程。
+///
+/// `timeout.is_zero()` 表示不设超时，直接执行。
+pub fn with_timeout<T>(
+    engine: &mut Engine,
+    timeout: Duration,
+    f: impl FnOnce(&mut Engine) -> T,
+) -> (T, bool) {
+    if timeout.is_zero() {
+        return (f(engine), false);
+    }
+    let interrupt = engine.interrupt_handle();
+    let fired = Arc::new(AtomicBool::new(false));
+    let completed = Arc::new(AtomicBool::new(false));
+    let watchdog_fired = Arc::clone(&fired);
+    let watchdog_completed = Arc::clone(&completed);
+    let (done_tx, done_rx) = mpsc::channel::<()>();
+    let watchdog = std::thread::Builder::new()
+        .name("tl-run-timeout".into())
+        .spawn(move || {
+            // 正常执行会先 send → 这里立即返回，不置位。
+            let timed_out = done_rx.recv_timeout(timeout).is_err();
+            if timed_out && !watchdog_completed.load(Ordering::SeqCst) {
+                watchdog_fired.store(true, Ordering::SeqCst);
+                interrupt.store(true, Ordering::SeqCst);
+            }
+        })
+        .expect("spawn run-timeout watchdog");
+    let out = f(engine);
+    completed.store(true, Ordering::SeqCst);
+    let _ = done_tx.send(());
+    let _ = watchdog.join();
+    (out, fired.load(Ordering::SeqCst))
+}
+
+/// 超时后统一补错：内核通常已给出 canceled 类诊断；万一没有，补一条
+/// `TensorLab:Timeout`，保证 CLI / 桌面 / MCP 三端看到同一语义。
+pub fn annotate_timeout(mut report: RunReport, timed_out: bool, timeout: Duration) -> RunReport {
+    if timed_out && report.error.is_none() {
+        report.error = Some(tl_types::DiagnosticPayload {
+            identifier: Some("TensorLab:Timeout".to_string()),
+            message: format!("execution timed out after {} ms", timeout.as_millis()),
+            line: None,
+            callstack: Vec::new(),
+            severity: "error".to_string(),
+        });
+    }
+    report
+}
+
+/// [`with_timeout`] + [`run_source`]。
+pub fn run_source_with_timeout(
+    engine: &mut Engine,
+    name: &str,
+    source: &str,
+    timeout: Duration,
+) -> (RunReport, bool) {
+    with_timeout(engine, timeout, |e| run_source(e, name, source))
+}
+
+/// [`with_timeout`] + [`run_source_at`]（桌面编辑器缓冲区走这条）。
+pub fn run_source_at_with_timeout(
+    engine: &mut Engine,
+    path: &str,
+    source: &str,
+    timeout: Duration,
+) -> (RunReport, bool) {
+    with_timeout(engine, timeout, |e| run_source_at(e, path, source))
+}
+
+/// [`with_timeout`] + [`run_file`]（读文件失败仍按 `anyhow::Result` 返回）。
+pub fn run_file_with_timeout(
+    engine: &mut Engine,
+    path: &str,
+    timeout: Duration,
+) -> anyhow::Result<(RunReport, bool)> {
+    let source = std::fs::read_to_string(path)?;
+    Ok(with_timeout(engine, timeout, |e| e.run_path(path, &source)))
+}
+
+/// [`with_timeout`] + [`repl_line_at`]。
+pub fn repl_line_at_with_timeout(
+    engine: &mut Engine,
+    line: &str,
+    path: Option<&str>,
+    timeout: Duration,
+) -> (CommandResult, bool) {
+    with_timeout(engine, timeout, |e| repl_line_at(e, line, path))
+}
+
+/// 门面的统一分发入口：先识别宿主命令 / `help` 主题，再回落到 m 代码执行。
+///
+/// **三端（CLI REPL、桌面控制台、MCP `eval`/`plot`/`reset`）都应经此路由**，
+/// 否则 `help fft` 之类输入会漏到内核走未定义函数路径（内核 0.6.2 无 `help`，
+/// 见 ADR-008）。`run_code` 决定 m 代码怎么执行（`run` / `run_at` / 调试路径）。
+pub fn dispatch<F>(engine: &mut Engine, line: &str, run_code: F) -> CommandResult
 where
     F: FnOnce(&mut Engine, &str) -> RunReport,
 {
@@ -418,13 +541,98 @@ mod tests {
             kinds.iter().any(|k| k == "line"),
             "plot_demo should contain line plots, got {kinds:?}"
         );
+        // plot_demo 同时用到 stem 与 bar：两类图元都必须真实出现在导出场景里。
+        // 只断言"有图窗"会被空 scene / 只画 line 的实现蒙混过关，故分别断言。
+        assert!(
+            kinds.iter().any(|k| k == "stem"),
+            "plot_demo must export a `stem` plot (subplot 2), got kinds: {kinds:?}"
+        );
+        assert!(
+            kinds.iter().any(|k| k == "bar"),
+            "plot_demo must export a `bar` plot (second figure), got kinds: {kinds:?}"
+        );
         assert!(has_subplot, "subplot(2,1,*) figure should be exported");
+        // ---- 数值断言：不满足于"跑完没报错"，逐 demo 校验可复算的数字 ----
+        // 断言值来自 demo 自身的解析式 / 物理上界，**不是**从某次运行结果抄回来的，
+        // 因此实现退化时会失败，而不是被"看起来能过"的容差掩盖。
         let fft = demos
             .iter()
             .find(|(n, _)| n == "fft_demo")
             .map(|(_, r)| r)
             .expect("fft_demo");
         assert!(!fft.variables.is_empty(), "fft_demo must leave variables");
+        let fft_text = fft.console_text();
+        // 峰值频率：fs=1000、N=1000 → 频率分辨率正好 1 Hz，120 Hz 落在 bin 中心，
+        // 打印格式 %.1f（半 ulp = 0.05），故容差取 0.05 纯粹是打印精度的界。
+        let peak_hz = number_after(&fft_text, "peak at").expect("fft_demo peak frequency");
+        assert!(
+            (peak_hz - 120.0).abs() <= 0.05,
+            "fft_demo peak must be at 120.0 Hz (bin center), got {peak_hz}\nconsole:\n{fft_text}"
+        );
+        // 单边幅值：信号分量 sin(2*pi*120*t) 的幅值为 1.0。demo 叠加了 0.2*randn 噪声，
+        // 峰值功率的波动上界与噪声标准差同量级，这里用 0.05 作为噪声界（不是放宽实现）。
+        let peak_power = number_after(&fft_text, "power").expect("fft_demo peak power");
+        assert!(
+            (peak_power - 1.0).abs() <= 0.05,
+            "fft_demo 120 Hz single-sided amplitude must be 1.0 ± 0.05 (noise bound), got {peak_power}"
+        );
+
+        // matrix_ops：demo 自己算 A*inv(A)-I 的最大绝对误差并以 %.2e 打印。
+        // 这是**内核算出来的残差**，断言 < 1e-9 才有意义（不是宿主替它算）。
+        let matrix_ops = demos
+            .iter()
+            .find(|(n, _)| n == "matrix_ops")
+            .map(|(_, r)| r)
+            .expect("matrix_ops");
+        let mo_text = matrix_ops.console_text();
+        let inv_residual =
+            number_after(&mo_text, "max err =").expect("matrix_ops A*inv(A) residual");
+        assert!(
+            inv_residual < 1e-9,
+            "matrix_ops: max|A*inv(A) - I| must be < 1e-9, got {inv_residual:e}\nconsole:\n{mo_text}"
+        );
+
+        // solve_demo：超定最小二乘 Am\bm 的解析解为 slope=0.88、intercept=0.05
+        // （x=[1,2,3,4], b=[1,2,2.1,3.9] 手算 Sxy/Sxx = 4.4/5）。打印 %.4f → 容差 5e-5。
+        let solve = demos
+            .iter()
+            .find(|(n, _)| n == "solve_demo")
+            .map(|(_, r)| r)
+            .expect("solve_demo");
+        let solve_text = solve.console_text();
+        let slope = number_after(&solve_text, "slope =").expect("solve_demo slope");
+        let intercept = number_after(&solve_text, "intercept =").expect("solve_demo intercept");
+        assert!(
+            (slope - 0.88).abs() <= 5e-5,
+            "solve_demo least-squares slope must be 0.88, got {slope}"
+        );
+        assert!(
+            (intercept - 0.05).abs() <= 5e-5,
+            "solve_demo least-squares intercept must be 0.05, got {intercept}"
+        );
+    }
+
+    /// 取控制台文本中 `marker` 之后同一行里的第一个可解析数字。
+    ///
+    /// 用于把 demo 的自打印（`%.2e` / `%.3f` / `%.4f`）转成可比较的数字：
+    /// 断言失败时能给出实际值，而不是"某行字符串没出现"。
+    /// 数字前后的 `,` `;` `)` `(` `，` 会被剥掉（`power %.3f)` 这类打印很常见）。
+    fn number_after(text: &str, marker: &str) -> Option<f64> {
+        for line in text.lines() {
+            let Some(idx) = line.find(marker) else {
+                continue;
+            };
+            let rest = &line[idx + marker.len()..];
+            for tok in rest.split_whitespace() {
+                let cleaned = tok.trim_matches(|c: char| {
+                    c == ',' || c == ';' || c == ')' || c == '(' || c == '，'
+                });
+                if let Ok(v) = cleaned.parse::<f64>() {
+                    return Some(v);
+                }
+            }
+        }
+        None
     }
 
     #[test]

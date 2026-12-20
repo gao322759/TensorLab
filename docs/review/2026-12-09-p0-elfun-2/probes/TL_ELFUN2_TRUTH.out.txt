@@ -1,0 +1,50 @@
+a01 RE=[0 0] IM=[0 0]
+a02 RE=[45 -45 5.7295779513082324e-07 -5.7295779513082324e-07] IM=[0 0 0 0]
+a03 RE=[90 -90] IM=[0 0]
+a04 RE=NaN IM=Inf
+b01 RE=[Inf -Inf] IM=[0 0]
+b02 RE=[0.64209261593433076 -0.64209261593433076 1] IM=[0 0 0]
+b03 RE=100000000 IM=0
+b04 RE=[NaN NaN] IM=[0 0]
+b05 RE=0 IM=-1.3130352854993315
+c01 RE=[Inf Inf -Inf -Inf] IM=[0 0 0 0]
+c02 RE=[1 0 -1] IM=[0 0 0]
+c03 RE=5729577951.3082323 IM=0
+c04 RE=0 IM=-57.301597159112916
+d01 RE=[Inf -Inf] IM=[0 0]
+d02 RE=[1.3130352854993312 -1.3130352854993312 2.1639534137386525] IM=[0 0 0]
+d03 RE=[NaN NaN] IM=[0 0]
+d04 RE=0 IM=-0.64209261593433076
+e01 RE=[0 0] IM=[-1 1]
+e02 RE=[1 1 3] IM=[-2 2 0]
+e03 RE=[0 0 1 2] IM=[-1 1 0 0]
+f01 RE=[Inf -Inf] IM=[0 0]
+f02 RE=[1 -1 1.1883951057781212] IM=[0 0 0]
+f03 RE=[NaN NaN] IM=[0 0]
+f04 RE=0 IM=-0.85091812823932167
+g01 RE=[Inf Inf Inf Inf] IM=[0 0 0 0]
+g02 RE=[1 -1 2] IM=[0 0 0]
+g03 RE=5729577951.3082323 IM=0
+h01 RE=[Inf -Inf] IM=[0 0]
+h02 RE=[0.85091812823932156 -0.85091812823932156 1.9190347513349437] IM=[0 0 0]
+h03 RE=[0 0] IM=[0 0]
+h04 RE=0 IM=-1.1883951057781212
+i01 RE=[2 -2] IM=[0 0]
+i02 ERRID=MATLAB:nthroot:NegXNotOddIntegerN MSG=X must be nonnegative when N is an even integer.
+i03 RE=[0 -1] IM=[0 0]
+i04 ERRID=MATLAB:nthroot:NegXNotOddIntegerN MSG=X must be nonnegative when N is an even integer.
+j01 RE=[0 1] IM=[0 0]
+j02 RE=-Inf IM=0
+j03 RE=-690.77552789821368 IM=0
+j04 ERRID=MATLAB:reallog:negativeInput MSG=Input must be nonnegative. Use LOG for negative inputs.
+k01 RE=[8 -8] IM=[0 0]
+k02 RE=1.4142135623730951 IM=0
+k03 ERRID=MATLAB:realpow:negativeBaseNonInteger MSG=Negative base with non-integer exponent is not supported. Use POWER (.^) instead.
+k04 RE=[1 1] IM=[0 0]
+k05 ERRID=MATLAB:realpow:negativeBaseNonInteger MSG=Negative base with non-integer exponent is not supported. Use POWER (.^) instead.
+l01 RE=[1 -1 1] IM=[0 0 0]
+l02 RE=16331239353195370 IM=0
+l03 RE=[1.8508157176809255 1.8508157176809255 1.9999999999999996] IM=[0 0 0]
+l04 RE=[NaN NaN] IM=[0 0]
+l05 RE=0.64805427366388546 IM=0
+[VM 8179.0 ms]

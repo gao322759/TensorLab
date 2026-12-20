@@ -1,0 +1,23 @@
+PROBE=inv_probe_f32_k4f5_tl
+TT1 fn=asin numel=2 cls=double
+TT1_e1 re=NaN im=Inf
+TT1_e2 re=-0.78539816339744828 im=17.675253104278607
+TT2 fn=atanh numel=2 cls=double
+TT2_e1 re=0 im=1.5707963267948966
+TT2_e2 re=5.000000413701855e-09 im=1.5707963217948966
+TT3 fn=asin numel=2 cls=double
+TT3_e1 re=NaN im=NaN
+TT3_e2 re=NaN im=NaN
+TT4 fn=atanh numel=2 cls=double
+TT4_e1 re=NaN im=NaN
+TT4_e2 re=NaN im=NaN
+SF5a fn=asin xcls=single ycls=single re=NaN im=NaN
+SF5b fn=atanh xcls=single ycls=single re=NaN im=NaN
+SF5c fn=asin xcls=single ycls=single re=NaN im=NaN
+SF5d fn=atanh xcls=single ycls=single re=NaN im=NaN
+SK4a fn=asin R=1e3 xcls=single ycls=single re=0.67474097013473511 im=7.8472743034362793
+SK4b fn=asin R=1e4 xcls=single ycls=single re=NaN im=Inf
+SK4c fn=asin R=1e6 xcls=single ycls=single re=2.3561944961547852 im=2.4260151386260986
+SK4d fn=atanh R=1e3 xcls=single ycls=single re=0.00049996376037597656 im=1.5702962875366211
+SK4e fn=atanh R=1e6 xcls=single ycls=single re=4.76837158203125e-07 im=1.5707957744598389
+PROBE_END=inv_probe_f32_k4f5_tl

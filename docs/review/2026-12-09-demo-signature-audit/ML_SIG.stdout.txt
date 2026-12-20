@@ -1,0 +1,365 @@
+SIG|anova1|exist=2|nargin=4|nargout=3
+HELP|anova1|anova1 - One-way analysis of variance
+HELP|anova1|语法
+HELP|anova1|p = anova1(y)
+HELP|anova1|p = anova1(y,group)
+HELP|anova1|p = anova1(y,group,displayopt)
+HELP|anova1|[p,tbl] = anova1(___)
+SIG|bode|exist=2|nargin=6|nargout=3
+HELP|bode|bode - 动态系统的波特频率响应
+HELP|bode|语法
+HELP|bode|[mag,phase,wout] = bode(sys)
+HELP|bode|[mag,phase,wout] = bode(sys,w)
+HELP|bode|[mag,phase,wout,sdmag,sdphase] = bode(sys,w)
+HELP|bode|bode(___)
+SIG|bwdist|exist=2|nargin=-1|nargout=-1
+HELP|bwdist|bwdist - 二值图像的距离变换
+HELP|bwdist|语法
+HELP|bwdist|D = bwdist(BW)
+HELP|bwdist|[D,idx] = bwdist(BW)
+HELP|bwdist|[D,idx] = bwdist(BW,method)
+HELP|bwdist|输入参数
+SIG|bwlabel|exist=2|nargin=2|nargout=2
+HELP|bwlabel|bwlabel - 对二维二值图像中的连通分量进行标注
+HELP|bwlabel|语法
+HELP|bwlabel|L = bwlabel(BW)
+HELP|bwlabel|L = bwlabel(BW,conn)
+HELP|bwlabel|[L,n] = bwlabel(___)
+HELP|bwlabel|输入参数
+SIG|c2d|exist=2|nargin=3|nargout=2
+HELP|c2d|c2d - 将模型从连续时间转换为离散时间
+HELP|c2d|语法
+HELP|c2d|sysd = c2d(sysc,Ts)
+HELP|c2d|sysd = c2d(sysc,Ts,method)
+HELP|c2d|sysd = c2d(sysc,Ts,opts)
+HELP|c2d|[sysd,G] = c2d(___)
+SIG|chi2pdf|exist=2|nargin=2|nargout=1
+HELP|chi2pdf|chi2pdf - 卡方概率密度函数
+HELP|chi2pdf|语法
+HELP|chi2pdf|y = chi2pdf(x,nu)
+HELP|chi2pdf|输入参数
+HELP|chi2pdf|x - 用于计算 pdf 的值
+HELP|chi2pdf|非负标量值 | 非负标量值组成的数组
+SIG|convn|exist=2|nargin=3|nargout=1
+HELP|convn|convn - N 维卷积
+HELP|convn|语法
+HELP|convn|C = convn(A,B)
+HELP|convn|C = convn(A,B,shape)
+HELP|convn|输入参数
+HELP|convn|A - 输入数组
+SIG|czt|exist=2|nargin=4|nargout=2
+HELP|czt|czt - 啁啾 Z 变换
+HELP|czt|语法
+HELP|czt|y = czt(x,m,w,a)
+HELP|czt|输入参数
+HELP|czt|x - 输入信号
+HELP|czt|向量 | 矩阵 | 三维数组
+SIG|dct|exist=2|nargin=-2|nargout=1
+HELP|dct|dct - 离散余弦变换
+HELP|dct|语法
+HELP|dct|y = dct(x)
+HELP|dct|y = dct(x,n)
+HELP|dct|y = dct(x,n,dim)
+HELP|dct|y = dct(___,Type=dcttype)
+SIG|dlqr|exist=2|nargin=-5|nargout=3
+HELP|dlqr|dlqr - 离散时间状态空间系统的线性二次 (LQ) 状态反馈调节器
+HELP|dlqr|语法
+HELP|dlqr|[K,S,P] = dlqr(A,B,Q,R,N)
+HELP|dlqr|输入参数
+HELP|dlqr|A - 状态矩阵
+HELP|dlqr|n×n 矩阵
+SIG|edge|exist=2|nargin=-1|nargout=4
+HELP|edge|edge - 查找二维灰度图像中的边缘
+HELP|edge|语法
+HELP|edge|BW = edge(I)
+HELP|edge|BW = edge(I,method)
+HELP|edge|BW = edge(I,method,threshold)
+HELP|edge|BW = edge(I,method,threshold,direction)
+SIG|fcdf|exist=2|nargin=4|nargout=1
+HELP|fcdf|fcdf - F 累积分布函数
+HELP|fcdf|语法
+HELP|fcdf|p = fcdf(x,v1,v2)
+HELP|fcdf|p = fcdf(x,v1,v2,'upper')
+HELP|fcdf|示例
+HELP|fcdf|openExample('stats/ComputeFDistributionCDFExample')
+SIG|fir2|exist=2|nargin=6|nargout=2
+HELP|fir2|fir2 - 基于频率采样的 FIR 滤波器设计
+HELP|fir2|语法
+HELP|fir2|b = fir2(n,f,m)
+HELP|fir2|b = fir2(n,f,m,npt,lap)
+HELP|fir2|b = fir2(___,window)
+HELP|fir2|输入参数
+SIG|fmincon|exist=2|nargin=-11|nargout=7
+HELP|fmincon|fmincon - 寻找约束非线性多变量函数的最小值
+HELP|fmincon|非线性规划求解器。
+HELP|fmincon|语法
+HELP|fmincon|x = fmincon(fun,x0,A,b)
+HELP|fmincon|x = fmincon(fun,x0,A,b,Aeq,beq)
+HELP|fmincon|x = fmincon(fun,x0,A,b,Aeq,beq,lb,ub)
+SIG|fminsearch|exist=2|nargin=-4|nargout=4
+HELP|fminsearch|fminsearch - 使用无导数法搜索无约束的多变量函数的局部最小值
+HELP|fminsearch|非线性规划求解器。搜索由以下项指定的问题的局部最小值：
+HELP|fminsearch|语法
+HELP|fminsearch|x = fminsearch(fun,x0)
+HELP|fminsearch|x = fminsearch(fun,x0,options)
+HELP|fminsearch|x = fminsearch(problem)
+SIG|freqs|exist=2|nargin=3|nargout=2
+HELP|freqs|freqs - 模拟滤波器的频率响应
+HELP|freqs|语法
+HELP|freqs|h = freqs(b,a,w)
+HELP|freqs|[h,wout] = freqs(b,a,n)
+HELP|freqs|freqs(___)
+HELP|freqs|输入参数
+SIG|ga|exist=2|nargin=11|nargout=6
+HELP|ga|ga - Find minimum of function using genetic algorithm
+HELP|ga|语法
+HELP|ga|x = ga(fun,nvars)
+HELP|ga|x = ga(fun,nvars,A,b)
+HELP|ga|x = ga(fun,nvars,A,b,Aeq,beq)
+HELP|ga|x = ga(fun,nvars,A,b,Aeq,beq,lb,ub)
+SIG|glmfit|exist=2|nargin=-4|nargout=3
+HELP|glmfit|glmfit - Fit generalized linear regression model
+HELP|glmfit|语法
+HELP|glmfit|b = glmfit(X,y,distr)
+HELP|glmfit|b = glmfit(X,y,distr,Name,Value)
+HELP|glmfit|[b,dev] = glmfit(___)
+HELP|glmfit|[b,dev,stats] = glmfit(___)
+SIG|goertzel|exist=2|nargin=3|nargout=1
+HELP|goertzel|goertzel - Discrete-Time Fourier transform with second-order Goertzel algorithm
+HELP|goertzel|语法
+HELP|goertzel|dft = goertzel(data)
+HELP|goertzel|dft = goertzel(data,findx)
+HELP|goertzel|dft = goertzel(data,findx,dim)
+HELP|goertzel|输入参数
+SIG|histeq|exist=2|nargin=3|nargout=2
+HELP|histeq|histeq - 使用直方图均衡增强对比度
+HELP|histeq|语法
+HELP|histeq|J = histeq(I)
+HELP|histeq|J = histeq(I,n)
+HELP|histeq|J = histeq(I,hgram)
+HELP|histeq|newcmap = histeq(X,map)
+SIG|idct|exist=2|nargin=-2|nargout=1
+HELP|idct|idct - Inverse discrete cosine transform
+HELP|idct|语法
+HELP|idct|x = idct(y)
+HELP|idct|x = idct(y,n)
+HELP|idct|x = idct(y,n,dim)
+HELP|idct|y = idct(___,Type=dcttype)
+SIG|imcrop|exist=2|nargin=-1|nargout=-1
+HELP|imcrop|imcrop - 裁剪图像
+HELP|imcrop|语法
+HELP|imcrop|以交互方式裁剪图像
+HELP|imcrop|Icropped = imcrop
+HELP|imcrop|Icropped = imcrop(I)
+HELP|imcrop|Xcropped = imcrop(X,cmap)
+SIG|imdilate|exist=2|nargin=-3|nargout=1
+HELP|imdilate|imdilate - 膨胀图像
+HELP|imdilate|语法
+HELP|imdilate|J = imdilate(I,SE)
+HELP|imdilate|J = imdilate(I,nhood)
+HELP|imdilate|J = imdilate(___,packopt)
+HELP|imdilate|J = imdilate(___,shape)
+SIG|imquantize|exist=2|nargin=-1|nargout=2
+HELP|imquantize|imquantize - Quantize image using specified quantization levels and output values
+HELP|imquantize|语法
+HELP|imquantize|quant_A = imquantize(A,levels)
+HELP|imquantize|quant_A = imquantize(A,levels,values)
+HELP|imquantize|[quant_A,index] = imquantize(___)
+HELP|imquantize|输入参数
+SIG|imresize|exist=2|nargin=-1|nargout=2
+HELP|imresize|imresize - 调整图像大小
+HELP|imresize|语法
+HELP|imresize|B = imresize(A,scale)
+HELP|imresize|B = imresize(A,[numrows numcols])
+HELP|imresize|[Y,newmap] = imresize(X,map,___)
+HELP|imresize|___ = imresize(___,method)
+SIG|imrotate|exist=2|nargin=-1|nargout=-1
+HELP|imrotate|imrotate - 旋转图像
+HELP|imrotate|语法
+HELP|imrotate|J = imrotate(I,angle)
+HELP|imrotate|J = imrotate(I,angle,method)
+HELP|imrotate|J = imrotate(I,angle,method,bbox)
+HELP|imrotate|输入参数
+SIG|intlinprog|exist=2|nargin=10|nargout=4
+HELP|intlinprog|intlinprog - 混合整数线性规划 (MILP)
+HELP|intlinprog|混合整数线性规划求解器。
+HELP|intlinprog|语法
+HELP|intlinprog|x = intlinprog(f,intcon,A,b)
+HELP|intlinprog|x = intlinprog(f,intcon,A,b,Aeq,beq)
+HELP|intlinprog|x = intlinprog(f,intcon,A,b,Aeq,beq,lb,ub)
+SIG|istft|exist=2|nargin=-2|nargout=2
+HELP|istft|istft - Inverse short-time Fourier transform
+HELP|istft|语法
+HELP|istft|x = istft(s)
+HELP|istft|x = istft(s,fs)
+HELP|istft|x = istft(s,ts)
+HELP|istft|x = istft(___,Name,Value)
+SIG|kaiserord|exist=2|nargin=-1|nargout=4
+HELP|kaiserord|kaiserord - Kaiser window FIR filter design estimation parameters
+HELP|kaiserord|语法
+HELP|kaiserord|[n,Wn,beta,ftype] = kaiserord(f,a,dev)
+HELP|kaiserord|[n,Wn,beta,ftype] = kaiserord(f,a,dev,fs)
+HELP|kaiserord|c = kaiserord(f,a,dev,fs,"cell")
+HELP|kaiserord|输入参数
+SIG|kalman|exist=0|nargin=-4|nargout=6
+HELP|kalman|--- ss/kalman 的帮助 ---
+HELP|kalman|ss/kalman - 设计用于状态估计的卡尔曼滤波器
+HELP|kalman|语法
+HELP|kalman|[kalmf,L,P] = kalman(sys,Q,R,N)
+HELP|kalman|[kalmf,L,P] = kalman(sys,Q,R,N,sensors,known)
+HELP|kalman|[kalmf,L,P,Mx,Z,My] = kalman(___)
+SIG|kruskalwallis|exist=2|nargin=-1|nargout=3
+HELP|kruskalwallis|kruskalwallis - Kruskal-Wallis test
+HELP|kruskalwallis|语法
+HELP|kruskalwallis|p = kruskalwallis(x)
+HELP|kruskalwallis|p = kruskalwallis(x,group)
+HELP|kruskalwallis|p = kruskalwallis(x,group,displayopt)
+HELP|kruskalwallis|[p,tbl,stats] = kruskalwallis(___)
+SIG|lsqlin|exist=2|nargin=-11|nargout=6
+HELP|lsqlin|lsqlin - 求解约束线性最小二乘问题
+HELP|lsqlin|具有边界或线性约束的线性最小二乘求解器。
+HELP|lsqlin|语法
+HELP|lsqlin|x = lsqlin(C,d,A,b)
+HELP|lsqlin|x = lsqlin(C,d,A,b,Aeq,beq,lb,ub)
+HELP|lsqlin|x = lsqlin(C,d,A,b,Aeq,beq,lb,ub,x0,options)
+SIG|lsqnonneg|exist=2|nargin=-4|nargout=6
+HELP|lsqnonneg|lsqnonneg - 求解非负线性最小二乘问题
+HELP|lsqnonneg|求解以下形式的非负最小二乘曲线拟合问题
+HELP|lsqnonneg|语法
+HELP|lsqnonneg|x = lsqnonneg(C,d)
+HELP|lsqnonneg|x = lsqnonneg(C,d,options)
+HELP|lsqnonneg|x = lsqnonneg(problem)
+SIG|margin|exist=2|nargin=4|nargout=-1
+HELP|margin|margin - 增益裕度、相位裕度和穿越频率
+HELP|margin|语法
+HELP|margin|裕度图
+HELP|margin|margin(sys)
+HELP|margin|margin(sys,w)
+HELP|margin|裕度值
+SIG|mat2gray|exist=2|nargin=2|nargout=1
+HELP|mat2gray|mat2gray - 将矩阵转换为灰度图像
+HELP|mat2gray|语法
+HELP|mat2gray|I = mat2gray(A,[amin amax])
+HELP|mat2gray|I = mat2gray(A)
+HELP|mat2gray|输入参数
+HELP|mat2gray|A - 输入图像
+SIG|medfilt2|exist=2|nargin=-1|nargout=1
+HELP|medfilt2|medfilt2 - 二维中位数滤波
+HELP|medfilt2|语法
+HELP|medfilt2|J = medfilt2(I)
+HELP|medfilt2|J = medfilt2(I,[m n])
+HELP|medfilt2|J = medfilt2(___,padopt)
+HELP|medfilt2|输入参数
+SIG|minreal|exist=2|nargin=5|nargout=4
+HELP|minreal|minreal - 最小实现或零极点相消
+HELP|minreal|语法
+HELP|minreal|msys = minreal(sys)
+HELP|minreal|msys = minreal(sys,tol)
+HELP|minreal|[msys,U] = minreal(___)
+HELP|minreal|输入参数
+SIG|mle|exist=2|nargin=-2|nargout=2
+HELP|mle|mle - Maximum likelihood estimates
+HELP|mle|语法
+HELP|mle|phat = mle(data)
+HELP|mle|phat = mle(data,Name=Value)
+HELP|mle|[phat,pci] = mle(___)
+HELP|mle|输入参数
+SIG|nichols|exist=2|nargin=6|nargout=3
+HELP|nichols|nichols - 动态系统的尼柯尔斯响应
+HELP|nichols|语法
+HELP|nichols|[mag,phase,wout] = nichols(sys)
+HELP|nichols|[mag,phase,wout] = nichols(sys,w)
+HELP|nichols|nichols(___)
+HELP|nichols|输入参数
+SIG|nlinfit|exist=2|nargin=-5|nargout=7
+HELP|nlinfit|nlinfit - 非线性回归
+HELP|nlinfit|语法
+HELP|nlinfit|beta = nlinfit(X,Y,modelfun,beta0)
+HELP|nlinfit|beta = nlinfit(X,Y,modelfun,beta0,options)
+HELP|nlinfit|beta = nlinfit(___,Name=Value)
+HELP|nlinfit|[beta,R,J,CovB,MSE,ErrorModelInfo] = nlinfit(___)
+SIG|particleswarm|exist=2|nargin=5|nargout=5
+HELP|particleswarm|particleswarm - Particle swarm optimization
+HELP|particleswarm|语法
+HELP|particleswarm|x = particleswarm(fun,nvars)
+HELP|particleswarm|x = particleswarm(fun,nvars,lb,ub)
+HELP|particleswarm|x = particleswarm(fun,nvars,lb,ub,options)
+HELP|particleswarm|x = particleswarm(problem)
+SIG|patternsearch|exist=2|nargin=10|nargout=4
+HELP|patternsearch|patternsearch - Find minimum of function using pattern search
+HELP|patternsearch|语法
+HELP|patternsearch|x = patternsearch(fun,x0)
+HELP|patternsearch|x = patternsearch(fun,x0,A,b)
+HELP|patternsearch|x = patternsearch(fun,x0,A,b,Aeq,beq)
+HELP|patternsearch|x = patternsearch(fun,x0,A,b,Aeq,beq,lb,ub)
+SIG|pca|exist=2|nargin=-2|nargout=6
+HELP|pca|pca - 原始数据的主成分分析
+HELP|pca|语法
+HELP|pca|coeff = pca(X)
+HELP|pca|coeff = pca(X,Name,Value)
+HELP|pca|[coeff,score,latent] = pca(___)
+HELP|pca|[coeff,score,latent,tsquared] = pca(___)
+SIG|pspectrum|exist=2|nargin=-2|nargout=-1
+HELP|pspectrum|pspectrum - Analyze signals in the frequency and time-frequency domains
+HELP|pspectrum|语法
+HELP|pspectrum|p = pspectrum(x)
+HELP|pspectrum|p = pspectrum(x,fs)
+HELP|pspectrum|p = pspectrum(x,t)
+HELP|pspectrum|p = pspectrum(___,type)
+SIG|simulannealbnd|exist=2|nargin=5|nargout=4
+HELP|simulannealbnd|simulannealbnd - Find minimum of function using simulated annealing algorithm
+HELP|simulannealbnd|语法
+HELP|simulannealbnd|x = simulannealbnd(fun,x0)
+HELP|simulannealbnd|x = simulannealbnd(fun,x0,lb,ub)
+HELP|simulannealbnd|x = simulannealbnd(fun,x0,lb,ub,options)
+HELP|simulannealbnd|x = simulannealbnd(problem)
+SIG|ss2zp|exist=2|nargin=5|nargout=3
+HELP|ss2zp|ss2zp - Convert state-space filter parameters to zero-pole-gain form
+HELP|ss2zp|语法
+HELP|ss2zp|[z,p,k] = ss2zp(A,B,C,D)
+HELP|ss2zp|[z,p,k] = ss2zp(A,B,C,D,ni)
+HELP|ss2zp|输入参数
+HELP|ss2zp|A - State matrix
+SIG|ssdata|exist=0|nargin=-2|nargout=-6
+HELP|ssdata|--- DynamicSystem/ssdata 的帮助 ---
+HELP|ssdata|DynamicSystem/ssdata - 访问状态空间模型数据
+HELP|ssdata|语法
+HELP|ssdata|[a,b,c,d] = ssdata(sys)
+HELP|ssdata|[a,b,c,d] = ssdata(sys, 'cell')
+HELP|ssdata|[a,b,c,d,Ts] = ssdata(sys)
+SIG|stft|exist=2|nargin=-2|nargout=-1
+HELP|stft|stft - 短时傅里叶变换
+HELP|stft|语法
+HELP|stft|s = stft(x)
+HELP|stft|s = stft(x,fs)
+HELP|stft|s = stft(x,ts)
+HELP|stft|s = stft(___,Name=Value)
+SIG|tfdata|exist=0|nargin=-2|nargout=-4
+HELP|tfdata|--- DynamicSystem/tfdata 的帮助 ---
+HELP|tfdata|DynamicSystem/tfdata - 访问传递函数数据
+HELP|tfdata|语法
+HELP|tfdata|[num,den] = tfdata(sys)
+HELP|tfdata|[num,den,ts] = tfdata(sys)
+HELP|tfdata|[num,den,ts,sdnum,sdden] = tfdata(sys)
+SIG|upfirdn|exist=2|nargin=-3|nargout=1
+HELP|upfirdn|upfirdn - 上采样、应用 FIR 滤波器和下采样
+HELP|upfirdn|语法
+HELP|upfirdn|yout = upfirdn(xin,h)
+HELP|upfirdn|yout = upfirdn(xin,h,p)
+HELP|upfirdn|yout = upfirdn(xin,h,p,q)
+HELP|upfirdn|输入参数
+SIG|xcorr|exist=2|nargin=-2|nargout=2
+HELP|xcorr|xcorr - 互相关
+HELP|xcorr|语法
+HELP|xcorr|r = xcorr(x,y)
+HELP|xcorr|r = xcorr(x)
+HELP|xcorr|r = xcorr(___,maxlag)
+HELP|xcorr|r = xcorr(___,scaleopt)
+SIG|zp2ss|exist=2|nargin=3|nargout=4
+HELP|zp2ss|zp2ss - Convert zero-pole-gain filter parameters to state-space form
+HELP|zp2ss|语法
+HELP|zp2ss|[A,B,C,D] = zp2ss(z,p,k)
+HELP|zp2ss|输入参数
+HELP|zp2ss|z - Zeros
+HELP|zp2ss|vector
+DONE

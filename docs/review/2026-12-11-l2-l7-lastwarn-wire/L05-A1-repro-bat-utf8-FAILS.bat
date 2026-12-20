@@ -1,0 +1,1 @@
+"F:\软件开发\TensorLab\docs\review\2026-12-09-l2-elfun-inv-inf\exe-frozen\tensorlab-E223E4F4.exe" run "F:\软件开发\TensorLab\docs\review\2026-12-11-l2-l7-lastwarn-wire\L05-A1.m" > "F:\软件开发\TensorLab\docs\review\2026-12-11-l2-l7-lastwarn-wire\L05-A1-stdout.txt" 2> "F:\软件开发\TensorLab\docs\review\2026-12-11-l2-l7-lastwarn-wire\L05-A1-stderr.txt"

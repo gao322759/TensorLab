@@ -69,7 +69,9 @@ fn classdef_is_supported_for_path_requests() {
 
     assert_eq!(
         class_name,
-        Some(runmat_value::Value::String("Vec2".into())),
+        Some(runmat_value::Value::CharArray(
+            runmat_value::CharArray::new_row("Vec2")
+        )),
         "class() must return Vec2"
     );
     assert_eq!(

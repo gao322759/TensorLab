@@ -23,6 +23,15 @@ struct Parser {
     input: String,
     options: ParserOptions,
     in_matrix_expr: bool,
+    // True while parsing an ELEMENT of a cell literal (set by parse_cell_expr).
+    // MATLAB R2026a truth (matlab_nested_brace_truth_run.m, exit=0):
+    //   {1 {2 3}}      -> 1x2                (blank before '{' => NEW element)
+    //   {1{2 3}}       -> syntax error at '{' (no blank      => index attempt)
+    //   a={7}; {a{1}}  -> 1x1 containing 7    (no blank      => index)
+    //   a=1;   {a{1}}  -> error cellRefFromNonCell (no blank => index)
+    //   {a {1}} (a=1)  -> 1x2                (blank         => NEW element)
+    // => inside a cell literal, only an ADJACENT '{' may act as postfix index.
+    in_cell_expr: bool,
     current_classdef_name: Option<String>,
     sections: Vec<ScriptSection>,
 }
@@ -77,6 +86,7 @@ pub fn parse_with_options(input: &str, options: ParserOptions) -> Result<Program
         input: input.to_string(),
         options,
         in_matrix_expr: false,
+        in_cell_expr: false,
         current_classdef_name: None,
         sections,
     };

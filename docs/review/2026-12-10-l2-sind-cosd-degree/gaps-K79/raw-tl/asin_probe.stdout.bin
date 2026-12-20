@@ -1,0 +1,6 @@
+A1  t=9.9999999999999998e-17  asin=0  asin_deg=0  t_over_asin=Inf
+A2  t=-9.9999999999999998e-17  asin=0  asin_deg=0  t_over_asin=-Inf
+A3  t=1e-300  asin=0  asin_deg=0  t_over_asin=Inf
+A4  t=4.9406564584124654e-324  asin=0  asin_deg=0  t_over_asin=Inf
+A5  t=1e-08  asin=1e-08  asin_deg=5.7295779513082324e-07  t_over_asin=1
+VER=0.6.2

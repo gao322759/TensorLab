@@ -50,7 +50,7 @@ MATLAB builtins: run help('<topic>') in the console, e.g. help('fft').
   因为 RunMat 0.6.2 内核**没有** `help` 内置函数，直接调用会触发内核深递归栈溢出
 
 主题文档表当前覆盖：`fft` / `plot` / `eig` / `inv` / `det` / `magic` / `linspace` / `fprintf` / `strcat`
-（共 10 个，含未知主题的兜底提示）。新增内置函数文档需同步 `crates/tl-interpreter/src/lib.rs`。
+（共 **9** 个主题，另有 1 条"未知主题"兜底提示，故不是 10 个主题；判据＝`crates/tl-interpreter/src/lib.rs:36-62` 的匹配臂计数，与 `docs/facts.md` 的 `help 主题 9` 同口径）。新增内置函数文档需同步 `crates/tl-interpreter/src/lib.rs`。
 
 ### `vars`
 

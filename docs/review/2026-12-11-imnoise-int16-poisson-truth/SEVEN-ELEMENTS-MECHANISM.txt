@@ -1,0 +1,37 @@
+# SEVEN-ELEMENTS — 2026-12-11 int16+poisson 机制反解（第 2 步）
+# BASE = F:\软件开发\TensorLab\
+# 读数时刻 N/A（各件 mtime 见下）；采样时刻 = 2026-12-11T05:20:40+08:00（PowerShell 5.1 现采）
+# 列：bytes | SHA256（大写，原始字节）| LF | CR | BARE_LF | BOM | mtime(o)
+# 恒等式检查：LONE_CR = CR - (LF - BARE_LF)；每个文件均须 LONE_CR = 0
+# 说明：.m/.md 由 write_file 写入（UTF-8 无 BOM，LF-only）；.tmp\*.stdout.txt 由 PowerShell Set-Content -Encoding ASCII 写入（CRLF），属证据原始形态，不归一化。
+
+docs\review\2026-12-11-imnoise-int16-poisson-truth\t5_mechanism_facts.m
+ bytes=2157 | sha=FD460D451AD0CA7BD8A9B3492EBB76228C5FFF73EB00FAF0BDB83FAA45AC0899 | LF=52 | CR=0 | BARE_LF=52 | BOM=False | mtime=2026-12-11T05:15:50.7668362+08:00
+ LONE_CR = 0 - (52-52) = 0
+
+docs\review\2026-12-11-imnoise-int16-poisson-truth\predict_int16_poisson.m
+ bytes=2400 | sha=7A7DB581B1F1D65630B6A1B712C19C4AD38D2796D7919D0B3AC1976E939DD41B | LF=48 | CR=0 | BARE_LF=48 | BOM=False | mtime=2026-12-11T05:17:11.4134077+08:00
+ LONE_CR = 0 - (48-48) = 0
+
+docs\review\2026-12-11-imnoise-int16-poisson-truth\MECHANISM-PREREGISTRATION-R1.md
+ bytes=5410 | sha=D20601A880D750427BA714EAAE6A69AC03F31A87C36E644409A1D15FFE579362 | LF=65 | CR=0 | BARE_LF=65 | BOM=False | mtime=2026-12-11T05:17:38.7639552+08:00
+ LONE_CR = 0 - (65-65) = 0
+
+docs\review\2026-12-11-imnoise-int16-poisson-truth\t6_validate.m
+ bytes=2763 | sha=BDF8C5AFC851C7169041B7C5D6F776C9375D7133978F8A5046CAA1002DFAF66A | LF=57 | CR=0 | BARE_LF=57 | BOM=False | mtime=2026-12-11T05:18:17.9236437+08:00
+ LONE_CR = 0 - (57-57) = 0
+
+.tmp\t5_mechanism_facts.stdout.txt
+ bytes=2024 | sha=7A6AAEA4AFA1B6B8BDE7BDB69351FFEF6EDDDD743D7BFC8E68311796FE6746F6 | LF=36 | CR=36 | BARE_LF=0 | BOM=False | mtime=2026-12-11T05:16:38.8727795+08:00
+ LONE_CR = 36 - (36-0) = 0
+
+.tmp\t6_validate.stdout.txt
+ bytes=5409 | sha=C9EF0758CBBD563BD59DA0FD3335B365FC546675FF44F50F96EE4AA8871CA1D5 | LF=50 | CR=50 | BARE_LF=0 | BOM=False | mtime=2026-12-11T05:18:37.7735766+08:00
+ LONE_CR = 50 - (50-0) = 0
+
+docs\review\2026-12-11-imnoise-int16-poisson-truth\INT16-POISSON-MECHANISM-R1.md
+ bytes=8343 | sha=F3540DAF272C2E2A002EA7B6FC1F1C98D2FFEACF5A5AA437DAB5921422448413 | LF=115 | CR=0 | BARE_LF=115 | BOM=False | mtime=2026-12-11T05:20:26.0003968+08:00
+ LONE_CR = 0 - (115-115) = 0
+
+# 本次未改动任何既有文件；未碰 toolbox\、tests\、docs\gaps.md。
+# 上游既有件（只读引用，未改）：imnoise.m（5,627 B / 0BF2557D…BCE36FE）、.tmp\d3_dist\ml\s4_extra.m、docs\review\2026-12-10-imnoise-distribution-family\DIST-TRUTH.md:98。

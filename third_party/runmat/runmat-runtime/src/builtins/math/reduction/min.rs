@@ -477,6 +477,27 @@ impl MinEvaluation {
     }
 }
 
+/// RunMat-only extension: absorb a lone `char` argument through the shared
+/// char entry so `min('abc')` yields the R2026a value (double 99 for max,
+/// 97 for min). Scope guards: extension gate open AND no extra arguments, so
+/// every gate-closed and every multi-argument form keeps its historical
+/// error message and identifier verbatim.
+fn absorb_single_char_argument(
+    name: &'static str,
+    value: Value,
+    rest: &[Value],
+) -> BuiltinResult<Value> {
+    if !rest.is_empty() || !crate::compatibility::runmat_extensions_enabled() {
+        return Ok(value);
+    }
+    if !matches!(&value, Value::CharArray(_)) {
+        return Ok(value);
+    }
+    let tensor = crate::builtins::common::tensor::value_into_tensor_for(name, value)
+        .map_err(min_invalid_input)?;
+    Ok(Value::Tensor(tensor))
+}
+
 #[runtime_builtin(
     name = "min",
     category = "math/reduction",
@@ -489,6 +510,7 @@ impl MinEvaluation {
     builtin_path = "crate::builtins::math::reduction::min"
 )]
 pub(crate) async fn min_builtin(value: Value, rest: Vec<Value>) -> BuiltinResult<Value> {
+    let value = absorb_single_char_argument("min", value, &rest)?;
     if let Some(eval) = crate::builtins::table::categorical_min_evaluate(&value, &rest).await {
         return crate::builtins::table::categorical_extrema_to_value(eval?);
     }

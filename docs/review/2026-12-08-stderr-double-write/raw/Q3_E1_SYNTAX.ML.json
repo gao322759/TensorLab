@@ -1,0 +1,45 @@
+{
+  "probe_id": "Q3_E1_SYNTAX",
+  "side": "ML",
+  "label": "matlab-R2026a",
+  "bin_path": "D:\\Program Files\\MATLAB\\R2026a\\bin\\win64\\MATLAB.exe",
+  "cmd_argv": [
+    "-batch",
+    "run('q3_e1_syntax.m')"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\probes",
+  "exit_code": 1,
+  "signal": null,
+  "elapsed_ms": 11504,
+  "stdout": {
+    "bytes": 0,
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "lf": 0,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "",
+    "visibleLatin1": "",
+    "utf8Valid": true,
+    "visibleUtf8": "",
+    "first16Hex": "",
+    "last16Hex": ""
+  },
+  "stderr": {
+    "bytes": 273,
+    "sha256": "036DB75CADA5EF51F791D8C980699E6F1EA8B75D97EAB54F5BDBF0B095CA778F",
+    "lf": 7,
+    "crlf": 7,
+    "endsLF": true,
+    "hex": "7B08E99499E8AFAF3A20E69687E4BBB63A20463A5CE8BDAFE4BBB6E5BC80E58F915C54656E736F724C61625C646F63735C7265766965775C323032362D31322D30382D7374646572722D646F75626C652D77726974655C70726F6265735C71335F65315F73796E7461782E6D20E8A18C3A203220E588973A20310D0AE8AFADE58FA5E4B88DE5AE8CE695B4E68896E4B8BAE7A9BAE380820D0A0D0AE587BAE994992072756E2028E7ACAC2031303020E8A18C290D0A6576616C696E282763616C6C6572272C20737472636174287363726970745374656D2C20273B2729293B0D0A5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E0D0A7D08200D0A",
+    "visibleLatin1": "{\\x08éè¯¯: æä»¶: F:\\è½¯ä»¶å¼å\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\probes\\q3_e1_syntax.m è¡: 2 å: 1\\r\\nè¯­å¥ä¸å®æ´æä¸ºç©ºã\\r\\n\\r\\nåºé run (ç¬¬ 100 è¡)\\r\\nevalin('caller', strcat(scriptStem, ';'));\\r\\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\r\\n}\\x08 \\r\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "{\\x08错误: 文件: F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\probes\\q3_e1_syntax.m 行: 2 列: 1\\r\\n语句不完整或为空。\\r\\n\\r\\n出错 run (第 100 行)\\r\\nevalin('caller', strcat(scriptStem, ';'));\\r\\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\r\\n}\\x08 \\r\\n",
+    "first16Hex": "7B08E99499E8AFAF3A20E69687E4BBB6",
+    "last16Hex": "5E5E5E5E5E5E5E5E5E0D0A7D08200D0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\Q3_E1_SYNTAX.ML.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\Q3_E1_SYNTAX.ML.err.bin"
+  },
+  "judgement": null
+}

@@ -1,0 +1,2 @@
+Error (line 1): ishermitian: invalid input: unsupported input type CharArray(CharArray { data: ['a'], shape: [1, 1], rows: 1, cols: 1 }); expected numeric or logical matrix
+[VM 23.0 ms]

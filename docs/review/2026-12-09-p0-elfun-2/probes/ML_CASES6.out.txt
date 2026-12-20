@@ -1,0 +1,6 @@
+c_atand RE=[0 -90 31.472923730945382 90 -31.472923730945382] IM=[0 0 0 0 0]
+c_cotd RE=[1 -1 -1 -1] IM=[0 0 0 0]
+c_coth RE=[1 -1 1 1] IM=[0 0 0 0]
+c_cscd RE=[-1 1 -1 1] IM=[0 0 0 0]
+c_reallog ERRID=MATLAB:validators:mustBeReal MSG=位置 1 处的参数无效。 值必须为实数。
+c_realpow ERRID=MATLAB:validators:mustBeReal MSG=位置 1 处的参数无效。 值必须为实数。

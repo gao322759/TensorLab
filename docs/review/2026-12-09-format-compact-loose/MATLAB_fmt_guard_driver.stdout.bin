@@ -1,0 +1,12 @@
+===BEGIN y01_compact_then_long===
+ans =
+   3.141592653589793
+===END y01_compact_then_long===
+===BEGIN y02_loose_then_short===
+
+ans =
+
+    3.1416
+
+===END y02_loose_then_short===
+===DRIVER_DONE===

@@ -1,0 +1,4 @@
+M6_START
+M6_ID RunMat:NotEnoughInputs
+M6_MSG Not enough input arguments.
+M6_END

@@ -1,0 +1,16 @@
+Error (line 1): Inner matrix dimensions must agree: 1x2 * 1x2
+[VM 22.0 ms]
+[VM 21.0 ms]
+[VM 22.0 ms]
+Error: undefined variable 'c3'
+[VM 0.4 ms]
+[VM 20.0 ms]
+[VM 18.0 ms]
+Error (line 1): Inner matrix dimensions must agree: 1x2 * 1x2
+[VM 20.0 ms]
+Error (line 1): Inner matrix dimensions must agree: 1x2 * 1x2
+[VM 21.0 ms]
+[VM 19.0 ms]
+Error: undefined variable 'q3'
+[VM 0.4 ms]
+Error: 5 REPL line(s) failed in a non-interactive session (stdin is not a terminal); exiting 1

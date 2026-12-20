@@ -1,0 +1,47 @@
+{
+  "probe_id": "P5B_ADD2",
+  "side": "TL",
+  "label": "v2final-C6BAF980",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-v2final-C6BAF980-20261208-220605.exe",
+  "cmd_argv": [
+    "run",
+    "docs\\review\\2026-12-08-rerun-10fail-triage\\probes\\p5_addpref_state.m",
+    "--timeout-ms",
+    "60000"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab",
+  "exit_code": 0,
+  "signal": null,
+  "elapsed_ms": 421,
+  "stdout": {
+    "bytes": 18,
+    "sha256": "7FC7388BDC94C1EFEE51302A798A9815D0C8FE6A3E70D1B1161CEF28B4F6203E",
+    "lf": 1,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "41444420763D3432206973707265663D310A",
+    "visibleLatin1": "ADD v=42 ispref=1\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "ADD v=42 ispref=1\\n",
+    "first16Hex": "41444420763D3432206973707265663D",
+    "last16Hex": "4420763D3432206973707265663D310A"
+  },
+  "stderr": {
+    "bytes": 13,
+    "sha256": "1E39F1759CF00AEBBCB7A426D5C687975D146BEDC683CAC0FDF88A9B6F9BF257",
+    "lf": 1,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "5B564D2038332E30206D735D0A",
+    "visibleLatin1": "[VM 83.0 ms]\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "[VM 83.0 ms]\\n",
+    "first16Hex": "5B564D2038332E30206D735D0A",
+    "last16Hex": "5B564D2038332E30206D735D0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-rerun-10fail-triage\\raw\\P5B_ADD2.TL.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-rerun-10fail-triage\\raw\\P5B_ADD2.TL.err.bin"
+  },
+  "judgement": null
+}

@@ -299,16 +299,23 @@
       "normal": [
         "J=imnoise(A,'gaussian',0,0.01);",
         "J=imnoise(A,'salt & pepper',0.05);",
-        "J=imnoise(A,'speckle',0.1);"
+        "J=imnoise(A,'speckle',0.1);",
+        "J=imnoise(A,'poisson');",
+        "B=int16([1 2 3;4 5 6;7 8 9]); J=imnoise(B,'poisson');"
       ],
       "boundary": [
         "J=imnoise(A,'salt & pepper',0);",
-        "J=imnoise(A,'salt & pepper',1);"
+        "J=imnoise(A,'salt & pepper',1);",
+        "J=imnoise(A,'gaussian');",
+        "J=imnoise(A,'speckle',0);"
       ],
       "abnormal": [
         "J=imnoise(A,'bad');",
-        "J=imnoise([],'gaussian');"
-      ]
+        "J=imnoise([],'gaussian');",
+        "J=imnoise(A,'poisson',1);",
+        "J=imnoise(A,'salt & pepper',-0.1);"
+      ],
+      "note": "compare 为空：imnoise 为随机算子，本条目只验「可运行不报错」，数值不比对（格表层弱断言不可接受，数值比对走种子化专项）。int16+poisson：R2026a 存在静默错值，用户 2026-12-11 04:36 裁定 TL 须与 R2026a 一致（登记 gaps，不在本格断言）。"
     },
     {
       "name": "imopen",

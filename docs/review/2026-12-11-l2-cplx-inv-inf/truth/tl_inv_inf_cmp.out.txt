@@ -1,0 +1,34 @@
+PROBE=inv_inf_cmp
+MATLABVER=0.6.2
+SC_1p5 lo=0 hi=1073217536
+IN CMP-A1 fn=asin EXPR=asin(Inf*1i) inre=NaN inim=Inf ininvre=NaN inisreal=0
+OUT CMP-A1 re=NaN im=NaN invre=NaN isreal=0 class=double
+BITS CMP-A1 re_lo=0 re_hi=4294443008 im_lo=0 im_hi=4294443008
+IN CMP-A2 fn=asin EXPR=asin(-Inf*1i) inre=NaN inim=-Inf ininvre=NaN inisreal=0
+OUT CMP-A2 re=NaN im=NaN invre=NaN isreal=0 class=double
+BITS CMP-A2 re_lo=0 re_hi=4294443008 im_lo=0 im_hi=4294443008
+IN CMP-A3 fn=asin EXPR=asin(Inf+Inf*1i) inre=NaN inim=Inf ininvre=NaN inisreal=0
+OUT CMP-A3 re=NaN im=NaN invre=NaN isreal=0 class=double
+BITS CMP-A3 re_lo=0 re_hi=4294443008 im_lo=0 im_hi=4294443008
+IN CMP-A4 fn=asin EXPR=asin((Inf*1i)*1i) inre=NaN inim=NaN ininvre=NaN inisreal=0
+OUT CMP-A4 re=NaN im=NaN invre=NaN isreal=0 class=double
+BITS CMP-A4 re_lo=0 re_hi=4294443008 im_lo=0 im_hi=4294443008
+IN CMP-A5 fn=asin EXPR=asin(NaN*1i) inre=NaN inim=NaN ininvre=NaN inisreal=0
+OUT CMP-A5 re=NaN im=NaN invre=NaN isreal=0 class=double
+BITS CMP-A5 re_lo=0 re_hi=2146959360 im_lo=0 im_hi=2146959360
+IN CMP-B1 fn=atanh EXPR=atanh(Inf*1i) inre=NaN inim=Inf ininvre=NaN inisreal=0
+OUT CMP-B1 re=NaN im=NaN invre=NaN isreal=0 class=double
+BITS CMP-B1 re_lo=0 re_hi=4294443008 im_lo=0 im_hi=4294443008
+IN CMP-B2 fn=atanh EXPR=atanh(-Inf*1i) inre=NaN inim=-Inf ininvre=NaN inisreal=0
+OUT CMP-B2 re=NaN im=NaN invre=NaN isreal=0 class=double
+BITS CMP-B2 re_lo=0 re_hi=4294443008 im_lo=0 im_hi=4294443008
+IN CMP-B3 fn=atanh EXPR=atanh(Inf+Inf*1i) inre=NaN inim=Inf ininvre=NaN inisreal=0
+OUT CMP-B3 re=NaN im=NaN invre=NaN isreal=0 class=double
+BITS CMP-B3 re_lo=0 re_hi=4294443008 im_lo=0 im_hi=4294443008
+IN CMP-B4 fn=atanh EXPR=atanh((Inf*1i)*1i) inre=NaN inim=NaN ininvre=NaN inisreal=0
+OUT CMP-B4 re=NaN im=NaN invre=NaN isreal=0 class=double
+BITS CMP-B4 re_lo=0 re_hi=4294443008 im_lo=0 im_hi=4294443008
+IN CMP-B5 fn=atanh EXPR=atanh(NaN*1i) inre=NaN inim=NaN ininvre=NaN inisreal=0
+OUT CMP-B5 re=NaN im=NaN invre=NaN isreal=0 class=double
+BITS CMP-B5 re_lo=0 re_hi=2146959360 im_lo=0 im_hi=2146959360
+PROBE_END=inv_inf_cmp

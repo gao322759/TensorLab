@@ -1,0 +1,4 @@
+corr_char|ID=RunMat:corr:InvalidArgument|MSG=corr: corr: unsupported input type char; expected numeric or logical values
+outliers_char|ID=RunMat:UndefinedFunction|MSG=Undefined function: outliers
+histcounts_char|ID=histcounts|MSG=unsupported input type char; expected numeric or logical values
+sub2ind_char|ID=RunMat:sub2ind:InvalidInput|MSG=The number of subscripts supplied must equal the number of dimensions in the size vector.

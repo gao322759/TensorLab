@@ -1,0 +1,8 @@
+WARNEDGE begin
+X1 error-all returned
+X1b ERR id=[r12:xa]
+X2 state=[error]
+X2 state=[off]
+X2 state=[off]
+X3 restored
+WARNEDGE done

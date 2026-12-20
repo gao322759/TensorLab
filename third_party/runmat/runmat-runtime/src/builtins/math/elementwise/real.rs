@@ -13,6 +13,7 @@ use crate::builtins::common::spec::{
     ResidencyPolicy, ScalarType, ShapeRequirements,
 };
 use crate::builtins::common::{gpu_helpers, tensor};
+use crate::builtins::introspection::class::class_name_for_value;
 use crate::builtins::math::type_resolvers::numeric_unary_type;
 use crate::{build_runtime_error, BuiltinResult, RuntimeError};
 use runmat_builtins::{
@@ -160,8 +161,8 @@ async fn real_builtin(value: Value) -> BuiltinResult<Value> {
         other => Err(builtin_error_with_detail(
             &REAL_ERROR_INVALID_INPUT,
             format!(
-                "unsupported input type {:?}; expected numeric, logical, or char input",
-                other
+                "unsupported input type {}; expected numeric, logical, or char input",
+                class_name_for_value(&other)
             ),
         )),
     }

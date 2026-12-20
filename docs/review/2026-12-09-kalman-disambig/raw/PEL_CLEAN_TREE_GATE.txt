@@ -1,0 +1,7 @@
+﻿GATE_CAPTURE_UTC_LOCAL=2026-12-09 03:21:18.308
+CARGO_RUSTC_LINK_ALIVE=0
+runner_vm_interpreter bytes=92170 sha256=22C529FBBDF8B614EAE429E97196881DB5C4BE32035406890EAB07F213119C6A mtime=2026-12-09 03:05:17.652
+runner_runtime_analysis bytes=491400 (synonym, NOT the gate object)
+GREP K13_DUMP => hit_files=0
+GREP K13DUMP => hit_files=0
+GREP k13_ => hit_files=0

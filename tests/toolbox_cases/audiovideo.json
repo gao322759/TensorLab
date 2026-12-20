@@ -1,0 +1,180 @@
+{
+  "category": "audiovideo",
+  "functions": [
+    {
+      "name": "audiowrite",
+      "compare": [
+        "y",
+        "fs"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "f=[tempname() '.wav']; audiowrite(f,[0;0.25;-0.25;0.5],8000); [v,s]=audioread(f); y=v(:); fs=[s 0];",
+        "f=[tempname() '.wav']; audiowrite(f,[0 0.5;0.25 -0.25],16000); [v,s]=audioread(f); y=v(:); fs=[s 0];",
+        "f=[tempname() '.wav']; audiowrite(f,[0.25;-0.5],44100,'BitsPerSample',24); [v,s]=audioread(f); y=v(:); fs=[s 0];"
+      ],
+      "boundary": [
+        "f=[tempname() '.wav']; audiowrite(f,[0.125;0.25],8000); [v,s]=audioread(f); y=v(:); fs=[s 0];",
+        "f=[tempname() '.wav']; audiowrite(f,zeros(3,1),8000); [v,s]=audioread(f); y=v(:); fs=[s 0];"
+      ],
+      "abnormal": [
+        "f=[tempname() '.wav']; audiowrite(f,0.5,0); y=[0 0]; fs=[0 0];",
+        "f=[tempname() '.wav']; audiowrite(f,0.5,8000,'BitsPerSample',7); y=[0 0]; fs=[0 0];"
+      ],
+      "note": "内核内置：纯 Rust 写 8/16/24/32-bit PCM WAV（RIFF/fmt/data），配合 audioread 做写-读回比较。用例只用二进制可精确表示的采样值（0、±0.25、±0.5、0.125），避免 MATLAB 量化舍入细节（×32767 vs ×32768）造成假差异。Title/Comment/Artist INFO 块、FLAC/MP3/OGG 写入为 gap。"
+    },
+    {
+      "name": "mu2lin",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=mu2lin([0 1 127 128 255]);",
+        "y=mu2lin([32 64 96 160 192 224]);",
+        "y=mu2lin([8 24 40 56 72 88 104 120]);"
+      ],
+      "boundary": [
+        "y=mu2lin([0 255]);",
+        "v=mu2lin(64); y=[v 0];"
+      ],
+      "abnormal": [
+        "y=mu2lin({1});",
+        "y=mu2lin([1 2],3);"
+      ],
+      "note": "ITU-T G.711 mu-law 解码：~mu 后取符号/指数/尾数，幅值 ((mant<<3)+132)<<exp 再 -132，除以 32768（满量程 32124/32768≈0.9803）。MATLAB R2026a 实测：输入须为 double（uint8 报 mixedClasses、cell 报 mustBeNumericCharOrLogical）；本实现接受任意数值数组（含 uint8，超集），要求 0..255 整数值。"
+    },
+    {
+      "name": "lin2mu",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=double(lin2mu([0 0.25 -0.25 0.5]));",
+        "y=double(lin2mu([-1 1]));",
+        "y=double(lin2mu([0.001 -0.001 0.9 -0.9]));"
+      ],
+      "boundary": [
+        "v=double(lin2mu(0)); y=[v 0];",
+        "v=double(lin2mu(-0.5)); y=[v 0];"
+      ],
+      "abnormal": [
+        "y=lin2mu({1});",
+        "y=double(lin2mu([0.5],[0.5]));"
+      ],
+      "note": "G.711 mu-law 编码：y 钳制到 [-1,1]、乘 32768 取整、限幅 32635、加偏置 132 后按指数/尾数取反码。MATLAB R2026a 实测 lin2mu 返回 double（-1→0、-0.5→15、0→255、0.25→159、0.5→143、0.9→131、1→128，与实现逐值一致）；uint8 输入报 mixedClasses、cell 报 mustBeNumericCharOrLogical。用例取量化台阶中部，使 ×32767/×32768 差 1 不影响码字。"
+    },
+    {
+      "name": "mmfileinfo",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "f=[tempname() '.wav']; audiowrite(f,[0.25 -0.5;0 0.5],8000); i=mmfileinfo(f); a=i.Audio; y=[round(i.Duration*1e6) a.NumberOfChannels];",
+        "f=[tempname() '.wav']; audiowrite(f,(1:8)',8000); i=mmfileinfo(f); a=i.Audio; y=[round(i.Duration*1e6) a.NumberOfChannels];",
+        "f=[tempname() '.wav']; audiowrite(f,zeros(4,2),16000); i=mmfileinfo(f); a=i.Audio; y=[round(i.Duration*1e6) a.NumberOfChannels];"
+      ],
+      "boundary": [
+        "f=[tempname() '.wav']; audiowrite(f,0.125,8000); i=mmfileinfo(f); a=i.Audio; y=[round(i.Duration*1e6) a.NumberOfChannels];",
+        "f=[tempname() '.wav']; audiowrite(f,ones(3,2),22050); i=mmfileinfo(f); a=i.Audio; y=[round(i.Duration*1e6) a.NumberOfChannels];"
+      ],
+      "abnormal": [
+        "y=mmfileinfo(tempname());",
+        "y=mmfileinfo();"
+      ],
+      "note": "MATLAB R2026a 实测：返回 struct 字段 Filename(仅文件名)/Path/Duration/Audio/Video；WAV 的 Audio 只有 Format(='PCM') 与 NumberOfChannels 两个字段（没有 TotalSamples/SampleRate）；Video 有 Format/Height/Width。**MATLAB 的 Duration 只保留约 6 位有效数字**（3/22050 → 0.0001361，非全精度 0.000136054…），因此用例比较 `round(Duration*1e6)`（微秒整数）与声道数，避免其内部截断造成假差异。"
+    },
+    {
+      "name": "sound",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=[1 2]; z=sin(2*pi*440*(0:100)/8000); sound(z,8000); y=a;",
+        "a=[3 4]; z=sin(2*pi*220*(0:50)/8000); sound(z); y=a;"
+      ],
+      "boundary": [
+        "a=[5 6]; sound(zeros(1,10),44100); y=a;",
+        "a=[7 8]; sound([-1 -0.5 0 0.5 1],8000); y=a;"
+      ],
+      "abnormal": [
+        "y=sound([1 2]);",
+        "sound();"
+      ],
+      "note": "m 层 toolbox/audiovideo_sound/sound.m：无输出、播放为 no-op（R2026a 在本机无声卡环境下 sound 静默返回）；请求输出时报 TooManyOutputs、零参报 minrhs。"
+    },
+    {
+      "name": "soundsc",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=[1 2]; z=sin(2*pi*440*(0:100)/8000); soundsc(z,8000); y=a;",
+        "a=[3 4]; soundsc([0.5 -0.5]); y=a;"
+      ],
+      "boundary": [
+        "a=[5 6]; soundsc(1); y=a;",
+        "a=[7 8]; soundsc(zeros(1,10),44100); y=a;"
+      ],
+      "abnormal": [
+        "y=soundsc([1 2]);",
+        "soundsc();"
+      ],
+      "note": "m 层 toolbox/audiovideo_soundsc/soundsc.m：无输出、no-op；R2026a 本机 soundsc 静默返回（含标量输入）；请求输出报 TooManyOutputs、零参报 minrhs。"
+    },
+    {
+      "name": "aviinfo",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "f='tests/fixtures/sample_truecolor.avi'; if ~isfile(f); f='../../tests/fixtures/sample_truecolor.avi'; end; i=aviinfo(f); y=[i.FileSize i.NumFrames i.FramesPerSecond i.Width i.Height i.Quality i.NumColormapEntries double(strcmp(i.ImageType,'truecolor')) double(strcmp(i.VideoCompression,'none'))];",
+        "f='tests/fixtures/sample_gray.avi'; if ~isfile(f); f='../../tests/fixtures/sample_gray.avi'; end; i=aviinfo(f); y=[i.NumFrames i.FramesPerSecond i.Width i.Height i.NumColormapEntries double(strcmp(i.ImageType,'indexed')) double(strcmp(i.VideoCompression,'none'))];",
+        "f='tests/fixtures/sample_mjpeg.avi'; if ~isfile(f); f='../../tests/fixtures/sample_mjpeg.avi'; end; i=aviinfo(f); y=[i.NumFrames i.FramesPerSecond i.Width i.Height double(strcmp(i.ImageType,'truecolor')) double(strcmp(i.VideoCompression,'MJPG'))];"
+      ],
+      "boundary": [
+        "f='tests/fixtures/sample_truecolor.avi'; if ~isfile(f); f='../../tests/fixtures/sample_truecolor.avi'; end; i=aviinfo(string(f)); y=[i.NumFrames i.Width i.Height];",
+        "f='tests/fixtures/sample_gray.avi'; if ~isfile(f); f='../../tests/fixtures/sample_gray.avi'; end; i=aviinfo(f); y=[i.FileSize 66248];"
+      ],
+      "abnormal": [
+        "y=aviinfo('tests/fixtures/missing_avi.avi');",
+        "y=aviinfo();"
+      ],
+      "note": "内核 builtin（`runmat-runtime/io/avi.rs`）：解析 RIFF/AVI 的 avih + 视频 strh/strf，返回 11 字段 struct（Filename/FileSize/FileModDate/NumFrames/FramesPerSecond/Width/Height/ImageType/VideoCompression/Quality/NumColormapEntries）。夹具 `tests/fixtures/*.avi` 由 R2026a VideoWriter 生成（3 帧 48×32 truecolor、2 帧 14×10 索引 AVI、2 帧 24×16 MJPEG）。MATLAB 侧 `run()` 的 cwd 是脚本目录，故用例带 `../../tests/fixtures` 回退。FileModDate 为本地化日期字符串，不参与比较。gap：OpenDML 扩展索引、音频流元数据。"
+    },
+    {
+      "name": "avifinfo",
+      "compare": [
+        "y"
+      ],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "f='tests/fixtures/sample_truecolor.avi'; if ~isfile(f); f='../../tests/fixtures/sample_truecolor.avi'; end; c=avifinfo(f); y=[double(c) 0];",
+        "f='tests/fixtures/sample_gray.avi'; if ~isfile(f); f='../../tests/fixtures/sample_gray.avi'; end; c=avifinfo(f); y=[double(c) 0];",
+        "f='tests/fixtures/sample_mjpeg.avi'; if ~isfile(f); f='../../tests/fixtures/sample_mjpeg.avi'; end; c=avifinfo(string(f)); y=[double(c) 0];"
+      ],
+      "boundary": [
+        "f='tests/fixtures/sample_truecolor.avi'; if ~isfile(f); f='../../tests/fixtures/sample_truecolor.avi'; end; c=avifinfo(f); y=[size(c,1) size(c,2) numel(c)];",
+        "tf=[tempname() '.txt']; fid=fopen(tf,'w'); fprintf(fid,'hello'); fclose(fid); c=avifinfo(tf); y=[double(numel(c)>0) 0];"
+      ],
+      "abnormal": [
+        "y=avifinfo();",
+        "f='tests/fixtures/sample_truecolor.avi'; if ~isfile(f); f='../../tests/fixtures/sample_truecolor.avi'; end; y=avifinfo(f,2);"
+      ],
+      "note": "内核 builtin（与 aviinfo 同文件）：R2026a 对任何 AVI 文件返回 char 1×8 的 'AVI-File'（[65 86 73 45 70 105 108 101]）；非 AVI 文件返回诊断 char（MATLAB 返回本地化的 `'RIFF' 未按预期显示。`，故用例只比较「返回非空」，不比较文本）；>1 输入报 MATLAB:TooManyInputs。"
+    }
+  ]
+}

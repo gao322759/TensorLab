@@ -1,0 +1,45 @@
+{
+  "probe_id": "S0",
+  "side": "TL",
+  "label": "parity-refresh-016b",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-verbatim-016b163e-20261208-065504.exe",
+  "cmd_argv": [
+    "run",
+    "docs\\review\\2026-12-08-parity-refresh\\probes\\S0.m"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab",
+  "exit_code": 0,
+  "signal": null,
+  "elapsed_ms": 6712,
+  "stdout": {
+    "bytes": 456,
+    "sha256": "86031686CAF6921931B7B7DF9D9CF11F14BAF28ED91429B9B7EC33A3403ABA2D",
+    "lf": 8,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "53300973717274097374723266756E6309434155474854096578706563746564203120617267732C20676F7420300A5330097371727409666576616C09434155474854096578706563746564203120617267732C20676F7420300A533009696E6E65724E616D65737061636573097374723266756E630943415547485409556E646566696E65642066756E6374696F6E3A20696E6E65724E616D657370616365730A533009696E6E65724E616D6573706163657309666576616C0943415547485409556E646566696E65642066756E6374696F6E3A20696E6E65724E616D657370616365730A53300961646450617468097374723266756E630943415547485409556E646566696E65642066756E6374696F6E3A20616464506174680A5330096164645061746809666576616C0943415547485409556E646566696E65642066756E6374696F6E3A20616464506174680A5330097061727469636C65737761726D097374723266756E6309434155474854094E6F7420656E6F75676820696E70757420617267756D656E74732E0A5330097061727469636C65737761726D09666576616C09434155474854094E6F7420656E6F75676820696E70757420617267756D656E74732E0A",
+    "visibleLatin1": "S0\\tsqrt\\tstr2func\\tCAUGHT\\texpected 1 args, got 0\\nS0\\tsqrt\\tfeval\\tCAUGHT\\texpected 1 args, got 0\\nS0\\tinnerNamespaces\\tstr2func\\tCAUGHT\\tUndefined function: innerNamespaces\\nS0\\tinnerNamespaces\\tfeval\\tCAUGHT\\tUndefined function: innerNamespaces\\nS0\\taddPath\\tstr2func\\tCAUGHT\\tUndefined function: addPath\\nS0\\taddPath\\tfeval\\tCAUGHT\\tUndefined function: addPath\\nS0\\tparticleswarm\\tstr2func\\tCAUGHT\\tNot enough input arguments.\\nS0\\tparticleswarm\\tfeval\\tCAUGHT\\tNot enough input arguments.\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "S0\\tsqrt\\tstr2func\\tCAUGHT\\texpected 1 args, got 0\\nS0\\tsqrt\\tfeval\\tCAUGHT\\texpected 1 args, got 0\\nS0\\tinnerNamespaces\\tstr2func\\tCAUGHT\\tUndefined function: innerNamespaces\\nS0\\tinnerNamespaces\\tfeval\\tCAUGHT\\tUndefined function: innerNamespaces\\nS0\\taddPath\\tstr2func\\tCAUGHT\\tUndefined function: addPath\\nS0\\taddPath\\tfeval\\tCAUGHT\\tUndefined function: addPath\\nS0\\tparticleswarm\\tstr2func\\tCAUGHT\\tNot enough input arguments.\\nS0\\tparticleswarm\\tfeval\\tCAUGHT\\tNot enough input arguments.\\n",
+    "first16Hex": "53300973717274097374723266756E63",
+    "last16Hex": "6E70757420617267756D656E74732E0A"
+  },
+  "stderr": {
+    "bytes": 15,
+    "sha256": "9F44FFFE687B4D9016653843A0D63FCE572B6CF563AF7AB1E70C82982353F8CA",
+    "lf": 1,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "5B564D20313131382E30206D735D0A",
+    "visibleLatin1": "[VM 1118.0 ms]\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "[VM 1118.0 ms]\\n",
+    "first16Hex": "5B564D20313131382E30206D735D0A",
+    "last16Hex": "5B564D20313131382E30206D735D0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-parity-refresh\\raw\\S0.TL.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-parity-refresh\\raw\\S0.TL.err.bin"
+  },
+  "judgement": null
+}

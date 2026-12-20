@@ -1,0 +1,5 @@
+LSQ x=1.7499999999999993,1.7500000000000007 resnorm=17.5 ef=1
+LSQ alt1 x=1.75,1.75 resnorm=17.5
+LSQ alt2 x=3.5,0 resnorm=17.5
+LSQ col_equal=1 colmaxabs_diff=0
+LSQ rank_manual=1 sum_x=3.5

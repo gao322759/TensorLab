@@ -1,0 +1,5 @@
+KIND|report-warnings-set
+SOURCE|stderr lines matching ^Warning: 
+COUNT|2
+CELL|1|display-msg-one
+CELL|2|promoted-msg-three

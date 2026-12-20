@@ -1,0 +1,37 @@
+family	case	scenario	expect	verdict	consistency	metric
+zp2ss	R1	real TL vs real ML (6-point H)	PASS	PASS	OK	maxAbs=7.994e-15 maxRel=1.199e-15 (tol=1.0e-8, pass=abs<=tol || rel<=tol)
+zp2ss	R1	mutant TL: A(1,1)+=1e-6	FAIL	FAIL	OK	maxAbs=7.222e-5 maxRel=1.083e-5 (tol=1.0e-8, pass=abs<=tol || rel<=tol)
+zp2ss	R1	same mutant under 2-point ruler (s=0.7,2.3)	FAIL	FAIL	OK	maxAbs=1.461e-8 maxRel=1.461e-8 (tol=1.0e-8, pass=abs<=tol || rel<=tol)
+zp2ss	R2	real TL vs real ML (6-point H)	PASS	PASS	OK	maxAbs=6.883e-15 maxRel=3.691e-15 (tol=1.0e-8, pass=abs<=tol || rel<=tol)
+zp2ss	R2	mutant TL: A(1,1)+=1e-6	FAIL	FAIL	OK	maxAbs=5.642e-6 maxRel=2.708e-6 (tol=1.0e-8, pass=abs<=tol || rel<=tol)
+zp2ss	R2	same mutant under 2-point ruler (s=0.7,2.3)	FAIL	FAIL	OK	maxAbs=6.645e-8 maxRel=6.645e-8 (tol=1.0e-8, pass=abs<=tol || rel<=tol)
+zp2ss	R3	real TL vs real ML (6-point H)	PASS	PASS	OK	maxAbs=3.908e-14 maxRel=2.280e-14 (tol=1.0e-8, pass=abs<=tol || rel<=tol)
+zp2ss	R3	mutant TL: A(1,1)+=1e-6	FAIL	FAIL	OK	maxAbs=3.316e-6 maxRel=1.935e-6 (tol=1.0e-8, pass=abs<=tol || rel<=tol)
+zp2ss	R3	same mutant under 2-point ruler (s=0.7,2.3)	FAIL	FAIL	OK	maxAbs=3.961e-8 maxRel=3.961e-8 (tol=1.0e-8, pass=abs<=tol || rel<=tol)
+zp2ss	R5	real TL vs real ML (6-point H)	PASS	PASS	OK	maxAbs=6.217e-15 maxRel=6.217e-15 (tol=1.0e-8, pass=abs<=tol || rel<=tol)
+zp2ss	R5	mutant TL: A(1,1)+=1e-6	FAIL	FAIL	OK	maxAbs=5.718e-7 maxRel=5.718e-7 (tol=1.0e-8, pass=abs<=tol || rel<=tol)
+zp2ss	R5	same mutant under 2-point ruler (s=0.7,2.3)	FAIL	FAIL	OK	maxAbs=1.113e-8 maxRel=1.113e-8 (tol=1.0e-8, pass=abs<=tol || rel<=tol)
+lsqlin	L1	real TL resnorm vs real ML resnorm	PASS	PASS	OK	|d|=0.000e+0 rel=0.000e+0 (tol=1.0e-8)
+lsqlin	L1	non-unique alt (x=[1.75,1.75]) vs ML	PASS	PASS	OK	|d|=0.000e+0 rel=0.000e+0 (tol=1.0e-8)
+lsqlin	L1	non-unique alt (x=[3.5,0]) vs ML	PASS	PASS	OK	|d|=0.000e+0 rel=0.000e+0 (tol=1.0e-8)
+lsqlin	L1	mutant: x1+x2=3.52 (resnorm 17.5024)	FAIL	FAIL	OK	|d|=2.400e-3 rel=1.371e-4 (tol=1.0e-8)
+lsqlin	L1	mutant: x1+x2=3.5001 (below ruler resolution, within tol)	PASS	PASS	OK	|d|=6.000e-8 rel=3.429e-9 (tol=1.0e-8)
+lsqlin	L1	sensitivity: smallest |d(x1+x2)| that turns ruler red	INFO	INFO	OK	d(sum)*=1.708e-4 ; x itself may roam anywhere on x1+x2=3.5
+glmfit	G1	real eta/dev vs ML	PASS	PASS	OK	maxRelEta=7.772e-16 |dDev|=8.882e-16 devRel=3.284e-16
+glmfit	G1	mutant: eta*1.05	FAIL	FAIL	OK	maxRelEta=5.000e-2 |dDev|=8.882e-16 devRel=3.284e-16
+glmfit	G1	mutant: dev*1.05	FAIL	FAIL	OK	maxRelEta=7.772e-16 |dDev|=1.352e-1 devRel=5.000e-2
+glmfit	G3	real eta/dev vs ML	PASS	PASS	OK	maxRelEta=1.138e-13 |dDev|=2.109e-15 devRel=2.109e-15
+glmfit	G3	mutant: eta*1.05	FAIL	FAIL	OK	maxRelEta=5.000e-2 |dDev|=2.109e-15 devRel=2.109e-15
+glmfit	G3	mutant: dev*1.05	FAIL	FAIL	OK	maxRelEta=1.138e-13 |dDev|=5.687e-3 devRel=5.687e-3
+glmfit	G2	real eta/dev vs ML (separable)	PASS	PASS	OK	maxRelEta=1.838e-1 |dDev|=2.665e-15 devRel=2.665e-15 [SEP: dev-only]
+glmfit	G2	mutant: eta*1.05 (separable -> eta not identifiable)	INFO	INFO	OK	ruler has no teeth on b here BY CONSTRUCTION (MLE undefined); dev carries the verdict
+glmfit	G2	mutant: dev*1.05 (no-op: baseline dev=0 -> 0*1.05=0)	INFO	INFO	OK	relative mutation undefined when baseline dev=0; replaced by absolute +1e-6 below
+glmfit	G2	mutant: dev+1e-6 (absolute, separated case)	FAIL	FAIL	OK	maxRelEta=1.838e-1 |dDev|=1.000e-6 devRel=1.000e-6 [SEP: dev-only]
+glmfit	G5	real eta/dev vs ML (separable)	PASS	PASS	OK	maxRelEta=1.061e-1 |dDev|=1.332e-15 devRel=1.332e-15 [SEP: dev-only]
+glmfit	G5	mutant: eta*1.05 (separable -> eta not identifiable)	INFO	INFO	OK	ruler has no teeth on b here BY CONSTRUCTION (MLE undefined); dev carries the verdict
+glmfit	G5	mutant: dev*1.05 (no-op: baseline dev=0 -> 0*1.05=0)	INFO	INFO	OK	relative mutation undefined when baseline dev=0; replaced by absolute +1e-6 below
+glmfit	G5	mutant: dev+1e-6 (absolute, separated case)	FAIL	FAIL	OK	maxRelEta=1.061e-1 |dDev|=1.000e-6 devRel=1.000e-6 [SEP: dev-only]
+fmincon	F1	real TL fval vs real ML fval	PASS	PASS	OK	|d|=1.243e-6 rel=1.243e-6 (tol=1.0e-4)
+fmincon	F1	mutant: fval 1 -> 1.01	FAIL	FAIL	OK	|d|=9.999e-3 rel=9.999e-3 (tol=1.0e-4)
+fmincon	F1	mutant: fval 1 -> 1.0002 (2e-4 rel > tol)	FAIL	FAIL	OK	|d|=1.988e-4 rel=1.988e-4 (tol=1.0e-4)
+fmincon	F1	mutant: fval 1 -> 1.00005 (5e-5 rel < tol)	PASS	PASS	OK	|d|=4.876e-5 rel=4.876e-5 (tol=1.0e-4)

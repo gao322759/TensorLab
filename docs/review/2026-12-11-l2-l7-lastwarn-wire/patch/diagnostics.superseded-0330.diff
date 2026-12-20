@@ -1,0 +1,49 @@
+﻿diff --git a/third_party/runmat/runmat-runtime/src/builtins/diagnostics/mod.rs b/third_party/runmat/runmat-runtime/src/builtins/diagnostics/mod.rs
+index bd2d1e3..5d2a4dc 100644
+--- a/third_party/runmat/runmat-runtime/src/builtins/diagnostics/mod.rs
++++ b/third_party/runmat/runmat-runtime/src/builtins/diagnostics/mod.rs
+@@ -2,6 +2,7 @@
+ 
+ pub mod assert;
+ pub mod error;
++pub mod lastwarn;
+ pub mod rethrow;
+ pub mod runtests;
+ pub(crate) mod type_resolvers;
+diff --git a/third_party/runmat/runmat-runtime/src/builtins/diagnostics/warning.rs b/third_party/runmat/runmat-runtime/src/builtins/diagnostics/warning.rs
+index 83aacf5..aafef63 100644
+--- a/third_party/runmat/runmat-runtime/src/builtins/diagnostics/warning.rs
++++ b/third_party/runmat/runmat-runtime/src/builtins/diagnostics/warning.rs
+@@ -350,6 +350,20 @@ where
+     func(&mut guard)
+ }
+ 
++/// Snapshot of the recorded last warning `(identifier, message)`.
++///
++/// Used by the `lastwarn` builtin; kept `pub(crate)` so `WarningManager` itself stays private.
++pub(crate) fn last_warning_snapshot() -> Option<(String, String)> {
++    with_manager(|mgr| mgr.last_warning.clone())
++}
++
++/// Replace the recorded last warning, returning the previous value.
++///
++/// Passing `None` clears the record (same effect on this field as `reset`).
++pub(crate) fn replace_last_warning(next: Option<(String, String)>) -> Option<(String, String)> {
++    with_manager(|mgr| std::mem::replace(&mut mgr.last_warning, next))
++}
++
+ fn warning_flow(identifier: &str, message: impl Into<String>) -> RuntimeError {
+     build_runtime_error(message)
+         .with_builtin(BUILTIN_NAME)
+@@ -483,7 +497,10 @@ fn emit_warning(identifier_raw: &str, fmt: &str, args: &[Value]) -> crate::Built
+ 
+     let action = with_manager(|mgr| {
+         let action = mgr.action_for(&identifier);
+-        if matches!(action, WarningAction::Display | WarningAction::AsError) {
++        // Record condition aligned with R2026a (measured in
++        // docs/review/2026-12-11-l2-l7-lastwarn-wire): suppressed warnings ARE recorded
++        // (S1/S7/L05), warnings promoted to errors are NOT recorded (S4).
++        if matches!(action, WarningAction::Display | WarningAction::Suppress) {
+             mgr.record_last(&identifier, &message);
+         }
+         action

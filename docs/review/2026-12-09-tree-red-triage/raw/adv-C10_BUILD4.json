@@ -1,0 +1,11 @@
+{
+  "probe": "docs/review/2026-12-09-tree-red-triage/probes/c10_freqs_single_a.m",
+  "exe": "target/artifacts/tensorlab-build4-preserved-20261208-053516.exe",
+  "exe_sha256": "3EFAC5A29848FA63A35E6081B3DFFACE765333BD201AD084BB272C64825FC366",
+  "exit": 0,
+  "signal": null,
+  "out_bytes": 8,
+  "out_sha256": "E099AAB0FE86D466DD5D5D74B1965AF12B18F4D0026074090E6FB5EC20CD3EAB",
+  "err_bytes": 14,
+  "err_sha256": "190735D404FDB7053028FA4AF71C5AF483DD68788C34E0D52D94303DD4BF4341"
+}

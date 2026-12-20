@@ -1,0 +1,5 @@
+q01 RE=[0 0 Inf -Inf] IM=[0 0 0 0]
+q02 RE=[0 0 Inf -Inf] IM=[0 0 0 0]
+q03 RE=[-1 -1 1 1] IM=[0 0 0 0]
+q04 RE=[Inf -Inf] IM=[0 0]
+q05 RE=[0 0 Inf -Inf] IM=[0 0 0 0]

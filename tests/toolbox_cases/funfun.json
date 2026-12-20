@@ -1,0 +1,774 @@
+{
+    "category": "funfun",
+    "functions": [
+        {
+            "name": "vectorize",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0,
+            "normal": [
+                "y=double(vectorize('x*y'));",
+                "y=double(vectorize('a/b'));",
+                "y=double(vectorize('x^2'));"
+            ],
+            "boundary": [
+                "y=double(vectorize('x.^2'));",
+                "y=double(vectorize('x*y+z'));"
+            ],
+            "abnormal": [
+                "y=vectorize();",
+                "y=vectorize(1,2);"
+            ],
+            "note": "在 * / \\ ^ 与转置前插入 '.'（已带点的不重复插入）。"
+        },
+        {
+            "name": "quadgk",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.000001,
+            "normal": [
+                "q=quadgk(@(x)x.^2,0,1); y=[q q];",
+                "q=quadgk(@sin,0,pi); y=[q q];",
+                "q=quadgk(@(x)exp(-x.^2),0,1); y=[q q];"
+            ],
+            "boundary": [
+                "q=quadgk(@(x)x,0,2); y=[q q];",
+                "q=quadgk(@(x)0*x+1,0,1); y=[q q];"
+            ],
+            "abnormal": [
+                "y=quadgk(1,0,1);",
+                "y=quadgk(@(x)x.^2);"
+            ],
+            "note": "复合 Simpson 细网格（光滑函数约 1e-12）；tol/waypoint/向量输出为 gap。"
+        },
+        {
+            "name": "quadl",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.000001,
+            "normal": [
+                "q=quadl(@(x)x.^2,0,1); y=[q q];",
+                "q=quadl(@sin,0,pi); y=[q q];",
+                "q=quadl(@(x)exp(x),0,1); y=[q q];"
+            ],
+            "boundary": [
+                "q=quadl(@(x)x,0,2); y=[q q];",
+                "q=quadl(@(x)0*x+1,0,1); y=[q q];"
+            ],
+            "abnormal": [
+                "y=quadl(1,0,1);",
+                "y=quadl(@(x)x.^2);"
+            ],
+            "note": "复合 Simpson 细网格；tol 选项为 gap。"
+        },
+        {
+            "name": "quadv",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.000001,
+            "normal": [
+                "q=quadv(@(x)x.^2,0,1); y=[q q];",
+                "q=quadv(@sin,0,pi); y=[q q];",
+                "q=quadv(@(x)exp(-x.^2),0,1); y=[q q];"
+            ],
+            "boundary": [
+                "q=quadv(@(x)x,0,2); y=[q q];",
+                "q=quadv(@(x)0*x+1,0,1); y=[q q];"
+            ],
+            "abnormal": [
+                "y=quadv(1,0,1);",
+                "y=quadv(@(x)x.^2);"
+            ],
+            "note": "复合 Simpson 细网格；tol 选项为 gap。"
+        },
+        {
+            "name": "odeget",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0,
+            "normal": [
+                "o=odeset('RelTol',1e-6); q=odeget(o,'RelTol'); y=[q 0];",
+                "q=odeget(struct('RelTol',1e-4),'RelTol'); y=[q 0];",
+                "q=odeget(struct(),'AbsTol',1e-9); y=[q 0];"
+            ],
+            "boundary": [
+                "q=odeget(struct(),'AbsTol',0.5); y=[q 0];",
+                "q=odeget(struct('MaxStep',0.2),'MaxStep'); y=[q 0];"
+            ],
+            "abnormal": [
+                "y=odeget(struct(),'Bogus');",
+                "y=odeget();"
+            ],
+            "note": "读取选项字段；缺省返回 [] 或第三参默认值；未知名报错。"
+        },
+        {
+            "name": "odeset",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0,
+            "normal": [
+                "o=odeset('RelTol',1e-6); y=[o.RelTol 0];",
+                "o=odeset('MaxStep',0.5); y=[o.MaxStep 0];",
+                "o=odeset('RelTol',1e-3,'MaxStep',0.1); y=[o.RelTol o.MaxStep];"
+            ],
+            "boundary": [
+                "o=odeset('Refine',4); y=[o.Refine 0];",
+                "o=odeset('NormControl','on'); y=[numel(o.NormControl) 0];"
+            ],
+            "abnormal": [
+                "y=odeset('Bogus',1);",
+                "y=odeset('RelTol');"
+            ],
+            "note": "构造名字/值对选项结构；未知名或奇数参数报错。"
+        },
+        {
+            "name": "bvpget",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0,
+            "normal": [
+                "b=bvpset('RelTol',1e-4); q=bvpget(b,'RelTol'); y=[q 0];",
+                "q=bvpget(struct('Nmax',200),'Nmax'); y=[q 0];",
+                "q=bvpget(struct(),'RelTol',0.7); y=[q 0];"
+            ],
+            "boundary": [
+                "q=bvpget(struct(),'AbsTol',1e-8); y=[q 0];",
+                "b=bvpset('Nmax',50); q=bvpget(b,'Nmax'); y=[q 0];"
+            ],
+            "abnormal": [
+                "y=bvpget(struct(),'Bogus');",
+                "y=bvpget();"
+            ],
+            "note": "BVP 选项读取；缺省返回 []/默认值；未知名报错。"
+        },
+        {
+            "name": "bvpset",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0,
+            "normal": [
+                "b=bvpset('RelTol',1e-5); y=[b.RelTol 0];",
+                "b=bvpset('Nmax',150); y=[b.Nmax 0];",
+                "b=bvpset('RelTol',1e-3,'Nmax',80); y=[b.RelTol b.Nmax];"
+            ],
+            "boundary": [
+                "b=bvpset('Vectorized','on'); y=[numel(b.Vectorized) 0];",
+                "b=bvpset('Stats','off'); y=[numel(b.Stats) 0];"
+            ],
+            "abnormal": [
+                "y=bvpset('Bogus',1);",
+                "y=bvpset('RelTol');"
+            ],
+            "note": "BVP 选项构造；未知名/奇数参数报错。"
+        },
+        {
+            "name": "ddeget",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0,
+            "normal": [
+                "d=ddeset('RelTol',1e-2); q=ddeget(d,'RelTol'); y=[q 0];",
+                "q=ddeget(struct('MaxStep',0.3),'MaxStep'); y=[q 0];",
+                "q=ddeget(struct(),'AbsTol',1e-7); y=[q 0];"
+            ],
+            "boundary": [
+                "q=ddeget(struct(),'RelTol',0.9); y=[q 0];",
+                "q=ddeget(struct('Refine',2),'Refine'); y=[q 0];"
+            ],
+            "abnormal": [
+                "y=ddeget(struct(),'Bogus');",
+                "y=ddeget();"
+            ],
+            "note": "DDE 选项读取；缺省返回 []/默认值；未知名报错。"
+        },
+        {
+            "name": "ddeset",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0,
+            "normal": [
+                "d=ddeset('RelTol',1e-2); y=[d.RelTol 0];",
+                "d=ddeset('MaxStep',0.05); y=[d.MaxStep 0];",
+                "d=ddeset('RelTol',1e-3,'MaxStep',0.2); y=[d.RelTol d.MaxStep];"
+            ],
+            "boundary": [
+                "d=ddeset('Refine',2); y=[d.Refine 0];",
+                "d=ddeset('Stats','off'); y=[numel(d.Stats) 0];"
+            ],
+            "abnormal": [
+                "y=ddeset('Bogus',1);",
+                "y=ddeset('RelTol');"
+            ],
+            "note": "DDE 选项构造；未知名/奇数参数报错。"
+        },
+        {
+            "name": "integral2",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 1e-8,
+            "normal": [
+                "q=integral2(@(x,y)x.*y,0,1,0,1); y=[q 0];",
+                "q=integral2(@(x,y)x.^2.*y,0,1,0,2); y=[q 0];",
+                "q=integral2(@(x,y)exp(-x.^2-y.^2),0,1,0,1); y=[q 0];"
+            ],
+            "boundary": [
+                "q=integral2(@(x,y)ones(size(x)),0,2,0,3); y=[q 0];",
+                "q=integral2(@(x,y)x+y,0,1,0,2); y=[q 0];"
+            ],
+            "abnormal": [
+                "y=integral2(1,0,1,0,1);",
+                "y=integral2(@(x,y)x.*y,0,1);"
+            ],
+            "note": "固定细网格向量化 Simpson；签名 (xmin,xmax,ymin,ymax)；tol/ArrayValued 为 gap。"
+        },
+        {
+            "name": "quad2d",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 1e-8,
+            "normal": [
+                "q=quad2d(@(x,y)x.*y,0,1,0,1); y=[q 0];",
+                "q=quad2d(@(x,y)x.^2.*y,0,1,0,2); y=[q 0];",
+                "q=quad2d(@(x,y)exp(-x.^2-y.^2),0,1,0,1); y=[q 0];"
+            ],
+            "boundary": [
+                "q=quad2d(@(x,y)ones(size(x)),0,2,0,3); y=[q 0];",
+                "q=quad2d(@(x,y)x+y,0,1,0,2); y=[q 0];"
+            ],
+            "abnormal": [
+                "y=quad2d(1,0,1,0,1);",
+                "y=quad2d(@(x,y)x.*y,0,1);"
+            ],
+            "note": "legacy 二维积分；函数型 y 上下限与 tol 为 gap。"
+        },
+        {
+            "name": "dblquad",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.000001,
+            "normal": [
+                "q=dblquad(@(x,y)x.*y,0,1,0,1); y=[q 0];",
+                "q=dblquad(@(x,y)x.^2.*y,0,1,0,2); y=[q 0];",
+                "q=dblquad(@(x,y)exp(-x.^2-y.^2),0,1,0,1); y=[q 0];"
+            ],
+            "boundary": [
+                "q=dblquad(@(x,y)ones(size(x)),0,2,0,3); y=[q 0];",
+                "q=dblquad(@(x,y)x+y,0,1,0,2); y=[q 0];"
+            ],
+            "abnormal": [
+                "y=dblquad(1,0,1,0,1);",
+                "y=dblquad(@(x,y)x.*y,0,1);"
+            ],
+            "note": "legacy 二维积分；tol 为 gap。"
+        },
+        {
+            "name": "triplequad",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 1e-7,
+            "normal": [
+                "q=triplequad(@(x,y,z)x.*y.*z,0,1,0,1,0,1); y=[q 0];",
+                "q=triplequad(@(x,y,z)x+y+z,0,1,0,1,0,1); y=[q 0];",
+                "q=triplequad(@(x,y,z)x.^2.*y.*z,0,1,0,1,0,2); y=[q 0];"
+            ],
+            "boundary": [
+                "q=triplequad(@(x,y,z)ones(size(x)),0,2,0,3,0,1); y=[q 0];",
+                "q=triplequad(@(x,y,z)x.*z,0,1,0,1,0,1); y=[q 0];"
+            ],
+            "abnormal": [
+                "y=triplequad(1,0,1,0,1,0,1);",
+                "y=triplequad(@(x,y,z)x.*y.*z,0,1,0,1);"
+            ],
+            "note": "Z 方向 Simpson 套 (X,Y) 向量化 Simpson；tol 为 gap。"
+        },
+        {
+            "name": "bvpinit",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0,
+            "normal": [
+                "s=bvpinit([0 1],[1 0]); y=s.y;",
+                "s=bvpinit([0 0.5 1],[1;2]); y=s.y;",
+                "s=bvpinit([0 1 2],3); y=s.y;"
+            ],
+            "boundary": [
+                "s=bvpinit([0 1],[1 0]); y=s.yinit;",
+                "s=bvpinit([0 1 2],3); y=s.x;"
+            ],
+            "abnormal": [
+                "y=bvpinit();",
+                "y=bvpinit([0 1]);"
+            ],
+            "note": "y 为 numel(yinit) 行 × numel(x) 列；参数形式与函数型 yinit 为 gap；solver 字段不比较。"
+        },
+        {
+            "name": "integral3",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 1e-7,
+            "normal": [
+                "q=integral3(@(x,y,z)x.*y.*z,0,1,0,1,0,1); y=[q 0];",
+                "q=integral3(@(x,y,z)x+y+z,0,1,0,1,0,1); y=[q 0];",
+                "q=integral3(@(x,y,z)x.^2.*y.*z,0,1,0,1,0,2); y=[q 0];"
+            ],
+            "boundary": [
+                "q=integral3(@(x,y,z)ones(size(x)),0,2,0,3,0,1); y=[q 0];",
+                "q=integral3(@(x,y,z)x.*z,0,1,0,1,0,1); y=[q 0];"
+            ],
+            "abnormal": [
+                "y=integral3(1,0,1,0,1,0,1);",
+                "y=integral3(@(x,y,z)x.*y.*z,0,1,0,1);"
+            ],
+            "note": "Z 方向 Simpson 套 (X,Y) 向量化 Simpson；tol/waypoint 选项为 gap。"
+        },
+        {
+            "name": "numjac",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.00001,
+            "normal": [
+                "F=@(t,y)[y(2); -y(1)]; y0=[1;2]; th=1e-6*ones(2,1); J=numjac(F,0,y0,F(0,y0),th,[]); y=J(:);",
+                "F=@(t,y)[y(1)^2+t; sin(y(2))]; y0=[0.5;0.3]; th=1e-6*ones(2,1); J=numjac(F,1,y0,F(1,y0),th,[]); y=J(:);",
+                "F=@(t,y)-2*y; y0=3; J=numjac(F,0,y0,F(0,y0),1e-6,[]); y=[J 0];"
+            ],
+            "boundary": [
+                "F=@(t,y)[y(1)+1; y(2)^2]; y0=[0;0]; th=1e-6*ones(2,1); J=numjac(F,0,y0,F(0,y0),th,[]); y=J(:);",
+                "F=@(t,y)[y(2); -y(1)]; y0=[1;2]; th=1e-6*ones(2,1); [J,facw]=numjac(F,0,y0,F(0,y0),th,[]); J2=numjac(F,0,y0,F(0,y0),th,facw); y=J2(:);"
+            ],
+            "abnormal": [
+                "y=numjac(@(t,y)y,0,[1;2],3);",
+                "y=numjac(1,0,[1;2],[1;2],1e-6,[]);"
+            ],
+            "note": "签名 (F,t,y,Fty,thresh,fac,vectorized) 与 R2026a 公开帮助一致；前向差分 H=FAC*MAX(ABS(Y),THRESH)；稀疏 S/G/vectorized 快路径与 cell THRESH 为 gap；仅比较 dFdy。"
+        },
+        {
+            "name": "fcnchk",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0,
+            "normal": [
+                "h=fcnchk(@sin); y=[h(0) 0];",
+                "h=fcnchk('sin'); y=[h(0) 0];",
+                "h=fcnchk('cos'); y=[h(0) 1];"
+            ],
+            "boundary": [
+                "h=fcnchk(@(x)x+1); y=[h(2) 0];",
+                "h=fcnchk('sqrt'); y=[h(4) 0];"
+            ],
+            "abnormal": [
+                "y=fcnchk(42);",
+                "y=fcnchk();"
+            ],
+            "note": "函数句柄原样返回；字符函数名转句柄；KIND/NARGS 与表达式（inline 对象）为 gap。"
+        },
+        {
+            "name": "ode45",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.000001,
+            "normal": [
+                "[tt,yy]=ode45(@(t,v)-v,[0 1],1,odeset('RelTol',1e-10,'AbsTol',1e-12)); y=[yy(end) 0];",
+                "[tt,yy]=ode45(@(t,v)[v(2);-v(1)],[0 6.283185307179586],[1;0],odeset('RelTol',1e-10,'AbsTol',1e-12)); y=[yy(end,1) yy(end,2)];",
+                "[tt,yy]=ode45(@(t,v)-v+sin(t),[0 2],0.5,odeset('RelTol',1e-10,'AbsTol',1e-12)); y=[yy(end) 0];"
+            ],
+            "boundary": [
+                "[tt,yy]=ode45(@(t,v)-v,[0 1e-6],3,odeset('RelTol',1e-10,'AbsTol',1e-12)); y=[yy(end) 0];",
+                "[tt,yy]=ode45(@(t,v)-v,[0 1],1,odeset('RelTol',1e-10,'AbsTol',1e-12)); y=[size(yy,2) yy(end)];"
+            ],
+            "abnormal": [
+                "y=ode45(@(t,v)-v,[0 1]);",
+                "y=ode45(@(t,v)-v,[0 1],1,'bad');"
+            ],
+            "note": "**内核 builtin**（parity 已记为内核命令）：Dormand-Prince 4(5) 自适应 RK，默认 RelTol=1e-3/AbsTol=1e-6，可由 odeset 结构覆盖（本批补白盒覆盖，未新增实现；已核实内核 builtin 优先于同名 toolbox m）。用例用紧容差（RelTol 1e-10）使两端都收敛到 ~1e-10，再以 1e-6 对比末态，避开步长序列差异。gap：tspan 向量（稠密输出）、事件函数、非标量 AbsTol。"
+        },
+        {
+            "name": "ode23s",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.0001,
+            "normal": [
+                "f=@(t,v)-1000*(v-cos(t))-sin(t); [tt,yy]=ode23s(f,0:0.1:1,1,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end) tt(end)];",
+                "A=[-2 1;1 -2]; [tt,yy]=ode23s(@(t,v)A*v,0:0.25:2,[1;0],odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end,1) yy(end,2)];",
+                "[tt,yy]=ode23s(@(t,v)-2*v+sin(t),0:0.2:2,0.5,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(3,1) yy(end,1)];"
+            ],
+            "boundary": [
+                "[tt,yy]=ode23s(@(t,v)-v,[0 1],1,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end) 0];",
+                "[tt,yy]=ode23s(@(t,v)-v,[1 0.75 0.5 0.25 0],1,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end) tt(end)];"
+            ],
+            "abnormal": [
+                "y=ode23s(@(t,v)-v,[0 1],1,odeset('RelTol',1e-6),5);",
+                "y=ode23s();"
+            ],
+            "note": "**内核 builtin（新增）**：L 稳定的两阶段 SDIRK（Alexander，γ=1−1/√2，2 阶；隐式方程用带阻尼 Newton + 前向差分 Jacobian），误差参考为同区间梯形解（差值 O(h³)）。**说明**：MATLAB 的 ode23s 内部是修正 Rosenbrock 2(3)，本实现改用同为 2 阶 L 稳定的 SDIRK，数值解在紧容差下一致（已用收敛阶实验校验 2 阶）。用例覆盖刚性标量（1000 倍衰减）、2-D 线性系统、非自治非线性，以及两点 tspan（稠密输出）与反向积分；紧容差 1e-8 使两端收敛后再以 1e-6 对比。gap：事件函数、质量矩阵、非标量 AbsTol、单输出返回 solution struct。"
+        },
+        {
+            "name": "ode23t",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.0001,
+            "normal": [
+                "f=@(t,v)-1000*(v-cos(t))-sin(t); [tt,yy]=ode23t(f,0:0.1:1,1,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end) tt(end)];",
+                "A=[-2 1;1 -2]; [tt,yy]=ode23t(@(t,v)A*v,0:0.25:2,[1;0],odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end,1) yy(end,2)];",
+                "[tt,yy]=ode23t(@(t,v)-2*v+sin(t),0:0.2:2,0.5,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(3,1) yy(end,1)];"
+            ],
+            "boundary": [
+                "[tt,yy]=ode23t(@(t,v)-v,[0 1],1,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end) 0];",
+                "[tt,yy]=ode23t(@(t,v)-v,[1 0.75 0.5 0.25 0],1,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end) tt(end)];"
+            ],
+            "abnormal": [
+                "y=ode23t(@(t,v)-v,[0 1],1,odeset('RelTol',1e-6),5);",
+                "y=ode23t();"
+            ],
+            "note": "**内核 builtin（新增）**：梯形法则（2 阶、A 稳定）用带阻尼 Newton 求解隐式方程（Jacobian 前向差分），误差参考为同区间显式 Heun 步。用例与 ode23s 同构（刚性标量 / 2-D 线性 / 非自治 / 两点 tspan / 反向积分）。gap：自由插值（free interpolant）、事件函数、质量矩阵、单输出 solution struct。"
+        },
+        {
+            "name": "ode23tb",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.0001,
+            "normal": [
+                "f=@(t,v)-1000*(v-cos(t))-sin(t); [tt,yy]=ode23tb(f,0:0.1:1,1,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end) tt(end)];",
+                "A=[-2 1;1 -2]; [tt,yy]=ode23tb(@(t,v)A*v,0:0.25:2,[1;0],odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end,1) yy(end,2)];",
+                "[tt,yy]=ode23tb(@(t,v)-2*v+sin(t),0:0.2:2,0.5,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(3,1) yy(end,1)];"
+            ],
+            "boundary": [
+                "[tt,yy]=ode23tb(@(t,v)-v,[0 1],1,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end) 0];",
+                "[tt,yy]=ode23tb(@(t,v)-v,[1 0.75 0.5 0.25 0],1,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end) tt(end)];"
+            ],
+            "abnormal": [
+                "y=ode23tb(@(t,v)-v,[0 1],1,odeset('RelTol',1e-6),5);",
+                "y=ode23tb();"
+            ],
+            "note": "**内核 builtin（新增）**：TR-BDF2（γ=2−√2：γh 梯形半步 + BDF2 终步，BDF2 系数 1/(γ(2−γ))、−(1−γ)²/(γ(2−γ))、(1−γ)/(2−γ)，均用阻尼 Newton），误差参考为同区间整步梯形解。用例与 ode23s 同构。gap：TR 的 3 阶嵌入估计（本实现用梯形差代替，精度足够但步数偏保守）、事件函数、质量矩阵、单输出 solution struct。"
+        },
+        {
+            "name": "ode113",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.0001,
+            "normal": [
+                "[tt,yy]=ode113(@(t,v)-v,0:0.1:1,1,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end) tt(end)];",
+                "A=[-2 1;1 -2]; [tt,yy]=ode113(@(t,v)A*v,0:0.25:2,[1;0],odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end,1) yy(end,2)];",
+                "[tt,yy]=ode113(@(t,v)-2*v+sin(t),0:0.2:2,0.5,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(3,1) yy(end,1)];"
+            ],
+            "boundary": [
+                "[tt,yy]=ode113(@(t,v)-v,[0 1],1,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end) 0];",
+                "[tt,yy]=ode113(@(t,v)-v,[1 0.75 0.5 0.25 0],1,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end) tt(end)];"
+            ],
+            "abnormal": [
+                "y=ode113(@(t,v)-v,[0 1],1,odeset('RelTol',1e-6),5);",
+                "y=ode113();"
+            ],
+            "note": "**内核 builtin（新增）**：4 阶 Adams-Bashforth-Moulton PECE（历史 f_n..f_{n-3}，预测 55/24 类系数、校正 9/24 类系数，误差估计 (19/270)(y_c−y_p)）；启动/变步长时重置历史，用 RK4 + Richardson（细/粗差 /15）做 4 步 bootstrap；步长用滞回（0.85–1.6 倍内保持不变）避免频繁重启。用例与 ode23s 同构但换非刚性 ODE（ode113 面向非刚性）。gap：变阶（本实现固定 4 阶）、事件函数、质量矩阵、单输出 solution struct、'Stats' 输出。"
+        },
+        {
+            "name": "ode15i",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.0001,
+            "normal": [
+                "[tt,yy]=ode15i(@(t,y,yp) yp+y,0:0.1:1,1,-1,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end) tt(end)];",
+                "A=[-2 1;1 -2]; [tt,yy]=ode15i(@(t,y,yp) yp-A*y,0:0.25:2,[1;0],[-2;1],odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end,1) yy(end,2)];",
+                "[tt,yy]=ode15i(@(t,y,yp) yp-sin(t),0:0.2:2,0,0,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(3,1) yy(end,1)];"
+            ],
+            "boundary": [
+                "[tt,yy]=ode15i(@(t,y,yp) yp+y,[0 1],1,-1,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end) 0];",
+                "[tt,yy]=ode15i(@(t,y,yp) yp+y,[1 0.75 0.5 0.25 0],1,-exp(-1),odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end) tt(end)];"
+            ],
+            "abnormal": [
+                "y=ode15i(@(t,y,yp) yp+y,[0 1],1);",
+                "y=ode15i(@(t,y,yp) yp+y,[0 1],1,-1,odeset('RelTol',1e-6),5);"
+            ],
+            "note": "**内核 builtin（新增）**：全隐式 f(t,y,yp)=0 的**隐式中点法**（2 阶、A 稳定）+ 步加倍 Richardson 误差（(细−粗)/3），隐式方程用带阻尼 Newton（对 y 的残差 Jacobian 由「扰动 y1 → 同时更新 yp=(y1−y0)/h 与中点」前向差分得到）。用例覆盖标量/2-D 线性/非自治、两点 tspan（稠密输出）与反向积分；RelTol=1e-6 下与 MATLAB 比较 tol=1e-4。gap：变阶 BDF、事件函数、'Jacobian'/'Mass' 选项、单输出 solution struct。"
+        },
+        {
+            "name": "decic",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 1e-8,
+            "normal": [
+                "[y0,yp0]=decic(@(t,y,yp) yp+y,0,1,[],-1,[]); y=[y0 yp0];",
+                "A=[-2 1;1 -2]; [y0,yp0]=decic(@(t,y,yp) yp-A*y,0,[1;0],[1 1],[0;0],[0 0]); y=[y0(1) y0(2) yp0(1) yp0(2)];",
+                "[y0,yp0]=decic(@(t,y,yp) yp+y,0,1,1,-1,0); y=[y0 yp0];"
+            ],
+            "boundary": [
+                "[y0,yp0,rn]=decic(@(t,y,yp) yp+y,0,1,[],-1,[]); y=[y0 yp0 rn];",
+                "[y0,yp0]=decic(@(t,y,yp) yp+2*y,0,3,[],0,[]); y=[y0 yp0];"
+            ],
+            "abnormal": [
+                "y=decic(@(t,y,yp) yp+y,0);",
+                "y=decic(@(t,y,yp) yp+y,0,1,0,0,0);"
+            ],
+            "note": "**内核 builtin（新增）**：对 f(t0,y0,yp0)=0 做带阻尼 Newton，未知量 = 未固定分量（fixed_y0 空 → 全固定；fixed_yp0 空 → 全自由），未知量个数必须等于方程数；第三输出为残差范数（R2026a 实测一致状态给出 0）。用例覆盖标量/2-D（全固定 + 全自由）/部分固定、resnorm 输出、已一致输入、零参与自由分量不匹配。"
+        },
+        {
+            "name": "bvp4c",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.0001,
+            "normal": [
+                "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); xx=sol.x; yy=sol.y; y=[yy(1,end) interp1(xx,yy(1,:),0.5) yy(2,1)];",
+                "s=bvpinit(linspace(0,1,10),[0 0]); sol=bvp4c(@(x,y)[y(2);-exp(y(1))],@(ya,yb)[ya(1); yb(1)],s); xx=sol.x; yy=sol.y; y=[interp1(xx,yy(1,:),0.25) interp1(xx,yy(1,:),0.5)];",
+                "s=bvpinit(linspace(0,1,10),[1 0]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1)-1; yb(2)],s); xx=sol.x; yy=sol.y; y=[interp1(xx,yy(1,:),0.5) interp1(xx,yy(2,:),0.5)];"
+            ],
+            "boundary": [
+                "s=bvpinit(linspace(0,1,20),[0 1]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); xx=sol.x; yy=sol.y; y=[interp1(xx,yy(1,:),0.5) yy(1,end)];",
+                "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s,bvpset('RelTol',1e-6)); xx=sol.x; yy=sol.y; y=[yy(1,end) interp1(xx,yy(1,:),0.5)];"
+            ],
+            "abnormal": [
+                "y=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1]);",
+                "y=bvp4c();"
+            ],
+            "note": "**内核 builtin（新增）**：3 阶段 Lobatto IIIa（Simpson）配点 + 带阻尼 Newton（Jacobian 用前向差分），在 `bvpinit` 给出的固定网格上求解；返回 struct（solver/x/y/yp/stats）。用例覆盖线性 BVP（y''=-y）、非线性 Bratu（y''=-e^y）、混合边界（y1(0)=1、y2(1)=0）、20 节点网格与 bvpset 选项形式；比较用 `interp1(sol.x, sol.y, ...)`，避开 MATLAB 自适应加密网格带来的 x 长度差异。gap：网格自适应（MATLAB 按残差加密，如 2 节点会被加密到 4 节点）、未知参数（bvpinit 第三参）、奇异项/多层 BVP 选项、stats 细节。"
+        },
+        {
+            "name": "bvp5c",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.0001,
+            "normal": [
+                "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp5c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); xx=sol.x; yy=sol.y; y=[yy(1,end) interp1(xx,yy(1,:),0.5) yy(2,1)];",
+                "s=bvpinit(linspace(0,1,10),[0 0]); sol=bvp5c(@(x,y)[y(2);-exp(y(1))],@(ya,yb)[ya(1); yb(1)],s); xx=sol.x; yy=sol.y; y=[interp1(xx,yy(1,:),0.25) interp1(xx,yy(1,:),0.5)];",
+                "s=bvpinit(linspace(0,1,10),[1 0]); sol=bvp5c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1)-1; yb(2)],s); xx=sol.x; yy=sol.y; y=[interp1(xx,yy(1,:),0.5) interp1(xx,yy(2,:),0.5)];"
+            ],
+            "boundary": [
+                "s=bvpinit(linspace(0,1,20),[0 1]); sol=bvp5c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); xx=sol.x; yy=sol.y; y=[interp1(xx,yy(1,:),0.5) yy(1,end)];",
+                "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp5c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s,bvpset('RelTol',1e-6)); xx=sol.x; yy=sol.y; y=[yy(1,end) interp1(xx,yy(1,:),0.5)];"
+            ],
+            "abnormal": [
+                "y=bvp5c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1]);",
+                "y=bvp5c();"
+            ],
+            "note": "**内核 builtin（新增）**：复用 bvp4c 的 3 阶段 Lobatto IIIa（Simpson）配点 + 带阻尼 Newton 与网格自适应（缺陷阈值 4×scale），返回 struct（solver/x/y/idata/stats，**无 yp 字段**，与 R2026a 一致）。**与 MATLAB 差异**：MATLAB 的 bvp5c 内部是 4 级 Lobatto IIIa 有限差分格式、按差商残差控制网格；本实现用同为 4 阶的 Simpson 配点，且**忽略 bvpset 容差对网格的影响**（MATLAB bvp5c 对 RelTol=1e-6 仍保持 10 节点、解误差 ~8.8e-4，本实现保持同一网格 → 解一致）。gap：未知参数、奇异项、stats/idata 细节。"
+        },
+        {
+            "name": "ddesd",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.0001,
+            "normal": [
+                "sol=ddesd(@(t,y,Z)1+y-Z,0.2,1,0:1:5,ddeset('RelTol',1e-6,'AbsTol',1e-8)); xx=sol.x; yy=sol.y; y=[interp1(xx,yy,1) interp1(xx,yy,2)];",
+                "sol=ddesd(@(t,y,Z)-Z,0.5,1,0:0.5:1,ddeset('RelTol',1e-6,'AbsTol',1e-8)); xx=sol.x; yy=sol.y; y=[interp1(xx,yy,0.5) interp1(xx,yy,1)];",
+                "sol=ddesd(@(t,y,Z)[-Z(1,1); -Z(2,1)],0.3,[1;0.5],0:0.5:1,ddeset('RelTol',1e-6,'AbsTol',1e-8)); xx=sol.x; yy=sol.y; y=[interp1(xx,yy(1,:),1) interp1(xx,yy(2,:),1)];"
+            ],
+            "boundary": [
+                "sol=ddesd(@(t,y,Z)-Z,5,1,0:0.5:1,ddeset('RelTol',1e-6,'AbsTol',1e-8)); xx=sol.x; yy=sol.y; y=[interp1(xx,yy,0.5) interp1(xx,yy,1)];",
+                "sol=ddesd(@(t,y,Z)-Z,0.5,1,[0 2],ddeset('RelTol',1e-6,'AbsTol',1e-8)); xx=sol.x; yy=sol.y; y=[interp1(xx,yy,2) 0];"
+            ],
+            "abnormal": [
+                "y=ddesd(@(t,y,Z)-Z);",
+                "y=ddesd(@(t,y,Z)-Z,-0.5,1,[0 1]);"
+            ],
+            "note": "**内核 builtin（新增）**：`math/dde/common.rs` 的 BS3 + 三次 Hermite 延迟插值 + **步长上限=当前最小延迟**；延迟可为数字常量向量或 `delays(t,y)` 函数，Z 按 `y(t-τ_j(t,y))` 求值。`sol` 字段为 solver/history/x/y/stats/yp（无 discont）。**R2026a 实测差异**：数字常量延迟与 dde23 语义一致（已用例覆盖并通过）；但 **`delays` 为函数句柄且返回常量时，R2026a 的行为与“滞后”语义不符**（实测 `@(t,y)0.5` 等价于零延迟：y(0.3)=e^{-0.3}，而数字 0.5 给 0.7），故函数形式未纳入对比用例，本实现按文档的滞后语义实现。gap：断点插入、Jumps/Events、cell/sol 历史、stats 细节。"
+        },
+        {
+            "name": "ddensd",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.001,
+            "normal": [
+                "sol=ddensd(@(t,y,Z,YP)-Z-0.5*YP,0.5,0.5,1,0:0.5:2,ddeset('RelTol',1e-6,'AbsTol',1e-8)); xx=sol.x; yy=sol.y; y=[interp1(xx,yy,0.5) interp1(xx,yy,1) interp1(xx,yy,2)];",
+                "sol=ddensd(@(t,y,Z,YP)-Z-0.5*YP,1,1,1,0:0.25:1,ddeset('RelTol',1e-6,'AbsTol',1e-8)); xx=sol.x; yy=sol.y; y=[interp1(xx,yy,0.5) interp1(xx,yy,1)];",
+                "sol=ddensd(@(t,y,Z,YP)-Z-0.5*YP,[0.5],[0.5],1,0:0.5:1,ddeset('RelTol',1e-6,'AbsTol',1e-8)); xx=sol.x; yy=sol.y; y=[interp1(xx,yy,0.5) interp1(xx,yy,1)];"
+            ],
+            "boundary": [
+                "sol=ddensd(@(t,y,Z,YP)-Z-0.5*YP,0.5,0.5,@(t)1+0*t,0:0.5:1,ddeset('RelTol',1e-6,'AbsTol',1e-8)); xx=sol.x; yy=sol.y; y=[interp1(xx,yy,0.5) interp1(xx,yy,1)];",
+                "sol=ddensd(@(t,y,Z,YP)-Z-0.5*YP,5,5,1,0:0.5:1,ddeset('RelTol',1e-6,'AbsTol',1e-8)); xx=sol.x; yy=sol.y; y=[interp1(xx,yy,0.5) interp1(xx,yy,1)];"
+            ],
+            "abnormal": [
+                "y=ddensd(@(t,y,Z,YP)-Z,0.5,0.5,1);",
+                "y=ddensd(@(t,y,Z,YP)-Z,0.5,0,1,[0 1]);"
+            ],
+            "note": "**内核 builtin（新增）**：中性 DDE `y'(t)=f(t,y,Z,YP)`，其中 `Z(:,j)=y(t-τ_j)`、`YP(:,j)=y'(t-σ_j)`（τ 由 dely(t,y) 或常数向量给出，σ 由 delyp(t,y,yp) 或常数向量给出）；导数延迟通过已接受步的 Hermite 导数插值，历史区用「常数→0 / 函数→中心差分」。`sol` 字段为 solver/history/x/y/stats/yp/**IVP**。R2026a 实测：ddefun 以 4 参调用；`delyp=0` 报 DELYPEqualT；RelTol 会被提升到 1e-5（故用例 tol=1e-3）。gap：断点插入、Jumps/Events、stats 细节。"
+        },
+        {
+            "name": "deval",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.0001,
+            "normal": [
+                "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); v=deval(sol,0.5); y=[v(1) v(2)];",
+                "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); [v,vp]=deval(sol,[0 0.25 0.5]); y=[v(1,2) v(2,1) vp(1,3)];",
+                "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); c=deval(sol,0.5,2); y=[c 0];"
+            ],
+            "boundary": [
+                "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); v=deval(sol,[0 1]); y=[v(1,1) v(1,2)];",
+                "sol=dde23(@(t,y,Z)-Z,0.5,1,[0 2],ddeset('RelTol',1e-6,'AbsTol',1e-8)); v=deval(sol,2); y=[v 0];"
+            ],
+            "abnormal": [
+                "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); y=deval(sol);",
+                "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); y=deval(sol,5);"
+            ],
+            "note": "**内核 builtin（新增）**：对解结构（`bvp4c`/`bvp5c`/`dde23` 等，字段 x/y/yp，bvp5c 的导数存在 `idata.yp`）做三次 Hermite 插值；`[y,yp]=deval(...)` 双输出；第三参为分量索引（1×numel(xint) 行）。R2026a 实测：`deval(sol,0.5)` 返回 n×1、区间外报 `MATLAB:deval:SolOutsideInterval`、零参/单参报 minrhs。"
+        },
+        {
+            "name": "bvpxtend",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.0001,
+            "normal": [
+                "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); s2=bvpxtend(sol,2); yy=s2.y; y=[numel(s2.x) yy(1,end)];",
+                "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); s2=bvpxtend(sol,2); sol2=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s2,bvpset('RelTol',1e-6)); xx=sol2.x; yy=sol2.y; y=[interp1(xx,yy(1,:),0.5) interp1(xx,yy(1,:),1.5)];"
+            ],
+            "boundary": [
+                "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp5c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); s2=bvpxtend(sol,2); yy=s2.y; y=[numel(s2.x) yy(1,end)];",
+                "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); s2=bvpxtend(sol,2.5); y=[numel(s2.x) 0];"
+            ],
+            "abnormal": [
+                "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); y=bvpxtend(sol);",
+                "y=bvpxtend();"
+            ],
+            "note": "**内核 builtin（新增）**：取 `sol` 的 (x,y,yp)（bvp5c 从 `idata.yp` 读），把 `xnew` 并入网格（排序去重），区间内三次 Hermite 插值、区间外**零斜率常值外延**（与 R2026a 的 `yp_end=[0;0]` 行为一致），返回 solinit（solver/x/y/yp/stats）。**R2026a 实测坑**：`bvpxtend` 对多点 `xnew` 会给出 x 与 y 列数不一致的结构（如 x 12 列、y 11 列），直接喂 bvp4c 会报 `SOLINIT.y 与 SOLINIT.x 不一致`；因此用例只用标量 `xnew`（一致情形）。gap：ynew 覆盖语义、复杂多点网格的 MATLAB 内部行为。"
+        },
+        {
+            "name": "dde23",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.0001,
+            "normal": [
+                "sol=dde23(@(t,y,Z)-Z(:,1),0.5,1,0:0.5:2,ddeset('RelTol',1e-6,'AbsTol',1e-8)); xx=sol.x; yy=sol.y; y=[interp1(xx,yy,0.5) interp1(xx,yy,1) interp1(xx,yy,2)];",
+                "sol=dde23(@(t,y,Z)[-Z(1,1); -Z(2,2)],[0.3 0.7],@(t)[1; 0.5],0:0.25:1,ddeset('RelTol',1e-6,'AbsTol',1e-8)); xx=sol.x; yy=sol.y; y=[interp1(xx,yy(1,:),1) interp1(xx,yy(2,:),1)];",
+                "sol=dde23(@(t,y,Z)-Z,0.4,@(t)1+t,0:0.25:1,ddeset('RelTol',1e-6,'AbsTol',1e-8)); xx=sol.x; yy=sol.y; y=[interp1(xx,yy,0.5) interp1(xx,yy,1)];"
+            ],
+            "boundary": [
+                "sol=dde23(@(t,y,Z)-Z,5,1,0:0.5:1,ddeset('RelTol',1e-6,'AbsTol',1e-8)); xx=sol.x; yy=sol.y; y=[interp1(xx,yy,0.5) interp1(xx,yy,1)];",
+                "sol=dde23(@(t,y,Z)-Z,0.5,1,[0 2],ddeset('RelTol',1e-6,'AbsTol',1e-8)); xx=sol.x; yy=sol.y; y=[interp1(xx,yy,2) 0];"
+            ],
+            "abnormal": [
+                "y=dde23(@(t,y,Z)-Z,0.5,1);",
+                "y=dde23(@(t,y,Z)-Z,0,1,[0 1]);"
+            ],
+            "note": "**内核 builtin（新增）**：Bogacki-Shampine 3(2) + 三次 Hermite 延迟插值；**步长上限取最小延迟**，保证每个延迟自变量都落在已接受历史内（小延迟问题全隐式依赖的简化处理）。历史可为常量向量或 `@(t)` 函数；`sol` 返回 struct（solver/history/discont/x/y/stats/yp），两点 tspan 时 x 为内部步。用例比较用 `interp1(sol.x, sol.y, ...)`（MATLAB 会插入断点，x 长度与内部步不同）。gap：状态相关延迟（ddensd/ddesd）、断点插入、ddeset 的 Jumps/Events、cell 形式历史、stats 细节。"
+        },
+        {
+            "name": "ode78",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.000001,
+            "normal": [
+                "[tt,yy]=ode78(@(t,v)-v,[0 1],1,odeset('RelTol',1e-8,'AbsTol',1e-10)); y=[yy(end) 0];",
+                "[tt,yy]=ode78(@(t,v)[v(2);-v(1)],[0 3.141592653589793],[1;0],odeset('RelTol',1e-8,'AbsTol',1e-10)); y=[yy(end,1) yy(end,2)];",
+                "[tt,yy]=ode78(@(t,v)-v,[0 0.5 1],1,odeset('RelTol',1e-8,'AbsTol',1e-10)); y=[numel(tt) yy(end)];"
+            ],
+            "boundary": [
+                "[tt,yy]=ode78(@(t,v)-v,[0 1],1); y=[yy(end) 0];",
+                "[tt,yy]=ode78(@(t,v)-v,[0 1e-6],3,odeset('RelTol',1e-8,'AbsTol',1e-10)); y=[yy(end) 0];"
+            ],
+            "abnormal": [
+                "y=ode78(@(t,v)-v,[0 1]);",
+                "y=ode78(@(t,v)-v,[0 1],1,'bad');"
+            ],
+            "note": "**内核 builtin（新增，批 46）**：RK4 子步 Richardson 外推（1,2,4,8 子步、3 级消去 → 7 阶），非 Verner 系数复刻（clean-room；nfevals 与 MATLAB 不同）。用例用 RelTol 1e-8 使两端收敛，再以 1e-6 对比末态（每次回调经 VM，成本高，故意压缩步数）。gap：Events/Mass/非标量 AbsTol/'Jacobian'。"
+        },
+        {
+            "name": "ode89",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.000001,
+            "normal": [
+                "[tt,yy]=ode89(@(t,v)-v,[0 1],1,odeset('RelTol',1e-8,'AbsTol',1e-10)); y=[yy(end) 0];",
+                "[tt,yy]=ode89(@(t,v)[v(2);-v(1)],[0 3.141592653589793],[1;0],odeset('RelTol',1e-8,'AbsTol',1e-10)); y=[yy(end,1) yy(end,2)];",
+                "[tt,yy]=ode89(@(t,v)-v,[0 0.5 1],1,odeset('RelTol',1e-8,'AbsTol',1e-10)); y=[numel(tt) yy(end)];"
+            ],
+            "boundary": [
+                "[tt,yy]=ode89(@(t,v)-v,[0 1],1); y=[yy(end) 0];",
+                "[tt,yy]=ode89(@(t,v)-v,[0 1e-6],3,odeset('RelTol',1e-8,'AbsTol',1e-10)); y=[yy(end) 0];"
+            ],
+            "abnormal": [
+                "y=ode89(@(t,v)-v,[0 1]);",
+                "y=ode89(@(t,v)-v,[0 1],1,'bad');"
+            ],
+            "note": "**内核 builtin（新增，批 46）**：同 ode78 的 Richardson 外推，4 级消去（1..16 子步）= 8 阶。用例策略同上（注意：ode89 单步 124 次回调，用例已压到最短）。"
+        },
+        {
+            "name": "odextend",
+            "compare": [
+                "y"
+            ],
+            "matlab": true,
+            "tol": 0.000001,
+            "normal": [
+                "s=ode45(@(t,v)-v,[0 1],1,odeset('RelTol',1e-8,'AbsTol',1e-10)); s2=odextend(s,@(t,v)-v,2); xx=s2.x; yy=s2.y; y=[xx(end) yy(end)];",
+                "s=ode45(@(t,v)-v,[0 1],1,odeset('RelTol',1e-8,'AbsTol',1e-10)); s2=odextend(s,[],2); yy=s2.y; y=[yy(end) 0];",
+                "s=ode45(@(t,v)-v,[0 1],1,odeset('RelTol',1e-8,'AbsTol',1e-10)); s2=odextend(s,[],2,5); yy=s2.y; y=[yy(end) 0];"
+            ],
+            "boundary": [
+                "s=ode45(@(t,v)-v,[0 1],1,odeset('RelTol',1e-8,'AbsTol',1e-10)); s2=odextend(s,@(t,v)-v,0.5); xx=s2.x; yy=s2.y; y=[xx(end) yy(end)];",
+                "s=ode78(@(t,v)-v,[0 1],1,odeset('RelTol',1e-8,'AbsTol',1e-10)); s2=odextend(s,@(t,v)-v,2); xx=s2.x; yy=s2.y; y=[xx(end) yy(end)];"
+            ],
+            "abnormal": [
+                "y=odextend();",
+                "s=ode45(@(t,v)-v,[0 1],1); y=odextend(s,@(t,v)-v,-1);"
+            ],
+            "note": "**内核 builtin（新增，批 46）**：按 `sol.solver` 复用求解器继续积分；`[]` odefun 复用 `sol.extdata.odefun`；`y0` 覆盖末点状态；tfinal 已在区间内返回原解（R2026a 警告行为）。**依赖单输出解结构**：本批为 ode45/ode23/ode113/ode15s/ode23s/ode23t/ode23tb/ode78/ode89 补了 `sol = odeXX(...)`（solver/extdata/x/y/stats/idata.yp）。**K32 限制**：`s2.x(end)` 这类「字段+end」复合读取会报 `getfield: invalid index element`，用例先 `xx=s2.x;`。gap：MATLAB 的 idata.f3d 稠密输出、extdata.varargin 透传。"
+        }
+    ]
+}

@@ -1,0 +1,25 @@
+acosd_a1 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+acosd_a2 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+acot_a1 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+acot_a2 ERRID=RunMat:TooManyInputs ERRMSG=semantic function acot expected 1 inputs, got 2
+acotd_a1 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+acotd_a2 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+acoth_a1 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+acoth_a2 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+acsc_a1 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+acsc_a2 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+acscd_a1 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+acscd_a2 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+acsch_a1 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+acsch_a2 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+asec_a1 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+asec_a2 ERRID=RunMat:TooManyInputs ERRMSG=semantic function asec expected 1 inputs, got 2
+asecd_a1 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+asecd_a2 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+asech_a1 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+asech_a2 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+asind_a1 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+asind_a2 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+atan2d_a1 ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Arguments must be double or single.
+atan2d_a2 ERRID=RunMat:NotEnoughInputs ERRMSG=Not enough input arguments.
+[VM 3962.0 ms]

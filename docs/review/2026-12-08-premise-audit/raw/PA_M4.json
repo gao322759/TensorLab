@@ -1,0 +1,43 @@
+{
+  "id": "PA_M4",
+  "premise": "匿名 fun + 标量 0 + 三空实参 单输出",
+  "bin": {
+    "path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-index-overrun-2a1078ce-20261208-195823.exe",
+    "bytes": 180771328,
+    "sha256": "2A1078CEA45ABBC97090BF07CE96CDE856D053E8FCE24152BF552E6F86E9B61F"
+  },
+  "argv": [
+    "run",
+    "pa_m4_singleout_empty.m",
+    "--timeout-ms",
+    "120000"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-premise-audit\\probes",
+  "timeout_sec": 120,
+  "exit": 0,
+  "signal": null,
+  "wall_ms": 13296,
+  "stdout": {
+    "stream": "stdout",
+    "bytes": 21,
+    "sha256": "76C193D18B1B3DE68188A3EF27CBF5D730FAA26A0B1229D6FAFA0794429D2316",
+    "LF": 2,
+    "CRLF": 0,
+    "endsWithLF": true,
+    "lines_kjB": 2,
+    "utf8_valid": true,
+    "text": "M4_OK numel=1\nM4_END\n"
+  },
+  "stderr": {
+    "stream": "stderr",
+    "bytes": 16,
+    "sha256": "F6545C92E9B2C3D34CF06A436A8ED8BAED0C11AA00286015C1F5B238FF066407",
+    "LF": 1,
+    "CRLF": 0,
+    "endsWithLF": true,
+    "lines_kjB": 1,
+    "utf8_valid": true,
+    "text": "[VM 12997.0 ms]\n"
+  },
+  "selfcheck": "passed(C1/C2/C3)"
+}

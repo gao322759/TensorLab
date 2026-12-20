@@ -1,0 +1,68 @@
+DRIVER_BEGIN
+MATLAB_VERSION=26.1.0.3203278 (R2026a)
+LOCALE=zh_CN
+=== CASE v17_ans_then_error BEGIN ===
+
+ans =
+
+     2
+
+RESULT=ERROR
+ERR_ID=MATLAB:UndefinedFunction
+ERR_MSG=函数或变量 'undefined_fn_exp' 无法识别。
+WHOS_BEGIN
+W ME|MException|[1 1]
+W ans|double|[1 1]
+W b|double|[1 1]
+W cases|cell|[1 2]
+W cname|char|[1 18]
+W k|double|[1 1]
+W msg|char|[1 30]
+WHOS_END
+VAL x|ABSENT
+VAL a|ABSENT
+VAL b|double|6
+VAL c|ABSENT
+VAL y|ABSENT
+VAL z|ABSENT
+VAL s|ABSENT
+VAL A|ABSENT
+VAL B|ABSENT
+VAL v|ABSENT
+VAL p|ABSENT
+VAL q|ABSENT
+VAL w1|ABSENT
+VAL z9|ABSENT
+VAL ans|double|2
+=== CASE v17_ans_then_error END ===
+=== CASE v18_disp_then_undefined_var BEGIN ===
+     1
+
+RESULT=ERROR
+ERR_ID=MATLAB:UndefinedFunction
+ERR_MSG=函数或变量 'missing_var_q' 无法识别。
+WHOS_BEGIN
+W ME|MException|[1 1]
+W a|double|[1 1]
+W cases|cell|[1 2]
+W cname|char|[1 27]
+W k|double|[1 1]
+W msg|char|[1 27]
+WHOS_END
+VAL x|ABSENT
+VAL a|double|5
+VAL b|ABSENT
+VAL c|ABSENT
+VAL y|ABSENT
+VAL z|ABSENT
+VAL s|ABSENT
+VAL A|ABSENT
+VAL B|ABSENT
+VAL v|ABSENT
+VAL p|ABSENT
+VAL q|ABSENT
+VAL w1|ABSENT
+VAL z9|ABSENT
+VAL ans|ABSENT
+=== CASE v18_disp_then_undefined_var END ===
+DRIVER_END

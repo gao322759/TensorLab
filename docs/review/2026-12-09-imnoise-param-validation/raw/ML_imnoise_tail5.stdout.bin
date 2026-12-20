@@ -1,0 +1,14 @@
+G1 uint8_plus_doublerow
+  ERR id=MATLAB:mixedClasses
+  msg=整数只能与同类的整数或双精度标量值组合使用。
+G2 imnoise_uint8_gaussian
+  NOERR class=uint8 size=[4 4] min=0 max=99
+G3 saltpepper_D_over1
+  ERR id=images:imnoise:invalidNoiseDensity
+  msg=对于 'salt & pepper' 噪声，噪声密度必须为介于 0 和 1 之间(包含两者)的标量。
+G4 gaussian_nonnum_a
+  NOERR class=double size=[4 4]
+G5 error_bare_identifier
+  ERR id=
+  msg=bareid
+DONE

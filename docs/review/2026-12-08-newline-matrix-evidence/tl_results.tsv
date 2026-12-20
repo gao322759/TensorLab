@@ -1,0 +1,28 @@
+case	exit	out_bytes	err_bytes	stdout_oneline	stderr_oneline
+c01_comma_crlf	0	15	13	2       2 |	[VM 24.0 ms] |
+c01_comma_lf	0	15	13	2       2 |	[VM 26.0 ms] |
+c02_space_crlf	1	0	210		Error: Syntax error at position 7: expected '}' to close cell literal (found: '2') (expected: '}') | [VM 9.9 ms] | Error: Syntax error at position 7: expected '}' to close cell literal (found: '2') (expected: '}') |
+c02_space_lf	1	0	211		Error: Syntax error at position 7: expected '}' to close cell literal (found: '2') (expected: '}') | [VM 10.0 ms] | Error: Syntax error at position 7: expected '}' to close cell literal (found: '2') (expected: '}') |
+c03_str_crlf	0	15	13	2       2 |	[VM 22.0 ms] |
+c03_str_lf	0	15	13	2       2 |	[VM 18.0 ms] |
+c04_singleline_space_lf	1	0	211		Error: Syntax error at position 7: expected '}' to close cell literal (found: '2') (expected: '}') | [VM 10.3 ms] | Error: Syntax error at position 7: expected '}' to close cell literal (found: '2') (expected: '}') |
+c05_singleline_semi_lf	0	15	13	2       2 |	[VM 25.0 ms] |
+c06_singleline_comma_lf	0	15	13	1       2 |	[VM 21.0 ms] |
+f01_arg_crlf	1	0	162		Error: Syntax error at position 12: unexpected token: Newline (found: ' | ') | [VM 8.7 ms] | Error: Syntax error at position 12: unexpected token: Newline (found: ' | ') |
+f01_arg_lf	1	0	162		Error: Syntax error at position 11: unexpected token: Newline (found: ' | ') | [VM 9.2 ms] | Error: Syntax error at position 11: unexpected token: Newline (found: ' | ') |
+f02_mat_in_call_crlf	0	15	13	2       2 |	[VM 23.0 ms] |
+f02_mat_in_call_lf	0	15	13	2       2 |	[VM 23.0 ms] |
+i01_index_crlf	0	2	13	3 |	[VM 25.0 ms] |
+i01_index_lf	0	2	13	3 |	[VM 25.0 ms] |
+k01_cont_matrix_lf	0	15	13	1       4 |	[VM 24.0 ms] |
+k02_cont_expr_lf	0	2	13	3 |	[VM 17.0 ms] |
+m01_nl_crlf	0	15	13	2       2 |	[VM 25.0 ms] |
+m01_nl_lf	0	15	13	2       2 |	[VM 26.0 ms] |
+m02_semi_crlf	0	15	13	2       2 |	[VM 16.0 ms] |
+m02_semi_lf	0	15	13	2       2 |	[VM 20.0 ms] |
+m03_mix_lf	0	15	13	3       2 |	[VM 27.0 ms] |
+m04_blank_lf	0	15	13	2       2 |	[VM 20.0 ms] |
+m05_multispace_lf	0	15	13	2       2 |	[VM 28.0 ms] |
+m06_tab_lf	0	15	13	2       2 |	[VM 22.0 ms] |
+n01_comment_then_nl_lf	0	2	13	3 |	[VM 17.0 ms] |
+n02_comment_in_matrix_lf	0	15	13	2       2 |	[VM 19.0 ms] |

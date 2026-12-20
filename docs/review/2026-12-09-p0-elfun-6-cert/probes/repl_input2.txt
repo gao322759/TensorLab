@@ -1,0 +1,7 @@
+assignin('base','y',1)
+disp(y)
+vars
+evalin('base','y')
+names = {'z'}
+evalin('base',names{1})
+exit

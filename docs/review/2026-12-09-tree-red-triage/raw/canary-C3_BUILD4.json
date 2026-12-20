@@ -1,0 +1,12 @@
+{
+  "probe": "docs/review/2026-12-09-tree-red-triage/probes/c3_c2d_zoh_scalar.m",
+  "exe": "target/artifacts/tensorlab-build4-preserved-20261208-053516.exe",
+  "exe_bytes": 180771840,
+  "exe_sha256": "3EFAC5A29848FA63A35E6081B3DFFACE765333BD201AD084BB272C64825FC366",
+  "exit": 1,
+  "signal": null,
+  "out_bytes": 0,
+  "out_sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+  "err_bytes": 134,
+  "err_sha256": "F5C55AAC7CCD58115B4F4C1D425752A3A07207F3DEF1ADA16F0154A24CE1C7FB"
+}

@@ -1,0 +1,12 @@
+BEGIN tl_warning_states
+TLVER|0.6.2
+OUT|T1|OFF_ALL_OK
+OUT|T1|ON_ALL_OK
+OUT|T2|ONCE_OK
+Warning: once first
+identifier: o:1
+OUT|T2|ISSUED
+OUT|T3|ERRMODE_OK
+OUT|T3|THROW|id=e:1|msg=[promoted msg]
+OUT|T4|QUERY_LAST_OK|class=struct|id=[e:1]|state=[last]
+END tl_warning_states

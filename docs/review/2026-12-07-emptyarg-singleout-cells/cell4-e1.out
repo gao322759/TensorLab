@@ -1,0 +1,77 @@
+CASE simulannealbnd-normal-1
+BEGIN simulannealbnd-normal-1 x
+D 2
+D 2
+D 1
+V 0.9657297180093238 0.0000000000000000
+V 2.0285537128733129 0.0000000000000000
+END simulannealbnd-normal-1 x
+BEGIN simulannealbnd-normal-1 fval
+D 2
+D 1
+D 1
+V 0.0019897667465721 0.0000000000000000
+END simulannealbnd-normal-1 fval
+CASE simulannealbnd-normal-2
+BEGIN simulannealbnd-normal-2 x
+D 2
+D 2
+D 1
+V 1.0002012164090044 0.0000000000000000
+V 2. 0.0000000000000000
+END simulannealbnd-normal-2 x
+BEGIN simulannealbnd-normal-2 fval
+D 2
+D 1
+D 1
+V 4.0488043252621947e-8 0.0000000000000000
+END simulannealbnd-normal-2 fval
+CASE simulannealbnd-normal-3
+BEGIN simulannealbnd-normal-3 x
+D 2
+D 3
+D 1
+V 1.0035200084797069 0.0000000000000000
+V 2.0048362040014274 0.0000000000000000
+V 2.9764601084031006 0.0000000000000000
+END simulannealbnd-normal-3 x
+BEGIN simulannealbnd-normal-3 fval
+D 2
+D 1
+D 1
+V 0.0005899058252344 0.0000000000000000
+END simulannealbnd-normal-3 fval
+CASE simulannealbnd-boundary-4
+ERR simulannealbnd-boundary-4 Not enough input arguments.
+CASE simulannealbnd-boundary-5
+BEGIN simulannealbnd-boundary-5 x
+D 2
+D 2
+D 1
+V 1. 0.0000000000000000
+V 1. 0.0000000000000000
+END simulannealbnd-boundary-5 x
+BEGIN simulannealbnd-boundary-5 fval
+D 2
+D 1
+D 1
+V 1. 0.0000000000000000
+END simulannealbnd-boundary-5 fval
+CASE simulannealbnd-boundary-6
+BEGIN simulannealbnd-boundary-6 x
+D 2
+D 2
+D 1
+V 1. 0.0000000000000000
+V 1. 0.0000000000000000
+END simulannealbnd-boundary-6 x
+BEGIN simulannealbnd-boundary-6 fval
+D 2
+D 1
+D 1
+V 1. 0.0000000000000000
+END simulannealbnd-boundary-6 fval
+CASE simulannealbnd-abnormal-7
+ERR simulannealbnd-abnormal-7 minus: array sizes are not compatible for broadcasting: broadcast: non-singleton dimension mismatch (dimension 1: 0 vs 2)
+CASE simulannealbnd-abnormal-8
+ERR simulannealbnd-abnormal-8 lower bounds must not exceed upper bounds

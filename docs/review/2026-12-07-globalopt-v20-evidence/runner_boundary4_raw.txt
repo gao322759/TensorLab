@@ -1,0 +1,4 @@
+﻿END simulannealbnd-normal-3 fval
+CASE simulannealbnd-boundary-4
+ERR simulannealbnd-boundary-4 Not enough input arguments.
+CASE simulannealbnd-boundary-5

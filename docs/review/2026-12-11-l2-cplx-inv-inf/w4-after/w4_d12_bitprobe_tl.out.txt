@@ -1,0 +1,13 @@
+SC_pos0 0
+SC_neg0 9223372036854775808
+D1 re=0 im=Inf
+D1_re_bits 0
+D1_im_bits 9218868437227405312
+D1_inv_re Inf
+D1_inv_im 0
+D2 re=0 im=Inf
+D2_re_bits 0
+D2_im_bits 9218868437227405312
+D2_inv_re Inf
+D2_inv_im 0
+D12_BIT_END

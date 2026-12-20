@@ -1,0 +1,17 @@
+U1a fcn_bad_S_bad  spfun(1,abc)
+  ERR id=MATLAB:feval:argMustBeStringOrHandle
+  msg=要计算的函数必须表示为字符串标量、字符向量或 function_handle 对象。
+U1b fcn_bad_S_good spfun(1,sparse([4 0;0 9]))
+  ERR id=MATLAB:feval:argMustBeStringOrHandle
+  msg=要计算的函数必须表示为字符串标量、字符向量或 function_handle 对象。
+U1c fcn_good_S_bad spfun(@sqrt,abc)
+  ERR id=MATLAB:math:mustBeFloat
+  msg=数据类型无效。参量必须为双精度值或单精度值。
+U1d both_good     spfun(@sqrt,sparse([4 0;0 9]))
+  NOERR class=double full=[2 0;0 3] nnz=2
+U2 char_fcn       spfun(sqrt,sparse([4 0;0 9]))
+  NOERR class=double full=[2 0;0 3] nnz=2
+U3 one_arg        spfun(sqrt)
+  ERR id=MATLAB:minrhs
+  msg=输入参数的数目不足。
+DONE

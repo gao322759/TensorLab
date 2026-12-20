@@ -1,0 +1,45 @@
+{
+  "probe_id": "P5A_ADD1",
+  "side": "ML",
+  "label": "R2026a",
+  "bin_path": "D:\\Program Files\\MATLAB\\R2026a\\bin\\win64\\MATLAB.exe",
+  "cmd_argv": [
+    "-batch",
+    "run('docs/review/2026-12-08-rerun-10fail-triage/probes/p5_addpref_state.m')"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab",
+  "exit_code": 0,
+  "signal": null,
+  "elapsed_ms": 9257,
+  "stdout": {
+    "bytes": 19,
+    "sha256": "1FFCEE30D57AF2EED4FF57A1E6C5C5C3F3E6AF15A14CC839619255E7EAF828C4",
+    "lf": 1,
+    "crlf": 1,
+    "endsLF": true,
+    "hex": "41444420763D3432206973707265663D310D0A",
+    "visibleLatin1": "ADD v=42 ispref=1\\r\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "ADD v=42 ispref=1\\r\\n",
+    "first16Hex": "41444420763D3432206973707265663D",
+    "last16Hex": "20763D3432206973707265663D310D0A"
+  },
+  "stderr": {
+    "bytes": 0,
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "lf": 0,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "",
+    "visibleLatin1": "",
+    "utf8Valid": true,
+    "visibleUtf8": "",
+    "first16Hex": "",
+    "last16Hex": ""
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-rerun-10fail-triage\\raw\\P5A_ADD1.ML.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-rerun-10fail-triage\\raw\\P5A_ADD1.ML.err.bin"
+  },
+  "judgement": null
+}

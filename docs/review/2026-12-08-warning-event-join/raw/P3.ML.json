@@ -1,0 +1,45 @@
+{
+  "probe_id": "P3",
+  "side": "ML",
+  "label": "matlab-r2026a",
+  "bin_path": "D:\\Program Files\\MATLAB\\R2026a\\bin\\win64\\MATLAB.exe",
+  "cmd_argv": [
+    "-batch",
+    "run('F:/软件开发/TensorLab/docs/review/2026-12-08-warning-event-join/probes/P3.m')"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab",
+  "exit_code": 0,
+  "signal": null,
+  "elapsed_ms": 9974,
+  "stdout": {
+    "bytes": 83,
+    "sha256": "084AA96492770450FF8FDE815DA6DBECDDDA5500856E012F44989A0EBEADC9E0",
+    "lf": 3,
+    "crlf": 3,
+    "endsLF": true,
+    "hex": "5B08E8ADA6E5918A3A207761726E5F686572655D08200D0A5B083E20E4BD8DE7BDAEEFBC9A50332028E7ACAC203120E8A18C290D0AE4BD8DE7BDAE3A2072756E2028E7ACAC2031303020E8A18C295D08200D0A",
+    "visibleLatin1": "[\\x08è­¦å: warn_here]\\x08 \\r\\n[\\x08> ä½ç½®ï¼P3 (ç¬¬ 1 è¡)\\r\\nä½ç½®: run (ç¬¬ 100 è¡)]\\x08 \\r\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "[\\x08警告: warn_here]\\x08 \\r\\n[\\x08> 位置：P3 (第 1 行)\\r\\n位置: run (第 100 行)]\\x08 \\r\\n",
+    "first16Hex": "5B08E8ADA6E5918A3A207761726E5F68",
+    "last16Hex": "ACAC2031303020E8A18C295D08200D0A"
+  },
+  "stderr": {
+    "bytes": 0,
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "lf": 0,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "",
+    "visibleLatin1": "",
+    "utf8Valid": true,
+    "visibleUtf8": "",
+    "first16Hex": "",
+    "last16Hex": ""
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-warning-event-join\\raw\\P3.ML.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-warning-event-join\\raw\\P3.ML.err.bin"
+  },
+  "judgement": null
+}

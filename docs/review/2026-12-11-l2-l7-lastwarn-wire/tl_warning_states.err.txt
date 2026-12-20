@@ -1,0 +1,3 @@
+Warning: once first
+Warning: promoted msg
+[VM 32.0 ms]

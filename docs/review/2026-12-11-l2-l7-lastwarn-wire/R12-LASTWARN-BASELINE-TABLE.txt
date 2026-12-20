@@ -1,0 +1,126 @@
+# R12-LASTWARN-BASELINE-TABLE  --  r12 冻结锚上本轮全部观测格的机器可 diff 基线
+# 用途：r13 关窗后用同一套参数化探针（.tmp\r12\run_probe.ps1 + 各 .m）复跑，产出同格式表，逐行 diff。
+# 每条 CEIL 行格式固定为： CELL|<格号>|<探针文件>|<观测量=值>;[<观测量=值>]...
+# 值一律照抄探针 stdout 原样（不做换算、不补空格、不把「推断」当「实测」）。
+# 生成方式：由本轮 10 次运行（见各 probe 行）的 .out.txt 人工誊抄，未做二次加工。
+
+## 锚与探针身份
+ANCHOR|tensorlab-B68AA427.exe|180812800 B|B68AA42703101936808949E2143D5D64B30746312ED30D7EDCE4B5427C1EC08A|mtime 2026-12-11T06:35:48.5219937
+BASELINE_ANCHOR|tensorlab-DC88B52C.exe|180822528 B|DC88B52C25492A4B836B6C63B6251340FB2956DC3F26292161A0C00EBA443862
+MATLAB|R2026a|-batch|D:\Program Files\MATLAB\R2026a\bin\win64\MATLAB.exe
+PROBE|A/B/C/D/E|.tmp\r12\tl_r12.m|exit=0|out=1025 B sha D82C0D2B04C23E4860D4136233FE42263F569F3B9962E7BE491D289A344BEE02|err=231 B sha 983746FAC7FFED7D4CE0B7500F1B2BB8E1762605F061979E97B203E9507FE676
+PROBE|detail|.tmp\r12\tl_lastwarn_detail.m|exit=0|out=422 B sha 2B82C0E67A710AAEA5E94B2C6C9BA73FB6FE5BE1F5031EF6B3AD46F4C719F724
+PROBE|warn_only|.tmp\r12\tl_warn_only.m|exit=0 on BOTH anchors|r12 out=486 B sha 2C4F6820C1707A930790459708128B4E63038ACF733731F10ADBBCCE0FE60B11|r11 out=486 B SAME sha
+PROBE|warn_edge|.tmp\r12\tl_warn_edge.m|exit=0 on BOTH anchors|r12 out=130 B sha A9E5D530F13A7FA5A02FF4D04B15AED1BE7849D75E8678C1B314C3DDB28D6F29|r11 out=130 B SAME sha
+PROBE|warn_types|.tmp\r12\tl_warn_types.m|exit=0|out=205 B sha 7ED2147E22EE3633E9525B74C99ECCDDBE12D0161646E318357C162235765942
+PROBE|l05|.tmp\r12\tl_l05.m|exit=0|out=282 B sha 1966383773383F1E6EA51DAE1424AF2164779299210EBB1D83139E49F0243829
+PROBE|p7|.tmp\r12\tl_p7.m|exit=0|out=293 B sha E1ED876DEB472766FA23A3AEBBE0A32CD8685F5F1F1EB7C4B651E2A96C46D271
+
+## A 段：lastwarn 基本面（探针 tl_r12.m）
+CELL|A1|tl_r12.m|m=|id=|
+CELL|A2|tl_r12.m|m=r12:one|id=first message
+CELL|A3|tl_r12.m|single=r12:one
+CELL|A4|tl_r12.m|prev=r12:one|m=set message|id=r12:set
+CELL|A5|tl_r12.m|m=|id=|
+
+## B 段：抑制态（探针 tl_r12.m）
+CELL|B1|tl_r12.m|m=r12:sup|id=suppressed text|displayed=no
+CELL|B2|tl_r12.m|m=r12:sup|id=visible text|displayed=yes
+
+## D 段：多条取最后一条（探针 tl_r12.m）
+CELL|D1|tl_r12.m|m=r12:d1|id=delta one
+CELL|D2|tl_r12.m|m=r12:d2|id=delta two
+CELL|D3|tl_r12.m|m=r12:d3|id=delta three
+
+## E 段：同进程嵌套 run（探针 tl_r12.m）—— 只作观测
+CELL|E1|tl_r12.m|m=r12:inner|id=inner msg one
+CELL|E2|tl_r12.m|m=r12:inner2|id=inner msg two
+
+## C 段：四态（探针 tl_r12.m / tl_warn_types.m / tl_warn_edge.m）
+CELL|C2|tl_r12.m|query_numel=3|first_id=all|first_state=on
+CELL|C3|tl_r12.m|raw_print=ERR|id=fprintf: fprintf
+CELL|C4|tl_r12.m|raw_print=ERR|id=fprintf: fprintf
+CELL|C5|tl_r12.m|raw_print=ERR|id=fprintf: fprintf
+CELL|C6|tl_r12.m|raw_print=ERR|id=fprintf: fprintf
+CELL|C7|tl_r12.m|plain_warning_under_all_error=RAISED|id=r12:e3
+CELL|C8|tl_r12.m|m=r12:e4|id=restored plain warning
+CELL|T1|tl_warn_types.m|off_setter_numel=1
+CELL|T2|tl_warn_types.m|off_ret_identifier=r12:offid
+CELL|T3|tl_warn_types.m|off_ret_state=on
+CELL|T4|tl_warn_types.m|on_setter_numel=1
+CELL|T5|tl_warn_types.m|on_ret_state=off
+CELL|T6|tl_warn_types.m|error_setter_numel=1
+CELL|T7|tl_warn_types.m|error_setter_ret_state=on
+CELL|T8|tl_warn_types.m|restored=ok
+CELL|X1|tl_warn_edge.m|error_all=accepted|then_warning=RAISED|id=r12:xa
+CELL|X2|tl_warn_edge.m|query_all=none-branch|states=error,off,off
+
+## W 段：warning 产生面（探针 tl_warn_only.m，两锚各跑一次；本段为 r12 值，r11 逐字节相同）
+CELL|W1|tl_warn_only.m|returned=ok
+CELL|W2|tl_warn_only.m|off_set=ok|warn_while_off=ok|displayed=no
+CELL|W3|tl_warn_only.m|on_set=ok|warn_while_on=ok|displayed=yes
+CELL|W4|tl_warn_only.m|query_numel=3
+CELL|W5|tl_warn_only.m|raw_print=ERR|id=fprintf: fprintf
+CELL|W6|tl_warn_only.m|error_set=ok|raised=yes|id=r12:e2
+CELL|W7|tl_warn_only.m|single_arg_error_returned=ok|then_warning=RAISED|id=r12:e9
+CELL|W8|tl_warn_only.m|restored=ok|warn_after=ok|displayed=yes
+CELL|W9|tl_warn_only.m|off_all=suppressed=yes|on_all=displayed=yes
+
+## 细节段：位次与清空（探针 tl_lastwarn_detail.m）
+CELL|D01|tl_lastwarn_detail.m|a=r12:o1|b=message one
+CELL|D02|tl_lastwarn_detail.m|single=r12:o1
+CELL|D03|tl_lastwarn_detail.m|a=set message|b=r12:set
+CELL|D04|tl_lastwarn_detail.m|a=r12:o3|b=message three
+CELL|D05|tl_lastwarn_detail.m|numel=3|i1=all:on|i2=backtrace:off|i3=verbose:off
+CELL|D06|tl_lastwarn_detail.m|raw_print=ERR|identifier=r12:o1|state=on
+CELL|D07|tl_lastwarn_detail.m|a=|b=|
+
+## L05 段：值形态（探针 tl_l05.m）
+CELL|L1|tl_l05.m|numel_m=1|isempty_m=0|class_m=string|numel_id=1|isempty_id=0|class_id=string
+CELL|L2|tl_l05.m|numel_m=1|isempty_m=0|class_m=string|numel_id=1|class_id=string
+CELL|L3|tl_l05.m|numel_o=1|isempty_o=0|class_o=string
+CELL|L4|tl_l05.m|y1=1|y2=0
+CELL|L5|tl_l05.m|y1=1|y2=1
+
+## P7 / arity 段（探针 tl_p7.m）
+CELL|P7|tl_p7.m|promoted_raised_id=MyPkg:e1|m_len=1|m=|id_len=1|id=
+CELL|A1x|tl_p7.m|raised_id=RunMat:TooManyOutputs|msg=lastwarn: too many output arguments
+CELL|A2x|tl_p7.m|raised_id=RunMat:TooManyInputs|msg=lastwarn: too many input arguments
+CELL|A3x|tl_p7.m|m_len=1|m=onlymsg|id_len=1|id=
+
+## MATLAB 真值（供 diff 时对照，非 TL 侧基线；ml_*.m / -batch）
+MATLAB|A1|m=|id=|m_len=0|id_len=0
+MATLAB|A2|m=first message|id=r12:one
+MATLAB|A3|single=first message|len=13
+MATLAB|A4|prev=first message|m=set message|id=r12:set
+MATLAB|A5|m=|id=|m_len=0
+MATLAB|B1|m=suppressed text|id=r12:sup|displayed=no
+MATLAB|B2|m=visible text|id=r12:sup|displayed=yes
+MATLAB|D1..D3|last_wins=yes|order=message,id
+MATLAB|E1..E2|persisted=yes
+MATLAB|C2|query_numel=7|first_id=all|first_state=on
+MATLAB|C3B|id=r12:sup|state=on
+MATLAB|C4B|ret=struct(id=r12:e1,state=on)|now_state=off
+MATLAB|C5B|ret=struct(id=r12:e2,state=on)|now_state=error|raised_id=r12:e2
+MATLAB|C6B|on_all_ret_isstruct=1|numel=9
+MATLAB|C7B|single_arg_error=message-not-state|ret_isstruct=0|state_after=on|NOT-RAISED
+MATLAB|C7C|error_all=ERR id=MATLAB:warning:cannotUseAllWithError
+MATLAB|L1|numel_m=0|isempty_m=1|class_m=char|numel_id=0|isempty_id=1|class_id=char
+MATLAB|L2|numel_m=14|isempty_m=0|class_m=char|numel_id=7|class_id=char
+MATLAB|L3|numel_o=0|isempty_o=1|class_o=char
+MATLAB|L4|y1=0|y2=1
+MATLAB|L5|y1=0|y2=0
+MATLAB|P7|promoted_raised_id=MyPkg:e1|recorded=no|m_len=0|id_len=0
+MATLAB|A1x|raised_id=MATLAB:maxlhs
+MATLAB|A2x|raised_id=MATLAB:maxrhs
+MATLAB|A3x|m_len=7|m=onlymsg|id_len=0|id=
+
+## r11 基线侧（仅 warning 面可比；lastwarn 在 r11 不存在）
+BASELINE|r11|lastwarn=undefined|exit=1|err=Error: undefined variable 'lastwarn'|stdout_bytes=0
+BASELINE|r11|warn_only_out_sha=2C4F6820C1707A930790459708128B4E63038ACF733731F10ADBBCCE0FE60B11|bytes=486 == r12
+BASELINE|r11|warn_edge_out_sha=A9E5D530F13A7FA5A02FF4D04B15AED1BE7849D75E8678C1B314C3DDB28D6F29|bytes=130 == r12
+
+## 判据留白（r13 复跑时按此比对，不在此处预判结果）
+EXPECT_R13|P1_field_order|msg=[suppressed msg]|id=[MyPkg:s1]   （numeric L05-expected.tsv 原句，未由我实测）
+EXPECT_R13|L05|numel/isempty/class 回 MATLAB 真值（见上 MATLAB|L1..L5）
+EXPECT_R13|NO_REGRESSION|warn_only / warn_edge 两侧 sha 与 r12 相同（非 VM 行）

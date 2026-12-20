@@ -1,0 +1,49 @@
+=== anova1-boundary-4 ===
+ERR id=stats:anova1:InputSizeMismatch
+MSG=X 和 GROUP 的长度必须相同。
+=== convn-abnormal-6 ===
+ERR id=MATLAB:convnc:UnsupportedDataType
+MSG=SHAPE 必须为 'full'、'same' 或 'valid'。
+=== dct-abnormal-7 ===
+ERR id=MATLAB:validators:mustBeNonnegative
+MSG=位置 3 处的参数无效。 值必须为非负值。
+=== findpeaks-abnormal-6 ===
+ERR id=MATLAB:findpeaks:expectedNonempty
+MSG=Y 应为 非空。
+=== findpeaks-boundary-5 ===
+ERR id=signal:findpeaks:emptyDataSet
+MSG=数据集必须包含至少 3 个采样。
+=== idct-abnormal-7 ===
+ERR id=MATLAB:validators:mustBeNonnegative
+MSG=位置 3 处的参数无效。 值必须为非负值。
+=== imcrop-abnormal-7 ===
+ERR id=MATLAB:parseInputsOverTwo:expectedVector
+MSG=第 2 个输入, RECT, 应为 向量。
+=== kaiser-abnormal-7 ===
+ERR id=MATLAB:kaiser:expectedNonnegative
+MSG=L 应为 非负。
+=== kalman-boundary-4 ===
+ERR id=Control:design:kalman2
+MSG=QN 矩阵最多只能有 1 行。
+=== kalman-boundary-5 ===
+ERR id=Control:design:kalman2
+MSG=QN 矩阵最多只能有 1 行。
+=== kalman-normal-1 ===
+ERR id=Control:design:kalman2
+MSG=QN 矩阵最多只能有 1 行。
+=== kalman-normal-2 ===
+ERR id=Control:design:kalman2
+MSG=QN 矩阵最多只能有 1 行。
+=== kruskalwallis-boundary-4 ===
+ERR id=stats:anova1:InputSizeMismatch
+MSG=X 和 GROUP 的长度必须相同。
+=== mle-abnormal-7 ===
+ERR id=stats:internal:parseArgs:WrongNumberArgs
+MSG=参数的数目不正确。
+=== rectwin-abnormal-7 ===
+ERR id=MATLAB:rectwin:expectedNonnegative
+MSG=L 应为 非负。
+=== zscore-abnormal-6 ===
+ERR id=stats:trimmean:BadFlagReduction
+MSG=标志必须为 0 或 1。
+=== END ===

@@ -1,0 +1,14 @@
+Optimization ended: relative change in the objective value 
+over the last OPTIONS.MaxStallIterations iterations is less than OPTIONS.FunctionTolerance.
+PS rng1 run1 x=0.99999324989575256 fval=4.5563907351359126e-11
+Optimization ended: relative change in the objective value 
+over the last OPTIONS.MaxStallIterations iterations is less than OPTIONS.FunctionTolerance.
+PS rng1 run2 x=0.99999324989575256 fval=4.5563907351359126e-11
+Optimization ended: relative change in the objective value 
+over the last OPTIONS.MaxStallIterations iterations is less than OPTIONS.FunctionTolerance.
+PS rng1 run3 x=0.99999324989575256 fval=4.5563907351359126e-11
+SA_empty rng1 run1 ERR id=globaloptim:simulannealcommon:initialPoint msg=You must provide an initial point.
+SA_empty rng1 run2 ERR id=globaloptim:simulannealcommon:initialPoint msg=You must provide an initial point.
+SA_empty rng1 run3 ERR id=globaloptim:simulannealcommon:initialPoint msg=You must provide an initial point.
+simulannealbnd 已停止，因为最佳函数值的变化小于 options.FunctionTolerance。
+SA_n1 rng1 x=[0;0] fval=0

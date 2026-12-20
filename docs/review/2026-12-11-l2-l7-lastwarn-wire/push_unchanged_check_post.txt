@@ -1,0 +1,51 @@
+﻿FILE=F:\软件开发\TensorLab\third_party\runmat\runmat-runtime\src\builtins\diagnostics\warning.rs
+BYTES=59015
+SHA=332B4AF509E0E861ED2069864B4F8CD0630CE09FE79AFF4B3B837B4755EA87CF
+
+GUARD_LINES=503
+GUARD_TEXT=if matches!(action, WarningAction::Display | WarningAction::Suppress) {
+PUSH_LINES=513,517
+RECORD_CALL_LINES=504
+PRINT_WARNING_LINES=512
+CHECK_1_SINGLE_GUARD=PASS
+CHECK_2_RECORD_CALL_INSIDE_GUARD=PASS
+CHECK_3_PUSH_COUNT_2=PASS
+CHECK_4_PUSH_AFTER_GUARD=PASS
+CHECK_5_PRINT_WARNING_AFTER_GUARD=PASS
+CHECK_6_DISPLAY_ARM_PRESENT=PASS
+CHECK_7_ASERROR_ARM_PRESENT=PASS
+OVERALL=PASS
+
+---- verbatim around guard (line 503) ----
+ 500|         // Record condition aligned with R2026a (measured in
+ 501|         // docs/review/2026-12-11-l2-l7-lastwarn-wire): suppressed warnings ARE recorded
+ 502|         // (S1/S7/L05), warnings promoted to errors are NOT recorded (S4).
+ 503|         if matches!(action, WarningAction::Display | WarningAction::Suppress) {
+ 504|             mgr.record_last(&identifier, &message);
+ 505|         }
+ 506|         action
+ 507|     });
+ 508| 
+ 509|     match action {
+ 510|         WarningAction::Suppress => Ok(Value::Num(0.0)),
+ 511|         WarningAction::Display => {
+ 512|             print_warning(&identifier, &message);
+ 513|             warning_store::push(&identifier, &message);
+ 514|             Ok(Value::Num(0.0))
+ 515|         }
+ 516|         WarningAction::AsError => {
+ 517|             warning_store::push(&identifier, &message);
+ 518|             if identifier == warning_default_identifier() {
+ 519|                 Err(warning_error_with_message(
+ 520|                     message,
+ 521|                     &WARNING_ERROR_PROMOTED_TO_ERROR,
+ 522|                 ))
+ 523|             } else {
+ 524|                 Err(warning_flow(&identifier, message))
+ 525|             }
+ 526|         }
+ 527|     }
+ 528| }
+ 529| 
+ 530| fn print_warning(identifier: &str, message: &str) {
+---- end ----

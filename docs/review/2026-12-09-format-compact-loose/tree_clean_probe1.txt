@@ -1,0 +1,97 @@
+TREE_CLEAN_CHECK tag=probe1
+NOW=2026-12-09 02:40:16
+REPO=F:\软件开发\TensorLab
+ACTIVE_CARGO_RUSTC=2
+  pid=13524 name=cargo.exe created=12/09/2026 02:36:46 cmd="C:\Users\admin\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin\cargo.exe" build -p tl-cli --bin tensorlab -j 1
+  pid=3684 name=rustc.exe created=12/09/2026 02:38:53 cmd="C:\Users\admin\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin\rustc.exe" --crate-name runmat_core --edition=2021 third_party\runmat\runmat-core\src\lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C opt-level=2 -C embed-bitcode=no -C debuginfo=2 -C debug-assertions=on --cfg feature=\"default\" --cfg feature=\"jit\" --check-cfg cfg(docsrs,test) --check-cfg "cfg(feature, values(\"default\", \"jit\", \"occt-native\", \"occt-wasm-host\"))" -C metadata=21ef017c71c151c6 -C extra-filename=-a344b05c6af826e6 --out-dir F:\软件开发\TensorLab\target\debug\deps -C incremental=F:\软件开发\TensorLab\target\debug\incremental -L dependency=F:\软件开发\TensorLab\target\debug\deps --extern anyhow=F:\软件开发\TensorLab\target\debug\deps\libanyhow-ede521d261a26022.rmeta --extern futures=F:\软件开发\TensorLab\target\debug\deps\libfutures-ee42da0e078556b3.rmeta --extern log=F:\软件开发\TensorLab\target\debug\deps\liblog-85feaca18cd15b7b.rmeta --extern runmat_accelerate=F:\软件开发\TensorLab\target\debug\deps\librunmat_accelerate-6eaba7516df22e4f.rmeta --extern runmat_accelerate_api=F:\软件开发\TensorLab\target\debug\deps\librunmat_accelerate_api-11679b0ee9e761a8.rmeta --extern runmat_builtins=F:\软件开发\TensorLab\target\debug\deps\librunmat_builtins-d86a0679291e8438.rmeta --extern runmat_config=F:\软件开发\TensorLab\target\debug\deps\librunmat_config-cabe5db5e1787ae8.rmeta --extern runmat_execution=F:\软件开发\TensorLab\target\debug\deps\librunmat_execution-1243d5168697e29e.rmeta --extern runmat_filesystem=F:\软件开发\TensorLab\target\debug\deps\librunmat_filesystem-ec5c0b847643c6a4.rmeta --extern runmat_gc=F:\软件开发\TensorLab\target\debug\deps\librunmat_gc-c97382d261e8f9ff.rmeta --extern runmat_hir=F:\软件开发\TensorLab\target\debug\deps\librunmat_hir-71e6aa51260261ba.rmeta --extern runmat_jit=F:\软件开发\TensorLab\target\debug\deps\librunmat_jit-ef2bc61c27d40eae.rmeta --extern runmat_lexer=F:\软件开发\TensorLab\target\debug\deps\librunmat_lexer-e83ae64fca90406b.rmeta --extern runmat_mir=F:\软件开发\TensorLab\target\debug\deps\librunmat_mir-e10872f950c5e1e5.rmeta --extern runmat_native_codegen=F:\软件开发\TensorLab\target\debug\deps\librunmat_native_codegen-9e493d1b27987b28.rmeta --extern runmat_native_executor=F:\软件开发\TensorLab\target\debug\deps\librunmat_native_executor-c3acbc7b31c809a2.rmeta --extern runmat_package=F:\软件开发\TensorLab\target\debug\deps\librunmat_package-de4c0faa3b1060f6.rmeta --extern runmat_parser=F:\软件开发\TensorLab\target\debug\deps\librunmat_parser-8c907dc0d076621d.rmeta --extern runmat_runtime=F:\软件开发\TensorLab\target\debug\deps\librunmat_runtime-e185bad2ea192022.rmeta --extern runmat_static_analysis=F:\软件开发\TensorLab\target\debug\deps\librunmat_static_analysis-d28106a4fe1f3fe5.rmeta --extern runmat_telemetry=F:\软件开发\TensorLab\target\debug\deps\librunmat_telemetry-1928e33bd99a9589.rmeta --extern runmat_test=F:\软件开发\TensorLab\target\debug\deps\librunmat_test-31007ef9f0a1847a.rmeta --extern runmat_time=F:\软件开发\TensorLab\target\debug\deps\librunmat_time-c9450b64f4e0bd5a.rmeta --extern runmat_types=F:\软件开发\TensorLab\target\debug\deps\librunmat_types-00300fe423d3d240.rmeta --extern runmat_value=F:\软件开发\TensorLab\target\debug\deps\librunmat_value-dd95292911022dd3.rmeta --extern runmat_vm=F:\软件开发\TensorLab\target\debug\deps\librunmat_vm-48dc7d6f1280b68c.rmeta --extern serde=F:\软件开发\TensorLab\target\debug\deps\libserde-309d1c46958b46d9.rmeta --extern serde_json=F:\软件开发\TensorLab\target\debug\deps\libserde_json-d8ca372ecd172188.rmeta --extern sha2=F:\软件开发\TensorLab\target\debug\deps\libsha2-70b69bc51c23fdff.rmeta --extern stacker=F:\软件开发\TensorLab\target\debug\deps\libstacker-9dc3bf42b667f11e.rmeta --extern tokio=F:\软件开发\TensorLab\target\debug\deps\libtokio-30564a05b08ebd0a.rmeta --extern tracing=F:\软件开发\TensorLab\target\debug\deps\libtracing-4d5fedae1d8e5c2a.rmeta --extern uuid=F:\软件开发\TensorLab\target\debug\deps\libuuid-09e80a49557a8438.rmeta -L native=F:\软件开发\TensorLab\target\debug\build\zstd-sys-00b4996a68f17618\out -L native=F:\软件开发\TensorLab\target\debug\build\ring-c3fa1d437a14d72d\out -L native=F:\软件开发\TensorLab\target\debug\build\stacker-41675d7e5d4daba3\out -L native=F:\软件开发\TensorLab\target\debug\build\psm-d186fca618495570\out -L native=C:\Users\admin\.cargo\registry\src\rsproxy.cn-e3de039b2554c837\windows_x86_64_msvc-0.48.5\lib -L native=C:\Users\admin\.cargo\registry\src\rsproxy.cn-e3de039b2554c837\windows_x86_64_msvc-0.52.6\lib -L native=F:\软件开发\TensorLab\target\debug\build\hdf5-metno-src-c45278752b886940\out/lib -L "native=D:\Program Files\Microsoft Visual Studio\2026\Community\VC\Tools\MSVC\14.51.36231\atlmfc\lib\x64" -L "native=D:\Program Files\Microsoft Visual Studio\2026\Community\VC\Tools\MSVC\14.51.36231\atlmfc\lib\x64" -L "native=D:\Program Files\Microsoft Visual Studio\2026\Community\VC\Tools\MSVC\14.51.36231\atlmfc\lib\x64"
+--- FILES (bytes / mtime / sha256) ---
+third_party\runmat\runmat-vm\src\interpreter\runner.rs  bytes=93775  mtime=2026-12-09 02:36:23  sha256=BAFFD176CCE7BEAE8349DF1449EB4A1222429A967010054902DBFB03A0153BC5
+third_party\runmat\runmat-vm\src\call\builtins.rs  bytes=56003  mtime=2006-07-24 09:21:28  sha256=CAC6E28D0F80B12F5F9B2BAE1F3517AF66E8333581E4DB7FD094DC2FA0A224AE
+third_party\runmat\runmat-vm\src\runtime\workspace.rs  bytes=21215  mtime=2006-07-24 09:21:28  sha256=020B0CA0923A15D1774F86F7C1AF39DD8DE526D8F51FF1B22ABA285516661E62
+third_party\runmat\runmat-core\src\session\run.rs  bytes=97828  mtime=2026-12-09 01:04:20  sha256=9B1B3AA5E842359E7E5CD872D160509A1C5E999B953D83D54032C20F67E9CA5F
+third_party\runmat\runmat-core\src\session\workspace.rs  bytes=8922  mtime=2006-07-24 09:21:28  sha256=16E11FA0E8B1A1BCA42A1ADDB7C82D1841B4E04CE765057D8551740B98C2E150
+third_party\runmat\runmat-core\src\tests.rs  bytes=511979  mtime=2006-07-24 09:21:28  sha256=EF66964F9EE2B161880B3AFF8A4D7881B3B8FAFC40B1C0496668F9072597172E
+third_party\runmat\runmat-runtime\src\console.rs  bytes=14849  mtime=2026-12-09 01:35:19  sha256=1EAE5805D9CFAF102E449E147A1B3A1B96658C97233FE0D946F3A0ABDB2422A5
+third_party\runmat\runmat-runtime\src\builtins\io\format.rs  bytes=12926  mtime=2026-12-09 01:35:06  sha256=ADBAAFE25B302D141478798E6EFEED6C8EB8D8AE8F3DA050A31191D95963309A
+third_party\runmat\runmat-value\src\display.rs  bytes=18044  mtime=2026-12-09 01:34:51  sha256=16C06CF68861E3C57FEEA1719277416053B704ABF9527CD86CA8C565A321EC2D
+third_party\runmat\runmat-value\src\lib.rs  bytes=994  mtime=2026-12-09 01:34:53  sha256=3344C4D1A8816AD17AF9178E8017B8D742455D4B3937542EB6949CAC7B75A96A
+--- MARKER COUNTS in third_party\runmat (vm/core/runtime) ---
+third_party\runmat\runmat-vm\src  marker=k13_caller_sid  hits=3
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:642
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:650
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:681
+third_party\runmat\runmat-vm\src  marker=k13_callee  hits=2
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:675
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:681
+third_party\runmat\runmat-vm\src  marker=k13_  hits=14
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:640
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:642
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:643
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:644
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:645
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:646
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:647
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:650
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:651
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:652
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:653
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:674
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:675
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:681
+third_party\runmat\runmat-vm\src  marker=K13  hits=16
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:640
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:642
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:643
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:644
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:645
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:646
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:647
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:649
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:650
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:651
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:652
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:653
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:674
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:675
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:680
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:681
+third_party\runmat\runmat-vm\src  marker=eprintln!(  hits=6
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\debug.rs:27
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\debug.rs:29
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\debug.rs:59
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\debug.rs:61
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:648
+    F:\软件开发\TensorLab\third_party\runmat\runmat-vm\src\interpreter\runner.rs:679
+third_party\runmat\runmat-vm\src  marker=dbg!(  hits=0
+third_party\runmat\runmat-vm\src  marker=DUMP_  hits=0
+third_party\runmat\runmat-vm\src  marker=dump_  hits=0
+third_party\runmat\runmat-core\src  marker=k13_caller_sid  hits=0
+third_party\runmat\runmat-core\src  marker=k13_callee  hits=0
+third_party\runmat\runmat-core\src  marker=k13_  hits=0
+third_party\runmat\runmat-core\src  marker=K13  hits=0
+third_party\runmat\runmat-core\src  marker=eprintln!(  hits=0
+third_party\runmat\runmat-core\src  marker=dbg!(  hits=0
+third_party\runmat\runmat-core\src  marker=DUMP_  hits=0
+third_party\runmat\runmat-core\src  marker=dump_  hits=0
+third_party\runmat\runmat-runtime\src  marker=k13_caller_sid  hits=0
+third_party\runmat\runmat-runtime\src  marker=k13_callee  hits=0
+third_party\runmat\runmat-runtime\src  marker=k13_  hits=0
+third_party\runmat\runmat-runtime\src  marker=K13  hits=0
+third_party\runmat\runmat-runtime\src  marker=eprintln!(  hits=1
+    F:\软件开发\TensorLab\third_party\runmat\runmat-runtime\src\replay\scene.rs:1186
+third_party\runmat\runmat-runtime\src  marker=dbg!(  hits=0
+third_party\runmat\runmat-runtime\src  marker=DUMP_  hits=0
+third_party\runmat\runmat-runtime\src  marker=dump_  hits=0
+--- .tmp build/done files (newest 12) ---
+F:\软件开发\TensorLab\.tmp\k13\s3\build_dump.err.log  bytes=0  mtime=2026-12-09 02:36:46
+F:\软件开发\TensorLab\.tmp\k13\s3\build_dump.out.log  bytes=0  mtime=2026-12-09 02:36:46
+F:\软件开发\TensorLab\.tmp\k13\s3\build_dump.log  bytes=267  mtime=2026-12-09 02:36:46
+F:\软件开发\TensorLab\.tmp\done_fmt1.txt  bytes=139  mtime=2026-12-09 02:34:26
+F:\软件开发\TensorLab\.tmp\optimset\s1a_meta5.done.txt  bytes=135  mtime=2026-12-08 23:36:55
+F:\软件开发\TensorLab\.tmp\optimset\s1a_meta4.done.txt  bytes=135  mtime=2026-12-08 23:35:05
+F:\软件开发\TensorLab\.tmp\optimset\s1a_test2.done.txt  bytes=136  mtime=2026-12-08 23:34:00
+F:\软件开发\TensorLab\.tmp\optimset\s1a_meta3.done.txt  bytes=135  mtime=2026-12-08 23:33:48
+F:\软件开发\TensorLab\.tmp\triage\rerun.done.txt  bytes=175  mtime=2026-12-08 23:31:06
+F:\软件开发\TensorLab\.tmp\optimset\s1a_test.done.txt  bytes=136  mtime=2026-12-08 23:30:42
+F:\软件开发\TensorLab\.tmp\optimset\s1a_meta2.done.txt  bytes=135  mtime=2026-12-08 23:30:31
+F:\软件开发\TensorLab\.tmp\optimset\s1a_meta.done.txt  bytes=127  mtime=2026-12-08 23:28:27

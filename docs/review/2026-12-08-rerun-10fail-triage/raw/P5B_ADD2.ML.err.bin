@@ -1,0 +1,10 @@
+{错误使用 addpref (第 37 行)
+预设项 "k" 已存在于组 "tl_diag_addpref_2334" 中。
+
+出错 p5_addpref_state (第 5 行)
+addpref(g,'k',42);
+^^^^^^^^^^^^^^^^^
+出错 run (第 100 行)
+evalin('caller', strcat(scriptStem, ';'));
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+} 

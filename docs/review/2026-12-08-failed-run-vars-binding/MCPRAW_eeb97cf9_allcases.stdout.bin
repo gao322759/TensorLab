@@ -1,0 +1,15 @@
+{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"tools":{}},"protocolVersion":"2025-06-18","serverInfo":{"name":"tensorlab","version":"0.7.0"}}}
+{"id":2,"jsonrpc":"2.0","result":[{"text":"ERROR: Undefined function: undefined_fn_zzz\n","type":"text"}]}
+{"id":3,"jsonrpc":"2.0","result":[{"text":"[]","type":"text"}]}
+{"id":4,"jsonrpc":"2.0","result":[{"text":"ERROR: Undefined function: undefined_fn_qq\n","type":"text"}]}
+{"id":5,"jsonrpc":"2.0","result":[{"text":"[]","type":"text"}]}
+{"id":6,"jsonrpc":"2.0","result":[{"text":"ERROR: Undefined function: undefined_fn_www\n","type":"text"}]}
+{"id":7,"jsonrpc":"2.0","result":[{"text":"[]","type":"text"}]}
+{"id":8,"jsonrpc":"2.0","result":[{"text":"ERROR: Inner matrix dimensions must agree: 2x2 * 1x2\n","type":"text"}]}
+{"id":9,"jsonrpc":"2.0","result":[{"text":"[]","type":"text"}]}
+{"id":10,"jsonrpc":"2.0","result":[{"text":"ERROR: custom stop message\n","type":"text"}]}
+{"id":11,"jsonrpc":"2.0","result":[{"text":"[]","type":"text"}]}
+{"id":12,"jsonrpc":"2.0","result":[{"text":"ERROR: Undefined field 'b'\n","type":"text"}]}
+{"id":13,"jsonrpc":"2.0","result":[{"text":"[]","type":"text"}]}
+{"id":14,"jsonrpc":"2.0","result":[{"text":"ERROR: Undefined function: undefined_fn_abc\n","type":"text"}]}
+{"id":15,"jsonrpc":"2.0","result":[{"text":"[]","type":"text"}]}

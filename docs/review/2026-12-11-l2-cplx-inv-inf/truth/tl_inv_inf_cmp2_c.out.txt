@@ -1,0 +1,33 @@
+PROBE=inv_inf_cmp2_c
+MATLABVER=0.6.2
+IN CMP-A6c fn=asin EXPR=asin(complex(0,1e16)) inre=0 inim=10000000000000000 ininvre=Inf inisreal=0
+OUT CMP-A6c re=NaN im=Inf invre=NaN isreal=0 class=double
+BITS CMP-A6c re_lo=0 re_hi=4294443008 im_lo=0 im_hi=2146435072
+IN CMP-A7c fn=asin EXPR=asin(complex(0,-1e16)) inre=0 inim=-10000000000000000 ininvre=Inf inisreal=0
+OUT CMP-A7c re=0 im=-37.534508668464674 invre=Inf isreal=0 class=double
+BITS CMP-A7c re_lo=0 re_hi=0 im_lo=3350281725 im_hi=3225601130
+IN CMP-A8c fn=asin EXPR=asin(complex(1,1e16)) inre=1 inim=10000000000000000 ininvre=1 inisreal=0
+OUT CMP-A8c re=NaN im=Inf invre=NaN isreal=0 class=double
+BITS CMP-A8c re_lo=0 re_hi=4294443008 im_lo=0 im_hi=2146435072
+IN CMP-A9c fn=asin EXPR=asin(complex(Inf,1)) inre=Inf inim=1 ininvre=0 inisreal=0
+OUT CMP-A9c re=NaN im=NaN invre=NaN isreal=0 class=double
+BITS CMP-A9c re_lo=0 re_hi=4294443008 im_lo=0 im_hi=4294443008
+IN CMP-A10c fn=asin EXPR=asin(complex(Inf,1e16)) inre=Inf inim=10000000000000000 ininvre=0 inisreal=0
+OUT CMP-A10c re=NaN im=NaN invre=NaN isreal=0 class=double
+BITS CMP-A10c re_lo=0 re_hi=4294443008 im_lo=0 im_hi=4294443008
+IN CMP-B6c fn=atanh EXPR=atanh(complex(0,1e16)) inre=0 inim=10000000000000000 ininvre=Inf inisreal=0
+OUT CMP-B6c re=0 im=1.5707963267948966 invre=Inf isreal=0 class=double
+BITS CMP-B6c re_lo=0 re_hi=0 im_lo=1413754136 im_hi=1073291771
+IN CMP-B7c fn=atanh EXPR=atanh(complex(0,-1e16)) inre=0 inim=-10000000000000000 ininvre=Inf inisreal=0
+OUT CMP-B7c re=0 im=-1.5707963267948966 invre=Inf isreal=0 class=double
+BITS CMP-B7c re_lo=0 re_hi=0 im_lo=1413754136 im_hi=3220775419
+IN CMP-B8c fn=atanh EXPR=atanh(complex(1,1e16)) inre=1 inim=10000000000000000 ininvre=1 inisreal=0
+OUT CMP-B8c re=0 im=1.5707963267948966 invre=Inf isreal=0 class=double
+BITS CMP-B8c re_lo=0 re_hi=0 im_lo=1413754136 im_hi=1073291771
+IN CMP-B9c fn=atanh EXPR=atanh(complex(Inf,1)) inre=Inf inim=1 ininvre=0 inisreal=0
+OUT CMP-B9c re=NaN im=NaN invre=NaN isreal=0 class=double
+BITS CMP-B9c re_lo=0 re_hi=4294443008 im_lo=0 im_hi=4294443008
+IN CMP-B10c fn=atanh EXPR=atanh(complex(Inf,1e16)) inre=Inf inim=10000000000000000 ininvre=0 isreal=0
+OUT CMP-B10c re=NaN im=NaN invre=NaN isreal=0 class=double
+BITS CMP-B10c re_lo=0 re_hi=4294443008 im_lo=0 im_hi=4294443008
+PROBE_END=inv_inf_cmp2_c

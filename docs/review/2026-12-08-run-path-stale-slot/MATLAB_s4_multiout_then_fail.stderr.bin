@@ -1,0 +1,10 @@
+{错误使用 error
+输出参数太多。
+
+出错 s4_multiout_then_fail (第 2 行)
+c = error('boom')
+    ^^^^^^^^^^^^^
+出错 run (第 100 行)
+evalin('caller', strcat(scriptStem, ';'));
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+} 

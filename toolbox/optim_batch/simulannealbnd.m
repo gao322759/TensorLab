@@ -21,6 +21,9 @@ function [x, fval] = simulannealbnd(fun, x0, lb, ub, options)
     if ~isempty(ub)
         if numel(ub) == 1, hi = ub * ones(n, 1); else, hi = ub(:); end
     end
+    if any(lo > hi)
+        error('simulannealbnd:boundsOrder', 'lower bounds must not exceed upper bounds');
+    end
     for k = 1:n
         if x(k) < lo(k), x(k) = lo(k); end
         if x(k) > hi(k), x(k) = hi(k); end

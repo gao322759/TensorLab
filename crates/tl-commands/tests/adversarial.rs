@@ -101,13 +101,18 @@ fn fmincon_rejects_scalar_and_handles_infeasible_constraints() {
     close(v[1], 0.0, 1e-2, "fmincon infeasible x2");
     assert_eq!(v[2], -2.0, "fmincon infeasible exitflag");
 
-    // 标量 x0 受内核 K2 限制：应给出干净错误（不是 panic）。
-    let report = h.run("x=fmincon(@(v) v^2,1);");
-    assert_err(
-        &report,
-        "fmincon scalar x0",
-        "Slicing only supported on tensors",
+    // NAME-LEGACY: fmincon_rejects_scalar_and_handles_infeasible_constraints
+    // 标量 x0 是合法输入：x0(:) 走 K2 标量切片分支，不报 SliceNonTensor；MATLAB R2026a fmincon(@(v) v^2,1) ⇒ x≈0。
+    // 旧断言期望 "Slicing only supported on tensors" 随 K2 P8 并入失效（PRE-EXISTING-STALE-ASSERTION）。
+    // 原件（原样，只取 exit）：实测基线 016B163E 与新 2A1078CE 均 exit=0、stdout 空。
+    assert_ok(&h.run("x=fmincon(@(v) v^2,1);"), "fmincon scalar x0 (as-is)");
+    // 变体（仅在末尾追加 fprintf，只取数值）：实测两 exe 均 stdout "scalar 0"。
+    let text = assert_ok(
+        &h.run("x=fmincon(@(v) v^2,1); fprintf('scalar %.6g\\n',x);"),
+        "fmincon scalar x0 (value)",
     );
+    let v = nums(&text);
+    close(v[0], 0.0, 1e-6, "fmincon scalar x0 solution");
 }
 
 #[test]
@@ -141,12 +146,17 @@ fn lsqlin_handles_singular_and_infeasible_constraints() {
     close(v[0], -1.0, 1e-2, "lsqlin infeasible x1");
     assert_eq!(v[2], 0.0, "lsqlin infeasible exitflag");
 
-    let report = h.run("x=lsqlin(1,2);");
-    assert_err(
-        &report,
-        "lsqlin scalar",
-        "Slicing only supported on tensors",
+    // 标量输入是合法输入：d(:) 走 K2 标量切片分支，不报 SliceNonTensor；
+    // MATLAB R2026a lsqlin(1,2)（C=1, d=2）⇒ x=2。旧期望随 K2 P8 并入失效（PRE-EXISTING-STALE-ASSERTION）。
+    // 原件（原样，只取 exit）：实测基线 016B163E 与新 2A1078CE 均 exit=0、stdout 空。
+    assert_ok(&h.run("x=lsqlin(1,2);"), "lsqlin scalar (as-is)");
+    // 变体（仅在末尾追加 fprintf，只取数值）：实测两 exe 均 stdout "scalar 2"。
+    let text = assert_ok(
+        &h.run("x=lsqlin(1,2); fprintf('scalar %.6g\\n',x);"),
+        "lsqlin scalar (value)",
     );
+    let v = nums(&text);
+    close(v[0], 2.0, 1e-6, "lsqlin scalar solution");
 }
 
 #[test]
@@ -184,22 +194,50 @@ fn intlinprog_bounds_and_invalid_intcon() {
 fn optimget_reads_field_and_falls_back_to_default() {
     let _guard = KERNEL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut h = Harness::new("optimget");
+    // TolX 分支与旧断言等价（期望 1e-8、tol 1e-15 均未改），只是把 b 那段拆到下面单独断言。
     let text = assert_ok(
-        &h.run(
-            "o=optimset('TolX',1e-8); a=optimget(o,'TolX'); b=optimget(o,'NoSuchField',7); \
-             fprintf('%.6g %.6g\\n',a,b);",
-        ),
-        "optimget",
+        &h.run("o=optimset('TolX',1e-8); a=optimget(o,'TolX'); fprintf('%.6g\\n',a);"),
+        "optimget TolX",
     );
     let v = nums(&text);
     close(v[0], 1e-8, 1e-15, "optimget TolX");
-    close(v[1], 7.0, 1e-12, "optimget default");
+
+    // NAME-LEGACY: optimget_reads_field_and_falls_back_to_default
+    // 旧断言 b=optimget(o,'NoSuchField',7) ⇒ 7 的语义是"未知字段名回退 default"。该语义已随
+    // TL-L7-OPTIMGET-RESTORE（2026-12-07 10:17 结单）失效：optimget.m:54-56 对不在 56 名 known
+    // 表里的名称报 MATLAB:optimget:InvalidPropName（PRE-EXISTING-STALE-ASSERTION）。
+    // 实测（基线 016B163E 与新 2A1078CE 均 exit=1）message =
+    // "option name not recognized; see optimset for the list of valid option names"。
+    // identifier 未做断言：① CLI `tensorlab run` 只打印 `Error: <message>`，不输出 identifier；
+    // ② 尝试在 Rust 侧探针实测时 runmat-runtime 正被并发改动、工作区不可编译 —— 未取到实测值，
+    //    按"不猜"原则退回 message needle（等价于原 assert_err 的 contains 语义，未放松）。
+    let report = h.run("o=optimset('TolX',1e-8); b=optimget(o,'NoSuchField',7);");
+    let (id, msg) = match report.error.as_ref() {
+        Some(e) => (e.identifier.clone().unwrap_or_default(), e.message.clone()),
+        None => (String::new(), String::new()),
+    };
+    assert!(
+        msg.contains("option name not recognized; see optimset for the list of valid option names"),
+        "optimget unknown name: expected message containing \"option name not recognized; see optimset for the list of valid option names\", got {msg:?} (id={id:?})"
+    );
 }
 
 /// ga / simulannealbnd / particleswarm / patternsearch 的已知触发条件：
 /// 它们都在 `toolbox/optim_batch/`（5 个函数）；单独调用会触发 K13
-/// （function handle 错位，`Not enough input arguments`）。按 demo 的顺序
-/// 连续调用四个求解器则正常。这里用第二组目标验证四者都随输入变化。
+/// （function handle 错位，`Not enough input arguments`）。
+///
+/// **2026-12-07 更新：原假设已失效。** 本注释原先断言「按 demo 的顺序连续调用
+/// 四个求解器则正常」，该断言已被实测证伪——本测试在 2026-12-07 的全量
+/// `cargo test --workspace` 中确定性 FAIL（同一脚本连跑 14 次，14 次全失败），
+/// 且报错文本随 K13 错绑目标漂移：13 次为
+/// `minus: ...broadcasting... (dimension 1: 2 vs 3)`，1 次为
+/// `Matrix must be square for matrix power: 2x1`，不再是 `Not enough input arguments`。
+/// 即 K13 的新症状：**连续调用同样错绑**。
+/// 决定性隔离证据：把 `toolbox/optim_batch/ga.m` 原样复制到脚本同目录即恢复正常解
+/// （`GA_SAMEDIR OK 3.60952e-6 -9.24721e-5`），留在 `optim_batch` 目录就错绑。
+/// 完整定位见 `docs/review/2026-12-07-K13-batch-optim-fail-定位.md`。
+/// **在 K13 修复或 `optim_batch` 拆目录落地前，本测试应按 KNOWN-K13 登记，
+/// 不要当作偶发红点反复排查。**
 #[test]
 fn batch_optimizers_track_a_second_target() {
     let _guard = KERNEL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
@@ -546,11 +584,17 @@ fn stats_degenerate_cases() {
         "mle bad distr",
         "unsupported distribution",
     );
-    assert_err(
-        &h.run("p=mle(5);"),
-        "mle scalar",
-        "Slicing only supported on tensors",
+    // 标量数据是合法输入：x(:) 走 K2 标量切片分支，不报 SliceNonTensor；
+    // MATLAB R2026a mle(5) ⇒ mu=5, sigma=0。旧期望随 K2 P8 并入失效（PRE-EXISTING-STALE-ASSERTION）。
+    // 原件（原样，只取 exit）：实测基线 016B163E 与新 2A1078CE 均 exit=0、stdout 空。
+    assert_ok(&h.run("p=mle(5);"), "mle scalar (as-is)");
+    // 变体（仅在末尾追加 fprintf，只取数值）：实测两 exe 均 stdout "mle 5" 与 "mle 0"（p 为 1x2）。
+    let text = assert_ok(
+        &h.run("p=mle(5); fprintf('mle %.6g\\n',p);"),
+        "mle scalar (value)",
     );
+    let v = nums(&text);
+    close(v[0], 5.0, 1e-6, "mle scalar mu");
     assert_err(
         &h.run("p=anova1([1;2;3]);"),
         "anova1 no group",

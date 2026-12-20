@@ -1,0 +1,10 @@
+TREE_LABEL exe=bb986306a5732a154d307afdee85ad4931a30773b3aad7c7f3ca8d8330cd79de exe_bytes=180847104 m_tree=6a1a55f21045512ef72a963fdcf27da23aef517819548b0ac19a30ecc0e13fd5 m_tree_files=537 runmat_tree=385170818d91625498ea3fe5567f9ec879e8df024910efed696ee94f59787b81 runmat_tree_files=3623 ts=20261209-221643 tag=v2-allfiles
+
+root=F:\软件开发\TensorLab
+exe=F:\软件开发\TensorLab\target\debug\tensorlab.exe
+m_tree_base=F:\软件开发\TensorLab\toolbox  files=537  coverage=ALL FILES (excluding target/.git/node_modules)
+runmat_tree_base=F:\软件开发\TensorLab\third_party\runmat  files=3623  coverage=ALL FILES (excluding target/.git/node_modules)
+fingerprint = sha256( join(CRLF, sorted "relpath<TAB>bytes<TAB>sha256") ), relpath uses /, Ordinal sort
+note = the m tree is read from DISK, never from git. Being tracked is NOT proof of retrievability; only a snapshot is.
+reproduce = powershell -NoProfile -ExecutionPolicy Bypass -File check_tree_label.ps1 -Tag v2-allfiles
+selftest  = powershell -NoProfile -ExecutionPolicy Bypass -File check_tree_label.ps1 -SelfTest

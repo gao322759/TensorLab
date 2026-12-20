@@ -1,0 +1,17 @@
+TensorLab 0.7.0 (kernel: RunMat 0.6.2) — type 'help' for host commands
+>> [VM 23.0 ms]
+>> 1
+[VM 26.0 ms]
+>>   NAME           SIZE            BYTES  CLASS
+  ------------  ---------------  ---------------
+  y              1x1                 8  double
+>> ans = 1
+[VM 26.0 ms]
+>> names =
+1x1 cell array
+  {
+  z}
+[VM 24.0 ms]
+>> Error (line 1): dynamic workspace builtin requires VM workspace context
+[VM 26.0 ms]
+>> Error: 1 REPL line(s) failed in a non-interactive session (stdin is not a terminal); exiting 1

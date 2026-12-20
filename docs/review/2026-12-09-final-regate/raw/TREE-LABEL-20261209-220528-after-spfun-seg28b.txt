@@ -1,0 +1,8 @@
+TREE_LABEL exe=bb986306a5732a154d307afdee85ad4931a30773b3aad7c7f3ca8d8330cd79de exe_bytes=180847104 m_tree=085a48346800937efff7aea0c41dccdcf7f8ff7db20089150a131aef7bf0a5e6 runmat_tree=21b0244ec7d5ee224de6d4c40353b007f3f3adcf2ad3c2351807bc52a81a73d2 ts=20261209-220528 tag=after-spfun-seg28b
+
+root=F:\软件开发\TensorLab
+exe=F:\软件开发\TensorLab\target\debug\tensorlab.exe
+m_tree_base=F:\软件开发\TensorLab\toolbox  filter=*.m
+runmat_tree_base=F:\软件开发\TensorLab\third_party\runmat  filter=*.rs
+fingerprint = sha256( join(CRLF, sorted "relpath<TAB>bytes<TAB>sha256") ), Ordinal sort
+reproduce = powershell -NoProfile -ExecutionPolicy Bypass -File check_tree_label.ps1 -Tag after-spfun-seg28b

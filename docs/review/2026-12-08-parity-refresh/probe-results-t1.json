@@ -1,0 +1,114 @@
+{
+  "bin": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-verbatim-016b163e-20261208-065504.exe",
+  "which": "unimpl",
+  "tag": "t1",
+  "batches": [
+    {
+      "id": "U001",
+      "kind": "normal",
+      "n_items": 10,
+      "n_records": 10,
+      "exit_code": 0,
+      "elapsed_ms": 1345,
+      "stdout_bytes": 656,
+      "stdout_sha256": "6A8CFE76B374708FDF4C310F454CECB0592D410331CD0210F0AE41E8A1533A09",
+      "stderr_visible": "[VM 1003.0 ms]\\n",
+      "capture_error": null
+    }
+  ],
+  "records": [
+    {
+      "idx": 0,
+      "name": "innerNamespaces",
+      "group": "normal",
+      "batch": "U001",
+      "verdict": "CAUGHT",
+      "msg": "Undefined function: innerNamespaces",
+      "cls": "UNIMPL"
+    },
+    {
+      "idx": 1,
+      "name": "namespaceClasses",
+      "group": "normal",
+      "batch": "U001",
+      "verdict": "CAUGHT",
+      "msg": "Undefined function: namespaceClasses",
+      "cls": "UNIMPL"
+    },
+    {
+      "idx": 2,
+      "name": "namespaceFunctions",
+      "group": "normal",
+      "batch": "U001",
+      "verdict": "CAUGHT",
+      "msg": "Undefined function: namespaceFunctions",
+      "cls": "UNIMPL"
+    },
+    {
+      "idx": 3,
+      "name": "pystringarray",
+      "group": "normal",
+      "batch": "U001",
+      "verdict": "CAUGHT",
+      "msg": "Undefined function: pystringarray",
+      "cls": "UNIMPL"
+    },
+    {
+      "idx": 4,
+      "name": "restFunctionServices",
+      "group": "normal",
+      "batch": "U001",
+      "verdict": "CAUGHT",
+      "msg": "Undefined function: restFunctionServices",
+      "cls": "UNIMPL"
+    },
+    {
+      "idx": 5,
+      "name": "appdesigner",
+      "group": "normal",
+      "batch": "U001",
+      "verdict": "CAUGHT",
+      "msg": "Undefined function: appdesigner",
+      "cls": "UNIMPL"
+    },
+    {
+      "idx": 6,
+      "name": "convertToGUIDECallbackArguments",
+      "group": "normal",
+      "batch": "U001",
+      "verdict": "CAUGHT",
+      "msg": "Undefined function: convertToGUIDECallbackArguments",
+      "cls": "UNIMPL"
+    },
+    {
+      "idx": 7,
+      "name": "mlappfinfo",
+      "group": "normal",
+      "batch": "U001",
+      "verdict": "CAUGHT",
+      "msg": "Undefined function: mlappfinfo",
+      "cls": "UNIMPL"
+    },
+    {
+      "idx": 8,
+      "name": "mlappinstallfinfo",
+      "group": "normal",
+      "batch": "U001",
+      "verdict": "CAUGHT",
+      "msg": "Undefined function: mlappinstallfinfo",
+      "cls": "UNIMPL"
+    },
+    {
+      "idx": 9,
+      "name": "audiodevinfo",
+      "group": "normal",
+      "batch": "U001",
+      "verdict": "CAUGHT",
+      "msg": "Undefined function: audiodevinfo",
+      "cls": "UNIMPL"
+    }
+  ],
+  "missing": [],
+  "duplicates": [],
+  "retry": []
+}

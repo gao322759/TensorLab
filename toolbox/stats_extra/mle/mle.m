@@ -1,11 +1,23 @@
-function phat = mle(x, distr)
+function phat = mle(x, a, b)
 %MLE Maximum likelihood parameter estimates.
 %   PHAT = MLE(X) estimates the normal parameters [MU SIGMA].
-%   PHAT = MLE(X,DISTR) supports 'normal', 'exponential' and 'poisson'.
+%   PHAT = MLE(X,'Distribution',DISTR) supports 'normal', 'exponential' and
+%   'poisson' (R2026a name-value form).  For backward compatibility the bare
+%   MLE(X,DISTR) shorthand is still accepted, although R2026a rejects it
+%   (stats:internal:parseArgs:WrongNumberArgs).
 %   Confidence intervals and censoring are not implemented.
     arguments
         x
-        distr = 'normal'
+        a = 'normal'
+        b = []
+    end
+    distr = 'normal';
+    if ischar(a)
+        if strcmpi(a, 'distribution') && ischar(b)
+            distr = b;
+        else
+            distr = a;
+        end
     end
     x = x(:);
     n = numel(x);

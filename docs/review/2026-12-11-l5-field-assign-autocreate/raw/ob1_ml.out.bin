@@ -1,0 +1,8 @@
+OB1BEGIN
+O1_before class=EmptyCls size=[0  0] numel=0
+O1 id=[MATLAB:emptyObjectDotAssignment] msg=[对象为空时，不允许进行属性赋值。请使用下标赋值来创建数组元素。]
+O3_before class=EmptyCls size=[0  2] numel=0
+O3 id=[MATLAB:emptyObjectDotAssignment] msg=[对象为空时，不允许进行属性赋值。请使用下标赋值来创建数组元素。]
+O2_before class=EmptyCls size=[1  1] numel=1 p=3
+O2 id=[MATLAB:noPublicFieldForClass] msg=[类 'EmptyCls' 的属性 'a' 无法识别。]
+OB1END

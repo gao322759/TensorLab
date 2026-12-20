@@ -1,0 +1,25 @@
+{
+  "category": "configtools",
+  "functions": [
+    {
+      "name": "addpref",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "addpref('tl_addpref_n1','a',7); y=[getpref('tl_addpref_n1','a') 0];",
+        "addpref('tl_addpref_n2','v',[1 2 3]); y=getpref('tl_addpref_n2','v');",
+        "addpref('tl_addpref_n3','s','abc'); y=double(getpref('tl_addpref_n3','s'));"
+      ],
+      "boundary": [
+        "addpref('tl_addpref_b1','p',0); y=[ispref('tl_addpref_b1','p') 0];",
+        "addpref('tl_addpref_b2','n',0); y=[getpref('tl_addpref_b2','n') 0];"
+      ],
+      "abnormal": [
+        "g='tl_addpref_a1'; addpref(g,'p',1); addpref(g,'p',2); y=[0 0];",
+        "y=addpref('tl_addpref_a2');"
+      ],
+      "note": "包装内核 `ispref`/`setpref`：已存在同名偏好时报 MATLAB:addpref:PreferenceAlreadyExists（R2026a 实测），缺参报 minrhs；值为标量/向量/char 均可存取。用例用互不相同的组名避免同进程状态串扰。注：内核 `setpref(g,p,[])` 不会删除偏好（R2026a 会），故 `rmpref` 仍为 gap。"
+    }
+  ]
+}

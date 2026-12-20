@@ -1,0 +1,15 @@
+NAME|Window|MATLAB:stft:expectedNonempty
+NAME|OverlapLength|NOERROR
+NAME|FFTLength|NOERROR
+NAME|FrequencyRange|NOERROR
+NAME|SampleRate|MATLAB:InputParser:UnmatchedParameter
+NAME|SampleRateX|MATLAB:InputParser:UnmatchedParameter
+CAP|sig256_pos1|OK|size=[128 5]
+CAP|sig256_pos2|ERR|signal:stft:TooManyValueOnlyInputs
+CAP|sig256_pos3|ERR|signal:stft:TooManyValueOnlyInputs
+CAP|sig256_pos4|ERR|signal:stft:TooManyValueOnlyInputs
+TRAP|sig64_pos1|ERR|signal:stft:InvalidWindowLength
+VALUE|fft16_lt_win32|ERR|MATLAB:stft:notGreaterEqual
+FS|pos2_fs8|OK|size=[128 5]
+FS|pos2_fs8_plus_nv|OK|size=[32 10]
+DONE

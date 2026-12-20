@@ -1,0 +1,15 @@
+
+running 1 test
+test c2d_d2c_d2d_degenerate_cases ... 
+thread 'c2d_d2c_d2d_degenerate_cases' (13852) panicked at crates\tl-commands\tests\adversarial.rs:78:5:
+c2d den2: expected -1.80952 ± 0.0001, got -1.809675
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    c2d_d2c_d2d_degenerate_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 7.17s
+

@@ -3,6 +3,64 @@
 本文件记录 TensorLab 的所有重要变更。格式参考 [Keep a Changelog](https://keepachangelog.com/)，
 版本号遵循 [Semantic Versioning](https://semver.org/)。
 
+## [Unreleased]
+
+### Changed
+- **架构/版本口径收口（TL-ARCH-VERSION，2026-12-07）**：
+  - `tl-mesh` 由「未在 `LAYERS` 表中、被 `is_app()` 当作 app」改为显式 **L1**（`tools/xtask/src/main.rs`）。其 `Cargo.toml` 无 `[dependencies]`、工作区内亦无 crate 依赖它，故归层前后依赖边数均为 **54**、违规边 **0**，差异只在「member 是否受分层规则约束」。
+  - **版本单一真值**：`crates/tl-mesh/Cargo.toml` 与 `tools/xtask/Cargo.toml` 的硬编码 `version = "0.7.0"` 改为 `version.workspace = true`，全仓版本唯一真值 = 根 `Cargo.toml` 的 `[workspace.package] version`（`0.7.0`）。
+  - 本次**不涉及版本号升版**（仍为 0.7.0），故不新增发行段；`docs/releases/v0.1.md`、`v0.2.md`、`v0.3.0.md` 等历史记录中的 `0.3.0` 作为历史版本号保持原样。
+
+## [0.7.0] — 2026-12-03
+
+### Changed
+- **版本口径统一（非功能发布）**：按用户 2026-12-03 裁决采用 [版本口径选项 B](docs/review/2026-12-03-版本口径冲突.md)，
+  把 v0.7 提为正式发行基线：`Cargo.toml` 的 `[workspace.package] version` 由 `0.3.0` 升为 `0.7.0`，
+  随之 `apps/tl-desktop/src-tauri/tauri.conf.json`、`crates/tl-mesh`、`tools/xtask`、打包脚本
+  `packaging/build-windows.ps1` 的 `$version`、以及 UI 静态兜底
+  （`apps/tl-desktop/ui/index.html` 的 `#about-version` 与 `appInfo.version`）全部同步为 `0.7.0`。
+  本节**只记录版本号收敛，不含任何新功能**；`[Unreleased]` 中的功能条目属后续发行内容，未并入本节。
+  历史发行记录（`[0.3.0]` 及 `docs/releases/v0.3.0.md`）保持原样不改写。
+  版本漂移守卫（`apps/tl-desktop/ui/tests/gui_smoke.mjs` 的 `shipped UI fallback version matches crate version`）
+  仍以 `CARGO_PKG_VERSION` 为唯一期望值，crate 与 UI 兜底不一致时照样 RED，未被改成自我印证。
+
+### Changed
+
+- **L0 稀疏矩阵回显补分支（2026-12-03，已实现未验证）**：`tl-types` 的 `body_text` 新增 `Value::SparseTensor` 分支——此前落到兜底分支只输出 `<double>`，非零值与下标全部丢失。现输出 `R×C <class> sparse matrix with N nonzero entries` 头部 + 每条 `  (row,col)  value`（1-based、列主序、上限 `SPARSE_PREVIEW_ENTRIES = 64` 条后以 `… (N more nonzero entries not shown)` 收尾）；`nnz == 0` 输出 MATLAB 风格 `All zero sparse: R×C`。数值仍委托内核 `format_number`，故 format short/long 联动保留。**未改 `payload.rs` / 序列化形状**。新增 5 条单测（稀疏真值、NaN/Inf、全零、format long、预览截断）。本机无 Rust 工具链，`cargo test -p tl-types` **未执行**。
+- **MCP `eval`/`plot`/`reset` 改走门面 `tl_commands::dispatch`（ADR-008 收敛）**：此前
+  `apps/tl-mcp-server/src/main.rs` 直接调 `run_source`，`eval "help fft"` 会漏到内核走
+  「未定义函数」路径，与 ADR-008「MCP 同样受 help 保护」不符。现改为
+  `with_timeout(dispatch(...))`，与 CLI REPL、桌面控制台同一路由：宿主命令与 `help <topic>`
+  在宿主层拦截，仅真正的 m 代码落到内核。副作用（已知、可接受）：`eval "vars"` /
+  `eval "close all"` 这类裸宿主命令此前都会报未定义函数，现按 REPL 语义执行。
+  `tl_commands::dispatch` 由私有提升为 `pub` 并补文档说明「三端都应经此路由」。
+  `run` 工具仍读文件走 `run_file`（文件即代码语义，无需宿主命令拦截）；MCP 协议字段清单未改。
+
+### Added
+- **三端执行超时（默认 30 s，行为新增）**：CLI `tensorlab run|snapshot|resume|repl` 新增
+  `--timeout-ms <ms>`，MCP 读取 `TENSORLAB_RUN_TIMEOUT_MS`，桌面端同源；三者默认值统一为
+  `tl_commands::DEFAULT_RUN_TIMEOUT_MS = 30_000`，`0` 表示不设超时。超时通过看门狗线程置位
+  内核协作式中断标志（`Engine::interrupt_handle()`），内核在下一个指令/语句边界退出，
+  因此 `while true; end` 也能停；CLI 以退出码 **124** 结束，MCP 返回带 `TensorLab:Timeout`
+  诊断的报告，桌面端返回带同诊断的 RunReport。IPC 字段与流标签**零改动**。
+- **桌面端 `stop` 真正可达**：原实现把 `Stop` 塞进 mpsc，引擎线程在长任务期间阻塞在 `run`
+  内读不到；现改为直接置位中断句柄（旁路，不经队列），`while true; end` 可被 Stop 打断。
+  stop 语义为**协作式**：置位后在下一个指令/语句边界退出，不承诺立即强杀。三态可观测：
+  `stop` 命令返回 `true` 表示已请求（无引擎句柄时返回 `false`）、`stop_state` 命令查询
+  「已请求且尚未被下一次 run 重置」、`run` 报告里的 `ExecutionCancelled` /
+  `TensorLab:Timeout` 诊断表示已生效。`stop_state` 为新增只读命令，未改动 IPC 载荷字段。
+
+### Changed
+- **K12/B2 文案收窄 + MEX 注册探针（2026-12-03，未实测，待工具链复核）**：`docs/gaps.md` K12 行改为「无**运行期**注册 API；有**链接期** `inventory` 扩展开口」，B2 行把阻塞点细化为三条（native 无运行期插入 API、`&'static str`+`fn` 指针承载不了 dlopen 句柄、`mxArray` ABI 零实现）；`crates/tl-mex` 的 `describe()` 同步改为具名阻塞。新增 `crates/tl-kernel/tests/mex_probe.rs`：复刻 `debug.rs:228` 的 `inventory::submit!` 注册 `tl_mexprobe` 并从 m 调用，输出 `K12-VERDICT: callable|undefined` 即定论。**本机无 Rust 工具链，探针未执行、文案结论未实测。**
+- **契约：新增 `tl_types::PAYLOAD_VERSION` 常量（`"v0.1"`），不改形状，故不升契约版本。**
+  该常量只是把原本仅存在于注释里的冻结契约标识（`crates/tl-types/src/payload.rs`）变成可机读
+  常量，`RunReport` 字段集合、`StreamEntryPayload` 的 `output` / `error` / `clearConsole`
+  三个流标签取值、以及其余嵌套载荷的序列化形状**全部未变**，因此不触发升版。
+  同时 `crates/tl-commands/tests/engine_contract.rs` 把"只断言键存在"升级为**字段级快照**：
+  `RunReport` 8 个顶层字段、`VariableInfo` / `FigurePayload` / `DiagnosticPayload` 字段集合、
+  三类流标签逐字值，均由断言钉死。今后任何字段增删/改名/类型变化或流标签改值，
+  必须先升 `PAYLOAD_VERSION` 并在本文件记录兼容性判断。
+
 ## [0.3.0] — 2026-11-12
 
 ### Added

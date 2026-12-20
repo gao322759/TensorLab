@@ -1,0 +1,20 @@
+
+### K85【状态：待确认·取样级】（**2026-12-11T05:1x platform-eng 定号**；取样者 runtime-lead 2026-12-11 05:10:01；本号由 platform-eng **现采复核**后登记）：`[1 2 3]i` 这类**虚数单位并置（无运算符）**在 R2026a **解析期拒绝**，TL（r10 与 r11 逐字节相同）**不报错**并返回 `1×3 double = [1 2 3]` —— 属「**不报错而算错**」
+
+- **三方对照（现采，证据目录 `docs\review\2026-12-08-imag-juxt-truth\cases-juxt\`）**：
+
+  | 格 | 源码 | TL r10 | TL r11 | MATLAB R2026a |
+  |---|---|---|---|---|
+  | j1 | `v = 2i` | `1×1 2i` | `1×1 2i` | `double` `1×1` `0.0000 + 2.0000i` ✅ |
+  | j2 | `v = 3i` | `1×1 3i` | `1×1 3i` | `double` `1×1` `0.0000 + 3.0000i` ✅ |
+  | j3 | `v = [1 2 3]i` | `1×3 double [1 2 3]` | 同 r10 | **`ERR MATLAB:m_missing_operator`** ❌ |
+
+- **最小复现（现成，无需另写）**：`cases-juxt\j3.m`（**71 B** / `689DC6D1…DD1AFEDD`，逐字）`v = [1 2 3]i; disp('CASE:j3'); disp(class(v)); disp(size(v)); disp(v);`
+- **TL 实际输出（`j3_r11.out.bin` 53 B / `1F9F5463…15B30E82`）**：`CASE:j3` / `double` / `1  3` / `1  2  3`；`j3_r11.err.bin` 13 B 仅 `[VM 21.0 ms]` ⇒ `exit=0`、**无任何错误**。
+- **MATLAB 实际输出（`ALL_matlab_juxt.out.bin` 152 B / `93452BE7…0D75BF8B`）**：`CASE:j1`、`CASE:j2` 正常；`CASE:j3` 后即 `ERR MATLAB:m_missing_operator`；`ALL_matlab_juxt.err.bin` **0 B**（`E3B0C442…7852B855`）。
+- **关键判据（与 r11 无关）**：`j3_r10.out.bin` 与 `j3_r11.out.bin` **同 bytes 同 sha**（53 B / `1F9F5463…15B30E82`）⇒ **r10 与 r11 逐字节相同** ⇒ 纯**既有缺口**，不是 r11 引入的回归。
+- **定性**：与 K83（静默族）同类，但**适用范围更窄也更硬** —— 此处**没有**「工作区优先 / 暂不实现」之类的设计语义可辩，纯粹是**少了一个本该发生的解析错误**。⇒ **不得**以「TL 更宽松、能跑就算」记作可接受差异；也**不得**记作 PASS。
+- **归属**：L3 解析层（runtime-lead 域）。**本号只登记事实与判据，不裁修复方案、不代写实现**；修复需另立单并由 Leader 排窗口。
+- **待补（由取样者 runtime-lead 提供，platform-eng 不代写）**：① 其它并置形态的 TL/ML 差异矩阵（`[1 2 3]2i`、`i` 单独作标识符、`[1 2 3]'i`、函数实参位 `disp([1 2 3]i)` 等）；② 期望行为的措辞口径（「应报错」还是「应与 R2026a 同 identifier」）。
+- **未覆盖（不得当已证）**：① 未穷举 juxtaposition 全形态，仅 3 格；② 未验证 TL 在**其它语法位置**是否同样把 `i` 吃掉；③ 未验证 r9 及更早版本（本号只比了 r10/r11 两个冻结件）。
+- **取帧口径（runtime-lead 提供，本号原样记录）**：MATLAB 为 `-batch` 单进程驱动、`exit=0`、`err` 0 字节；TL 用 `run <case>.m -TimeoutMs 90000`、`exit=0`、`.err.bin` 仅 `[VM n ms]` 计时行。

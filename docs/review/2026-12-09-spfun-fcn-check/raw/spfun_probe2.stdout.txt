@@ -1,0 +1,30 @@
+PROBE class(sqrt)
+  class=char
+PROBE isa_char_sqrt
+  isa=0
+PROBE ischar_sqrt
+  ischar=1
+PROBE str2func
+  class=function_handle v=2
+PROBE feval(char)
+  v=2
+PROBE feval(handle)
+  v=2
+U1a spfun(1,abc)
+  ERR id=MATLAB:math:mustBeFloat
+  msg=Invalid data type. Argument must be double or single.
+U1b spfun(1,sparse([4 0;0 9]))
+  ERR id=RunMat:IndexOutOfBounds
+  msg=Index out of bounds
+U1c spfun(@sqrt,abc)
+  ERR id=MATLAB:math:mustBeFloat
+  msg=Invalid data type. Argument must be double or single.
+U1d spfun(@sqrt,sparse([4 0;0 9]))
+  NOERR full=[2 0;0 3] nnz=2
+U2 spfun(sqrt,sparse([4 0;0 9]))
+  ERR id=RunMat:IndexOutOfBounds
+  msg=Index out of bounds
+U3 spfun(sqrt) one arg
+  ERR id=RunMat:NotEnoughInputs
+  msg=Not enough input arguments.
+DONE

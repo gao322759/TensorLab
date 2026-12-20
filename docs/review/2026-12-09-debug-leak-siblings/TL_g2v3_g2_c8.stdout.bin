@@ -1,0 +1,2 @@
+ID=[RunMat:cross:InvalidInput]
+MSG=[cross: inputs must have a dimension of length 3]

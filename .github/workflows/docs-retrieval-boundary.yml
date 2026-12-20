@@ -1,0 +1,58 @@
+name: docs-retrieval-boundary
+
+# P2-7 检索边界：禁止在衍生副本目录（frozen/ .tmp/ dist/ .agents/ third_party/）里
+# 做文档一致性断言或检索。副本是历史/第三方快照，不是现行文档。
+#
+# 本 job 只跑 Python（无 cargo / 无构建），在一个干净检出上约十几秒完成。
+
+on:
+  push:
+    paths:
+      - "docs/**"
+      - "tools/**"
+      - "tests/**"
+      - ".github/workflows/docs-retrieval-boundary.yml"
+  pull_request:
+    paths:
+      - "docs/**"
+      - "tools/**"
+      - "tests/**"
+      - ".github/workflows/docs-retrieval-boundary.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  boundary:
+    name: retrieval-boundary (docs copies must not be asserted against)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 1) 检查器自测：证明「越界 → 红」「合规 → 绿」两类情形都成立
+      - name: Self-test (expects red on violation, green on clean)
+        run: python3 tools/docs/check_retrieval_boundary.py --self-test
+
+      # 2) 仓库扫描：任何脚本在副本目录里遍历/读取 md → 红（退出码 1，job 失败）
+      - name: Scan repo for retrieval-boundary violations
+        run: python3 tools/docs/check_retrieval_boundary.py --verbose
+
+      # 3) 索引覆盖：docs/README.md 必须登记全部权威文档（missing: []）
+      - name: docs index coverage
+        run: python3 tools/docs/gen_facts.py --check-index
+
+      # 4) 口径一致性：--no-derived 下 总数 == 权威文档数（证明副本未混入检索）
+      - name: facts scope excludes copies
+        run: |
+          set -euo pipefail
+          python3 tools/docs/gen_facts.py --no-derived --stdout > /tmp/facts-noderived.md
+          total=$(grep -oP '\| Markdown 总数 \| \K[0-9]+' /tmp/facts-noderived.md)
+          auth=$(grep -oP '\| 权威文档数 \| \K[0-9]+' /tmp/facts-noderived.md)
+          echo "total=$total authoritative=$auth"
+          test "$total" = "$auth" || { echo "::error::--no-derived 下 total($total) != authoritative($auth)，仍有副本目录被检索"; exit 1; }

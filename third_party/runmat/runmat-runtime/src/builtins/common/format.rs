@@ -282,70 +282,92 @@ fn apply_format_spec(
     let conversion = spec.conversion;
     let formatted = match conversion {
         'd' | 'i' => {
-            let value = cursor.next()?;
+            let value = numeric_real_part(cursor.next()?);
             consumed += 1;
-            let int_value = value_to_i128(&value)?;
-            format_integer(
-                int_value,
-                int_value.is_negative(),
-                10,
-                flags,
-                width,
-                precision,
-                false,
-                false,
-            )
+            if let Some(float_value) = integer_degenerates_to_float(&value, false) {
+                // 非整数或越出 `[-2^63, 2^63)`：MATLAB 退化成 `%e`，flags/width/precision 原样透传。
+                format_float(float_value, 'e', flags, width, precision, false)
+            } else {
+                let int_value = value_to_i128(&value)?;
+                format_integer(
+                    int_value,
+                    int_value.is_negative(),
+                    10,
+                    flags,
+                    width,
+                    precision,
+                    false,
+                    false,
+                )
+            }
         }
         'u' => {
-            let value = cursor.next()?;
+            let value = numeric_real_part(cursor.next()?);
             consumed += 1;
-            let uint_value = value_to_u128(&value)?;
-            format_unsigned(uint_value, 10, flags, width, precision, false, false)
+            if let Some(float_value) = integer_degenerates_to_float(&value, true) {
+                // 负值或越出 `[0, 2^64)`：退化成 `%e`（实测 `%u -1` → `-1.000000e+00`）。
+                format_float(float_value, 'e', flags, width, precision, false)
+            } else {
+                let uint_value = value_to_u128(&value)?;
+                format_unsigned(uint_value, 10, flags, width, precision, false, false)
+            }
         }
         'o' => {
-            let value = cursor.next()?;
+            let value = numeric_real_part(cursor.next()?);
             consumed += 1;
-            let uint_value = value_to_u128(&value)?;
-            format_unsigned(
-                uint_value,
-                8,
-                flags,
-                width,
-                precision,
-                spec.flags.alternate,
-                false,
-            )
+            if let Some(float_value) = integer_degenerates_to_float(&value, true) {
+                format_float(float_value, 'e', flags, width, precision, false)
+            } else {
+                let uint_value = value_to_u128(&value)?;
+                format_unsigned(
+                    uint_value,
+                    8,
+                    flags,
+                    width,
+                    precision,
+                    spec.flags.alternate,
+                    false,
+                )
+            }
         }
         'x' => {
-            let value = cursor.next()?;
+            let value = numeric_real_part(cursor.next()?);
             consumed += 1;
-            let uint_value = value_to_u128(&value)?;
-            format_unsigned(
-                uint_value,
-                16,
-                flags,
-                width,
-                precision,
-                spec.flags.alternate,
-                false,
-            )
+            if let Some(float_value) = integer_degenerates_to_float(&value, true) {
+                format_float(float_value, 'e', flags, width, precision, false)
+            } else {
+                let uint_value = value_to_u128(&value)?;
+                format_unsigned(
+                    uint_value,
+                    16,
+                    flags,
+                    width,
+                    precision,
+                    spec.flags.alternate,
+                    false,
+                )
+            }
         }
         'X' => {
-            let value = cursor.next()?;
+            let value = numeric_real_part(cursor.next()?);
             consumed += 1;
-            let uint_value = value_to_u128(&value)?;
-            format_unsigned(
-                uint_value,
-                16,
-                flags,
-                width,
-                precision,
-                spec.flags.alternate,
-                true,
-            )
+            if let Some(float_value) = integer_degenerates_to_float(&value, true) {
+                format_float(float_value, 'e', flags, width, precision, false)
+            } else {
+                let uint_value = value_to_u128(&value)?;
+                format_unsigned(
+                    uint_value,
+                    16,
+                    flags,
+                    width,
+                    precision,
+                    spec.flags.alternate,
+                    true,
+                )
+            }
         }
         'b' => {
-            let value = cursor.next()?;
+            let value = numeric_real_part(cursor.next()?);
             consumed += 1;
             let uint_value = value_to_u128(&value)?;
             format_unsigned(
@@ -359,7 +381,7 @@ fn apply_format_spec(
             )
         }
         'f' | 'F' | 'e' | 'E' | 'g' | 'G' => {
-            let value = cursor.next()?;
+            let value = numeric_real_part(cursor.next()?);
             consumed += 1;
             let float_value = value_to_f64(&value)?;
             format_float(
@@ -553,9 +575,13 @@ fn format_float(
     let prec = precision.unwrap_or(6).max(0) as usize;
     let mut body = match conversion {
         'f' | 'F' => format!("{magnitude:.prec$}"),
-        'e' => format!("{magnitude:.prec$e}"),
-        'E' => format!("{magnitude:.prec$E}"),
-        'g' | 'G' => format_float_general(magnitude, prec, conversion.is_uppercase()),
+        // C/MATLAB 的指数形态**必带符号且至少两位**（`e+00` / `e-05` / `e-300`），
+        // 而 Rust `{:e}` 给的是 `e0` / `e-5`，必须规范化（A′ 项，2026-12-07）。
+        'e' => normalize_exponent(&format!("{magnitude:.prec$e}"), false),
+        'E' => normalize_exponent(&format!("{magnitude:.prec$E}"), true),
+        'g' | 'G' => {
+            format_float_general(magnitude, prec, conversion.is_uppercase(), alternate)
+        }
         _ => {
             return Err(format_error(format!(
                 "sprintf: unsupported float conversion %{}",
@@ -564,7 +590,9 @@ fn format_float(
         }
     };
 
-    if alternate && !body.contains('.') && matches!(conversion, 'f' | 'F' | 'g' | 'G') {
+    // `#` 对 `%g`/`%G` 的语义（保留尾零 + 小数点）已在 `format_float_general` 内处理；
+    // 这里只兜 `%f`（如 `%.0f`）缺小数点的情形。
+    if alternate && !body.contains('.') && matches!(conversion, 'f' | 'F') {
         body.push('.');
     }
 
@@ -576,65 +604,115 @@ fn format_float(
     apply_width(sign, String::new(), body, flags, width, zero_pad_allowed)
 }
 
-fn format_float_general(value: f64, precision: usize, uppercase: bool) -> String {
+/// C/MATLAB `%g`：最多 `p` 位有效数字；十进制指数 `X < -4` 或 `X >= p` 用指数形态，
+/// 否则定点形态；默认去掉小数尾零与**孤立的小数点**（`5` 而非 `5.`）；
+/// `#`（`alternate`）语义相反：**保留尾零与小数点**（`%#g` 的 `5` → `5.00000`）。
+///
+/// 实现要点：先按 `p` 位有效数字做一次科学计数法格式化——**舍入由它负责**，
+/// 再从结果里读回指数（`split_scientific`）。不要用 `value.abs().log10().floor()`
+/// 判指数：那在 `9.9999995` 这种「舍入后进一位」的值上会判错形态（K48 同族坑：判据要用
+/// 真实舍入结果，不是输入的量级）。
+fn format_float_general(value: f64, precision: usize, uppercase: bool, alternate: bool) -> String {
+    // C 语义：`%.0g` 的精度视作 1。
+    let p = precision.max(1);
+
     if value == 0.0 {
-        if precision == 0 {
-            return "0".to_string();
+        // 去尾零后 `0` 就该是 `0`（`%.17g` 的 0 也是 `0`）；`#` 才保留尾零与小数点。
+        if alternate {
+            let mut zero = String::from("0.");
+            zero.push_str(&"0".repeat(p - 1));
+            return zero;
         }
-        let mut zero = String::from("0");
-        if precision > 0 {
-            zero.push('.');
-            zero.push_str(&"0".repeat(precision.saturating_sub(1)));
-        }
-        return zero;
+        return "0".to_string();
     }
 
-    let mut prec = precision;
-    if prec == 0 {
-        prec = 1;
+    // 第一步：按 p 位有效数字做科学计数法（负责正确舍入），并读回指数。
+    let scientific = format!("{:.*e}", p - 1, value);
+    let (mantissa, exponent) = split_scientific(&scientific);
+
+    if exponent < -4 || exponent >= p as i32 {
+        let mut body = mantissa;
+        if !alternate {
+            strip_trailing_zeros(&mut body);
+        }
+        return format!("{body}{}", format_exponent(exponent, uppercase));
     }
 
-    let abs_val = value.abs();
-    let exp = abs_val.log10().floor() as i32;
-    let use_exp = exp < -4 || exp >= prec as i32;
-
-    if use_exp {
-        let mut s = format!("{:.*e}", prec - 1, value);
-        if uppercase {
-            s = s.to_uppercase();
-        }
-        trim_trailing_zeros(&mut s, true);
-        s
+    // 第二步：定点形态——把 p 位有效数字按指数位置插入小数点。
+    let digits: String = mantissa.chars().filter(|c| *c != '.').collect();
+    let integer_len = exponent + 1;
+    let (integer_part, fraction_part) = if integer_len <= 0 {
+        (
+            String::from("0"),
+            format!("{}{}", "0".repeat((-integer_len) as usize), digits),
+        )
+    } else if integer_len as usize >= digits.len() {
+        (
+            format!(
+                "{}{}",
+                digits,
+                "0".repeat(integer_len as usize - digits.len())
+            ),
+            String::new(),
+        )
     } else {
-        let mut s = format!("{:.*}", prec.max(1) - 1, value);
-        trim_trailing_zeros(&mut s, false);
-        s
+        (
+            digits[..integer_len as usize].to_string(),
+            digits[integer_len as usize..].to_string(),
+        )
+    };
+
+    let mut body = integer_part;
+    if !fraction_part.is_empty() || alternate {
+        body.push('.');
+        body.push_str(&fraction_part);
+    }
+    if !alternate {
+        strip_trailing_zeros(&mut body);
+    }
+    body
+}
+
+/// 把 Rust `{:e}` 的输出拆成「尾数 + 十进制指数」，如 `"1.23457e6"` → `("1.23457", 6)`。
+fn split_scientific(text: &str) -> (String, i32) {
+    let lower = text.to_ascii_lowercase();
+    match lower.find('e') {
+        Some(idx) => {
+            let mantissa = text[..idx].to_string();
+            let exponent = lower[idx + 1..].trim().parse::<i32>().unwrap_or(0);
+            (mantissa, exponent)
+        }
+        None => (text.to_string(), 0),
     }
 }
 
-fn trim_trailing_zeros(text: &mut String, keep_exponent: bool) {
-    if let Some(dot_idx) = text.find('.') {
-        let mut end = text.len();
-        while end > dot_idx + 1 {
-            let byte = text.as_bytes()[end - 1];
-            if byte == b'0' {
-                end -= 1;
-            } else {
-                break;
-            }
-        }
-        if end > dot_idx + 1 && text.as_bytes()[end - 1] == b'.' {
-            end -= 1;
-        }
-        if keep_exponent {
-            if let Some(exp_idx) = text.find(['e', 'E']) {
-                let exponent = text[exp_idx..].to_string();
-                text.truncate(end.min(exp_idx));
-                text.push_str(&exponent);
-                return;
-            }
-        }
-        text.truncate(end);
+/// C/MATLAB 指数片段：**必带符号、至少两位**（`e+06` / `e-05` / `e-300`），`%E` 用大写。
+fn format_exponent(exponent: i32, uppercase: bool) -> String {
+    let marker = if uppercase { 'E' } else { 'e' };
+    let sign = if exponent < 0 { '-' } else { '+' };
+    format!("{marker}{sign}{:02}", exponent.abs())
+}
+
+/// 把 Rust `{:e}` 的指数改写成 C/MATLAB 形态（`5.000000e0` → `5.000000e+00`）。
+fn normalize_exponent(text: &str, uppercase: bool) -> String {
+    let (mantissa, exponent) = split_scientific(text);
+    if mantissa == text {
+        // 没有指数片段（不该发生），原样返回。
+        return text.to_string();
+    }
+    format!("{mantissa}{}", format_exponent(exponent, uppercase))
+}
+
+/// 去掉小数尾零，**并把因此变孤立的小数点一起去掉**（`5.00000` → `5`，`0.000100000` → `0.0001`）。
+fn strip_trailing_zeros(text: &mut String) {
+    if !text.contains('.') {
+        return;
+    }
+    while text.ends_with('0') {
+        text.pop();
+    }
+    if text.ends_with('.') {
+        text.pop();
     }
 }
 
@@ -716,6 +794,89 @@ fn apply_width(
         result.push_str(&digits);
     }
     Ok(result)
+}
+
+/// MATLAB 语义：**数值 conversion 遇到复数时丢掉虚部、按实部格式化**，从不报错。
+///
+/// 实测（MATLAB R2026a，`docs/testing/matlab-printf-format-baseline.md` §2）：
+/// `fprintf('%d',1+2i)` → `1`、`%i` → `1`、`%u/%x/%o` → `1`、`%f` → `1.000000`、
+/// `%e` → `1.000000e+00`、`%g` → `1`；纯虚数 `2i` 一律给 `0`。
+///
+/// 因此本函数放在**取值阶段**统一做一次，而不是在七种 conversion 里各打一个补丁——
+/// 后者漏一种就是一处盲区，而三处 `value_to_*` 的 `other => Err` 兜底分支会各自报出
+/// 三种不同文案的错误（这正是 `TL-FIX-PRINTF-G` B 项的三条现场）。
+fn numeric_real_part(value: Value) -> Value {
+    match value {
+        Value::Complex(re, _im) => Value::Num(re),
+        other => other,
+    }
+}
+
+/// 整数 conversion（`%d/%i/%u/%o/%x/%X`）的**值域/精确性判据**：返回 `Some(f)` 表示
+/// MATLAB 会**退化成 `%e`**（把该值按 `%e` 打出来），返回 `None` 表示走整数路径。
+///
+/// 规则（MATLAB R2026a 实测，见 `docs/review/2026-12-07-K52-printf-format-g-evidence/ml_integer_degeneracy.md`）：
+/// **值必须落在该 conversion 的整数域内且可精确表示，否则退化成 `%e`** ——
+/// - `%d/%i`：域 `[-2^63, 2^63)`；`sprintf('%d',2.5)` → `2.500000e+00`、
+///   `sprintf('%d',2^63)` → `9.223372e+18`、`sprintf('%d',uint64(...MAX))` → `1.844674e+19`；
+///   而 `sprintf('%d',int64(9223372036854775807))` → 精确整数、`sprintf('%d',2^53)` → `9007199254740992`。
+/// - `%u/%o/%x/%X`：域 `[0, 2^64)`；`sprintf('%u',-1)` → `-1.000000e+00`、
+///   `sprintf('%u',int32(-5))` → `-5.000000e+00`、`sprintf('%u',2^64)` → `1.844674e+19`；
+///   而 `sprintf('%u',2^63)` → `9223372036854775808`（域内，精确）、`sprintf('%o',uint64(...MAX))` → 精确八进制。
+///
+/// **判据是「精确可表示」而不是「是整数」**：`2^63` 是整数但当 `double` 已落在 `%d` 域外，必须退化；
+/// `int64(MAX)` 是同一个十进制量级却因走 `Value::Int` 分支而必须保持精确——这一对是判据的分水岭。
+///
+/// `Inf`/`-Inf`/`NaN` 一律返回 `Some`：MATLAB 实测 `sprintf('%d', Inf)` → `Inf`、
+/// `sprintf('%d', NaN)` → `NaN`，而 `%e` 路径（`format_float`）本来就会打这三种字面量，
+/// 所以让它们也走退化分支，比在整数路径里另加非有限值特判少一套分支。
+fn integer_degenerates_to_float(value: &Value, unsigned: bool) -> Option<f64> {
+    /// `2^63`：`%d` 的**排他**上界，也是 `%u` 的独占下界之上的分水岭。
+    const SIGNED_LIMIT: f64 = 9_223_372_036_854_775_808.0; // 2^63
+    /// `2^64`：`%u/%o/%x/%X` 的**排他**上界。
+    const UNSIGNED_LIMIT: f64 = 18_446_744_073_709_551_616.0; // 2^64
+
+    match value {
+        Value::Num(n) => {
+            let n = *n;
+            if !n.is_finite() {
+                return Some(n);
+            }
+            if n.fract() != 0.0 {
+                // 非整数值：MATLAB 一律退化成 `%e`（不是截断）。
+                return Some(n);
+            }
+            let in_range = if unsigned {
+                n >= 0.0 && n < UNSIGNED_LIMIT
+            } else {
+                n >= -SIGNED_LIMIT && n < SIGNED_LIMIT
+            };
+            if in_range {
+                None
+            } else {
+                Some(n)
+            }
+        }
+        Value::Int(i) => {
+            // 整数类型走**类型本身**的域，不用 `f64` 比较：`int64(MAX)` 转 `f64` 会round 到 `2^63`，
+            // 用浮点判域会把「必须精确」的那一格误判成越界（MATLAB 实测它是精确整数）。
+            let degenerates = match i {
+                IntValue::I8(v) => unsigned && *v < 0,
+                IntValue::I16(v) => unsigned && *v < 0,
+                IntValue::I32(v) => unsigned && *v < 0,
+                IntValue::I64(v) => unsigned && *v < 0,
+                IntValue::U8(_) | IntValue::U16(_) | IntValue::U32(_) => false,
+                // `%d` 的域上界是 `2^63`：`uint64` 超出该界的值（如 `uint64(...MAX)`）必须退化。
+                IntValue::U64(v) => !unsigned && *v >= (1u64 << 63),
+            };
+            if degenerates {
+                Some(i.to_f64())
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
 }
 
 fn value_to_isize(value: &Value) -> BuiltinResult<isize> {

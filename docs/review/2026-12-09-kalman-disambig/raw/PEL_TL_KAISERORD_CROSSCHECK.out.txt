@@ -1,0 +1,10 @@
+CMD_EXE=F:\软件开发\TensorLab\target\artifacts\tensorlab-fmt3-B3569631-20261209-031823.exe CMD_ARGS=run "docs\review\2026-12-09-kalman-disambig\raw\probe_kaiserord_crosscheck.m" CWD=F:\软件开发\TensorLab EXIT_CODE=0 STDOUT_BYTES=82 STDERR_BYTES=14 --- STDOUT ---
+CROSS_n=73
+CROSS_Wn=0.25
+CROSS_beta=5.6532600000000004
+CROSS_ftype=low
+CROSS_DONE
+
+--- STDERR ---
+[VM 437.0 ms]
+

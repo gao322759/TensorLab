@@ -1,0 +1,6 @@
+P5|eval-varstring|OK|2
+P6|eval-in-loop|OK|2
+P7|eval-cellstring|ERR|RunMat:DynamicWorkspaceRequiresVm
+P8|eval-concat-string|OK|2
+DONE
+[VM 36.0 ms]

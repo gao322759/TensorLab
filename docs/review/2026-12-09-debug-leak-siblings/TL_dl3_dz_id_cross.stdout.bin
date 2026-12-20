@@ -1,0 +1,2 @@
+ID=[RunMat:cross:InvalidInput]
+MSG=[cross: unsupported input type char; expected numeric or logical values]

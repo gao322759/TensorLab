@@ -1,0 +1,4 @@
+N2_START
+N2_ID RunMat:NotEnoughInputs
+N2_MSG Not enough input arguments.
+N2_END

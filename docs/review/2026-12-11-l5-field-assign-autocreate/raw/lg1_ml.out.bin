@@ -1,0 +1,5 @@
+LG1BEGIN
+L1_before class=logical size=[0  0] numel=0
+L1_after class=struct size=[1  1] numel=1 isfield=1 fields=[a]
+L2 id=[MATLAB:structAssToNonStruct] msg=[无法执行赋值，因为类型为 logical 的变量不支持使用点进行索引。]
+LG1END

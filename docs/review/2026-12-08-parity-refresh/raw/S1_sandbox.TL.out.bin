@@ -1,0 +1,5 @@
+S1	license_handle	CAUGHT	Undefined function: license
+S1	Inf_as_value	Inf
+S1	Inf_handle	CAUGHT	Undefined function: Inf
+S1	Inf_array_size	2	2
+S1	Inf_isinf	1

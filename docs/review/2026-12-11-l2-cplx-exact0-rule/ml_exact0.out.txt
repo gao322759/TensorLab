@@ -1,0 +1,22 @@
+P1 re=0 im=NaN
+P2 re=NaN im=NaN
+P3 re=0 im=Inf
+P4 re=0 im=NaN
+P5 re=-Inf im=0
+P6 re=0 im=-Inf
+P7 re=0 im=Inf
+P8 re=0 im=Inf
+P9 re=0 im=Inf
+P10 re=0 im=Inf
+P11 re=0 im=0
+P12 re=0 im=-Inf
+N1 re=NaN im=NaN
+N2 re=NaN im=NaN
+N3 re=NaN im=NaN
+N4 re=NaN im=NaN
+N5 re=NaN im=0
+N6 re=NaN im=NaN
+N7 re=NaN im=NaN
+N8 re=Inf im=0
+R1 ctrl real Inf*0 re=NaN
+MATLAB_VERSION=26.1.0.3203278 (R2026a)

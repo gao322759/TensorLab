@@ -1,0 +1,13 @@
+BEGIN ml_lastwarn_states3
+MLVER|26.1.0.3203278 (R2026a)
+[警告: s:1] 
+[> 位置：ml_lastwarn_states3 (第 10 行)] 
+OUT|S10|msg_len=3|msg=[s:1]|id_len=0|id=[]
+OUT|S1|msg_len=14|msg=[global off msg]|id_len=8|id=[MyPkg:g1]
+OUT|S2|msg_len=14|msg=[global off msg]|id_len=8|id=[MyPkg:g1]
+OUT|S4|THROW|id=MyPkg:e1
+OUT|S4|msg_len=0|msg=[]|id_len=0|id=[]
+OUT|S5|msg_len=0|msg=[]|id_len=0|id=[]
+OUT|S7|msg_len=14|msg=[suppressed msg]|id_len=8|id=[MyPkg:s1]
+OUT|S6|msg_len=14|msg=[suppressed msg]|id_len=8|id=[MyPkg:s1]
+END ml_lastwarn_states3

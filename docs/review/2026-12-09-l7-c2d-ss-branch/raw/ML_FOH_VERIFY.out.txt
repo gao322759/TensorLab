@@ -1,0 +1,11 @@
+SYS1 formula_vs_ML max|dA|=0 max|dB|=0 max|dC|=0 max|dD|=0
+SYS2 formula_vs_ML max|dA|=0 max|dB|=0 max|dC|=0 max|dD|=2.1684e-19
+SYS3 formula_vs_ML max|dA|=0 max|dB|=1.38778e-17 max|dC|=0 max|dD|=0
+SYS4 formula_vs_ML max|dA|=0 max|dB|=1.38778e-17 max|dC|=0 max|dD|=0
+{错误使用 mat2str (第 46 行)
+输入矩阵必须是数值数组、字符数组或字符串数组。
+
+出错 ml_foh_verify (第 32 行)
+fprintf('TF1_FOH num=%s den=%s Ts=%g\n', mat2str(G1.Numerator,12), mat2str(G1.Denominator{1},12), G1.Ts);
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^
+} 

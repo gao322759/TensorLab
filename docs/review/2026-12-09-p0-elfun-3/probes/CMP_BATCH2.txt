@@ -1,0 +1,25 @@
+# 比对 BATCH2  probes=43  ML=43 TL=43  DIFF=6  SAME=37
+DIFF a01 1/(inf+inf*1i)
+  ML re=0 im=0
+  TL re=NaN im=NaN
+  rel: re=n/a im=n/a
+DIFF a03 1/(inf+1i)
+  ML re=0 im=0
+  TL re=NaN im=NaN
+  rel: re=n/a im=n/a
+DIFF a04 1/(1+inf*1i)
+  ML re=0 im=0
+  TL re=NaN im=NaN
+  rel: re=n/a im=n/a
+DIFF a05 1/(inf-inf*1i)
+  ML re=0 im=0
+  TL re=NaN im=NaN
+  rel: re=n/a im=n/a
+DIFF d05 secd(single(60))
+  ML re=2 im=0
+  TL re=[2] im=[0]
+  rel: re=n/a im=n/a
+DIFF d06 sech(single(1))
+  ML re=0.64805430173873901 im=0
+  TL re=[0.64805424213409424] im=[0]
+  rel: re=n/a im=n/a

@@ -1,0 +1,215 @@
+family	case	scenario	expect	verdict	consistency	metric
+selfcheck	R1	JS H6 evaluator vs .m H6 (TL BASE)	PASS	PASS	OK	maxAbs=3.553e-15 maxRel=5.329e-16 (tol=1e-12)
+selfcheck	R1	JS H6 evaluator vs .m H6 (ML BASE)	PASS	PASS	OK	maxAbs=2.776e-17 maxRel=2.776e-17 (tol=1e-12)
+selfcheck	R2	JS H6 evaluator vs .m H6 (TL BASE)	PASS	PASS	OK	maxAbs=6.883e-15 maxRel=3.691e-15 (tol=1e-12)
+selfcheck	R2	JS H6 evaluator vs .m H6 (ML BASE)	PASS	PASS	OK	maxAbs=1.110e-16 maxRel=1.110e-16 (tol=1e-12)
+selfcheck	R3	JS H6 evaluator vs .m H6 (TL BASE)	PASS	PASS	OK	maxAbs=3.908e-14 maxRel=2.280e-14 (tol=1e-12)
+selfcheck	R3	JS H6 evaluator vs .m H6 (ML BASE)	PASS	PASS	OK	maxAbs=1.110e-16 maxRel=1.110e-16 (tol=1e-12)
+selfcheck	R5	JS H6 evaluator vs .m H6 (TL BASE)	PASS	PASS	OK	maxAbs=5.329e-15 maxRel=5.329e-15 (tol=1e-12)
+selfcheck	R5	JS H6 evaluator vs .m H6 (ML BASE)	PASS	PASS	OK	maxAbs=4.441e-16 maxRel=4.441e-16 (tol=1e-12)
+zp2ss	R1	TL BASE H vs ML BASE H	PASS	PASS	OK	maxAbs=7.994e-15 maxRel=1.199e-15
+zp2ss	R1	legal realization SIM (matrices elementwise DIFFERENT)	PASS	PASS	OK	dA=1.000e+0 dB=5.000e-1 dC=1.000e+0 dD=0.000e+0 | H: maxAbs=1.172e-13 maxRel=1.759e-14
+zp2ss	R1	legal realization SIM on MATLAB (cross-engine)	PASS	PASS	OK	dA=2.500e+0 H: maxAbs=1.243e-13
+zp2ss	R1	legal realization PERM (matrices elementwise DIFFERENT)	PASS	PASS	OK	dA=7.000e+0 dB=1.000e+0 dC=0.000e+0 dD=0.000e+0 | H: maxAbs=1.972e-13 maxRel=2.958e-14
+zp2ss	R1	legal realization PERM on MATLAB (cross-engine)	PASS	PASS	OK	dA=5.000e+0 H: maxAbs=7.994e-15
+zp2ss	R2	TL BASE H vs ML BASE H	PASS	PASS	OK	maxAbs=6.883e-15 maxRel=3.691e-15
+zp2ss	R2	legal realization SIM (matrices elementwise DIFFERENT)	PASS	PASS	OK	dA=1.000e+0 dB=5.000e-1 dC=0.000e+0 dD=0.000e+0 | H: maxAbs=3.331e-15 maxRel=1.786e-15
+zp2ss	R2	legal realization SIM on MATLAB (cross-engine)	PASS	PASS	OK	dA=1.500e+0 H: maxAbs=8.882e-16
+zp2ss	R2	legal realization PERM (matrices elementwise DIFFERENT)	PASS	PASS	OK	dA=3.000e+0 dB=1.000e+0 dC=2.000e+0 dD=0.000e+0 | H: maxAbs=8.882e-16 maxRel=5.551e-16
+zp2ss	R2	legal realization PERM on MATLAB (cross-engine)	PASS	PASS	OK	dA=3.000e+0 H: maxAbs=8.882e-16
+zp2ss	R3	TL BASE H vs ML BASE H	PASS	PASS	OK	maxAbs=3.908e-14 maxRel=2.280e-14
+zp2ss	R3	legal realization SIM (matrices elementwise DIFFERENT)	PASS	PASS	OK	dA=2.000e+0 dB=5.000e-1 dC=4.000e+0 dD=0.000e+0 | H: maxAbs=1.030e-13 maxRel=6.010e-14
+zp2ss	R3	legal realization SIM on MATLAB (cross-engine)	PASS	PASS	OK	dA=3.500e+0 H: maxAbs=2.220e-16
+zp2ss	R3	legal realization PERM (matrices elementwise DIFFERENT)	PASS	PASS	OK	dA=1.300e+1 dB=1.000e+0 dC=6.000e+0 dD=0.000e+0 | H: maxAbs=9.592e-14 maxRel=5.596e-14
+zp2ss	R3	legal realization PERM on MATLAB (cross-engine)	PASS	PASS	OK	dA=7.000e+0 H: maxAbs=3.553e-15
+zp2ss	R5	TL BASE H vs ML BASE H	PASS	PASS	OK	maxAbs=6.217e-15 maxRel=6.217e-15
+zp2ss	R5	legal realization SIM (matrices elementwise DIFFERENT)	PASS	PASS	OK	dA=4.162e+1 dB=5.000e-1 dC=3.150e+1 dD=0.000e+0 | H: maxAbs=6.217e-15 maxRel=6.217e-15
+zp2ss	R5	legal realization SIM on MATLAB (cross-engine)	PASS	PASS	OK	dA=6.869e+0 H: maxAbs=1.110e-16
+zp2ss	R5	legal realization PERM (matrices elementwise DIFFERENT)	PASS	PASS	OK	dA=1.200e+2 dB=1.000e+0 dC=1.050e+2 dD=0.000e+0 | H: maxAbs=4.441e-15 maxRel=4.441e-15
+zp2ss	R5	legal realization PERM on MATLAB (cross-engine)	PASS	PASS	OK	dA=5.477e+0 H: maxAbs=4.441e-16
+zp2ss	R1	inject A11 += 1e-9*max(1,|v|)	FAIL	FAIL	OK	maxAbs=3.611e-7 maxRel=5.417e-8 dA=5.000e-9
+zp2ss	R1	inject A11 += 1e-8*max(1,|v|)	FAIL	FAIL	OK	maxAbs=3.611e-6 maxRel=5.417e-7 dA=5.000e-8
+zp2ss	R1	inject A11 += 1e-7*max(1,|v|)	FAIL	FAIL	OK	maxAbs=3.611e-5 maxRel=5.417e-6 dA=5.000e-7
+zp2ss	R1	inject A11 += 0.000001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=3.611e-4 maxRel=5.417e-5 dA=5.000e-6
+zp2ss	R1	inject A11 += 0.00001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=3.613e-3 maxRel=5.420e-4 dA=5.000e-5
+zp2ss	R1	inject A11 += 0.0001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=3.631e-2 maxRel=5.446e-3 dA=5.000e-4
+zp2ss	R1	inject A11 += 0.001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=3.818e-1 maxRel=5.727e-2 dA=5.000e-3
+zp2ss	R1	inject B1 += 1e-9*max(1,|v|)	FAIL	PASS	MISMATCH	maxAbs=6.667e-9 maxRel=1.000e-9 dA=0.000e+0
+zp2ss	R1	inject B1 += 1e-8*max(1,|v|)	FAIL	FAIL	OK	maxAbs=6.667e-8 maxRel=1.000e-8 dA=0.000e+0
+zp2ss	R1	inject B1 += 1e-7*max(1,|v|)	FAIL	FAIL	OK	maxAbs=6.667e-7 maxRel=1.000e-7 dA=0.000e+0
+zp2ss	R1	inject B1 += 0.000001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=6.667e-6 maxRel=1.000e-6 dA=0.000e+0
+zp2ss	R1	inject B1 += 0.00001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=6.667e-5 maxRel=1.000e-5 dA=0.000e+0
+zp2ss	R1	inject B1 += 0.0001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=6.667e-4 maxRel=1.000e-4 dA=0.000e+0
+zp2ss	R1	inject B1 += 0.001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=6.667e-3 maxRel=1.000e-3 dA=0.000e+0
+zp2ss	R1	inject C1 += 1e-9*max(1,|v|)	FAIL	PASS	MISMATCH	maxAbs=1.083e-8 maxRel=1.625e-9 dA=0.000e+0
+zp2ss	R1	inject C1 += 1e-8*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.083e-7 maxRel=1.625e-8 dA=0.000e+0
+zp2ss	R1	inject C1 += 1e-7*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.083e-6 maxRel=1.625e-7 dA=0.000e+0
+zp2ss	R1	inject C1 += 0.000001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.083e-5 maxRel=1.625e-6 dA=0.000e+0
+zp2ss	R1	inject C1 += 0.00001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.083e-4 maxRel=1.625e-5 dA=0.000e+0
+zp2ss	R1	inject C1 += 0.0001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.083e-3 maxRel=1.625e-4 dA=0.000e+0
+zp2ss	R1	inject C1 += 0.001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.083e-2 maxRel=1.625e-3 dA=0.000e+0
+zp2ss	R1	inject Dv += 1e-9*max(1,|v|)	FAIL	PASS	MISMATCH	maxAbs=1.000e-9 maxRel=1.000e-9 dA=0.000e+0
+zp2ss	R1	inject Dv += 1e-8*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-8 maxRel=1.000e-8 dA=0.000e+0
+zp2ss	R1	inject Dv += 1e-7*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-7 maxRel=1.000e-7 dA=0.000e+0
+zp2ss	R1	inject Dv += 0.000001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-6 maxRel=1.000e-6 dA=0.000e+0
+zp2ss	R1	inject Dv += 0.00001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-5 maxRel=1.000e-5 dA=0.000e+0
+zp2ss	R1	inject Dv += 0.0001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-4 maxRel=1.000e-4 dA=0.000e+0
+zp2ss	R1	inject Dv += 0.001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-3 maxRel=1.000e-3 dA=0.000e+0
+zp2ss	R1	inject pole1 += 1e-9*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	PASS	MISMATCH	maxAbs=2.222e-8 maxRel=3.333e-9
+zp2ss	R1	inject pole1 += 1e-8*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=2.222e-7 maxRel=3.333e-8
+zp2ss	R1	inject pole1 += 1e-7*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=2.222e-6 maxRel=3.333e-7
+zp2ss	R1	inject pole1 += 0.000001*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=2.222e-5 maxRel=3.333e-6
+zp2ss	R1	inject pole1 += 0.00001*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=2.222e-4 maxRel=3.333e-5
+zp2ss	R1	inject pole1 += 0.0001*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=2.221e-3 maxRel=3.332e-4
+zp2ss	R1	inject pole1 += 0.001*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=2.215e-2 maxRel=3.322e-3
+zp2ss	R1	inject gain k*(1+1e-9)	FAIL	PASS	MISMATCH	maxAbs=6.667e-9 maxRel=1.000e-9
+zp2ss	R1	inject gain k*(1+1e-8)	FAIL	FAIL	OK	maxAbs=6.667e-8 maxRel=1.000e-8
+zp2ss	R1	inject gain k*(1+1e-7)	FAIL	FAIL	OK	maxAbs=6.667e-7 maxRel=1.000e-7
+zp2ss	R1	inject gain k*(1+0.000001)	FAIL	FAIL	OK	maxAbs=6.667e-6 maxRel=1.000e-6
+zp2ss	R1	inject gain k*(1+0.00001)	FAIL	FAIL	OK	maxAbs=6.667e-5 maxRel=1.000e-5
+zp2ss	R1	inject gain k*(1+0.0001)	FAIL	FAIL	OK	maxAbs=6.667e-4 maxRel=1.000e-4
+zp2ss	R1	inject gain k*(1+0.001)	FAIL	FAIL	OK	maxAbs=6.667e-3 maxRel=1.000e-3
+zp2ss	R2	inject A11 += 1e-9*max(1,|v|)	FAIL	PASS	MISMATCH	maxAbs=1.693e-8 maxRel=8.125e-9 dA=3.000e-9
+zp2ss	R2	inject A11 += 1e-8*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.693e-7 maxRel=8.125e-8 dA=3.000e-8
+zp2ss	R2	inject A11 += 1e-7*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.693e-6 maxRel=8.125e-7 dA=3.000e-7
+zp2ss	R2	inject A11 += 0.000001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.693e-5 maxRel=8.125e-6 dA=3.000e-6
+zp2ss	R2	inject A11 += 0.00001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.693e-4 maxRel=8.124e-5 dA=3.000e-5
+zp2ss	R2	inject A11 += 0.0001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.691e-3 maxRel=8.118e-4 dA=3.000e-4
+zp2ss	R2	inject A11 += 0.001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.679e-2 maxRel=8.060e-3 dA=3.000e-3
+zp2ss	R2	inject B1 += 1e-9*max(1,|v|)	FAIL	PASS	MISMATCH	maxAbs=2.083e-9 maxRel=1.000e-9 dA=0.000e+0
+zp2ss	R2	inject B1 += 1e-8*max(1,|v|)	FAIL	PASS	MISMATCH	maxAbs=2.083e-8 maxRel=1.000e-8 dA=0.000e+0
+zp2ss	R2	inject B1 += 1e-7*max(1,|v|)	FAIL	FAIL	OK	maxAbs=2.083e-7 maxRel=1.000e-7 dA=0.000e+0
+zp2ss	R2	inject B1 += 0.000001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=2.083e-6 maxRel=1.000e-6 dA=0.000e+0
+zp2ss	R2	inject B1 += 0.00001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=2.083e-5 maxRel=1.000e-5 dA=0.000e+0
+zp2ss	R2	inject B1 += 0.0001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=2.083e-4 maxRel=1.000e-4 dA=0.000e+0
+zp2ss	R2	inject B1 += 0.001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=2.083e-3 maxRel=1.000e-3 dA=0.000e+0
+zp2ss	R2	inject C1 += 1e-9*max(1,|v|)	FAIL	PASS	MISMATCH	maxAbs=2.708e-9 maxRel=1.300e-9 dA=0.000e+0
+zp2ss	R2	inject C1 += 1e-8*max(1,|v|)	FAIL	FAIL	OK	maxAbs=2.708e-8 maxRel=1.300e-8 dA=0.000e+0
+zp2ss	R2	inject C1 += 1e-7*max(1,|v|)	FAIL	FAIL	OK	maxAbs=2.708e-7 maxRel=1.300e-7 dA=0.000e+0
+zp2ss	R2	inject C1 += 0.000001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=2.708e-6 maxRel=1.300e-6 dA=0.000e+0
+zp2ss	R2	inject C1 += 0.00001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=2.708e-5 maxRel=1.300e-5 dA=0.000e+0
+zp2ss	R2	inject C1 += 0.0001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=2.708e-4 maxRel=1.300e-4 dA=0.000e+0
+zp2ss	R2	inject C1 += 0.001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=2.708e-3 maxRel=1.300e-3 dA=0.000e+0
+zp2ss	R2	inject Dv += 1e-9*max(1,|v|)	FAIL	PASS	MISMATCH	maxAbs=1.000e-9 maxRel=1.000e-9 dA=0.000e+0
+zp2ss	R2	inject Dv += 1e-8*max(1,|v|)	FAIL	PASS	MISMATCH	maxAbs=1.000e-8 maxRel=1.000e-8 dA=0.000e+0
+zp2ss	R2	inject Dv += 1e-7*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-7 maxRel=1.000e-7 dA=0.000e+0
+zp2ss	R2	inject Dv += 0.000001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-6 maxRel=1.000e-6 dA=0.000e+0
+zp2ss	R2	inject Dv += 0.00001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-5 maxRel=1.000e-5 dA=0.000e+0
+zp2ss	R2	inject Dv += 0.0001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-4 maxRel=1.000e-4 dA=0.000e+0
+zp2ss	R2	inject Dv += 0.001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-3 maxRel=1.000e-3 dA=0.000e+0
+zp2ss	R2	inject pole1 += 1e-9*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	PASS	MISMATCH	maxAbs=2.869e-9 maxRel=1.538e-9
+zp2ss	R2	inject pole1 += 1e-8*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=2.869e-8 maxRel=1.538e-8
+zp2ss	R2	inject pole1 += 1e-7*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=2.869e-7 maxRel=1.538e-7
+zp2ss	R2	inject pole1 += 0.000001*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=2.869e-6 maxRel=1.538e-6
+zp2ss	R2	inject pole1 += 0.00001*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=2.869e-5 maxRel=1.538e-5
+zp2ss	R2	inject pole1 += 0.0001*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=2.869e-4 maxRel=1.539e-4
+zp2ss	R2	inject pole1 += 0.001*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=2.873e-3 maxRel=1.541e-3
+zp2ss	R2	inject gain k*(1+1e-9)	FAIL	PASS	MISMATCH	maxAbs=2.083e-9 maxRel=1.000e-9
+zp2ss	R2	inject gain k*(1+1e-8)	FAIL	FAIL	OK	maxAbs=2.083e-8 maxRel=1.000e-8
+zp2ss	R2	inject gain k*(1+1e-7)	FAIL	FAIL	OK	maxAbs=2.083e-7 maxRel=1.000e-7
+zp2ss	R2	inject gain k*(1+0.000001)	FAIL	FAIL	OK	maxAbs=2.083e-6 maxRel=1.000e-6
+zp2ss	R2	inject gain k*(1+0.00001)	FAIL	FAIL	OK	maxAbs=2.083e-5 maxRel=1.000e-5
+zp2ss	R2	inject gain k*(1+0.0001)	FAIL	FAIL	OK	maxAbs=2.083e-4 maxRel=1.000e-4
+zp2ss	R2	inject gain k*(1+0.001)	FAIL	FAIL	OK	maxAbs=2.083e-3 maxRel=1.000e-3
+zp2ss	R3	inject A11 += 1e-9*max(1,|v|)	FAIL	FAIL	OK	maxAbs=2.321e-8 maxRel=1.354e-8 dA=7.000e-9
+zp2ss	R3	inject A11 += 1e-8*max(1,|v|)	FAIL	FAIL	OK	maxAbs=2.321e-7 maxRel=1.354e-7 dA=7.000e-8
+zp2ss	R3	inject A11 += 1e-7*max(1,|v|)	FAIL	FAIL	OK	maxAbs=2.321e-6 maxRel=1.354e-6 dA=7.000e-7
+zp2ss	R3	inject A11 += 0.000001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=2.321e-5 maxRel=1.354e-5 dA=7.000e-6
+zp2ss	R3	inject A11 += 0.00001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=2.321e-4 maxRel=1.354e-4 dA=7.000e-5
+zp2ss	R3	inject A11 += 0.0001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=2.314e-3 maxRel=1.350e-3 dA=7.000e-4
+zp2ss	R3	inject A11 += 0.001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=2.248e-2 maxRel=1.312e-2 dA=7.000e-3
+zp2ss	R3	inject B1 += 1e-9*max(1,|v|)	FAIL	PASS	MISMATCH	maxAbs=8.891e-10 maxRel=8.891e-10 dA=0.000e+0
+zp2ss	R3	inject B1 += 1e-8*max(1,|v|)	FAIL	PASS	MISMATCH	maxAbs=8.891e-9 maxRel=8.891e-9 dA=0.000e+0
+zp2ss	R3	inject B1 += 1e-7*max(1,|v|)	FAIL	FAIL	OK	maxAbs=8.891e-8 maxRel=8.891e-8 dA=0.000e+0
+zp2ss	R3	inject B1 += 0.000001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=8.891e-7 maxRel=8.891e-7 dA=0.000e+0
+zp2ss	R3	inject B1 += 0.00001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=8.891e-6 maxRel=8.891e-6 dA=0.000e+0
+zp2ss	R3	inject B1 += 0.0001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=8.891e-5 maxRel=8.891e-5 dA=0.000e+0
+zp2ss	R3	inject B1 += 0.001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=8.891e-4 maxRel=8.891e-4 dA=0.000e+0
+zp2ss	R3	inject C1 += 1e-9*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.857e-8 maxRel=1.083e-8 dA=0.000e+0
+zp2ss	R3	inject C1 += 1e-8*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.857e-7 maxRel=1.083e-7 dA=0.000e+0
+zp2ss	R3	inject C1 += 1e-7*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.857e-6 maxRel=1.083e-6 dA=0.000e+0
+zp2ss	R3	inject C1 += 0.000001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.857e-5 maxRel=1.083e-5 dA=0.000e+0
+zp2ss	R3	inject C1 += 0.00001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.857e-4 maxRel=1.083e-4 dA=0.000e+0
+zp2ss	R3	inject C1 += 0.0001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.857e-3 maxRel=1.083e-3 dA=0.000e+0
+zp2ss	R3	inject C1 += 0.001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.857e-2 maxRel=1.083e-2 dA=0.000e+0
+zp2ss	R3	inject Dv += 1e-9*max(1,|v|)	FAIL	PASS	MISMATCH	maxAbs=1.000e-9 maxRel=1.000e-9 dA=0.000e+0
+zp2ss	R3	inject Dv += 1e-8*max(1,|v|)	FAIL	PASS	MISMATCH	maxAbs=1.000e-8 maxRel=1.000e-8 dA=0.000e+0
+zp2ss	R3	inject Dv += 1e-7*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-7 maxRel=1.000e-7 dA=0.000e+0
+zp2ss	R3	inject Dv += 0.000001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-6 maxRel=1.000e-6 dA=0.000e+0
+zp2ss	R3	inject Dv += 0.00001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-5 maxRel=1.000e-5 dA=0.000e+0
+zp2ss	R3	inject Dv += 0.0001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-4 maxRel=1.000e-4 dA=0.000e+0
+zp2ss	R3	inject Dv += 0.001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-3 maxRel=1.000e-3 dA=0.000e+0
+zp2ss	R3	inject pole1 += 1e-9*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	PASS	MISMATCH	maxAbs=1.286e-8 maxRel=7.500e-9
+zp2ss	R3	inject pole1 += 1e-8*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=1.286e-7 maxRel=7.500e-8
+zp2ss	R3	inject pole1 += 1e-7*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=1.286e-6 maxRel=7.500e-7
+zp2ss	R3	inject pole1 += 0.000001*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=1.286e-5 maxRel=7.500e-6
+zp2ss	R3	inject pole1 += 0.00001*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=1.286e-4 maxRel=7.501e-5
+zp2ss	R3	inject pole1 += 0.0001*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=1.287e-3 maxRel=7.506e-4
+zp2ss	R3	inject pole1 += 0.001*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=1.295e-2 maxRel=7.557e-3
+zp2ss	R3	inject gain k*(1+1e-9)	FAIL	PASS	MISMATCH	maxAbs=1.714e-9 maxRel=1.000e-9
+zp2ss	R3	inject gain k*(1+1e-8)	FAIL	PASS	MISMATCH	maxAbs=1.714e-8 maxRel=1.000e-8
+zp2ss	R3	inject gain k*(1+1e-7)	FAIL	FAIL	OK	maxAbs=1.714e-7 maxRel=1.000e-7
+zp2ss	R3	inject gain k*(1+0.000001)	FAIL	FAIL	OK	maxAbs=1.714e-6 maxRel=1.000e-6
+zp2ss	R3	inject gain k*(1+0.00001)	FAIL	FAIL	OK	maxAbs=1.714e-5 maxRel=1.000e-5
+zp2ss	R3	inject gain k*(1+0.0001)	FAIL	FAIL	OK	maxAbs=1.714e-4 maxRel=1.000e-4
+zp2ss	R3	inject gain k*(1+0.001)	FAIL	FAIL	OK	maxAbs=1.714e-3 maxRel=1.000e-3
+zp2ss	R5	inject A11 += 1e-9*max(1,|v|)	FAIL	PASS	MISMATCH	maxAbs=8.578e-9 maxRel=8.578e-9 dA=1.500e-8
+zp2ss	R5	inject A11 += 1e-8*max(1,|v|)	FAIL	FAIL	OK	maxAbs=8.578e-8 maxRel=8.578e-8 dA=1.500e-7
+zp2ss	R5	inject A11 += 1e-7*max(1,|v|)	FAIL	FAIL	OK	maxAbs=8.578e-7 maxRel=8.578e-7 dA=1.500e-6
+zp2ss	R5	inject A11 += 0.000001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=8.578e-6 maxRel=8.578e-6 dA=1.500e-5
+zp2ss	R5	inject A11 += 0.00001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=8.578e-5 maxRel=8.578e-5 dA=1.500e-4
+zp2ss	R5	inject A11 += 0.0001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=8.585e-4 maxRel=8.585e-4 dA=1.500e-3
+zp2ss	R5	inject A11 += 0.001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=8.655e-3 maxRel=8.655e-3 dA=1.500e-2
+zp2ss	R5	inject B1 += 1e-9*max(1,|v|)	FAIL	PASS	MISMATCH	maxAbs=9.704e-10 maxRel=9.704e-10 dA=0.000e+0
+zp2ss	R5	inject B1 += 1e-8*max(1,|v|)	FAIL	PASS	MISMATCH	maxAbs=9.704e-9 maxRel=9.704e-9 dA=0.000e+0
+zp2ss	R5	inject B1 += 1e-7*max(1,|v|)	FAIL	FAIL	OK	maxAbs=9.704e-8 maxRel=9.704e-8 dA=0.000e+0
+zp2ss	R5	inject B1 += 0.000001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=9.704e-7 maxRel=9.704e-7 dA=0.000e+0
+zp2ss	R5	inject B1 += 0.00001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=9.704e-6 maxRel=9.704e-6 dA=0.000e+0
+zp2ss	R5	inject B1 += 0.0001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=9.704e-5 maxRel=9.704e-5 dA=0.000e+0
+zp2ss	R5	inject B1 += 0.001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=9.704e-4 maxRel=9.704e-4 dA=0.000e+0
+zp2ss	R5	inject C1 += 1e-9*max(1,|v|)	FAIL	PASS	MISMATCH	maxAbs=5.326e-9 maxRel=5.326e-9 dA=0.000e+0
+zp2ss	R5	inject C1 += 1e-8*max(1,|v|)	FAIL	FAIL	OK	maxAbs=5.326e-8 maxRel=5.326e-8 dA=0.000e+0
+zp2ss	R5	inject C1 += 1e-7*max(1,|v|)	FAIL	FAIL	OK	maxAbs=5.326e-7 maxRel=5.326e-7 dA=0.000e+0
+zp2ss	R5	inject C1 += 0.000001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=5.326e-6 maxRel=5.326e-6 dA=0.000e+0
+zp2ss	R5	inject C1 += 0.00001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=5.326e-5 maxRel=5.326e-5 dA=0.000e+0
+zp2ss	R5	inject C1 += 0.0001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=5.326e-4 maxRel=5.326e-4 dA=0.000e+0
+zp2ss	R5	inject C1 += 0.001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=5.326e-3 maxRel=5.326e-3 dA=0.000e+0
+zp2ss	R5	inject Dv += 1e-9*max(1,|v|)	FAIL	PASS	MISMATCH	maxAbs=1.000e-9 maxRel=1.000e-9 dA=0.000e+0
+zp2ss	R5	inject Dv += 1e-8*max(1,|v|)	FAIL	PASS	MISMATCH	maxAbs=1.000e-8 maxRel=1.000e-8 dA=0.000e+0
+zp2ss	R5	inject Dv += 1e-7*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-7 maxRel=1.000e-7 dA=0.000e+0
+zp2ss	R5	inject Dv += 0.000001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-6 maxRel=1.000e-6 dA=0.000e+0
+zp2ss	R5	inject Dv += 0.00001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-5 maxRel=1.000e-5 dA=0.000e+0
+zp2ss	R5	inject Dv += 0.0001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-4 maxRel=1.000e-4 dA=0.000e+0
+zp2ss	R5	inject Dv += 0.001*max(1,|v|)	FAIL	FAIL	OK	maxAbs=1.000e-3 maxRel=1.000e-3 dA=0.000e+0
+zp2ss	R5	inject pole1 += 1e-9*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	PASS	MISMATCH	maxAbs=1.373e-10 maxRel=1.373e-10
+zp2ss	R5	inject pole1 += 1e-8*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	PASS	MISMATCH	maxAbs=1.373e-9 maxRel=1.373e-9
+zp2ss	R5	inject pole1 += 1e-7*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=1.373e-8 maxRel=1.373e-8
+zp2ss	R5	inject pole1 += 0.000001*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=1.373e-7 maxRel=1.373e-7
+zp2ss	R5	inject pole1 += 0.00001*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=1.373e-6 maxRel=1.373e-6
+zp2ss	R5	inject pole1 += 0.0001*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=1.373e-5 maxRel=1.373e-5
+zp2ss	R5	inject pole1 += 0.001*max(1,|p1|) (zpk truth, not a re-realization)	FAIL	FAIL	OK	maxAbs=1.374e-4 maxRel=1.374e-4
+zp2ss	R5	inject gain k*(1+1e-9)	FAIL	PASS	MISMATCH	maxAbs=2.437e-10 maxRel=2.437e-10
+zp2ss	R5	inject gain k*(1+1e-8)	FAIL	PASS	MISMATCH	maxAbs=2.437e-9 maxRel=2.437e-9
+zp2ss	R5	inject gain k*(1+1e-7)	FAIL	FAIL	OK	maxAbs=2.437e-8 maxRel=2.437e-8
+zp2ss	R5	inject gain k*(1+0.000001)	FAIL	FAIL	OK	maxAbs=2.437e-7 maxRel=2.437e-7
+zp2ss	R5	inject gain k*(1+0.00001)	FAIL	FAIL	OK	maxAbs=2.437e-6 maxRel=2.437e-6
+zp2ss	R5	inject gain k*(1+0.0001)	FAIL	FAIL	OK	maxAbs=2.437e-5 maxRel=2.437e-5
+zp2ss	R5	inject gain k*(1+0.001)	FAIL	FAIL	OK	maxAbs=2.437e-4 maxRel=2.437e-4
+glmfit	G1	real defect: eta*1.05 (dev unchanged)	FAIL	FAIL	OK	maxRelEta=5.000e-2 devRel=3.284e-16
+glmfit	G1	real defect: eta*1.5 (dev unchanged)	FAIL	FAIL	OK	maxRelEta=5.000e-1 devRel=3.284e-16
+glmfit	G1	real defect: eta*3 (dev unchanged)	FAIL	FAIL	OK	maxRelEta=2.000e+0 devRel=3.284e-16
+glmfit	G1	real defect: dev*1.05 (eta unchanged)	FAIL	FAIL	OK	devRel=5.000e-2
+glmfit	G1	real defect: dev*10 (eta unchanged)	FAIL	FAIL	OK	devRel=9.000e+0
+glmfit	G3	real defect: eta*1.05 (dev unchanged)	FAIL	FAIL	OK	maxRelEta=5.000e-2 devRel=2.109e-15
+glmfit	G3	real defect: eta*1.5 (dev unchanged)	FAIL	FAIL	OK	maxRelEta=5.000e-1 devRel=2.109e-15
+glmfit	G3	real defect: eta*3 (dev unchanged)	FAIL	FAIL	OK	maxRelEta=2.000e+0 devRel=2.109e-15
+glmfit	G3	real defect: dev*1.05 (eta unchanged)	FAIL	FAIL	OK	devRel=5.687e-3
+glmfit	G3	real defect: dev*10 (eta unchanged)	FAIL	FAIL	OK	devRel=1.024e+0
+lsqlin	L1	real defect: x1+x2=3.5001 (constraint/optimal set violated)	FAIL	PASS	MISMATCH	resnorm=17.50000006 rel=3.429e-9
+lsqlin	L1	real defect: x1+x2=3.501 (constraint/optimal set violated)	FAIL	FAIL	OK	resnorm=17.500006 rel=3.429e-7
+lsqlin	L1	real defect: x1+x2=3.52 (constraint/optimal set violated)	FAIL	FAIL	OK	resnorm=17.5024 rel=1.371e-4
+lsqlin	L1	real defect: x1+x2=3.6 (constraint/optimal set violated)	FAIL	FAIL	OK	resnorm=17.56 rel=3.429e-3
+lsqlin	L1	real defect: x1+x2=4 (constraint/optimal set violated)	FAIL	FAIL	OK	resnorm=19 rel=8.571e-2
+fmincon	F1	real defect: fval=1.01 (worse than MATLAB 1.0000012433513994)	FAIL	FAIL	OK	rel=9.999e-3
+fmincon	F1	real defect: fval=1.1 (worse than MATLAB 1.0000012433513994)	FAIL	FAIL	OK	rel=1.000e-1
+fmincon	F1	real defect: fval=2 (worse than MATLAB 1.0000012433513994)	FAIL	FAIL	OK	rel=1.000e+0

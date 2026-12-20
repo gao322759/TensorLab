@@ -1,0 +1,34 @@
+# P3 清单模板：numeric（L0–L2 内核侧）本轮改动文件清单
+# 用法：复制本文件为 P3-manifest-numeric.txt 后逐行填写；列名与列序不得改动。
+#
+# 铁律
+#   1) 本机无 git（Get-Command git 返回空；third_party\runmat\.git 不存在）
+#      ⇒ 「文件清单 + 每文件 sha256/字节」是唯一可核方式，不得用 git status --porcelain。
+#   2) 行数一律口径 B：
+#      [System.IO.File]::ReadAllLines(path, [System.Text.UTF8Encoding]::new($false)).Count
+#   3) 「改前」三元组未采到的行：在「改前三元组」列写 UNCAPTURED，并在「替代证据」列写清依据。
+#      **替代证据只证明「范围」，不证明「内容前后差异」，不等价于 diff**（团队约定 v2 §7.3）。
+#   4) 谁构建谁固化：本清单由构建方（numeric）自签，门禁方不代补（checklist §7.2）。
+#
+# ---- 申报头（逐项填写）----
+# TASK_ID            :
+# BUILD_ID           : build3
+# EXE_SHA256         :            # 本清单对应的受验 exe（build3 产物）全长 sha256
+# CAPTURED_AT        :            # 采数时刻 yyyy-MM-dd HH:mm:ss
+# DECLARANT          :            # 申报人
+# MTIME_SCAN_FROM    :            # 交叉核对用的 mtime 扫描起点（= 起编时刻）
+#
+# ---- 清单开始（每行一个文件；相对仓库根、正斜杠路径）----
+# 列：相对路径 | bytes | sha256(全长) | ReadAllLines(口径B) | 改前三元组(sha前16/bytes/行数，或 UNCAPTURED) | 改动性质 | 替代证据(仅 UNCAPTURED 时填)
+<待填> | <待填> | <待填> | <待填> | <待填> | <待填> | <待填>
+# ---- 清单结束 ----
+#
+# ---- 自检（填完逐条确认）----
+#   [ ] 每个文件在现盘存在，且 bytes/sha256 与现盘一致（P3 会现盘逐项复核）
+#   [ ] 无遗漏：用 mtime 范围扫描交叉核对
+#       Get-ChildItem -Path <范围> -Recurse -Filter *.rs | Where-Object { $_.LastWriteTime -ge $MTIME_SCAN_FROM }
+#       命中数与清单行数一致；不一致必须在下方「差异说明」写清
+#   [ ] 与本轮无关的文件**不列**（清单只列改动项，不做全仓快照）
+#
+# ---- 差异说明（有则写，无则写「无」）----
+无

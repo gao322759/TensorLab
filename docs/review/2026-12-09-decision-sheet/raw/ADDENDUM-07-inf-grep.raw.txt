@@ -1,0 +1,90 @@
+# RAW: grep-equivalent dump for ADDENDUM-07 impact-surface section
+# command (PowerShell 5.1, run in F:\SoftwareDev\TensorLab):
+# Select-String -Path tests\toolbox_cases\*.json -Pattern 'Inf' -SimpleMatch
+# generated: 2026-12-09 ~02:53 +08:00 ; case files = 32
+# format: <relative-path>:<lineno>: <trimmed line>
+
+tests\toolbox_cases\audiovideo.json:25: "note": "内核内置：纯 Rust 写 8/16/24/32-bit PCM WAV（RIFF/fmt/data），配合 audioread 做写-读回比较。用例只用二进制可精确表示的采样值（0、±0.25、±0.5、0.125），避免 MATLAB 量化舍入细节（×32767 vs ×32768）造成假差异。Title/Comment/Artist INFO 块、FLAC/MP3/OGG 写入为 gap。"
+tests\toolbox_cases\audiovideo.json:72: "name": "mmfileinfo",
+tests\toolbox_cases\audiovideo.json:79: "f=[tempname() '.wav']; audiowrite(f,[0.25 -0.5;0 0.5],8000); i=mmfileinfo(f); a=i.Audio; y=[round(i.Duration*1e6) a.NumberOfChannels];",
+tests\toolbox_cases\audiovideo.json:80: "f=[tempname() '.wav']; audiowrite(f,(1:8)',8000); i=mmfileinfo(f); a=i.Audio; y=[round(i.Duration*1e6) a.NumberOfChannels];",
+tests\toolbox_cases\audiovideo.json:81: "f=[tempname() '.wav']; audiowrite(f,zeros(4,2),16000); i=mmfileinfo(f); a=i.Audio; y=[round(i.Duration*1e6) a.NumberOfChannels];"
+tests\toolbox_cases\audiovideo.json:84: "f=[tempname() '.wav']; audiowrite(f,0.125,8000); i=mmfileinfo(f); a=i.Audio; y=[round(i.Duration*1e6) a.NumberOfChannels];",
+tests\toolbox_cases\audiovideo.json:85: "f=[tempname() '.wav']; audiowrite(f,ones(3,2),22050); i=mmfileinfo(f); a=i.Audio; y=[round(i.Duration*1e6) a.NumberOfChannels];"
+tests\toolbox_cases\audiovideo.json:88: "y=mmfileinfo(tempname());",
+tests\toolbox_cases\audiovideo.json:89: "y=mmfileinfo();"
+tests\toolbox_cases\audiovideo.json:136: "name": "aviinfo",
+tests\toolbox_cases\audiovideo.json:143: "f='tests/fixtures/sample_truecolor.avi'; if ~isfile(f); f='../../tests/fixtures/sample_truecolor.avi'; end; i=aviinfo(f); y=[i.FileSize i.NumFrames i.FramesPerSecond i.Width i.Height i.Quality i.NumColormapEntries double(strcmp(i.ImageType,'truecolor')) double(strcmp(i.VideoCompression,'none'))];",
+tests\toolbox_cases\audiovideo.json:144: "f='tests/fixtures/sample_gray.avi'; if ~isfile(f); f='../../tests/fixtures/sample_gray.avi'; end; i=aviinfo(f); y=[i.NumFrames i.FramesPerSecond i.Width i.Height i.NumColormapEntries double(strcmp(i.ImageType,'indexed')) double(strcmp(i.VideoCompression,'none'))];",
+tests\toolbox_cases\audiovideo.json:145: "f='tests/fixtures/sample_mjpeg.avi'; if ~isfile(f); f='../../tests/fixtures/sample_mjpeg.avi'; end; i=aviinfo(f); y=[i.NumFrames i.FramesPerSecond i.Width i.Height double(strcmp(i.ImageType,'truecolor')) double(strcmp(i.VideoCompression,'MJPG'))];"
+tests\toolbox_cases\audiovideo.json:148: "f='tests/fixtures/sample_truecolor.avi'; if ~isfile(f); f='../../tests/fixtures/sample_truecolor.avi'; end; i=aviinfo(string(f)); y=[i.NumFrames i.Width i.Height];",
+tests\toolbox_cases\audiovideo.json:149: "f='tests/fixtures/sample_gray.avi'; if ~isfile(f); f='../../tests/fixtures/sample_gray.avi'; end; i=aviinfo(f); y=[i.FileSize 66248];"
+tests\toolbox_cases\audiovideo.json:152: "y=aviinfo('tests/fixtures/missing_avi.avi');",
+tests\toolbox_cases\audiovideo.json:153: "y=aviinfo();"
+tests\toolbox_cases\audiovideo.json:158: "name": "avifinfo",
+tests\toolbox_cases\audiovideo.json:165: "f='tests/fixtures/sample_truecolor.avi'; if ~isfile(f); f='../../tests/fixtures/sample_truecolor.avi'; end; c=avifinfo(f); y=[double(c) 0];",
+tests\toolbox_cases\audiovideo.json:166: "f='tests/fixtures/sample_gray.avi'; if ~isfile(f); f='../../tests/fixtures/sample_gray.avi'; end; c=avifinfo(f); y=[double(c) 0];",
+tests\toolbox_cases\audiovideo.json:167: "f='tests/fixtures/sample_mjpeg.avi'; if ~isfile(f); f='../../tests/fixtures/sample_mjpeg.avi'; end; c=avifinfo(string(f)); y=[double(c) 0];"
+tests\toolbox_cases\audiovideo.json:170: "f='tests/fixtures/sample_truecolor.avi'; if ~isfile(f); f='../../tests/fixtures/sample_truecolor.avi'; end; c=avifinfo(f); y=[size(c,1) size(c,2) numel(c)];",
+tests\toolbox_cases\audiovideo.json:171: "tf=[tempname() '.txt']; fid=fopen(tf,'w'); fprintf(fid,'hello'); fclose(fid); c=avifinfo(tf); y=[double(numel(c)>0) 0];"
+tests\toolbox_cases\audiovideo.json:174: "y=avifinfo();",
+tests\toolbox_cases\audiovideo.json:175: "f='tests/fixtures/sample_truecolor.avi'; if ~isfile(f); f='../../tests/fixtures/sample_truecolor.avi'; end; y=avifinfo(f,2);"
+tests\toolbox_cases\audiovideo.json:177: "note": "内核 builtin（与 aviinfo 同文件）：R2026a 对任何 AVI 文件返回 char 1×8 的 'AVI-File'（[65 86 73 45 70 105 108 101]）；非 AVI 文件返回诊断 char（MATLAB 返回本地化的 `'RIFF' 未按预期显示。`，故用例只比较「返回非空」，不比较文本）；>1 输入报 MATLAB:TooManyInputs。"
+tests\toolbox_cases\elfun.json:132: "note": "R2026a 实测：acsc(x)=asin(1/x)；acsc(0) 的极限是 pi/2 - Inf*i（R2026a 分支伪影，m 层按实测值实现）。 【本批加尺子·±0】boundary 该条为本轮新增：改前该点符号丢失/给 NaN，改后与 R2026a 逐位一致（见 docs/review/2026-12-09-p0-elfun-1/REPORT.md §2.2/§7.1）。"
+tests\toolbox_cases\elfun.json:154: "note": "R2026a 实测：acscd(x)=rad2deg(asin(1/x))；acscd(0) = 90 - Inf*i（实测值）。 【本批加尺子·±0】boundary 该条为本轮新增：改前该点符号丢失/给 NaN，改后与 R2026a 逐位一致（见 docs/review/2026-12-09-p0-elfun-1/REPORT.md §2.2/§7.1）。"
+tests\toolbox_cases\elfun.json:176: "note": "R2026a 实测：acsch(x)=asinh(1/x)，acsch(0)=Inf。 【本批加尺子·±0】boundary 该条为本轮新增：改前该点符号丢失/给 NaN，改后与 R2026a 逐位一致（见 docs/review/2026-12-09-p0-elfun-1/REPORT.md §2.2/§7.1）。"
+tests\toolbox_cases\elfun.json:242: "note": "R2026a 实测：asech(x)=acosh(1/x)；asech(1)=0，asech(-1)=0+pi*i，asech(0)=Inf。 【本批加尺子·±0】boundary 该条为本轮新增：改前该点符号丢失/给 NaN，改后与 R2026a 逐位一致（见 docs/review/2026-12-09-p0-elfun-1/REPORT.md §2.2/§7.1）。"
+tests\toolbox_cases\elfun.json:324: "note": "degrees-domain cotangent via exact folding 180-x; the degree-domain subtraction 180-X is exact (Sterbenz) so near the singularity 179.999999 the folded value matches R2026a to ~1 ulp (both -57295779.65774). cotd(90)=0, cotd(0)=Inf, cotd(180)=-Inf preserved."
+tests\toolbox_cases\elfun.json:384: "note": "degrees-domain cosecant via exact 180-x / 360-x folding. CSCD(180)=Inf and CSCD(0)=Inf are implemented, but a pole point cannot appear in a comparison case (Inf-Inf yields NaN), hence 150 is used in normal-2."
+tests\toolbox_cases\elmat.json:11: "y=[anynan([1+2i 3]) anynan([1 Inf])];",
+tests\toolbox_cases\io.json:172: "f=[tempname() '.txt']; fid=fopen(f,'w'); fprintf(fid,'1 2 3 4 5 6 7 8 9 10'); fclose(fid); fid=fopen(f,'r'); a=fscanf(fid,'%d',[2 Inf]); fclose(fid); y=[size(a,1) size(a,2) a(2,5)];"
+tests\toolbox_cases\io.json:178: "note": "内核 builtin（`io/filetext/scan.rs`）：`%d/%i/%u`、`%f/%e/%g`、`%s`、`%c`（宽度）与格式串字面量；sizeA 支持标量元素数 / `[m n]` / `[m Inf]`（列主序填充）。R2026a 实测：`%d` 返回 **n×1 double 列向量**，第二输出为**已转换元素数**；`%s` 返回**拼接后的 char 行向量**（不含分隔空格，`alpha beta gamma` → 14 字符）；`[2 2]` 为列主序 `[1 3;2 4]`；无效 fid 报 badfid_mx。gap：`%i` 的十六/八进制前缀、数值字段宽度、`%[` 扫描集、数值与字符混用。"
+tests\toolbox_cases\iofun.json:27: "name": "matfinfo",
+tests\toolbox_cases\iofun.json:34: "txt='MATLAB 5.0 MAT-file, Platform: PCWIN64, Created on: Sat Nov 25 10:00:00 2026'; n=numel(txt); h=zeros(1,128); h(1:n)=double(txt); h(126)=1; h(127)=double('I'); h(128)=double('M'); f=[tempname() '.mat']; fid=fopen(f,'w'); fwrite(fid,uint8(h),'uint8'); fwrite(fid,uint8([1 2 3]),'uint8'); fclose(fid); t=matfinfo(f); y=[double(isequal(t,'MAT-file')) 0];",
+tests\toolbox_cases\iofun.json:35: "txt='MATLAB 5.0 MAT-file, Platform: PCWIN64, Created on: Sat Nov 25 10:00:00 2026'; n=numel(txt); h=zeros(1,128); h(1:n)=double(txt); h(125)=1; h(127)=double('M'); h(128)=double('I'); f=[tempname() '.mat']; fid=fopen(f,'w'); fwrite(fid,uint8(h),'uint8'); fclose(fid); t=matfinfo(f); y=[double(isequal(t,'MAT-file')) 0];",
+tests\toolbox_cases\iofun.json:36: "f=[tempname() '.txt']; fid=fopen(f,'w'); fprintf(fid,'hello'); fclose(fid); t=matfinfo(f); y=[numel(t) double(isempty(t))];"
+tests\toolbox_cases\iofun.json:39: "f=[tempname() '.mat']; fid=fopen(f,'w'); fclose(fid); t=matfinfo(f); y=[numel(t) 0];",
+tests\toolbox_cases\iofun.json:40: "t=matfinfo(tempname()); y=[numel(t) 0];"
+tests\toolbox_cases\iofun.json:43: "y=matfinfo(1,2);",
+tests\toolbox_cases\iofun.json:44: "y=matfinfo('a','b');"
+tests\toolbox_cases\matfun.json:305: "note": "Schur-Parlett（复用本工具箱 funm）+ 逆缩放平方回退（Denman-Beavers 平方根 + Taylor 级数）处理 3 阶以上 Jordan 块。实测：logm([2 0;0 3]) 逐位一致；logm([0 -1;1 0])=[[0,-pi/2],[pi/2,0]]；logm([2 1 0;0 2 1;0 0 2]) 与 R2026a 一致到 1e-15（0.5/0.5/-0.125）。差异：奇异矩阵在 MATLAB 返回 -Inf/NaN 项，本实现按“矩阵对数不存在”报错"
+tests\toolbox_cases\matfun.json:519: "note": "逐页 LU 求逆 + 1-范数倒数条件数 1/(norm(A,1)*norm(inv(A),1))（LAPACK DGECON 的量）。实测与 R2026a 一致：[1 2;3 4] 的逆为 [-2,1.5;1,-0.5]、RC=0.047619，[2 0;0 4] 的 RC=0.5。差异：奇异页由 LU 报错而非返回 Inf"
+tests\toolbox_cases\matfun.json:558: "N = pagenorm(AN, inf);",
+tests\toolbox_cases\matfun.json:565: "note": "逐页调用内核 NORM：矩阵页 2-范数为最大奇异值、1-范数取列和最大、inf 取行和最大、'fro' 为 Frobenius；向量页按对应 Holder 范数。实测与 R2026a 全部一致（[5.4649857042190426,4,1]、[6,4,1]、[5.4772,4.4721,1.4142]、[7,4]、向量页 [5,1]）。矩阵页 p 只允许 1/2/Inf/'fro'，其余报 unknownNorm"
+tests\toolbox_cases\matfun.json:738: "note": "Generalized Schur form by (1) rotation of B to upper triangular form, (2) alternating row/column sweeps that leave A upper Hessenberg and B triangular, and (3) single-shift QZ iterations with the shift taken from the trailing 2-by-2 pencil (its characteristic polynomial (e*g)mu^2 + (f*c-a*g-d*e)mu + (a*d-b*c)). A QZ decomposition is not unique, so the case compares Q*A*Z - AA, Q*B*Z - BB, both strict lower triangles and the SORTED generalized eigenvalues AA(i,i)/BB(i,i). Deviations: the form is always complex (MATLAB returns real quasitriangular factors for a real pencil with conjugate pairs); a singular B raises qz:singularPencil instead of deflating an infinite eigenvalue; a single-output call returns AA."
+tests\toolbox_cases\matfun.json:761: "note": "Principal square root by the Schur method: complex Schur form, then sqrt of the triangular factor blockwise -- confluent diagonal entries are handled by the terminating binomial series sqrt(lambda)*(I + c1*E/lambda + ...) with a nilpotent E, distinct blocks by the Parlett recurrence. The principal root is unique, so X is compared directly (bit-identical to R2026a for the symmetric, Jordan, diagonal and complex cases). A zero eigenvalue raises sqrtm:singularMatrix (MATLAB warns and returns Inf entries, so that case is a WARN); the second output is the relative residual, MATLAB's ALPHA is not provided."
+tests\toolbox_cases\matfun.json:785: "note": "Polynomial eigenvalues through the Gohberg-Lancaster-Rodman companion linearization C = [-Ap\\A(p-1) ... -Ap\\A0; I 0 ...] (size n*(p-1)), whose eigenvalues are the eigenvalues of the polynomial and whose leading n components are the eigenvectors. Eigenvectors are scaled to unit 2-norm (MATLAB uses the same convention for degree >= 2; a linear problem keeps the EIG normalization there), and an eigenvector is only defined up to a scalar, so the case compares the SORTED eigenvalue real/imaginary parts plus the polynomial residual. A single coefficient reduces to EIG. Deviations: at most eight coefficient matrices (no usable VARARGIN in this build) and a singular leading coefficient raises polyeig:singularLeading instead of returning infinite eigenvalues. A non-square coefficient of any position raises MATLAB:polyeig:invalidInput on both sides; single-argument non-square calls are avoided because the interpreter mis-compiles the whole file when they appear. The repeated eigenvalue case is scored at 1e-6 because a defective eigenvalue is only sqrt(eps) accurate in either implementation (MATLAB returns -0.99999998905, this build returns -1)."
+tests\toolbox_cases\matfun.json:878: "note": "Bartels-Stewart: the two Schur forms turn A*X + X*B = C into S1*Y + Y*S2 = F (F = U1*C*U2), which is solved by column-wise back substitution, and X = U1*Y*U2' (Bartels & Stewart, Comm. ACM 15 (1972) 820-826; Golub & Van Loan sec. 7.6.3). The solution is unique whenever A and -B share no eigenvalue, so the case compares X itself. Measured against R2026a: real, rectangular, complex-eigenvalue-pair and complex-input cases agree to <=4e-15, and R2026a also errors with MATLAB:sylvester:inputMustBeSquare / inputMustBeCompatibleSize / inputType / inputMustBeFull on the four rejected input families, which this implementation reproduces. R2026a warns and returns Inf for a singular pencil (A = -B) where this build returns Inf without a warning, and single inputs return double here (the Schur routine works in double)."
+tests\toolbox_cases\matlab_sci.json:145: "name": "ncinfo",
+tests\toolbox_cases\matlab_sci.json:150: "f=[tempname() '.nc']; nccreate(f,'v','Dimensions',{'x',2,'y',3},'Format','classic'); i=ncinfo(f); y=[numel(i.Variables) numel(i.Dimensions) 0];",
+tests\toolbox_cases\matlab_sci.json:151: "f=[tempname() '.nc']; nccreate(f,'a','Dimensions',{'x',2},'Format','classic'); nccreate(f,'b','Dimensions',{'y',4},'Format','classic'); i=ncinfo(f); y=[numel(i.Variables) numel(i.Dimensions) 0];",
+tests\toolbox_cases\matlab_sci.json:152: "f=[tempname() '.nc']; nccreate(f,'v','Dimensions',{'x',2,'y',3},'Format','classic'); i=ncinfo(f,'v'); y=[numel(i.Size) 0];"
+tests\toolbox_cases\matlab_sci.json:155: "f=[tempname() '.nc']; nccreate(f,'v','Dimensions',{'x',1},'Format','classic'); i=ncinfo(f); y=[numel(i.Variables) 0];",
+tests\toolbox_cases\matlab_sci.json:156: "f=[tempname() '.nc']; nccreate(f,'v','Dimensions',{'x',2,'y',3},'Format','classic'); i=ncinfo(f,'v'); sz=i.Size; y=sz(:)';"
+tests\toolbox_cases\matlab_sci.json:159: "f=[tempname() '.nc']; nccreate(f,'v','Dimensions',{'x',2},'Format','classic'); y=ncinfo(f,'nosuch');",
+tests\toolbox_cases\matlab_sci.json:160: "y=ncinfo([tempname() '.nc']);"
+tests\toolbox_cases\matlab_sci.json:162: "note": "Dimensions/Variables/Attributes 以 cell-of-struct 返回（内核无 struct array 值类型，与 dir/h5info 同约定）；只比较数量与 Size。"
+tests\toolbox_cases\matlab_sci.json:170: "f=[tempname() '.nc']; nccreate(f,'v','Dimensions',{'x',2,'y',3},'Format','classic'); i=ncinfo(f); g=[tempname() '.nc']; ncwriteschema(g,i); v=ncread(g,'v'); y=v(:);",
+tests\toolbox_cases\matlab_sci.json:171: "f=[tempname() '.nc']; nccreate(f,'v','Dimensions',{'x',4},'Format','classic'); i=ncinfo(f); g=[tempname() '.nc']; ncwriteschema(g,i); i2=ncinfo(g); y=[numel(i2.Variables) numel(i2.Dimensions) 0];"
+tests\toolbox_cases\matlab_sci.json:174: "f=[tempname() '.nc']; nccreate(f,'v','Dimensions',{'x',1},'Format','classic'); i=ncinfo(f); g=[tempname() '.nc']; ncwriteschema(g,i); v=ncread(g,'v'); y=[v 0];"
+tests\toolbox_cases\matlab_sci.json:179: "note": "按 ncinfo schema 重建维度与变量（不复制数据）。"
+tests\toolbox_cases\matlab_sci.json:222: "name": "fitsinfo",
+tests\toolbox_cases\matlab_sci.json:227: "f=[tempname() '.fits']; fitswrite([1 2 3;4 5 6],f); i=fitsinfo(f); pd=i.PrimaryData; sz=pd.Size; y=sz(:)';",
+tests\toolbox_cases\matlab_sci.json:228: "f=[tempname() '.fits']; fitswrite([1 2 3 4],f); i=fitsinfo(f); pd=i.PrimaryData; sz=pd.Size; y=sz(:)';",
+tests\toolbox_cases\matlab_sci.json:229: "f=[tempname() '.fits']; fitswrite([1;2;3],f); i=fitsinfo(f); pd=i.PrimaryData; y=[size(pd.Size,1) size(pd.Size,2)];"
+tests\toolbox_cases\matlab_sci.json:232: "f=[tempname() '.fits']; fitswrite([0 0;0 0],f); i=fitsinfo(f); pd=i.PrimaryData; sz=pd.Size; y=sz(:)';"
+tests\toolbox_cases\matlab_sci.json:235: "y=fitsinfo([tempname() '.fits']);"
+tests\toolbox_cases\specfun.json:122: "note": "erfcx(x)=exp(x^2)*erfc(x). x<3 uses the direct form; x>=3 uses the integral representation (2/sqrt(pi))*int_0^inf exp(-t^2-2xt)dt with Simpson quadrature, because 1-erf(x) cancellation at x=5 is amplified by exp(25) to ~1.7e-6 absolute. erfcx([4 5])=[0.137, 0.1107] measured; erfcx(-15)~1e98 finite."
+tests\toolbox_cases\specfun.json:362: "note": "单调映射 P(A,X) 上的有界二分 (120 次), y<=0 返回 0, y>=1 返回 Inf。"
+tests\toolbox_cases\specfun.json:402: "note": "AGM (A&S 17.6): K=pi/(2a_inf), E=K(1-sum 2^(n-1) c_n^2); K(0.5)=1.8540746773013719, E(0.5)=1.3506438810476755 与 R2026a 一致。m=1 返回 K=Inf/E=1; m>1 (MATLAB 给复数) 不支持, 记 RUN_REPORT gap。"
+tests\toolbox_cases\specfun.json:442: "note": "E1(X): X<=1 用 A&S 5.1.11 级数, X>1 用 Legendre 连分式*exp(-X) (A&S 5.1.22); E1(0.5)=0.5597735947761608, E1(1)=0.2193839343955203 与 R2026a 一致; expint(0)=Inf。负输入(复数 E1)不支持, 记 RUN_REPORT gap。"
+tests\toolbox_cases\stats.json:319: "name": "nlinfit",
+tests\toolbox_cases\stats.json:325: "beta=nlinfit(X,y,modelfun,beta0);",
+tests\toolbox_cases\stats.json:326: "beta=nlinfit(X,2*exp(0.5*X),modelfun,beta0);",
+tests\toolbox_cases\stats.json:327: "beta=nlinfit(X,3*exp(-0.2*X),modelfun,[1;0]);"
+tests\toolbox_cases\stats.json:330: "beta=nlinfit(X(1:3),y(1:3),modelfun,beta0);",
+tests\toolbox_cases\stats.json:331: "beta=nlinfit((0:9)',2*exp(0.3*(0:9)'),modelfun,beta0);"
+tests\toolbox_cases\stats.json:334: "beta=nlinfit(X,y,modelfun,[0;0]);",
+tests\toolbox_cases\stats.json:335: "beta=nlinfit(X,y(1:3),modelfun,beta0);"
+
+# TOTAL_HIT_LINES=82

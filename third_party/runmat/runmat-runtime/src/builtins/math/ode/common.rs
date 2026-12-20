@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use crate::builtins::common::tensor;
+use crate::builtins::introspection::class::class_name_for_value;
 use crate::builtins::math::optim::common::{call_function, lookup_option, value_to_real_vector};
 use crate::{build_runtime_error, BuiltinResult, RuntimeError};
 
@@ -236,7 +237,7 @@ pub(crate) fn parse_options(
         Some(Value::Struct(options)) => Ok(Some(options.clone())),
         Some(other) => Err(ode_error(
             name,
-            format!("{name}: options must be a struct, got {other:?}"),
+            format!("{name}: options must be a struct, got {}", class_name_for_value(other)),
         )),
     }
 }

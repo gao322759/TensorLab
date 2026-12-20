@@ -1,0 +1,66 @@
+# K55 证据三元组（自动生成，勿手改）
+
+生成器：`freeze_evidence.cjs`（本目录）。生成时间 2026-12-07 18:40:29 +08:00。
+
+口径：`bytes`=文件字节数；`LF`=`0x0A` 个数；`endsLF`=末字节是否为 `0x0A`；**`lines(口径B)`=`LF` + (末字节不是 `0x0A` 时 +1)**，等价 .NET `ReadAllLines`；`CRLF`=`0D 0A` 对数；`sha256` 全 64 位大写；`mtime`=`+08:00` 本地时区，来源为源文件（复制时用 `utimes` 保留）。
+
+> 纠错备忘：旧口径写作「`ReadAllLines` 或 数 `0x0A` 再 +1」，两者**只在文件不以换行结尾时**相等；以换行结尾时后者多算 1（本目录 `final_evidence.txt` 即 474 vs 475 的例子）。本表一律用 `lines(口径B)`。
+
+| 类别 | 文件（相对本目录） | bytes | LF | endsLF | lines(口径B) | CRLF | sha256 | mtime |
+|---|---|---:|---:|---|---:|---:|---|---|
+| evidence | `raw_driver/final.cjs` | 6534 | 163 | yes | 163 | 0 | `2884551F19C10187A068D728DF7CE3599B1C6532B7C46204BE0962FFE372D239` | 2026-12-07 17:04:16 +08:00 |
+| evidence | `raw_driver/static_cmp.cjs` | 2564 | 47 | yes | 47 | 0 | `199B9BD0D98A6238B9CE1DC0F0715533061A2DA4FC4C84CDADC2E195FA5CDC7A` | 2026-12-07 18:35:35 +08:00 |
+| evidence | `raw_final/f1_n1_scalar1_s42.m` | 2502 | 85 | yes | 85 | 0 | `538A03ACE6712CBADEA2C4DAF9D0B916A9D5E9408BA93EC653877AC788116ABD` | 2026-12-07 17:04:19 +08:00 |
+| evidence | `raw_final/f1_n1_scalar1_s42.run1.log` | 807 | 21 | yes | 21 | 0 | `C7F3C81FD44344CE1E04DC7C7CC9791B52CDA4FD320906FABFC5C641D6E57347` | 2026-12-07 17:05:00 +08:00 |
+| evidence | `raw_final/f1_n1_scalar1_s42.run2.log` | 807 | 21 | yes | 21 | 0 | `00269A5E81CC40E94BCD9F2DBC2CABEFC03F46E03CF933260F909F3E7F232B73` | 2026-12-07 17:05:42 +08:00 |
+| evidence | `raw_final/f1_n1_scalar1_s42.run3.log` | 807 | 21 | yes | 21 | 0 | `317FF3EEDD51525D4EA998FC6F8E20B923137CAC4BF61B3AF5A4EEDA85FA598E` | 2026-12-07 17:06:24 +08:00 |
+| evidence | `raw_final/f2_n2_quad2_s42.m` | 2506 | 85 | yes | 85 | 0 | `BD0ECF640EBA9F90F64314BB74B9FD4F88800CB412542759F78545E608B8EDA7` | 2026-12-07 17:06:24 +08:00 |
+| evidence | `raw_final/f2_n2_quad2_s42.run1.log` | 898 | 24 | yes | 24 | 0 | `E7F1B1661488CD1353A8D550EE4B9F7CC2CB0FF4FEDAFAD44E7AA1D4221420A9` | 2026-12-07 17:07:10 +08:00 |
+| evidence | `raw_final/f2_n2_quad2_s42.run2.log` | 898 | 24 | yes | 24 | 0 | `3D3C7E5B135EAB8967648D3E5448E5DBF4C63CCA5C53E043089AB42EA32BD9C9` | 2026-12-07 17:07:55 +08:00 |
+| evidence | `raw_final/f2_n2_quad2_s42.run3.log` | 898 | 24 | yes | 24 | 0 | `D9FA0651C833AFC356BE3F40AB32F62547938B1DE3315BC55382089E33639160` | 2026-12-07 17:08:39 +08:00 |
+| evidence | `raw_final/f3_n3_quad3_s42.m` | 2508 | 85 | yes | 85 | 0 | `333374E9E85A37221E5581FDF0E4EBC709BBBF17D99AB578423E7323341785C3` | 2026-12-07 17:08:39 +08:00 |
+| evidence | `raw_final/f3_n3_quad3_s42.run1.log` | 998 | 27 | yes | 27 | 0 | `06EC67C8444EBE9E7133081E5E17ED6E31B1E46F224969E762119529187C4C05` | 2026-12-07 17:09:31 +08:00 |
+| evidence | `raw_final/f3_n3_quad3_s42.run2.log` | 998 | 27 | yes | 27 | 0 | `5E43CFF7F2F78BCD838C68A0A34686D2926FCE46389D95808825378D71D696AC` | 2026-12-07 17:10:12 +08:00 |
+| evidence | `raw_final/f3_n3_quad3_s42.run3.log` | 998 | 27 | yes | 27 | 0 | `877F9EB59AE733D9C000ACE32ED7D47B37D3B89B40BC28E5F91CCC848F6662C5` | 2026-12-07 17:10:48 +08:00 |
+| evidence | `raw_final/f4_n1_scalar1_s7.m` | 2498 | 85 | yes | 85 | 0 | `C981F5D7D8294636DBCEB9129E08299B3A12DEE5EA9E196C034B8CBB218F1EDD` | 2026-12-07 17:10:48 +08:00 |
+| evidence | `raw_final/f4_n1_scalar1_s7.run1.log` | 807 | 21 | yes | 21 | 0 | `A6BCBEA8CD860741735FADE92866FA79CC2637049FD9F924BDFC8A5B072ECA8C` | 2026-12-07 17:11:19 +08:00 |
+| evidence | `raw_final/f4_n1_scalar1_s7.run2.log` | 807 | 21 | yes | 21 | 0 | `B2D983DDC4EF842642F2ED75C27A0A744CBC9758656D73AA7A4D1B4FED0DEBDB` | 2026-12-07 17:11:58 +08:00 |
+| evidence | `raw_final/f4_n1_scalar1_s7.run3.log` | 807 | 21 | yes | 21 | 0 | `73DAD6BE78B3C946BE6872F6F460C0DC65A354EACD60756F17EA97BCD2695ED5` | 2026-12-07 17:12:38 +08:00 |
+| evidence | `raw_final/final_evidence.txt` | 15262 | 474 | yes | 474 | 0 | `630105EF2DE4066F029EDD05A3FEECFF9C1C83F432BA4CBA46C9B3FF83D23CD5` | 2026-12-07 17:12:38 +08:00 |
+| evidence | `raw_matrix/A_real_toolboxobj.m` | 241 | 12 | yes | 12 | 0 | `F4D625BD680B828CEC31A5C2A4542A7F02C28682FB5E56E3C530A7B44DB0E4CA` | 2026-12-07 16:57:44 +08:00 |
+| evidence | `raw_matrix/A_real_toolboxobj.run1.log` | 44 | 6 | yes | 6 | 0 | `8276BB2247CDA1C7E137FAC8954205648B2F5DCC045CD575F5CFEAD452280E59` | 2026-12-07 16:57:54 +08:00 |
+| evidence | `raw_matrix/A_real_toolboxobj.run2.log` | 45 | 6 | yes | 6 | 0 | `1FDCF657AE21D017AE14967473C0970D2657B57EBFD055989F7BEE5799FD3B7D` | 2026-12-07 16:58:05 +08:00 |
+| evidence | `raw_matrix/A_real_toolboxobj.run3.log` | 45 | 6 | yes | 6 | 0 | `62C31BDEEC22EA1372B2220B733333DB116791836A59EB87073F7FEAFD6F24AE` | 2026-12-07 16:58:15 +08:00 |
+| evidence | `raw_matrix/B_real_extobj.m` | 285 | 13 | yes | 13 | 0 | `295FE6985C02B5FFF73054CD466E9B205996F485B98BB90B771E6A919ECA9D21` | 2026-12-07 16:58:15 +08:00 |
+| evidence | `raw_matrix/B_real_extobj.run1.log` | 57 | 4 | yes | 4 | 0 | `7ECD98691E65A8447D18CFE521621C69E65C45B39DFB72C5294CA63034B3E222` | 2026-12-07 16:58:17 +08:00 |
+| evidence | `raw_matrix/B_real_extobj.run2.log` | 57 | 4 | yes | 4 | 0 | `0F5966C2603E26E531E653DF3243613686F8A3850524C8AF85056A3187C2EA72` | 2026-12-07 16:58:19 +08:00 |
+| evidence | `raw_matrix/B_real_extobj.run3.log` | 57 | 4 | yes | 4 | 0 | `D1A38A92FBA4C0F638CFAD3705A2CB692518E2E25CB51021A587E0561222C15A` | 2026-12-07 16:58:21 +08:00 |
+| evidence | `raw_matrix/C_real_anon.m` | 243 | 13 | yes | 13 | 0 | `12519DF10C14D7200587796F76E80F40DBECA7691732614B4B44E77844499093` | 2026-12-07 16:58:21 +08:00 |
+| evidence | `raw_matrix/C_real_anon.run1.log` | 40 | 6 | yes | 6 | 0 | `54DC548881CF2B96EA164C611E8B991114E67E7454466E6E9C7392532328BBC4` | 2026-12-07 16:58:31 +08:00 |
+| evidence | `raw_matrix/C_real_anon.run2.log` | 41 | 6 | yes | 6 | 0 | `F70766FFBBF0657DF0B837E119C77D51087D349A5CFED8CD02E80281B271813C` | 2026-12-07 16:58:42 +08:00 |
+| evidence | `raw_matrix/C_real_anon.run3.log` | 41 | 6 | yes | 6 | 0 | `5F2826DD7900ABC9FCEEAFC4CF8CD99B58A5089A5732736BE70B2AE0A5A64805` | 2026-12-07 16:58:54 +08:00 |
+| evidence | `raw_matrix/D_copy_extobj.m` | 222 | 12 | yes | 12 | 0 | `F14CE64A0A16FFB8CD9D77798D2E9106D218CC7AC134DD28E936DF085E0D809C` | 2026-12-07 16:58:54 +08:00 |
+| evidence | `raw_matrix/D_copy_extobj.run1.log` | 44 | 6 | yes | 6 | 0 | `58359AA77DC55D4A1FBD3EF4BF46F66AABBE047AE74EA522259708F88FC9E70F` | 2026-12-07 16:58:59 +08:00 |
+| evidence | `raw_matrix/D_copy_extobj.run2.log` | 44 | 6 | yes | 6 | 0 | `AA6B79964AAF46CF6893052E3E0F2ABE6A6549AA3AC04148B11C27AD27FC44E2` | 2026-12-07 16:59:04 +08:00 |
+| evidence | `raw_matrix/D_copy_extobj.run3.log` | 44 | 6 | yes | 6 | 0 | `E7A6B848E8C5E61D18211F9F36919344BD31E7963D15EFD3A4E39B63CA96C16A` | 2026-12-07 16:59:08 +08:00 |
+| evidence | `raw_matrix/E_copy_anon.m` | 236 | 13 | yes | 13 | 0 | `3F97729240C3A644B4770C8348D504CFA79FC72C68F735818AF35CC26BDA482B` | 2026-12-07 16:59:08 +08:00 |
+| evidence | `raw_matrix/E_copy_anon.run1.log` | 44 | 6 | yes | 6 | 0 | `375285529C30B45670EB7A6BF7718648110568288560E8F3546163799BCB60DF` | 2026-12-07 16:59:12 +08:00 |
+| evidence | `raw_matrix/E_copy_anon.run2.log` | 44 | 6 | yes | 6 | 0 | `8CCD0FC87F0995A2ED1FE1A82D0DA7116D5EB2627C86AAD66848518F6C8B3B78` | 2026-12-07 16:59:17 +08:00 |
+| evidence | `raw_matrix/E_copy_anon.run3.log` | 44 | 6 | yes | 6 | 0 | `417FD1EF0D55815D12BF15C1587F959D0251E2253748241337113E49DE439D5D` | 2026-12-07 16:59:21 +08:00 |
+| evidence | `raw_matrix/F_real_extobj_nocatch.m` | 196 | 6 | yes | 6 | 0 | `3868FB4D7DE8513E121B6F92B1AA4E49388D20647AB51D08217B6FCB01EA0EA1` | 2026-12-07 16:59:21 +08:00 |
+| evidence | `raw_matrix/F_real_extobj_nocatch.run1.log` | 85 | 3 | yes | 3 | 0 | `E40B57582E061F1FA4916DD6011F5E233731B7A204CC80291CCEA96BFA0E9A7B` | 2026-12-07 16:59:23 +08:00 |
+| evidence | `raw_matrix/F_real_extobj_nocatch.run2.log` | 85 | 3 | yes | 3 | 0 | `E7E37A194B0FF12E0B20D88172DC896DFC14C773BA92E219C7BA3420D0393C16` | 2026-12-07 16:59:24 +08:00 |
+| evidence | `raw_matrix/F_real_extobj_nocatch.run3.log` | 85 | 3 | yes | 3 | 0 | `2E676062C9F6C4460561CEAB4645DBF85135A7D009B15962B9DFDB8AFBEBE638` | 2026-12-07 16:59:26 +08:00 |
+| evidence | `raw_matrix/k55obj.m` | 40 | 3 | yes | 3 | 0 | `E80BBF0C651E1EE05492330BC1B7F74D2BE82AE702ED8D398F270E08CDD6F4FC` | 2026-12-07 16:57:43 +08:00 |
+| evidence | `raw_matrix/matrix.txt` | 4396 | 59 | yes | 59 | 0 | `760B4E942457A1521E657A6282186F0D399F14B44501BFA6A300CAE4D66B5786` | 2026-12-07 16:59:26 +08:00 |
+| evidence | `raw_matrix/psw_copy.m` | 2349 | 79 | yes | 79 | 0 | `C2B805F622BE91544023AC8BE4B6B612C81F79EA7FBEDCC9163307A52C68FD3C` | 2026-12-07 16:57:43 +08:00 |
+| doc | `../2026-12-07-k55-particleswarm-fval.md` | 13184 | 131 | yes | 131 | 0 | `C22A4244B9D016D55EBB2DE0D8CD2D6AE62FC5FCFE4914C7B2D43B68DB620E92` | 2026-12-07 18:40:14 +08:00 |
+
+## 复算方式
+
+```
+cd F:/软件开发/TensorLab
+node docs/review/2026-12-07-k55-particleswarm-fval/freeze_evidence.cjs --check
+```
+
+`--check` 只比对、不复制：逐行核对上表的 bytes / lines(口径B) / sha256，任何一项不符打印 `MISMATCH` 并以退出码 1 结束。

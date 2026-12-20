@@ -1,0 +1,43 @@
+{
+  "id": "PA_I4",
+  "premise": "i4 [1 - 2] 反向守护 应为 1x1",
+  "bin": {
+    "path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-index-overrun-2a1078ce-20261208-195823.exe",
+    "bytes": 180771328,
+    "sha256": "2A1078CEA45ABBC97090BF07CE96CDE856D053E8FCE24152BF552E6F86E9B61F"
+  },
+  "argv": [
+    "run",
+    "pa_i4_rev_num.m",
+    "--timeout-ms",
+    "20000"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-premise-audit\\probes",
+  "timeout_sec": 20,
+  "exit": 0,
+  "signal": null,
+  "wall_ms": 344,
+  "stdout": {
+    "stream": "stdout",
+    "bytes": 33,
+    "sha256": "FB5AB257CCB140B408657EA392DA55AD627F0034E5FC06406CA41D1897340F96",
+    "LF": 4,
+    "CRLF": 0,
+    "endsWithLF": true,
+    "lines_kjB": 4,
+    "utf8_valid": true,
+    "text": "I4_SIZE\n     1       1\nI4_VAL\n-1\n"
+  },
+  "stderr": {
+    "stream": "stderr",
+    "bytes": 13,
+    "sha256": "C4FF187E0AA55AF93EB5133BBF308B48E839FC81A12C66AAB6771D091F7E35D5",
+    "LF": 1,
+    "CRLF": 0,
+    "endsWithLF": true,
+    "lines_kjB": 1,
+    "utf8_valid": true,
+    "text": "[VM 38.0 ms]\n"
+  },
+  "selfcheck": "passed(C1/C2/C3)"
+}

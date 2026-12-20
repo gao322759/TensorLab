@@ -1,0 +1,26 @@
+N01_STRINGSCALAR_BEGIN
+
+ans = 
+
+    "hello"
+
+N01_STRINGSCALAR_END
+N02_STRINGARRAY_BEGIN
+
+ans = 
+
+  1×2 string 数组
+
+    "a"    "bb"
+
+N02_STRINGARRAY_END
+N03_CELL_NESTED_BEGIN
+
+ans =
+
+  2×2 cell 数组
+
+    {[  1]}    {'a'     }
+    {[1 2]}    {1×1 cell}
+
+N03_CELL_NESTED_END

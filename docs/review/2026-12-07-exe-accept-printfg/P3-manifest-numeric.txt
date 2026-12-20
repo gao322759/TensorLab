@@ -1,0 +1,35 @@
+# manifest-numeric.txt  --  P3 输入：受验树（build3 / exe 614F2B43…）的改动文件清单
+# 固化：numeric-core-lead（构建方）2026-12-07 21:1x ｜ 用途：P3「他人改动有书面状态」逐项现盘复核
+#
+# ============================================================================
+# !!! 替代证据只证明【范围】，不证明【内容前后差异】，【不等价于 diff】。!!!
+# ============================================================================
+#
+# 口径：
+#   bytes  = (Get-Item).Length
+#   sha256 = Get-FileHash -Algorithm SHA256（全长 64 位）
+#   行数   = [System.IO.File]::ReadAllLines(...).Count（口径 B），并同时给 LF 计数（本批 8 个文件 LF == ReadAllLines）
+#   改前   = 全部 UNCAPTURED（改动发生时未采改前三元组，事后无法补）
+#
+# 替代证据（两段，逐行重复写，不做别名缩写）：
+#   E1: UNVERIFIED — edit_file 调用次数未留存、无法出具；原"12 次全部 1 replacement"的说法无回执支撑，自 2026-12-07 21:21 起作废，不得再被引用。
+#   E1': 可用第一方材料 = mtime 8/8 精确命中（runtime 2026-12-07 扫描：scanned_rs_total=3401 / hits=8 / excluded_hits=0，区间 19:55:38–20:18:16）+ 改动点可核（runtime 侧 6 个 use 行 + 7 个调用点 = 13 处；parser 2 处；runner 2 处）。"改动点" ≠ "调用次数"，不得互换。
+#   E2 = 全仓 mtime 扫描 since 19:40:34 命中恰好 8 个 .rs（19:55:38–20:18:16），无多改无漏改
+#        （本清单固化人 20:21:07 与 Leader 20:20 两次独立扫描一致）
+#   E2 只锚定「改了哪 8 个文件」，**不锚定每处改前是什么** ⇒ 不能当 diff 用；E1 已降级为 UNVERIFIED（见上），**不再参与锚定**。
+#
+# 归属：这 8 个文件由 runtime-lead 落笔（四张单）；构建方只做固化与现盘复核，不代其内容作证。
+#
+# 行格式： sha256|bytes|相对仓库根路径|before|lines_B|LF|mtime|evidence
+790C8D77A9A25FF20E45FC6DBA6C41A705B48DB6C0A53754F4CF050E5DD3C4DE|82739|third_party\runmat\runmat-runtime\src\builtins\array\indexing\find.rs|UNCAPTURED|2101|2101|2026-12-07 19:55:38|E1: UNVERIFIED（调用次数未留存、无法出具，见文首 E1 条）; E2: 全仓 mtime 扫描 since 19:40:34 命中恰好 8 个（19:55:38–20:18:16）
+93BACC8BB21824747FD84585C1408C27907015560441B7ECED7B4BA4693C685C|42554|third_party\runmat\runmat-runtime\src\builtins\common\tensor.rs|UNCAPTURED|1109|1109|2026-12-07 19:55:39|E1: UNVERIFIED（调用次数未留存、无法出具，见文首 E1 条）; E2: 全仓 mtime 扫描 since 19:40:34 命中恰好 8 个（19:55:38–20:18:16）
+51C8F2985C526B1C1E9A85D49CA1A9AAD93462E6CDCD59438297694AD6474262|23251|third_party\runmat\runmat-runtime\src\builtins\math\elementwise\real.rs|UNCAPTURED|568|568|2026-12-07 19:55:40|E1: UNVERIFIED（调用次数未留存、无法出具，见文首 E1 条）; E2: 全仓 mtime 扫描 since 19:40:34 命中恰好 8 个（19:55:38–20:18:16）
+DEBB1E732DA482E9279D9C3009ACCB2E371740F6914C58322F1935A55608D7D9|11627|third_party\runmat\runmat-runtime\src\builtins\common\linalg.rs|UNCAPTURED|355|355|2026-12-07 19:59:51|E1: UNVERIFIED（调用次数未留存、无法出具，见文首 E1 条）; E2: 全仓 mtime 扫描 since 19:40:34 命中恰好 8 个（19:55:38–20:18:16）
+188CA45AEEC34EC06677F76584B8C0CEE5EAF2418A2A3D20CD1DEDE43BFAD9E4|80910|third_party\runmat\runmat-runtime\src\builtins\math\ode\common.rs|UNCAPTURED|2345|2345|2026-12-07 19:59:51|E1: UNVERIFIED（调用次数未留存、无法出具，见文首 E1 条）; E2: 全仓 mtime 扫描 since 19:40:34 命中恰好 8 个（19:55:38–20:18:16）
+E5730E8DF2424715BA40087C5443902F4ACF6D5EDEE637C396B6592647C5F640|24344|third_party\runmat\runmat-runtime\src\builtins\control\pzmap.rs|UNCAPTURED|644|644|2026-12-07 19:59:52|E1: UNVERIFIED（调用次数未留存、无法出具，见文首 E1 条）; E2: 全仓 mtime 扫描 since 19:40:34 命中恰好 8 个（19:55:38–20:18:16）
+EA72F2A9B44B005A394A2F5A90D516B97F26A9F4FD9BDA3238DDA1C92F281BC1|30298|third_party\runmat\runmat-parser\src\parser\expr.rs|UNCAPTURED|739|739|2026-12-07 20:07:49|E1: UNVERIFIED（调用次数未留存、无法出具，见文首 E1 条）; E2: 全仓 mtime 扫描 since 19:40:34 命中恰好 8 个（19:55:38–20:18:16）
+22C529FBBDF8B614EAE429E97196881DB5C4BE32035406890EAB07F213119C6A|92170|third_party\runmat\runmat-vm\src\interpreter\runner.rs|UNCAPTURED|2258|2258|2026-12-07 20:18:16|E1: UNVERIFIED（调用次数未留存、无法出具，见文首 E1 条）; E2: 全仓 mtime 扫描 since 19:40:34 命中恰好 8 个（19:55:38–20:18:16）
+#
+# 供参考（不纳入 P3 数据行，因不是本轮 runtime 改动）：
+#   5278034E29A94B6611CB19B0AA18B84640D71A1A26654BD9ECEC6DCF9B1A00A4|49053|third_party\runmat\runmat-runtime\src\builtins\common\format.rs  (15:45:15, P11 落地点, 本轮未改)
+#   E806FCB62A2422E2910676CC2683755757970E43C8D7183BFFF44062D8697FED|16724|crates\tl-kernel\tests\printf_format_g.rs  (19:26:49, 裁决 A 改两处字面量)

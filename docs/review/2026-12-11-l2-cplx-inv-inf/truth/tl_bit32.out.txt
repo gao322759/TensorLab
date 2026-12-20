@@ -1,0 +1,10 @@
+SC_1p5 lo=0 hi=1073217536
+SC_neg0 lo=0 hi=2147483648
+SC_1e-16 lo=2547550652 hi=1016910514
+BZ1_asin_neg0 lo=0 hi=0
+BZ2_asin_pos0 lo=0 hi=0
+BZ3_asin_1e-16 lo=0 hi=0
+BZ4_asin_neg1e-16 lo=0 hi=0
+BZ7_atanh_neg0 lo=0 hi=0
+BZ8_atanh_1e-16 lo=0 hi=0
+BIT32_END

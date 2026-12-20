@@ -1,0 +1,45 @@
+Z12_START
+Z12_A_numel_START
+Z12_A_numel_ID RunMat:DynamicWorkspaceLower
+Z12_A_numel_MSG eval: lowering error: undefined variable 'x0'
+Z12_B_colon_START
+Z12_B_colon_ID RunMat:UndefinedFunction
+Z12_B_colon_MSG Undefined function: x0
+Z12_C_ones_START
+   -10
+   -10
+Z12_C_ones OK
+Z12_D_zeros_START
+     0
+     0
+Z12_D_zeros OK
+Z12_F_anon_call_col_START
+Z12_F_anon_call_col_ID RunMat:UndefinedFunction
+Z12_F_anon_call_col_MSG Undefined function: x0
+Z12_G_named_call_col_START
+Z12_G_named_call_col_ID RunMat:UndefinedFunction
+Z12_G_named_call_col_MSG Undefined function: x0
+Z12_H_randn_START
+     1       1
+Z12_H_randn OK
+Z12_I_step_START
+0.7790
+Z12_I_step OK
+Z12_J_cand_START
+Z12_J_cand_ID RunMat:UndefinedFunction
+Z12_J_cand_MSG Undefined function: x0
+Z12_K_scalar_minus_vec_START
+     1
+     1
+Z12_K_scalar_minus_vec OK
+Z12_L_vec_minus_scalar_START
+    -1
+    -1
+Z12_L_vec_minus_scalar OK
+Z12_M_pow_START
+Z12_M_pow_ID Matrix must be square for matrix power
+Z12_M_pow_MSG 2x1
+Z12_N_compare_START
+1
+Z12_N_compare OK
+Z12_END

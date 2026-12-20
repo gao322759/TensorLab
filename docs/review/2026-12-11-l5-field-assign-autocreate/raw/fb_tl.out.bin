@@ -1,0 +1,6 @@
+BEGIN
+FB1 ERR id=RunMat:UndefinedVariable
+FB2 ERR id=RunMat:UndefinedVariable
+FB3 ERR id=RunMat:UndefinedVariable
+FB5 ERR id=RunMat:StoreMember
+END

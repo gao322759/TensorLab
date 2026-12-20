@@ -1,0 +1,29 @@
+===BEGIN x01_display===
+
+x =
+
+     5
+
+===END x01_display===
+===BEGIN x02_disp===
+     5
+
+===END x02_disp===
+===BEGIN x03_fprintf===
+n=5
+===END x03_fprintf===
+===BEGIN x04_format_reset===
+
+ans =
+
+     2
+
+===END x04_format_reset===
+===BEGIN x05_compact_then_loose===
+
+ans =
+
+     2
+
+===END x05_compact_then_loose===
+===DRIVER_DONE===

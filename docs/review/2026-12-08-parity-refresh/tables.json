@@ -1,0 +1,185 @@
+{
+  "sums": {
+    "total": 2214,
+    "covered": 1186,
+    "unimpl": 1028,
+    "kernel": 872,
+    "toolboxm": 314
+  },
+  "coverage_pct": 53.6,
+  "section3_vs_section4_zero_mismatch": true,
+  "top5_unimpl_sum": 592,
+  "top5_unimpl_names": [
+    "graphics=324",
+    "uitools=105",
+    "demos=76",
+    "codetools=51",
+    "general=36"
+  ],
+  "top5_share_pct": 57.6,
+  "top_unimpl_ge10": [
+    {
+      "name": "graphics",
+      "total": 457,
+      "covered": 133,
+      "unimpl": 324,
+      "pct": 29.1
+    },
+    {
+      "name": "uitools",
+      "total": 111,
+      "covered": 6,
+      "unimpl": 105,
+      "pct": 5.4
+    },
+    {
+      "name": "demos",
+      "total": 76,
+      "covered": 0,
+      "unimpl": 76,
+      "pct": 0
+    },
+    {
+      "name": "codetools",
+      "total": 61,
+      "covered": 10,
+      "unimpl": 51,
+      "pct": 16.4
+    },
+    {
+      "name": "general",
+      "total": 62,
+      "covered": 26,
+      "unimpl": 36,
+      "pct": 41.9
+    },
+    {
+      "name": "lang",
+      "total": 70,
+      "covered": 39,
+      "unimpl": 31,
+      "pct": 55.7
+    },
+    {
+      "name": "timeseries",
+      "total": 30,
+      "covered": 0,
+      "unimpl": 30,
+      "pct": 0
+    },
+    {
+      "name": "datatypes",
+      "total": 118,
+      "covered": 91,
+      "unimpl": 27,
+      "pct": 77.1
+    },
+    {
+      "name": "hardware",
+      "total": 26,
+      "covered": 0,
+      "unimpl": 26,
+      "pct": 0
+    },
+    {
+      "name": "uicomponents",
+      "total": 25,
+      "covered": 0,
+      "unimpl": 25,
+      "pct": 0
+    },
+    {
+      "name": "winfun",
+      "total": 23,
+      "covered": 1,
+      "unimpl": 22,
+      "pct": 4.3
+    },
+    {
+      "name": "matlab_sci",
+      "total": 43,
+      "covered": 22,
+      "unimpl": 21,
+      "pct": 51.2
+    },
+    {
+      "name": "io",
+      "total": 89,
+      "covered": 69,
+      "unimpl": 20,
+      "pct": 77.5
+    },
+    {
+      "name": "strfun",
+      "total": 108,
+      "covered": 90,
+      "unimpl": 18,
+      "pct": 83.3
+    },
+    {
+      "name": "charts",
+      "total": 18,
+      "covered": 2,
+      "unimpl": 16,
+      "pct": 11.1
+    },
+    {
+      "name": "external",
+      "total": 22,
+      "covered": 6,
+      "unimpl": 16,
+      "pct": 27.3
+    },
+    {
+      "name": "funfun",
+      "total": 55,
+      "covered": 39,
+      "unimpl": 16,
+      "pct": 70.9
+    },
+    {
+      "name": "helptools",
+      "total": 16,
+      "covered": 1,
+      "unimpl": 15,
+      "pct": 6.3
+    },
+    {
+      "name": "polyfun",
+      "total": 46,
+      "covered": 32,
+      "unimpl": 14,
+      "pct": 69.6
+    },
+    {
+      "name": "authnz",
+      "total": 11,
+      "covered": 0,
+      "unimpl": 11,
+      "pct": 0
+    },
+    {
+      "name": "audiovideo",
+      "total": 20,
+      "covered": 10,
+      "unimpl": 10,
+      "pct": 50
+    }
+  ],
+  "markdown_top_ge10": "| `graphics` | 457 | 133 | 324 | 29.1% | 127 | 6 |\n| `uitools` | 111 | 6 | 105 | 5.4% | 6 | 0 |\n| `demos` | 76 | 0 | 76 | 0.0% | 0 | 0 |\n| `codetools` | 61 | 10 | 51 | 16.4% | 10 | 0 |\n| `general` | 62 | 26 | 36 | 41.9% | 23 | 3 |\n| `lang` | 70 | 39 | 31 | 55.7% | 32 | 7 |\n| `timeseries` | 30 | 0 | 30 | 0.0% | 0 | 0 |\n| `datatypes` | 118 | 91 | 27 | 77.1% | 80 | 11 |\n| `hardware` | 26 | 0 | 26 | 0.0% | 0 | 0 |\n| `uicomponents` | 25 | 0 | 25 | 0.0% | 0 | 0 |\n| `winfun` | 23 | 1 | 22 | 4.3% | 1 | 0 |\n| `matlab_sci` | 43 | 22 | 21 | 51.2% | 21 | 1 |\n| `io` | 89 | 69 | 20 | 77.5% | 63 | 6 |\n| `strfun` | 108 | 90 | 18 | 83.3% | 76 | 14 |\n| `charts` | 18 | 2 | 16 | 11.1% | 2 | 0 |\n| `external` | 22 | 6 | 16 | 27.3% | 6 | 0 |\n| `funfun` | 55 | 39 | 16 | 70.9% | 21 | 18 |\n| `helptools` | 16 | 1 | 15 | 6.3% | 1 | 0 |\n| `polyfun` | 46 | 32 | 14 | 69.6% | 11 | 21 |\n| `authnz` | 11 | 0 | 11 | 0.0% | 0 | 0 |\n| `audiovideo` | 20 | 10 | 10 | 50.0% | 8 | 2 |",
+  "counts": {
+    "doc_unimpl_rows": 1028,
+    "probed_records": 1028,
+    "X_still_unimpl": 1028,
+    "Y_turned_covered": 0,
+    "Z_ambiguous": 0,
+    "Z_missing": 0,
+    "reverdicted": 1,
+    "sum_check": 1028
+  },
+  "spot": {
+    "spot_probed": 60,
+    "spot_ok": 59,
+    "spot_regressed": 1
+  }
+}

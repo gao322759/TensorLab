@@ -1,0 +1,5 @@
+S1	license_handle	CAUGHT	Could not parse function source 'F:\软件开发\TensorLab\license': Syntax error at position 157: Unexpected adjacency: interpret as function call? Use parentheses (e.g., foo(b(1))). (found: 'documentation')
+S1	Inf_as_value	Inf
+S1	Inf_handle	CAUGHT	Undefined function: Inf
+S1	Inf_array_size	2	2
+S1	Inf_isinf	1

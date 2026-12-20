@@ -1,0 +1,24 @@
+#meta compared_at=2026-12-08 07:03:05
+#meta before_exe_sha=3EFAC5A29848FA63A35E6081B3DFFACE765333BD201AD084BB272C64825FC366 (pre-fix, 180771840 B, 05:35:16)
+#meta after_exe_sha=016B163ECC159932C4B66E5095B038C3C5513DCDAAF4E386D39564A7FED044FE (this batch, 180771328 B, 06:47:39)
+#meta truth=matlab_cell_bracket_truth.out.txt (MATLAB R2026a 26.1.0.3203278)
+#meta verdict rule: before_ok+after_bad=regressed; before_bad+after_bad=unchanged; before_bad+after_ok=fixed; before_ok+after_ok=unchanged(ok)
+case	before_exit	before_stdout	after_exit	after_stdout	matlab_truth	verdict
+n1_var_brace_nospace	1		1			unchanged
+n1b_cell_var_brace_nospace	0	size=1 1 numel=1 || e1 class=double || e1 val=7	0	size=1 1 numel=1 || e1 class=double || e1 val=7		unchanged(ok)
+n2_comma_nested	0	size=1 2 numel=2 || inner_size=1 2	0	size=1 2 numel=2 || inner_size=1 2		unchanged(ok)
+n3_number_brace_nospace	1		1			unchanged
+n4_index_control	0	v=1	0	v=1		unchanged(ok)
+m1_matrix_then_cells	1		0	size=1 3 numel=3 || e1 class=double numel=2 || e2 class=double numel=1 || e3 class=cell numel=2 || inner_size=1 2	size=1 3 numel=3 || e1 class=double numel=2 || e2 class=double numel=1 || e3 class=cell numel=2 || inner_size=1 2	fixed
+m2_alternating	1		1		size=1 3 numel=3 || e1 class=cell numel=2 || e2 class=double numel=2 || e3 class=cell numel=1	unchanged
+p1_leading_nested_only	0	size=1 1	0	size=1 1	size=1 1	unchanged(ok)
+p2_nested_then_matrix	1		1		size=1 2	unchanged
+p3_nested_then_bracket3	1		1		size=1 2	unchanged
+p4_matrix_only	0	size=1 1	0	size=1 1	size=1 1	unchanged(ok)
+p5_full_m2	1		1		size=1 3	unchanged
+p6_nested_then_num	0	size=1 2	0	size=1 2	size=1 2	unchanged(ok)
+p7_matrix_then_nested	1		0	size=1 2	size=1 2	fixed
+p8_num_then_matrix	1		1		size=1 2	unchanged
+p9_str_then_matrix	1		1		size=1 2	unchanged
+p10_matrix_then_matrix	1		1		size=1 2	unchanged
+p11_num_then_bracket1	1		1		size=1 2	unchanged

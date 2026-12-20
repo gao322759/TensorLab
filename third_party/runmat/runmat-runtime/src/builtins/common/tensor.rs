@@ -3,10 +3,11 @@ use std::{borrow::Cow, convert::TryFrom};
 use num_complex::Complex64;
 use runmat_accelerate_api::{GpuTensorStorage, HostTensorOwned};
 use runmat_value::{
-    ComplexTensor, IntValue, IntegerStorage, LogicalArray, NumericDType, NumericStorage, Tensor,
-    Value,
+    CharArray, ComplexTensor, IntValue, IntegerStorage, LogicalArray, NumericDType, NumericStorage,
+    Tensor, Value,
 };
 
+use crate::builtins::introspection::class::class_name_for_value;
 use crate::dispatcher::gather_if_needed_async;
 
 /// Return the total number of elements for a given shape.
@@ -247,6 +248,22 @@ pub fn logical_to_tensor(logical: &LogicalArray) -> Result<Tensor, String> {
     Tensor::new(data, logical.shape.clone()).map_err(|e| format!("logical->tensor: {e}"))
 }
 
+/// Convert a `char` array into a numeric tensor, mirroring MATLAB's implicit
+/// `double(char)` conversion (one element per character code).
+///
+/// The result is always stored as **F64**: several builtins short-circuit on
+/// `integer_storage()` being present and would otherwise bypass or re-validate
+/// the payload, so an integer-backed tensor must never leave this converter.
+///
+/// Gate: reachable only while the RunMat-only extension policy is enabled
+/// (`CompatMode::RunMat`). The matching arm in [`value_into_tensor_impl`] is
+/// guarded by the same predicate, so with the gate closed the historical
+/// `unsupported input type char` error is produced unchanged.
+fn character_to_tensor(chars: &CharArray) -> Result<Tensor, String> {
+    let data: Vec<f64> = chars.data.iter().map(|&c| c as u32 as f64).collect();
+    Tensor::new(data, chars.shape.clone()).map_err(|e| format!("char->tensor: {e}"))
+}
+
 fn value_into_tensor_impl(name: &str, value: Value) -> Result<Tensor, String> {
     match value {
         Value::Tensor(t) => Ok(t),
@@ -256,9 +273,12 @@ fn value_into_tensor_impl(name: &str, value: Value) -> Result<Tensor, String> {
             .map_err(|e| format!("tensor: {e}")),
         Value::Bool(b) => Tensor::new(vec![if b { 1.0 } else { 0.0 }], vec![1, 1])
             .map_err(|e| format!("tensor: {e}")),
+        Value::CharArray(chars) if crate::compatibility::runmat_extensions_enabled() => {
+            character_to_tensor(&chars)
+        }
         other => Err(format!(
-            "{name}: unsupported input type {:?}; expected numeric or logical values",
-            other
+            "{name}: unsupported input type {}; expected numeric or logical values",
+            class_name_for_value(&other)
         )),
     }
 }
@@ -575,8 +595,8 @@ pub fn parse_dimension(value: &Value, name: &str) -> Result<usize, String> {
         }
         Value::Num(n) => parse_numeric_dimension_value(*n, name, false),
         other => Err(format!(
-            "{name}: dimension must be numeric, got {:?}",
-            other
+            "{name}: dimension must be numeric, got {}",
+            class_name_for_value(&other)
         )),
     }
 }

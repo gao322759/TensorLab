@@ -1,0 +1,6 @@
+C1|nthroot(8)|ERR|RunMat:NotEnoughInputs
+C2|nthroot([8 27],3)|OK|RE=[2 3]
+C3|nthroot(8,3,1)|ERR|RunMat:TooManyInputs
+C4|nthroot([8 27])|ERR|RunMat:NotEnoughInputs
+DONE
+[VM 549.0 ms]

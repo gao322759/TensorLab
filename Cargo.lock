@@ -1885,6 +1885,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "errno"
+version = "0.3.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
+dependencies = [
+ "libc",
+ "windows-sys 0.52.0",
+]
+
+[[package]]
 name = "exr"
 version = "1.74.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1958,6 +1968,16 @@ checksum = "38e2275cc4e4fc009b0669731a1e5ab7ebf11f469eaede2bab9309a5b4d6057f"
 dependencies = [
  "memoffset",
  "rustc_version",
+]
+
+[[package]]
+name = "filetime"
+version = "0.2.30"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e1255e7a9f1902190d4c10a75f2f7f495d3d3ce13e9ba26e6c48683a0f4dbed7"
+dependencies = [
+ "cfg-if",
+ "libc",
 ]
 
 [[package]]
@@ -3543,6 +3563,12 @@ dependencies = [
  "pkg-config",
  "vcpkg",
 ]
+
+[[package]]
+name = "linux-raw-sys"
+version = "0.12.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
 name = "litemap"
@@ -5210,8 +5236,6 @@ checksum = "4e27ee8bb91ca0adcf0ecb116293afa12d393f9c2b9b9cd54d33e8078fe19839"
 [[package]]
 name = "runmat-accelerate"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f4aaae86aaba6630afca61c9b627b242fd2e3330ab7c30ba3115ec3497743f54"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -5248,8 +5272,6 @@ dependencies = [
 [[package]]
 name = "runmat-accelerate-api"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "57efdc37d88b95e40e06a5d3a3c4ced46042cdb1dc0efdb4b733bf5d668b9609"
 dependencies = [
  "anyhow",
  "once_cell",
@@ -5262,8 +5284,6 @@ dependencies = [
 [[package]]
 name = "runmat-analysis-core"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1ae7d8ec80262cac42e6bb7cc6838499fb8eb89c24f52c7a49a5dfb2fa23b7d2"
 dependencies = [
  "runmat-geometry-core",
  "serde",
@@ -5273,8 +5293,6 @@ dependencies = [
 [[package]]
 name = "runmat-analysis-fea"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b368a5c2fc0cd9d77205aff31e183c9d1bb0540725b223c72c0c2d4ccba512b2"
 dependencies = [
  "futures",
  "runmat-accelerate-api",
@@ -5290,8 +5308,6 @@ dependencies = [
 [[package]]
 name = "runmat-async"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9522bf5e628ff1cab9b762a5e84628fe52367f370a0335c383b63dabea983c3b"
 dependencies = [
  "miette",
  "thiserror 1.0.69",
@@ -5300,8 +5316,6 @@ dependencies = [
 [[package]]
 name = "runmat-builtins"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d9dacb785ac22503c22655dd576b6cffd5266a9072db8e5c8e4904c1f104ea27"
 dependencies = [
  "inventory 0.1.11",
  "runmat-async",
@@ -5315,8 +5329,6 @@ dependencies = [
 [[package]]
 name = "runmat-canonical-codec"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "78dc66c6e1f397aaec1630d5bf1845f8134d172f26629dc30819d795d4ef1f07"
 dependencies = [
  "minicbor",
  "serde",
@@ -5326,8 +5338,6 @@ dependencies = [
 [[package]]
 name = "runmat-config"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8f86c5b2041261ba13f7fcc2ddd02a6192ced32f6004af9ffff5d7bc54ea4911"
 dependencies = [
  "anyhow",
  "clap",
@@ -5344,8 +5354,6 @@ dependencies = [
 [[package]]
 name = "runmat-core"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "204eae3d72d373923091d82e019d7a7e8c94ed94a544707358c9bec6abf30ce2"
 dependencies = [
  "anyhow",
  "futures",
@@ -5385,8 +5393,6 @@ dependencies = [
 [[package]]
 name = "runmat-execution"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "43aca7ff85809a28ad4dc902f905fec3470f9b2c74bca7bdb3525d468c7c900d"
 dependencies = [
  "ed25519-dalek",
  "minicbor",
@@ -5400,8 +5406,6 @@ dependencies = [
 [[package]]
 name = "runmat-execution-artifact"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f5cba06fac868da225e9caaa52f7009c68356ce1da78d76ac32dbb8854fa9aec"
 dependencies = [
  "aes-gcm 0.10.3",
  "getrandom 0.2.17",
@@ -5420,8 +5424,6 @@ dependencies = [
 [[package]]
 name = "runmat-filesystem"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ee417620ed78c51e2b9f97df3259d1ce89fe4acd0519a479f1dbcd8d0e25d08"
 dependencies = [
  "async-trait",
  "chrono",
@@ -5443,8 +5445,6 @@ dependencies = [
 [[package]]
 name = "runmat-gc"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c8ba09c15c0cb93da841f4398a8f3a2a6519c14fcb25c5272a96034bc0ef1049"
 dependencies = [
  "log",
  "num_cpus",
@@ -5462,14 +5462,10 @@ dependencies = [
 [[package]]
 name = "runmat-gc-api"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c73a977fcc42b4c62ed9edfe323e24d155c2c90ad242677fa6cf366ea924548c"
 
 [[package]]
 name = "runmat-geometry-core"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "29a4bb3844064bc36897234b1c88d6821f7a5ff4aecbf4d16eab6fbe6d8057cc"
 dependencies = [
  "runmat-canonical-codec",
  "serde",
@@ -5479,8 +5475,6 @@ dependencies = [
 [[package]]
 name = "runmat-geometry-io"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0ee87513628b1a527fd64138e77dab3660850ce610ee5e355a3da3641faf2b56"
 dependencies = [
  "base64 0.22.1",
  "runmat-geometry-core",
@@ -5493,8 +5487,6 @@ dependencies = [
 [[package]]
 name = "runmat-geometry-ops"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e950cb3a06754a21d95928c665b2a3e68ca5854d135302df442b563c5e4aba42"
 dependencies = [
  "delaunator",
  "runmat-geometry-core",
@@ -5504,8 +5496,6 @@ dependencies = [
 [[package]]
 name = "runmat-hir"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d792241a16fd0b83d7951d7dc498731d9288b9139aaf9acbfcdb898bcfb7a388"
 dependencies = [
  "runmat-builtins",
  "runmat-execution",
@@ -5519,8 +5509,6 @@ dependencies = [
 [[package]]
 name = "runmat-jit"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0fc4bb1a6cfe56b4626a9438d85b589f642ee082ad0b4c7d89e180da2d3426a5"
 dependencies = [
  "cranelift-codegen",
  "cranelift-jit",
@@ -5543,8 +5531,6 @@ dependencies = [
 [[package]]
 name = "runmat-lexer"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1fafc50a83793cd7f6b81f37d220d0b43e628f494a899760a34971d65b0420c2"
 dependencies = [
  "logos",
 ]
@@ -5552,8 +5538,6 @@ dependencies = [
 [[package]]
 name = "runmat-macros"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "30e657ef38fbb4ae368a6f1b8f022d8c5f7c7a3462336ab13c7a4edae4505d4d"
 dependencies = [
  "inventory 0.1.11",
  "proc-macro2",
@@ -5566,8 +5550,6 @@ dependencies = [
 [[package]]
 name = "runmat-meshing"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7f75cef3a360a6568f564e7d87c6afc1d81b92974a29a2daaf5547b958e1052b"
 dependencies = [
  "runmat-geometry-core",
  "runmat-meshing-cad",
@@ -5584,8 +5566,6 @@ dependencies = [
 [[package]]
 name = "runmat-meshing-cad"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9cb0943866ff7505f00a956844ecc7c0d61c355217f8f32ffdeec159cd9837e3"
 dependencies = [
  "runmat-geometry-core",
  "serde",
@@ -5594,8 +5574,6 @@ dependencies = [
 [[package]]
 name = "runmat-meshing-core"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "546ff27d7e1613674878dc3fe421c9635f504a1680470564557db36d54fbe32d"
 dependencies = [
  "minicbor",
  "robust",
@@ -5610,8 +5588,6 @@ dependencies = [
 [[package]]
 name = "runmat-meshing-curve"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bd56cbd5a060a0d7841b0db26e055b77d7a72d966ebc58c59a78a854f55cedfd"
 dependencies = [
  "runmat-canonical-codec",
  "runmat-geometry-core",
@@ -5625,8 +5601,6 @@ dependencies = [
 [[package]]
 name = "runmat-meshing-evidence"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "70a3c645ec4d5a888f9d4f7256e8f66275e4859b9999c5e89235ca905d4532ab"
 dependencies = [
  "runmat-meshing-core",
  "serde",
@@ -5636,8 +5610,6 @@ dependencies = [
 [[package]]
 name = "runmat-meshing-opt"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "de329e93068bd3c8f26a74b8bba13a97baa5951acd8c424b8b7b0790babadc27"
 dependencies = [
  "serde",
 ]
@@ -5645,8 +5617,6 @@ dependencies = [
 [[package]]
 name = "runmat-meshing-plc"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "891bd85f9299e0a6fb646c898658da356456a64fda86094f463992f8762d23f2"
 dependencies = [
  "runmat-meshing-core",
  "serde",
@@ -5655,8 +5625,6 @@ dependencies = [
 [[package]]
 name = "runmat-meshing-size"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5a28285cd47c55b650b04c601d8dcd51c0d2ee1fdbcaa9327f45829e40e81102"
 dependencies = [
  "runmat-geometry-core",
  "serde",
@@ -5666,8 +5634,6 @@ dependencies = [
 [[package]]
 name = "runmat-meshing-surface"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7ed2a6f355e595294338914d8c433e6b234f9397a842d1349f26a4dfe0ea4d38"
 dependencies = [
  "runmat-canonical-codec",
  "runmat-geometry-core",
@@ -5682,8 +5648,6 @@ dependencies = [
 [[package]]
 name = "runmat-meshing-tetrahedron"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d55eeaca659e54594b34c67182f775243d5e4b35dcc25cc1c2eb900e537be820"
 dependencies = [
  "runmat-canonical-codec",
  "runmat-geometry-core",
@@ -5701,8 +5665,6 @@ dependencies = [
 [[package]]
 name = "runmat-mir"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "51e601e16ed5b47af1977f7e8d4b6cab27e781f82e2a3f8da0576a0fc0ceca38"
 dependencies = [
  "runmat-builtins",
  "runmat-hir",
@@ -5713,8 +5675,6 @@ dependencies = [
 [[package]]
 name = "runmat-native-codegen"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8bc93a6b651ce2ac674a05dd0185e8611638a96a882bd4d863bf0a5e485bfebf"
 dependencies = [
  "cranelift",
  "cranelift-codegen",
@@ -5734,8 +5694,6 @@ dependencies = [
 [[package]]
 name = "runmat-native-executor"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "450f02ce2a91141ad29b6595de803feeab6896ec80deff5e7e26006e81e4c72a"
 dependencies = [
  "futures",
  "runmat-execution",
@@ -5754,8 +5712,6 @@ dependencies = [
 [[package]]
 name = "runmat-package"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "42aaa00750c7a2532227aa80942fd974c6e222d85bba3e554a8b0782feb3baac"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -5776,8 +5732,6 @@ dependencies = [
 [[package]]
 name = "runmat-parser"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "605a8c7aae1086ed2b5bae86286306507dc37b67efc0f9a49b7969099c7b8429"
 dependencies = [
  "runmat-lexer",
  "runmat-types",
@@ -5787,8 +5741,6 @@ dependencies = [
 [[package]]
 name = "runmat-plot"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "10baa02bc1309895889dbec9afdc0daed7f50ee024578d7761db46daa3192e2d"
 dependencies = [
  "bytemuck",
  "font8x8",
@@ -5817,8 +5769,6 @@ dependencies = [
 [[package]]
 name = "runmat-runtime"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d627d0c024d4814df384d3cf1b80eeb2c57c8810509bcfef9f6387d9a5102d91"
 dependencies = [
  "anyhow",
  "arrow-array",
@@ -5878,6 +5828,7 @@ dependencies = [
  "serde_json",
  "serde_yaml",
  "sha2 0.10.9",
+ "tar",
  "thiserror 1.0.69",
  "tokio",
  "tracing",
@@ -5891,8 +5842,6 @@ dependencies = [
 [[package]]
 name = "runmat-static-analysis"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "447bd48cdff8c95ee904f8d9408f6e8d1142e37e694bc2355c678c138aad9cd7"
 dependencies = [
  "runmat-builtins",
  "runmat-hir",
@@ -5908,8 +5857,6 @@ dependencies = [
 [[package]]
 name = "runmat-telemetry"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "359ebd5cb7f0201e996f281bac4cfbd1133252f52410468a7ba00ddf78777a21"
 dependencies = [
  "runmat-accelerate-api",
  "serde",
@@ -5919,8 +5866,6 @@ dependencies = [
 [[package]]
 name = "runmat-test"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b2bddffbff5737e7b66a1783270a7568ae91df9ddc8a76a89421c7efecbc5929"
 dependencies = [
  "runmat-execution",
  "serde",
@@ -5932,14 +5877,10 @@ dependencies = [
 [[package]]
 name = "runmat-thread-local"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "734611ba9953065708cf049fe76ddc2bf94b693935c68222a93c7c4941237ec0"
 
 [[package]]
 name = "runmat-time"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8330e70f4fa1e8b98560330fb90a4ae202cb1ba9e6fab5b3963802946c981a99"
 dependencies = [
  "instant",
  "js-sys",
@@ -5948,8 +5889,6 @@ dependencies = [
 [[package]]
 name = "runmat-types"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "afa1d6b1b852cae27cb30711c922ce11310f90362d6e6ed82588d22f73476fe2"
 dependencies = [
  "serde",
  "serde_json",
@@ -5959,8 +5898,6 @@ dependencies = [
 [[package]]
 name = "runmat-value"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fcfc0dd1f97f352564191c0073ade78ca993c8a60260c64fa7fe98e5023beeec"
 dependencies = [
  "indexmap 1.9.3",
  "num-bigint 0.4.8",
@@ -5977,8 +5914,6 @@ dependencies = [
 [[package]]
 name = "runmat-vm"
 version = "0.6.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "94bdedae341968f29f81fc50b2765c41fbed991561f2d14e81fec5a0bc30c8e6"
 dependencies = [
  "futures",
  "log",
@@ -6037,6 +5972,19 @@ dependencies = [
  "primal-check",
  "strength_reduce",
  "transpose",
+]
+
+[[package]]
+name = "rustix"
+version = "1.1.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa"
+dependencies = [
+ "bitflags 2.13.2",
+ "errno",
+ "libc",
+ "linux-raw-sys",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -6791,6 +6739,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "tar"
+version = "0.4.46"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3f6221d9a6003c78398e3b239969f352578258df48c8eb051caadae0015bc840"
+dependencies = [
+ "filetime",
+ "libc",
+ "xattr",
+]
+
+[[package]]
 name = "target-lexicon"
 version = "0.12.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7195,7 +7154,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "tl-cli"
-version = "0.3.0"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "serde_json",
@@ -7207,7 +7166,7 @@ dependencies = [
 
 [[package]]
 name = "tl-commands"
-version = "0.3.0"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "serde_json",
@@ -7219,7 +7178,7 @@ dependencies = [
 
 [[package]]
 name = "tl-desktop"
-version = "0.3.0"
+version = "0.7.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -7232,7 +7191,7 @@ dependencies = [
 
 [[package]]
 name = "tl-interpreter"
-version = "0.3.0"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "tl-kernel",
@@ -7241,7 +7200,7 @@ dependencies = [
 
 [[package]]
 name = "tl-jit"
-version = "0.3.0"
+version = "0.7.0"
 dependencies = [
  "serde",
  "tl-kernel",
@@ -7250,7 +7209,7 @@ dependencies = [
 
 [[package]]
 name = "tl-kernel"
-version = "0.3.0"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "futures",
@@ -7267,11 +7226,11 @@ dependencies = [
 
 [[package]]
 name = "tl-linalg"
-version = "0.3.0"
+version = "0.7.0"
 
 [[package]]
 name = "tl-mcp-server"
-version = "0.3.0"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -7283,11 +7242,11 @@ dependencies = [
 
 [[package]]
 name = "tl-mesh"
-version = "0.3.0"
+version = "0.7.0"
 
 [[package]]
 name = "tl-mex"
-version = "0.3.0"
+version = "0.7.0"
 dependencies = [
  "anyhow",
  "libloading 0.8.9",
@@ -7295,7 +7254,7 @@ dependencies = [
 
 [[package]]
 name = "tl-parser"
-version = "0.3.0"
+version = "0.7.0"
 dependencies = [
  "serde",
  "tl-types",
@@ -7303,7 +7262,7 @@ dependencies = [
 
 [[package]]
 name = "tl-toolbox"
-version = "0.3.0"
+version = "0.7.0"
 dependencies = [
  "inventory 0.3.25",
  "serde",
@@ -7314,7 +7273,7 @@ dependencies = [
 
 [[package]]
 name = "tl-types"
-version = "0.3.0"
+version = "0.7.0"
 dependencies = [
  "runmat-value",
  "serde",
@@ -8931,6 +8890,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "xattr"
+version = "1.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "963d6fab92d5504b971dc8bd90ca743c2575e590bc8071ea5bc571598667ae08"
+dependencies = [
+ "libc",
+ "rustix",
+]
+
+[[package]]
 name = "xml-rs"
 version = "0.8.29"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8938,7 +8907,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 
 [[package]]
 name = "xtask"
-version = "0.3.0"
+version = "0.7.0"
 dependencies = [
  "toml 0.8.23",
 ]

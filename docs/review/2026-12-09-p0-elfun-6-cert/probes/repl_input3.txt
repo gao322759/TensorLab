@@ -1,0 +1,5 @@
+s = '1+1'; disp(eval(s))
+names = {'z'}; z = 9; disp(evalin('base',names{1}))
+assignin('base','w',3); disp(w)
+disp(w)
+exit

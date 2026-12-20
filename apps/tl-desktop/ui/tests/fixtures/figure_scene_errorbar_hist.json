@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "kind": "figure-scene",
+  "createdAt": "2026-12-06T15:11:12Z",
+  "figure": {
+    "schemaVersion": 4,
+    "layout": {
+      "axesRows": 1,
+      "axesCols": 3,
+      "axesIndices": [
+        0,
+        1,
+        2
+      ]
+    },
+    "metadata": {
+      "gridEnabled": true,
+      "legendEnabled": false,
+      "legendEntries": [],
+      "activeAxesIndex": 0,
+      "axesMetadata": [
+        {
+          "title": "Error Bars",
+          "xLabel": "X",
+          "yLabel": "Y",
+          "gridEnabled": true
+        },
+        {
+          "title": "Histogram",
+          "xLabel": "Bin",
+          "yLabel": "Count",
+          "gridEnabled": true
+        },
+        {
+          "title": "Surface Plot",
+          "xLabel": "X",
+          "yLabel": "Y",
+          "gridEnabled": true
+        }
+      ]
+    },
+    "plots": [
+      {
+        "kind": "error_bar",
+        "x": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "y": [
+          2,
+          4,
+          3,
+          5
+        ],
+        "err_low": [
+          0.5,
+          0.5,
+          0.5,
+          0.5
+        ],
+        "err_high": [
+          0.25,
+          0.5,
+          0.75,
+          1
+        ],
+        "x_err_low": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "x_err_high": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "orientation": "Vertical",
+        "color_rgba": [
+          0,
+          0.4,
+          0.8,
+          1
+        ],
+        "line_width": 2,
+        "line_style": "Solid",
+        "cap_width": 6,
+        "marker_style": null,
+        "marker_size": null,
+        "marker_face_color": null,
+        "marker_edge_color": null,
+        "marker_filled": null,
+        "axes_index": 0,
+        "label": "Data",
+        "visible": true
+      },
+      {
+        "kind": "bar",
+        "labels": [
+          "[0.000, 1.000)",
+          "[1.000, 3.000)",
+          "[3.000, 4.000)",
+          "[4.000, 5.000)"
+        ],
+        "values": [
+          1,
+          5,
+          1,
+          1
+        ],
+        "histogram_bin_edges": [
+          0,
+          1,
+          3,
+          4,
+          5
+        ],
+        "polar_histogram": false,
+        "polar_histogram_display_style": "Bar",
+        "color_rgba": [
+          0.15,
+          0.5,
+          0.8,
+          0.95
+        ],
+        "outline_color_rgba": null,
+        "bar_width": 0.95,
+        "outline_width": 1,
+        "orientation": "Vertical",
+        "group_index": 0,
+        "group_count": 1,
+        "stack_offsets": null,
+        "axes_index": 1,
+        "label": "Frequency",
+        "visible": true
+      },
+      {
+        "kind": "surface",
+        "x": [
+          0,
+          1
+        ],
+        "y": [
+          0,
+          1
+        ],
+        "z": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "x_grid": null,
+        "y_grid": null,
+        "colormap": "Parula",
+        "shading_mode": "Smooth",
+        "wireframe": false,
+        "alpha": 1,
+        "flatten_z": false,
+        "image_mode": false,
+        "color_grid_rgba": null,
+        "color_limits": null,
+        "axes_index": 2,
+        "label": null,
+        "visible": true
+      }
+    ]
+  }
+}

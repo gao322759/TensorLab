@@ -1,0 +1,68 @@
+﻿=== A. per-file census (derived; matlab absent => true, per toolbox_compare.mjs:218) ===
+file                          funcs  cases mFalsF  mFCase gfxForce  execC  execE abnUnch skpBnd
+audiovideo.json                   8     54      0       0        0     54      0       0      0
+configtools.json                  1      7      0       0        0      7      0       0      0
+control.json                     30    220      2      14       35    171      0      14     35
+datafun.json                     23    166      0       0        0    166      0       0      0
+datatypes.json                   11     77      0       0        0     77      0       0      0
+elfun.json                       26    200      0       0        0    200      0       0      0
+elmat.json                       18    126      1       7        0    119      0       2      5
+funfun.json                      35    244      0       0        0    244      0       0      0
+general.json                      3     21      0       0        0     21      0       0      0
+graphics.json                     6     42      0       0        0     42      0       0      0
+image.json                       28    202      1      13        0    189      0       4      9
+images.json                       8     58      0       0        0     58      0       0      0
+images_nongraphics.json           1      7      0       0        0      7      0       0      0
+indexing.json                     1      7      0       0        0      7      0       0      0
+io.json                          13     91      0       0        0     91      0       0      0
+iofun.json                        5     35      0       0        0     35      0       0      0
+lang.json                         7     50      0       0        0     50      0       0      0
+matfun.json                      37    259      0       0        0    259      0       0      0
+mathvalidator.json                4     28      0       0        0     28      0       0      0
+matlab_im.json                    2     14      0       0        0     14      0       0      0
+matlab_sci.json                  12     79      0       0        0     79      0       0      0
+numerics.json                     3     21      1       7        0     14      0       2      5
+ops.json                         13     91      0       0        0     91      0       0      0
+optimization.json                10     74      4      32        0     42      0       8     24
+oss.json                          9     63      0       0        0     63      0       0      0
+polyfun.json                     21    147      0       0        0    147      0       0      0
+signal.json                      19    137      3      21        0    116      0       6     15
+sparfun.json                     36    252      0       0        0    252      0       0      0
+specfun.json                     26    182      0       0        0    182      0       0      0
+stats.json                       17    119      0       0       21     98      0       6     15
+strfun.json                      14     98      0       0        0     98      0       0      0
+timefun.json                     11     77      0       0        0     77      0       0      0
+
+=== B. totals (every number derived) ===
+FILES                     = 32
+FUNCS                     = 458
+CASES (normal+boundary+abnormal) = 3248
+  1. EXEC + compare[] non-empty (鐪熸暟鍊兼柇瑷€)   = 3098
+  2. EXEC + compare[] EMPTY  (鎵ц浣嗕笉姣斿 => PASS 鏃犲樊鍊? = 0
+  3. SKIP-bound: matlab:false and kind in (normal,boundary) = 108
+     of which explicit matlab:false functions        = 52
+     of which graphics-forced (matlab:true but GRAPHICS_RE) = 56
+  4. abnormal + no-MATLAB (verdict=PASS-unchecked 鎴?WARN) = 42
+  functions with explicit matlab:false = 12
+  cases inside explicit matlab:false functions = 94
+
+=== C. R17 assertions (EXPECT from a second, independent count) ===
+EXPECT_CASES(鐙珛璁版暟)=3248  ACTUAL_CASES(閫愭枃浠舵眰鍜?=3248  EQUAL=True
+buckets sum=3248  EQUAL_CASES=True
+denominator > 0 : True
+EXEC_WITH_COMPARE_SHARE = 3098 / 3248 = 95.38%
+
+=== D. image.json imnoise: PRE -> POST diff (derived from ruler-backup copies) ===
+  PRE : matlab=False  compare.Count=0  normal/boundary/abnormal = 3/2/2
+  POST: matlab=False  compare.Count=0  normal/boundary/abnormal = 5/4/4
+  kind=normal  ADDED=2  REMOVED=0
+    + J=imnoise(A,'poisson');
+    + B=int16([1 2 3;4 5 6;7 8 9]); J=imnoise(B,'poisson');
+  kind=boundary  ADDED=2  REMOVED=0
+    + J=imnoise(A,'gaussian');
+    + J=imnoise(A,'speckle',0);
+  kind=abnormal  ADDED=2  REMOVED=0
+    + J=imnoise(A,'poisson',1);
+    + J=imnoise(A,'salt & pepper',-0.1);
+
+  imnoise note (POST, verbatim): compare 为空：imnoise 为随机算子，本条目只验「可运行不报错」，数值不比对（格表层弱断言不可接受，数值比对走种子化专项）。int16+poisson：R2026a 存在静默错值，用户 2026-12-11 04:36 裁定 TL 须与 R2026a 一致（登记 gaps，不在本格断言）。

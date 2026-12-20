@@ -1,0 +1,47 @@
+{
+  "probe_id": "TL_E2_INDEX",
+  "side": "TL",
+  "label": "index-overrun-2A1078CE",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-index-overrun-2a1078ce-20261208-195823.exe",
+  "cmd_argv": [
+    "run",
+    "q3_e2_index.m",
+    "--timeout-ms",
+    "60000"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\probes",
+  "exit_code": 1,
+  "signal": null,
+  "elapsed_ms": 1615,
+  "stdout": {
+    "bytes": 0,
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "lf": 0,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "",
+    "visibleLatin1": "",
+    "utf8Valid": true,
+    "visibleUtf8": "",
+    "first16Hex": "",
+    "last16Hex": ""
+  },
+  "stderr": {
+    "bytes": 184,
+    "sha256": "9C7F365567F526DE73B9EA15EFB09C02388AEE60FAE0439367F26263744A9B89",
+    "lf": 3,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "4572726F7220286C696E652032293A20496E646578206578636565647320746865206E756D626572206F6620617272617920656C656D656E74732E20496E646578206D757374206E6F742065786365656420312E0A5B564D203939332E30206D735D0A4572726F7220286C696E652032293A20496E646578206578636565647320746865206E756D626572206F6620617272617920656C656D656E74732E20496E646578206D757374206E6F742065786365656420312E0A",
+    "visibleLatin1": "Error (line 2): Index exceeds the number of array elements. Index must not exceed 1.\\n[VM 993.0 ms]\\nError (line 2): Index exceeds the number of array elements. Index must not exceed 1.\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "Error (line 2): Index exceeds the number of array elements. Index must not exceed 1.\\n[VM 993.0 ms]\\nError (line 2): Index exceeds the number of array elements. Index must not exceed 1.\\n",
+    "first16Hex": "4572726F7220286C696E652032293A20",
+    "last16Hex": "74206E6F742065786365656420312E0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\TL_E2_INDEX.TL.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\TL_E2_INDEX.TL.err.bin"
+  },
+  "judgement": null
+}

@@ -74,7 +74,7 @@ impl MexLibrary {
     pub fn describe(&self) -> String {
         match self.entry_pointer() {
             Some(p) => format!(
-                "mex: loaded {}\n  entry `{MEX_ENTRY}` found at {:p}\n  note: 透明 m 代码调用需要内核函数注册 API（当前未提供）",
+                "mex: loaded {}\n  entry `{MEX_ENTRY}` found at {:p}\n  note: 透明 m 代码调用缺两条：① 内核无运行期内置函数插入 API（native 侧只有编译期 inventory，wasm 提交仅 wasm32）；② mxArray ABI 未实现（clean-room 不照抄）",
                 self.path.display(),
                 p
             ),

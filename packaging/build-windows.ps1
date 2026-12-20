@@ -12,7 +12,7 @@ $ErrorActionPreference = "Stop"
 $env:PATH = "D:\Program Files\Microsoft Visual Studio\2026\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin;$env:USERPROFILE\.cargo\bin;$env:PATH"
 
 $root = Split-Path -Parent $PSScriptRoot
-$version = "0.3.0"
+$version = "0.7.0"
 Push-Location $root
 try {
     Write-Host "== 1/6 fmt =="

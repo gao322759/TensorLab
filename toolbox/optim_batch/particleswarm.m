@@ -11,6 +11,11 @@ function [x, fval] = particleswarm(fun, nvars, lb, ub, options)
         ub = []
         options = []
     end
+    % R2026a: MATLAB:particleswarm:expectedPositive — NVARS must be positive.
+    % Without this guard nvars = 0 silently yields x = zeros(0,1), fval = 0.
+    if numel(nvars) ~= 1 || ~(nvars > 0)
+        error('particleswarm:expectedPositive', 'nvars must be a positive integer scalar');
+    end
     lo = -10 * ones(nvars, 1);
     hi = 10 * ones(nvars, 1);
     if ~isempty(lb)
@@ -18,6 +23,9 @@ function [x, fval] = particleswarm(fun, nvars, lb, ub, options)
     end
     if ~isempty(ub)
         if numel(ub) == 1, hi = ub * ones(nvars, 1); else, hi = ub(:); end
+    end
+    if any(lo > hi)
+        error('particleswarm:boundsOrder', 'lower bounds must not exceed upper bounds');
     end
 
     np = 12;

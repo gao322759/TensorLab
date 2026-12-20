@@ -1,0 +1,88 @@
+﻿== per file (normal/boundary/abnormal/total) ==
+audiovideo.json	22	16	16	54
+configtools.json	3	2	2	7
+control.json	96	64	60	220
+datafun.json	70	48	48	166
+datatypes.json	33	22	22	77
+elfun.json	78	68	54	200
+elmat.json	54	36	36	126
+funfun.json	104	70	70	244
+general.json	9	6	6	21
+graphics.json	18	12	12	42
+image.json	84	56	56	196
+images.json	25	17	16	58
+images_nongraphics.json	3	2	2	7
+indexing.json	3	2	2	7
+io.json	39	26	26	91
+iofun.json	15	10	10	35
+lang.json	21	14	14	49
+matfun.json	111	74	74	259
+mathvalidator.json	12	8	8	28
+matlab_im.json	6	4	4	14
+matlab_sci.json	35	22	22	79
+numerics.json	9	6	6	21
+ops.json	39	26	26	91
+optimization.json	30	25	19	74
+oss.json	27	18	18	63
+polyfun.json	63	42	42	147
+signal.json	58	41	38	137
+sparfun.json	108	72	72	252
+specfun.json	78	52	52	182
+stats.json	51	34	34	119
+strfun.json	42	28	28	98
+timefun.json	33	22	22	77
+== totals ==
+files	32
+functions	458
+normal	1379
+boundary	945
+abnormal	917
+all_cases	3241
+abnormal_matching_GRAPHICS_RE	20
+abnormal_on_matlab_false_function	24
+== abnormal cases matching GRAPHICS_RE ==
+allmargin	[Gm,Pm,Wcg,Wcp]=allmargin([]);
+allmargin	[Gm,Pm,Wcg,Wcp]=allmargin(1);
+bode	[mag,phase,wout]=bode(sys,-1); mag=squeeze(mag); phase=squeeze(phase);
+bode	[mag,phase,wout]=bode([],w); mag=squeeze(mag); phase=squeeze(phase);
+bodemag	mag=squeeze(bodemag(sys,-1));
+bodemag	mag=squeeze(bodemag([],w));
+margin	[Gm,Pm,Wcg,Wcp]=margin([]);
+margin	[Gm,Pm,Wcg,Wcp]=margin(1);
+nichols	[mag,phase,wout]=nichols(sys,-1); mag=squeeze(mag); phase=squeeze(phase);
+nichols	[mag,phase,wout]=nichols([],w); mag=squeeze(mag); phase=squeeze(phase);
+pzplot	pzplot(1); [p,z]=pzmap(1);
+pzplot	pzplot([]); [p,z]=pzmap([]);
+pspectrum	[p,f]=pspectrum([],1);
+pspectrum	[p,f]=pspectrum(x,0);
+anova1	[p,F]=anova1([1 2 3 4]);
+anova1	[p,F]=anova1([1 2 3 4],[1 1 2]);
+anova2	p=anova2([1 2;3 4],0);
+anova2	p=anova2([1 2 3;4 5 6],2);
+kruskalwallis	[p,H]=kruskalwallis([1 2 3 4]);
+kruskalwallis	[p,H]=kruskalwallis([1 2 3 4],[1 1 2]);
+== abnormal cases on matlab:false functions (first 40) ==
+allmargin	[Gm,Pm,Wcg,Wcp]=allmargin([]);
+allmargin	[Gm,Pm,Wcg,Wcp]=allmargin(1);
+kalman	[L,P]=kalman(sys,Q,0);
+kalman	[L,P]=kalman([],Q,R);
+maxNumCompThreads	y=maxNumCompThreads(1,2);
+maxNumCompThreads	y=maxNumCompThreads({1});
+imnoise	J=imnoise(A,'bad');
+imnoise	J=imnoise([],'gaussian');
+btri	A=ones(2,3); b=[1;1]; x=btri(A,b,1);
+btri	D=[4 -1;-1 4]; A=zeros(6,6); A(1:2,1:2)=D; A(3:4,3:4)=D; A(5:6,5:6)=D; b=ones(6,1); x=btri(A,b,4);
+ga	fun=@(x) sum(x.^2); [x,fval]=ga(fun,0);
+ga	fun=@(x) sum(x.^2); [x,fval]=ga(fun,2,[],[],[],[],[2;2],[0;0]);
+particleswarm	fun=@(x) sum(x.^2); [x,fval]=particleswarm(fun,0);
+particleswarm	fun=@(x) sum(x.^2); [x,fval]=particleswarm(fun,2,[2;2],[0;0]);
+patternsearch	fun=@(x) sum(x.^2); [x,fval]=patternsearch(fun,[]);
+patternsearch	fun=@(x) sum(x.^2); [x,fval]=patternsearch(fun,[0;0],[],[],[],[],[2;2],[0;0]);
+simulannealbnd	rng(1); fun=@(x) sum(x.^2); [x,fval]=simulannealbnd(fun,[]);
+simulannealbnd	fun=@(x) sum(x.^2); [x,fval]=simulannealbnd(fun,[0;0],[2;2],[0;0]);
+istft	y=istft(S,8,0,0,8);
+istft	y=istft(S,8,8,4,7);
+pspectrum	[p,f]=pspectrum([],1);
+pspectrum	[p,f]=pspectrum(x,0);
+stft	[S,F,T]=stft(x,8,0,0,8);
+stft	[S,F,T]=stft(x,8,8,8,8);

@@ -1,0 +1,26 @@
+#meta ruler=OLD_GAP_RULE tag=D0286B78_pre
+#meta checked_at=2026-12-09 02:57:11
+case	mode	tl_lead	tl_gap	tl_trail	matlab_lead	matlab_gap	matlab_trail	old_verdict
+s01_scalar	loose(m0)	1	1	1	1	1	1	MATCH_JUDGED
+s01_scalar	loose(ml)	1	1	1	1	1	1	MATCH_JUDGED
+s01_scalar	compact(mc)	0	0	0	0	0	0	MATCH_JUDGED
+s02_mat2	loose(m0)	1	1	1	1	1	1	MATCH_JUDGED
+s02_mat2	loose(ml)	1	1	1	1	1	1	MATCH_JUDGED
+s02_mat2	compact(mc)	0	0	0	0	0	0	MATCH_JUDGED
+s03_pi	loose(m0)	1	1	1	1	1	1	MATCH_JUDGED
+s03_pi	loose(ml)	1	1	1	1	1	1	MATCH_JUDGED
+s03_pi	compact(mc)	0	0	0	0	0	0	MATCH_JUDGED
+s04_row	loose(m0)	1	1	1	1	1	1	MATCH_JUDGED
+s04_row	loose(ml)	1	1	1	1	1	1	MATCH_JUDGED
+s04_row	compact(mc)	0	0	0	0	0	0	MATCH_JUDGED
+s05_tiny	loose(m0)	1	1	1	1	1	1	MATCH_JUDGED
+s05_tiny	loose(ml)	1	1	1	1	1	1	MATCH_JUDGED
+s05_tiny	compact(mc)	0	0	0	0	0	0	MATCH_JUDGED
+s06_assign	loose(m0)	1	1	1	1	1	1	MATCH_JUDGED
+s06_assign	loose(ml)	1	1	1	1	1	1	MATCH_JUDGED
+s06_assign	compact(mc)	0	0	0	0	0	0	MATCH_JUDGED
+s07_two_blocks	loose(m0)	1	1	1	1	1	1	MATCH_JUDGED
+s07_two_blocks	loose(ml)	1	1	1	1	1	1	MATCH_JUDGED
+s07_two_blocks	compact(mc)	0	0	0	0	0	0	MATCH_JUDGED
+SUMMARY_OLD judged_pass=21  not_judged=0  fail=0
+DENOMINATOR_OLD rows=21

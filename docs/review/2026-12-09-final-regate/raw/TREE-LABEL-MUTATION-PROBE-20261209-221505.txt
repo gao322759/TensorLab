@@ -1,0 +1,20 @@
+# TREE_LABEL sensitivity self-test (mutation probe)
+# purpose: an unchanged pair of readings and a constant-returning script look IDENTICAL.
+#          this probe flips ONE byte and requires the fingerprint to move.
+
+real_root=F:\软件开发\TensorLab
+temp_root=f:\软件开发\UAVWAL~1\TMP_US~1\tl_fp_selftest_3ecd8516
+m_tree_files=537  (copy of F:\软件开发\TensorLab\toolbox, disk truth, target/.git/node_modules excluded)
+runmat_rs_files=40  (first 40 *.rs of F:\软件开发\TensorLab\third_party\runmat, target/ excluded)
+
+m_tree_fp_before=1f873289bf5a6121842c4f04cc9156ed180c73214a894b7d3afe2320a12f0ec2
+m_tree_fp_after =36cb6e10b934e5c76c321b0df97ad59c50e8eba25d396df40f8c448eadaaca4e
+m_tree_victim=solve.m  mutation=append 0x20 (+1 byte)
+m_tree_changed=True
+
+runmat_tree_fp_before=d52db34f64581756949420079cbd6e08864f11f938b20884f11c317a1db2dc51
+runmat_tree_fp_after =89167b2a69eb71d6a3f18137409eb36ffaf19649978bc3e1b983f9183993a7a4
+runmat_tree_victim=mod.rs  mutation=append 0x20 (+1 byte)
+runmat_tree_changed=True
+
+verdict_both_changed=True

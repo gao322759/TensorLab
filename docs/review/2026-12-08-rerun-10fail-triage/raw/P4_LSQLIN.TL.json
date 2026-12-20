@@ -1,0 +1,47 @@
+{
+  "probe_id": "P4_LSQLIN",
+  "side": "TL",
+  "label": "v2final-C6BAF980",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-v2final-C6BAF980-20261208-220605.exe",
+  "cmd_argv": [
+    "run",
+    "docs\\review\\2026-12-08-rerun-10fail-triage\\probes\\p4_lsqlin_rankdef.m",
+    "--timeout-ms",
+    "120000"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab",
+  "exit_code": 0,
+  "signal": null,
+  "elapsed_ms": 871,
+  "stdout": {
+    "bytes": 187,
+    "sha256": "5513D6F2B485A73507C10D730288D40D5651DF136588D6C132306C06A25DC288",
+    "lf": 5,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "4C535120783D312E373439393939393939393939393939332C312E37353030303030303030303030303037207265736E6F726D3D31372E352065663D310A4C535120616C743120783D312E37352C312E3735207265736E6F726D3D31372E350A4C535120616C743220783D332E352C30207265736E6F726D3D31372E350A4C535120636F6C5F657175616C3D3120636F6C6D61786162735F646966663D300A4C53512072616E6B5F6D616E75616C3D312073756D5F783D332E350A",
+    "visibleLatin1": "LSQ x=1.7499999999999993,1.7500000000000007 resnorm=17.5 ef=1\\nLSQ alt1 x=1.75,1.75 resnorm=17.5\\nLSQ alt2 x=3.5,0 resnorm=17.5\\nLSQ col_equal=1 colmaxabs_diff=0\\nLSQ rank_manual=1 sum_x=3.5\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "LSQ x=1.7499999999999993,1.7500000000000007 resnorm=17.5 ef=1\\nLSQ alt1 x=1.75,1.75 resnorm=17.5\\nLSQ alt2 x=3.5,0 resnorm=17.5\\nLSQ col_equal=1 colmaxabs_diff=0\\nLSQ rank_manual=1 sum_x=3.5\\n",
+    "first16Hex": "4C535120783D312E3734393939393939",
+    "last16Hex": "75616C3D312073756D5F783D332E350A"
+  },
+  "stderr": {
+    "bytes": 14,
+    "sha256": "DF642A2E9AAB38C46922DB5D3897A4BB52D7B249801E158EF1BCF2B997C6B7B1",
+    "lf": 1,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "5B564D203433372E30206D735D0A",
+    "visibleLatin1": "[VM 437.0 ms]\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "[VM 437.0 ms]\\n",
+    "first16Hex": "5B564D203433372E30206D735D0A",
+    "last16Hex": "5B564D203433372E30206D735D0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-rerun-10fail-triage\\raw\\P4_LSQLIN.TL.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-rerun-10fail-triage\\raw\\P4_LSQLIN.TL.err.bin"
+  },
+  "judgement": null
+}

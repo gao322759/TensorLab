@@ -1,0 +1,19 @@
+F1 re=Inf im=NaN
+F2 re=Inf im=NaN
+F3 re=NaN im=0
+F4 re=NaN im=0
+F5 re=NaN im=0
+F6 re=NaN im=0
+F7 re=Inf im=0
+F8 re=2 im=0
+F9 re=Inf im=Inf
+F10 re=NaN im=NaN
+F11 re=NaN im=Inf
+F12 re=NaN im=Inf
+F13 re=12 im=0
+T1 isreal(complex(1,0))=0
+T2 isreal(complex(Inf,0))=0
+T3 isreal(complex(NaN,0))=0
+T4 class(complex(Inf,0))=double
+T5 class(complex(Inf,1))=double
+MATLAB_VERSION=0.6.2

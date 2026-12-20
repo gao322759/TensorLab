@@ -1,0 +1,7 @@
+DF2BEGIN
+E1_before class=double size=[1  1] numel=1
+E1 id=[MATLAB:structAssToNonStruct]
+E1 msg=[无法执行赋值，因为类型为 double 的变量不支持使用点进行索引。]
+E2 id=[MATLAB:structAssToNonStruct]
+E2 msg=[无法执行赋值，因为类型为 double 的变量不支持使用点进行索引。]
+DF2END

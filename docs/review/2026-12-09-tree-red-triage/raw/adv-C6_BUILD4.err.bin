@@ -1,0 +1,3 @@
+Error (line 4): minus: array sizes are not compatible for broadcasting: broadcast: non-singleton dimension mismatch (dimension 1: 2 vs 3)
+[VM 11639.0 ms]
+Error (line 4): minus: array sizes are not compatible for broadcasting: broadcast: non-singleton dimension mismatch (dimension 1: 2 vs 3)

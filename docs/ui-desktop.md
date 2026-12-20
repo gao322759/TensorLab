@@ -181,7 +181,24 @@ for (const w of report.warnings) log(`Warning: ${w.message}`, "warn");
 4. 每格自算数据范围 → 坐标映射 → 画网格/刻度/数据
 5. 子图标题/轴标签/网格取自 `metadata.axesMetadata[i]`
 
-支持的 `kind`：`line` / `stairs` / `scatter` / `bar` / `histogram` / `stem` / `area` / `errorbar`。
+支持的 `kind`（2D，均有真实 SVG 图元）：`line` / `stairs` / `scatter` / `bar` / `stem` / `area` / `error_bar`。
+- `error_bar`：内核真实 tag 即 `error_bar`（serde `snake_case`，`runmat-plot/src/event.rs:303-329`）。
+  渲染器按 `err_low`/`err_high`（y 负/正向误差**幅度**）画竖线 + 上下 cap，`cap_width` 为像素半宽来源；
+  `orientation` 支持 `Vertical`/`Horizontal`/`Both`，`x_err_low`/`x_err_high` 非零时画横向误差棒；
+  `marker_style` 非空时才画中心点。结构断言见 gui_smoke（12 条线段/4 竖线/8 caps/端点与 cap 重合）。
+- 直方图：内核**无独立 `kind`**，以 `bar` + `histogram_bin_edges` 下发（`values` = 各 bin 计数或归一化值，
+  `histogram.rs:436-440`）。渲染器按 bin 边界定位（中心 = 相邻边界均值）、宽 = bin 宽 × `bar_width`，
+  x 刻度取 bin 边界值（bin 数 ≤ 8 时），y 域强制包含 0 以保证柱高正比于计数。
+
+`bar` 其余保真度有限：忽略 `orientation`（`barh` 被画成竖柱）、`group_index`/`group_count`/`stack_offsets`
+（分组/堆叠丢失）、`labels`（不画在刻度上）。
+
+**未支持/降级**的 `kind`（无渲染分支 → 子图内输出显式降级文本
+`not rendered: <kind>` 与 `3D / unsupported kind — see docs/gaps.md B6`，保留子图标题，不再静默空白）：
+`surface` / `mesh` / `line3` / `scatter3` / `contour` / `contour_fill` / `patch` / `pie` /
+`quiver` / `reference_line` / `unsupported`（即 `ScenePlot` 18 个变体中的其余 11 个；7 + 11 = 18，
+覆盖表见 [gaps.md](gaps.md) 「B6 附」）。
+
 颜色用 `color_rgba`（`[f32;4]` 0-1）转 CSS `rgba()`；虚线由 `line_style`
 （`Solid`/`Dashed`/`Dotted`/`DashDot`）映射。
 
@@ -278,11 +295,18 @@ target/debug/tensorlab-desktop      # 或 target/release/
 ## 七、自动化测试
 
 - `apps/tl-desktop/ui/tests/gui_smoke.mjs`：零 npm 依赖，用 headless Edge/Chrome + CDP 加载真实
-  `ui/index.html`，注入 Tauri IPC shim，覆盖 **19 条断言**：初始渲染与高亮、startup banner、
-  About/版本对齐、Run → 控制台/Workspace/FigureScene→SVG、图窗结构、控制台 REPL 与历史、
-  错误样式、右键复制、Ctrl+L、clearConsole、4 tab ribbon、主题切换、Preferences、面板折叠与布局复位、
-  gutter 断点切换与后端同步、debug-paused 高亮与按钮联动、Continue/Step/Stop 恢复链路、
+  `ui/index.html`，注入 Tauri IPC shim，覆盖 **24 条断言**：初始渲染与高亮、startup banner、
+  About/版本对齐、Run → 控制台/Workspace/FigureScene→SVG、图窗结构（line/stairs/scatter/bar/stem/area）、
+  **error_bar 真实误差棒**、**直方图 bin 边界语义 + 3D 显式降级**、**内核真机导出快照回放**、
+  控制台 REPL 与历史、错误样式、右键复制、Ctrl+L、clearConsole、4 tab ribbon、主题切换、Preferences、
+  面板折叠与布局复位、gutter 断点切换与后端同步、debug-paused 高亮与按钮联动、Continue/Step/Stop 恢复链路、
   控制台 `dbstop`/`dbcont`/`dbclear` 命令。
 - 内核调试器单测：`cargo test -p tl-kernel --lib debug::`（插桩扫描器 10 例 + 断点暂停/恢复端到端）。
 - 入口：`node apps/tl-desktop/ui/tests/gui_smoke.mjs`（或 `cargo test -p tl-desktop`，Node 缺失时跳过）。
+  - **订正（2026-12-11，viz-lead，只增不改）**：上一句「Node 缺失时跳过」**已过期**——`apps/tl-desktop/src-tauri/tests/gui_smoke.rs` 自 P1-4 起改为**显式失败**（`panic!` 文本含 `GUI SMOKE SKIPPED (treated as FAILURE)`，见该文件 4-6 行模块注释与 17-22 行），**不存在 skip 分支**；据此判出的 SKIP 一律作废。另：「本机无 node」是伪因（`node: command not found` 出自 WSL bash 通道）。
+  - **node 版本必须带解析路径记录**（`docs\testing\gates-semantics.md` §16.2：只记版本不记路径 = 没记）。现采（2026-12-11T02:55，PowerShell 进程内）：`Get-Command node` → `.Source = F:\Program Files\WorkSwarm\resources\backend\runtime\node-runtime\node.exe`，`node --version` → `v22.13.0`；`where.exe node` 依次 = 该 node-runtime、`D:\Program Files\nodejs\node.exe`、`C:\Users\admin\.jiuwenswarm\runtime\npm\global\node.exe`。PATH 顺序变动会让同名命令指向不同文件，故 docs 内凡引用 gui_smoke 通过数须同时注明通道/`.Source`/版本。
+  - **补一层区分（2026-12-11T04:13，viz-lead，只增不改）**：上面订正的是**测试程序内部**没有 skip（`gui_smoke.rs` 直接 `panic!`）。历史上 `gui` 阶段出现的 `SKIP` 来自**门禁脚本层**——`tools\gates.ps1` 在 `node` 探测失败时走 `Invoke-Skip`（compare / gui 两处调用点），与测试程序内部是两个层，**不要混写**（依据 `docs\testing\gates-semantics.md` §1.1）。
+  - **证据引用约束**：`apps/tl-desktop/ui/tests/gui_smoke.mjs` 是**已跟踪文件**，当前**带 2026-12-06 未提交改动**（`git status --porcelain` = `M`）⇒ 引用它作证据时必须注明「带 12-06 未提交改动」，不得当作「现状即基线」；改它属门禁载体改动，须按 R18 先报批。
+  - **SKIP 的直接原因（2026-12-11T04:15，viz-lead，只增不改）**：`Invoke-Skip` 的触发条件是 `Test-CommandExists node` 为假，而 `node` 在本机**一直存在**（三处可解析，见上）⇒ 那些 `SKIP` 的**直接原因是当次通道解析不到 `node`**（如 WSL bash 通道），**不是本机缺 node**；不要把「门禁脚本有 skip 调用」读成「缺 node 才 skip」。
+  - **git 读数必须带全路径 + 版本**：本机 `Get-Command git -All` = **0 命中**（PATH 无 git），但存在两个 —— `D:\Program Files\Git\cmd\git.exe` = `git version 2.34.0.windows.1`、`C:\Users\admin\AppData\Local\TensorLab\tools\MinGit\cmd\git.exe` = `git version 2.55.0.windows.5`（不同版本对 `core.autocrlf`、`--no-index` 行为可能不同）。本文档及收口报告里的 `git status` / `git diff` 读数**均由 D 盘 2.34.0 跑出**，未用 MinGit 2.55.0 复核。
 - 后端数据正确性由 `crates/tl-commands/tests/engine_contract.rs` 保障。

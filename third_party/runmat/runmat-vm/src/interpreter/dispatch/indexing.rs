@@ -123,6 +123,12 @@ async fn read_scalar_like_slice(
         };
     }
 
+    // K2：标量是 1x1，`(:)`、`(1,1)`、`(:,:)`、`(end)`、`([])` 全部合法。
+    // 旧实现只放行「一维数值下标」，其余（含 `(:)`）直接报 SliceNonTensor。
+    if is_scalar_value(base) {
+        return read_scalar_value_slice(base, dims, colon_mask, end_mask, numeric).await;
+    }
+
     if dims != 1 {
         return Err(crate::interpreter::errors::mex(
             "SliceNonTensor",
@@ -165,6 +171,218 @@ async fn read_scalar_like_slice(
         .map_err(|_| {
             crate::interpreter::errors::mex("SliceNonTensor", "Slicing only supported on tensors")
         })
+}
+
+/// 标量类值（无形状）。MATLAB 把这些类都视作 1x1 数组，因此 `x(:)`、`x(1,1)`、
+/// `x(end)`、`x([])` 等切片/赋值形式对标量都合法；RunMat 把它们建模为独立变体
+/// （见 gaps.md K2），历史上只有一维数值下标 `x(1)` 走通了标量分支。
+fn is_scalar_value(value: &Value) -> bool {
+    matches!(
+        value,
+        Value::Num(_) | Value::Int(_) | Value::Bool(_) | Value::Complex(_, _)
+    )
+}
+
+fn scalar_index_out_of_bounds_error() -> RuntimeError {
+    crate::interpreter::errors::mex(
+        "IndexOutOfBounds",
+        "Index exceeds the number of array elements. Index must not exceed 1.",
+    )
+}
+
+fn scalar_rhs_numel_mismatch_error() -> RuntimeError {
+    crate::interpreter::errors::mex(
+        "SliceNumelMismatch",
+        "In an assignment  A(I) = B, the number of elements in B and I must be the same.",
+    )
+}
+
+/// 在 1x1 形状上解析标量切片选择器，返回命中的 0 基线性下标。
+///
+/// 复用 `build_slice_selectors` + `build_index_plan`，因此 `(:)`、`(end)`、`(1)`、
+/// `(1,1)`、`(:,:)`、`([])` 与向量/矩阵路径共享同一套选择器语义，不会出现两套口径。
+async fn scalar_selection_linear_indices(
+    dims: usize,
+    colon_mask: u32,
+    end_mask: u32,
+    numeric: &[Value],
+) -> Result<Vec<usize>, RuntimeError> {
+    let dims = dims.max(1);
+    let shape = vec![1usize; dims];
+    let selectors = build_slice_selectors(dims, colon_mask, end_mask, numeric, &shape).await?;
+    let plan = build_index_plan(&selectors, dims, &shape)?;
+    Ok(plan.indices.iter().map(|&index| index as usize).collect())
+}
+
+/// 表达式路径（`IndexSliceExpr` / `StoreSliceExpr`）：把 1x1 形状喂给
+/// `build_expr_slice_plan`，因此 `start:step:end`、`end` 等选择器与张量路径共用
+/// 同一套求值，不必另写一份口径。
+async fn scalar_expr_selection_linear_indices(
+    spec: ExprPlanSpec<'_>,
+    vars: &[Value],
+) -> Result<Vec<usize>, RuntimeError> {
+    let shape = vec![1usize; spec.dims.max(1)];
+    let plan = build_expr_slice_plan(
+        ExprPlanSpec {
+            shape: &shape,
+            ..spec
+        },
+        vars,
+    )
+    .await?;
+    Ok(plan.indices.iter().map(|&index| index as usize).collect())
+}
+
+/// 两条解析路径的共同出口：命中唯一元素 = 标量本身；空选择 = 同类空数组；否则越界。
+fn read_scalar_with_indices(base: &Value, indices: &[usize]) -> Result<Value, RuntimeError> {
+    match indices {
+        [0] => Ok(base.clone()),
+        [] => empty_scalar_like(base),
+        _ => Err(scalar_index_out_of_bounds_error()),
+    }
+}
+
+/// 非表达式路径（`IndexSlice`）：标量 `x(...)` 读取。
+async fn read_scalar_value_slice(
+    base: &Value,
+    dims: usize,
+    colon_mask: u32,
+    end_mask: u32,
+    numeric: &[Value],
+) -> Result<Value, RuntimeError> {
+    let indices = scalar_selection_linear_indices(dims, colon_mask, end_mask, numeric).await?;
+    read_scalar_with_indices(base, &indices)
+}
+
+/// 表达式路径（`IndexSliceExpr`）：标量 `x(...)` 读取（含范围选择器）。
+async fn read_scalar_value_slice_expr(
+    base: &Value,
+    spec: ExprPlanSpec<'_>,
+    vars: &[Value],
+) -> Result<Value, RuntimeError> {
+    let indices = scalar_expr_selection_linear_indices(spec, vars).await?;
+    read_scalar_with_indices(base, &indices)
+}
+
+/// 与 `base` 同类、0x0 的空数组（MATLAB：`x = 5; x([])` → 0x0 double）。
+fn empty_scalar_like(base: &Value) -> Result<Value, RuntimeError> {
+    match base {
+        Value::Int(value) => {
+            let storage = match value {
+                IntValue::I8(_) => IntegerStorage::I8(Vec::new()),
+                IntValue::I16(_) => IntegerStorage::I16(Vec::new()),
+                IntValue::I32(_) => IntegerStorage::I32(Vec::new()),
+                IntValue::I64(_) => IntegerStorage::I64(Vec::new()),
+                IntValue::U8(_) => IntegerStorage::U8(Vec::new()),
+                IntValue::U16(_) => IntegerStorage::U16(Vec::new()),
+                IntValue::U32(_) => IntegerStorage::U32(Vec::new()),
+                IntValue::U64(_) => IntegerStorage::U64(Vec::new()),
+            };
+            let tensor = Tensor::new_integer(storage, vec![0, 0])
+                .map_err(|e| map_slice_shape_error("scalar empty", e))?;
+            Ok(Value::Tensor(tensor))
+        }
+        Value::Bool(_) => {
+            let logical = runmat_value::LogicalArray::new(Vec::new(), vec![0, 0])
+                .map_err(|e| map_slice_shape_error("scalar empty", e))?;
+            Ok(Value::LogicalArray(logical))
+        }
+        Value::Complex(_, _) => {
+            let complex = runmat_value::ComplexTensor::new(Vec::new(), vec![0, 0])
+                .map_err(|e| map_slice_shape_error("scalar empty", e))?;
+            Ok(Value::ComplexTensor(complex))
+        }
+        _ => {
+            let tensor = Tensor::new(Vec::new(), vec![0, 0])
+                .map_err(|e| map_slice_shape_error("scalar empty", e))?;
+            Ok(Value::Tensor(tensor))
+        }
+    }
+}
+
+/// 把单元素 RHS 解成 `(re, im)`：标量变体与 1x1 张量都接受，其余按 MATLAB
+/// 「A(I) = B 元素数不匹配」报错。
+fn scalar_rhs_parts(rhs: &Value) -> Result<(f64, f64), RuntimeError> {
+    match rhs {
+        Value::Num(value) => Ok((*value, 0.0)),
+        Value::Bool(value) => Ok((if *value { 1.0 } else { 0.0 }, 0.0)),
+        Value::Int(value) => Ok((value.to_f64(), 0.0)),
+        Value::Complex(re, im) => Ok((*re, *im)),
+        Value::Tensor(tensor)
+            if runmat_runtime::builtins::common::tensor::is_scalar_tensor(tensor) =>
+        {
+            Ok((tensor_value_f64(tensor, 0), 0.0))
+        }
+        Value::ComplexTensor(tensor) if tensor.len() == 1 => {
+            Ok(tensor.materialize_f64().first().copied().unwrap_or((0.0, 0.0)))
+        }
+        Value::LogicalArray(array) if array.data.len() == 1 => {
+            Ok((if array.data[0] != 0 { 1.0 } else { 0.0 }, 0.0))
+        }
+        _ => Err(scalar_rhs_numel_mismatch_error()),
+    }
+}
+
+/// 两条解析路径的共同出口：标量赋值写入唯一元素，结果按标量原类转换
+/// （`double`→`double`、`logical`→`logical`，复数 RHS 会把实标量提升为复标量）。
+fn assign_scalar_with_indices(
+    base: Value,
+    indices: &[usize],
+    rhs: &Value,
+    delete: bool,
+) -> Result<Value, RuntimeError> {
+    if delete {
+        // MATLAB: `x = 5; x(:) = []` → "A null assignment can have only one non-colon index."
+        return Err(crate::interpreter::errors::mex(
+            "NullAssignmentColon",
+            "A null assignment can have only one non-colon index.",
+        ));
+    }
+    match indices {
+        [0] => {}
+        [] => return Err(scalar_rhs_numel_mismatch_error()),
+        _ => return Err(scalar_index_out_of_bounds_error()),
+    }
+    let (re, im) = scalar_rhs_parts(rhs)?;
+    Ok(match base {
+        Value::Num(_) => {
+            if im != 0.0 {
+                Value::Complex(re, im)
+            } else {
+                Value::Num(re)
+            }
+        }
+        Value::Complex(_, _) => Value::Complex(re, im),
+        Value::Bool(_) => Value::Bool(re != 0.0 || im != 0.0),
+        // `Value::Int` 有专属分支（`assign_integer_scalar_with_plan`），此处仅兜底。
+        other => other,
+    })
+}
+
+/// 非表达式路径（`StoreSlice`）：标量 `x(...) = rhs`。
+async fn assign_scalar_value_slice(
+    base: Value,
+    dims: usize,
+    colon_mask: u32,
+    end_mask: u32,
+    numeric: &[Value],
+    rhs: Value,
+    delete: bool,
+) -> Result<Value, RuntimeError> {
+    let indices = scalar_selection_linear_indices(dims, colon_mask, end_mask, numeric).await?;
+    assign_scalar_with_indices(base, &indices, &rhs, delete)
+}
+
+/// 表达式路径（`StoreSliceExpr`）：标量 `x(...) = rhs`（含范围选择器）。
+async fn assign_scalar_value_slice_expr(
+    base: Value,
+    spec: ExprPlanSpec<'_>,
+    vars: &[Value],
+    rhs: Value,
+    delete: bool,
+) -> Result<Value, RuntimeError> {
+    let indices = scalar_expr_selection_linear_indices(spec, vars).await?;
+    assign_scalar_with_indices(base, &indices, &rhs, delete)
 }
 
 fn missing_member_index_overload_error(base: &Value, op: ObjectIndexOp) -> Option<RuntimeError> {
@@ -1714,17 +1932,33 @@ pub async fn dispatch_indexing(
                     stack.push(Value::StringArray(sa));
                 }
                 other => {
-                    log::warn!(
-                        "StoreSlice: unsupported base {:?} dims={} numeric={:?} rhs={:?}",
-                        other,
-                        dims,
-                        numeric,
-                        rhs
-                    );
-                    return Err(crate::interpreter::errors::mex(
-                        "SliceNonTensor",
-                        "Slicing assignment only supported on tensors or string arrays",
-                    ));
+                    // K2：标量赋值（`x(:) = v`）。标量是 1x1，写入唯一元素即可。
+                    if is_scalar_value(&other) {
+                        stack.push(
+                            assign_scalar_value_slice(
+                                other,
+                                *dims,
+                                *colon_mask,
+                                *end_mask,
+                                &numeric,
+                                rhs,
+                                delete,
+                            )
+                            .await?,
+                        );
+                    } else {
+                        log::warn!(
+                            "StoreSlice: unsupported base {:?} dims={} numeric={:?} rhs={:?}",
+                            other,
+                            dims,
+                            numeric,
+                            rhs
+                        );
+                        return Err(crate::interpreter::errors::mex(
+                            "SliceNonTensor",
+                            "Slicing assignment only supported on tensors or string arrays",
+                        ));
+                    }
                 }
             }
             Ok(true)
@@ -1795,6 +2029,20 @@ pub async fn dispatch_indexing(
                         apply_end_offsets_to_numeric(
                             &numeric,
                             IndexContext::new(*dims, *colon_mask, *end_mask, range_dims, &t.shape),
+                            end_numeric_exprs,
+                            vars,
+                        )
+                        .await?
+                    }
+                    Value::Num(_) | Value::Bool(_) | Value::Complex(_, _) | Value::CharArray(_) => {
+                        // K2 第二面：非张量标量（double / logical / complex / char）在 MATLAB
+                        // 语义下都是 1x1 数组，`end` 在每一维上取 1。此前这四个变体落到
+                        // `_ => numeric`，`end` 从不被替换，`x = 5; x(end)` 因此报
+                        // "Index out of bounds"（见 docs/gaps.md K2 行）。
+                        let shape = vec![1usize; (*dims).max(1)];
+                        apply_end_offsets_to_numeric(
+                            &numeric,
+                            IndexContext::new(*dims, *colon_mask, *end_mask, range_dims, &shape),
                             end_numeric_exprs,
                             vars,
                         )
@@ -2095,11 +2343,34 @@ pub async fn dispatch_indexing(
                     .await?;
                     stack.push(gather_cell_with_plan(&ca, &vm_plan)?);
                 }
-                _ => {
-                    return Err(crate::interpreter::errors::mex(
-                        "SliceNonTensor",
-                        "Slicing only supported on tensors",
-                    ))
+                other => {
+                    // K2：标量切片（`x(:)`、`x(:,:)`、`x(end)`、`x(1:1)` 等）。
+                    if is_scalar_value(&other) {
+                        stack.push(
+                            read_scalar_value_slice_expr(
+                                &other,
+                                ExprPlanSpec {
+                                    dims: *dims,
+                                    colon_mask: *colon_mask,
+                                    end_mask: *end_mask,
+                                    range_dims,
+                                    range_params: &range_params,
+                                    range_start_exprs,
+                                    range_step_exprs,
+                                    range_end_exprs,
+                                    numeric: &numeric,
+                                    shape: &[],
+                                },
+                                vars,
+                            )
+                            .await?,
+                        );
+                    } else {
+                        return Err(crate::interpreter::errors::mex(
+                            "SliceNonTensor",
+                            "Slicing only supported on tensors",
+                        ));
+                    }
                 }
             }
             Ok(true)
@@ -2469,11 +2740,36 @@ pub async fn dispatch_indexing(
                         )?,
                     );
                 }
-                _ => {
-                    return Err(crate::interpreter::errors::mex(
-                        "SliceNonTensor",
-                        "StoreSliceExpr only supports tensors, cells, and string arrays currently",
-                    ));
+                other => {
+                    // K2：标量赋值（`x(:) = v`、`x(1:1) = v` 等）。
+                    if is_scalar_value(&other) {
+                        stack.push(
+                            assign_scalar_value_slice_expr(
+                                other,
+                                ExprPlanSpec {
+                                    dims: *dims,
+                                    colon_mask: *colon_mask,
+                                    end_mask: *end_mask,
+                                    range_dims,
+                                    range_params: &range_params,
+                                    range_start_exprs,
+                                    range_step_exprs,
+                                    range_end_exprs,
+                                    numeric: &numeric,
+                                    shape: &[],
+                                },
+                                vars,
+                                rhs,
+                                delete,
+                            )
+                            .await?,
+                        );
+                    } else {
+                        return Err(crate::interpreter::errors::mex(
+                            "SliceNonTensor",
+                            "StoreSliceExpr only supports tensors, cells, and string arrays currently",
+                        ));
+                    }
                 }
             }
             Ok(true)

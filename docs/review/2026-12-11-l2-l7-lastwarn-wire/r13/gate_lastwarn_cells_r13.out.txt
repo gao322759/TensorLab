@@ -1,0 +1,13 @@
+BEGIN gate_lastwarn_cells
+TLVER|0.6.2
+CELL|N1|y1=0|y2=1
+CELL|N2|y1=0|y2=0
+CELL|N3|y1=0|y2=1
+CELL|N4|nclass=char|n1=0|n2=0|nnumel=0|nischar=1
+Warning: x
+identifier: x:probe
+CELL|B1|y1=0|y2=1
+CELL|B2|y1=1|y2=1
+CELL|A1|ERR|id=RunMat:TooManyOutputs|msg=[lastwarn: too many output arguments]
+CELL|A2|ERR|id=RunMat:TooManyInputs|msg=[lastwarn: too many input arguments]
+END gate_lastwarn_cells

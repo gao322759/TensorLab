@@ -1,0 +1,9 @@
+s01|isreal|false
+s02|over|false
+s03|m|0.98889770576286506
+s04|ur|0.49833703055518686
+s05|under|false
+s06|y-before|0.4983370305551868
+Error (line 20): In an assignment  A(I) = B, the number of elements in B and I must be the same.
+[VM 53.0 ms]
+Error (line 20): In an assignment  A(I) = B, the number of elements in B and I must be the same.

@@ -1,0 +1,12 @@
+T01 acot_2args ERRID=RunMat:TooManyInputs ERRMSG=semantic function acot expected 1 inputs, got 2
+T02 asec_2args ERRID=RunMat:TooManyInputs ERRMSG=semantic function asec expected 1 inputs, got 2
+T03 atan2d_1arg ERRID=RunMat:NotEnoughInputs ERRMSG=Not enough input arguments.
+T04 acot_0args ERRID=RunMat:NotEnoughInputs ERRMSG=Not enough input arguments.
+T05 sum_0args ERRID=RunMat:error ERRMSG=expected at least 1 args, got 0
+T06 filesep_1arg ERRID=RunMat:TooManyInputs ERRMSG=semantic function filesep expected 0 inputs, got 1
+T07 sin_2outs ERRID=RunMat:TooManyOutputs ERRMSG=Requested 2 outputs but call produced a single output value
+T08 acot_2outs ERRID=RunMat:TooManyOutputs ERRMSG=semantic function acot expected 1 outputs, got 2
+T09 anon0_call1 ERRID=RunMat:TooManyInputs ERRMSG=semantic function anonymous#1 expected 0 inputs, got 1
+T10 anon1_call2 ERRID=RunMat:TooManyInputs ERRMSG=semantic function anonymous#2 expected 1 inputs, got 2
+T11 error_passthrough ERRID=MATLAB:maxrhs ERRMSG=probe-passthrough
+TL_ARGC_MAIN_DONE

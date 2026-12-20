@@ -1,0 +1,1 @@
+﻿STARTED=2026-12-09 04:24:44.901 CWD=F:\软件开发\TensorLab CWD_EXPECTED=F:\软件开发\TensorLab CMD=cargo test -p tl-commands --test adversarial anti_cheat_two_inputs_change_outputs CARGO_EXE=C:\Users\admin\.cargo\bin\cargo.exe

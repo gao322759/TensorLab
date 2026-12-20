@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "@isomorphic-git/lightning-fs": "^4.10.5",
+    "isomorphic-git": "^1.45.14",
+    "ssh2": "^2.0.0"
+  }
+}

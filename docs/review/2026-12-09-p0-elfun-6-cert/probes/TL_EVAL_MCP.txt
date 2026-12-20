@@ -1,0 +1,41 @@
+# MCP initialize / tools/list
+{
+  "tools": [
+    {
+      "name": "run",
+      "req": [
+        "path"
+      ]
+    },
+    {
+      "name": "eval",
+      "req": [
+        "code"
+      ]
+    },
+    {
+      "name": "plot",
+      "req": [
+        "code"
+      ]
+    },
+    {
+      "name": "vars"
+    },
+    {
+      "name": "reset"
+    }
+  ]
+}
+
+## eval-literal  <- disp(eval('1+1'))
+{"id":3,"jsonrpc":"2.0","result":[{"text":"2\n","type":"text"}]}
+
+## evalin-base  <- x = 42; disp(evalin('base','x'))
+{"id":4,"jsonrpc":"2.0","result":[{"text":"42\n","type":"text"}]}
+
+## assignin-base  <- assignin('base','y',1); disp(y)
+{"id":5,"jsonrpc":"2.0","result":[{"text":"ERROR: undefined variable 'y'\n","type":"text"}]}
+
+## eval-brace-inline  <- c = {'1+1'}; disp(eval(c{1}))
+{"id":6,"jsonrpc":"2.0","result":[{"text":"ERROR: dynamic workspace builtin requires VM workspace context\n","type":"text"}]}

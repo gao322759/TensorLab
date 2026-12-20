@@ -1,0 +1,4 @@
+BEGIN b1
+ID=[RunMat:error]
+MSG=[cannot convert Bool(true) to f64]
+END b1

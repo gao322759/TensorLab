@@ -1,0 +1,5 @@
+TA1BEGIN
+T1 OK class=struct numel=1
+T2 id=[RunMat:UndefinedVariable]
+T3 OK class=struct numel=1
+TA1END

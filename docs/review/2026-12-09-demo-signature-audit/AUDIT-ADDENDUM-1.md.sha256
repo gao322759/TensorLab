@@ -1,0 +1,22 @@
+{
+  "file": "docs/review/2026-12-09-demo-signature-audit/AUDIT-ADDENDUM-1.md",
+  "kind": "frozen-report (非活台账；后续更正走新文件名)",
+  "revision": "R3",
+  "bytes": 9852,
+  "lf": 121,
+  "cr": 0,
+  "sha256": "5130B12FB18D1908369CBA355423B80F79180F2FD4E51CEC9F769961B8DE5C70",
+  "collectedAt": "2026-12-09T06:07:00+08:00",
+  "status": "CURRENT",
+  "supersededBy": null,
+  "supersedes": [
+    {"rev": "草稿1/2", "note": "05:42/05:46 未发出、未登记三元组", "verifiable": false},
+    {"rev": "R1", "bytes": 7912, "sha256": "D320C0328E34441BB29FAA70B4B814BF9F22E81EB894CF3BF6B49879BAF7F477", "verifiable": false, "reason": "内容已被覆盖、无物理留档"},
+    {"rev": "R2", "bytes": 8644, "sha256": "DF5BF061067E9725DA377D84F8CC9A0CB627BDF1498B8E93B7AF78F825E06C69", "verifiable": false, "reason": "内容已被覆盖、无物理留档"},
+    {"rev": "R2.1", "bytes": 9420, "sha256": "30584CB41DC61731DCA036F12D1B3F86CEE0AA6AFBFE5D9942DFA34AD307CCE5", "verifiable": false, "reason": "内容已被覆盖、无物理留档"}
+  ],
+  "relatedFrozen": {
+    "AUDIT.md": {"bytes": 4825, "lf": 60, "sha256": "514A7AF77B3490FFD8E70D39A3242F90226C2C62B8D183986B98EBD0B4E77253", "note": "本体冻结未改"}
+  },
+  "note": "AUDIT.md 的增补 1：stft/istft 结论修正 + 覆盖口径补正 + R2026a stft 签名语义合并与推导链。本旁挂不记自身 sha。"
+}

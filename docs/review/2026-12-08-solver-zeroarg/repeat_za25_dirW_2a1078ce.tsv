@@ -1,0 +1,8 @@
+#meta captured_at=2026-12-08 23:00:54
+#meta exe=F:\软件开发\TensorLab\target\artifacts\tensorlab-index-overrun-2a1078ce-20261208-195823.exe
+#meta exe_sha256=2A1078CEA45ABBC97090BF07CE96CDE856D053E8FCE24152BF552E6F86E9B61F
+#meta case=F:\软件开发\TensorLab\docs\review\2026-12-08-solver-zeroarg\dirW\za25_shadow_call.m
+#meta workdir=F:\软件开发\TensorLab\docs\review\2026-12-08-solver-zeroarg\dirW
+run	exit	stdout_bytes	stdout_sha256	stderr_first_line	stdout_text
+1	0	72	38BB50FA8DA999C06E49DEB97D9FCBC0DF011FB0FF6DD35F275685301290A35B	[VM 45.0 ms]<LF>	Z25_START<LF>ZSHADOW nargin=5<LF>ZSHADOW x0_size=[2 1]<LF>Z25_OK [0;0] 0<LF>Z25_END<LF>
+2	0	72	38BB50FA8DA999C06E49DEB97D9FCBC0DF011FB0FF6DD35F275685301290A35B	[VM 45.0 ms]<LF>	Z25_START<LF>ZSHADOW nargin=5<LF>ZSHADOW x0_size=[2 1]<LF>Z25_OK [0;0] 0<LF>Z25_END<LF>

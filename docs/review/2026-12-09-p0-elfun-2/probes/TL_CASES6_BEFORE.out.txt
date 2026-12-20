@@ -1,0 +1,8 @@
+WHICH cotd -> \\?\F:\软件开发\TensorLab\docs\review\2026-12-09-p0-elfun-2\before\cotd.m
+c_atand RE=[NaN 90 31.472923730945382 -90 -31.472923730945382] IM=[0 0 0 0 0]
+c_cotd RE=[-1 -1 1 1] IM=[0 0 0 0]
+c_coth RE=[NaN NaN NaN NaN] IM=[0 0 NaN 0]
+c_cscd RE=[1 1 1 1] IM=[0 0 0 0]
+c_reallog ERRID=MATLAB:reallog:complexInput MSG=Input must be real. Use LOG for complex inputs.
+c_realpow RE=[6.123233995736766e-17 4] IM=[1 0]
+[VM 3536.0 ms]

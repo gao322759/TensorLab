@@ -249,6 +249,12 @@ pub(super) struct CompanionSourceDiscovery {
     pub source_catalog: Option<runmat_package::DiscoveredSourceSymbols>,
     pub project_symbol_aliases: HashMap<String, String>,
     pub private_function_names: HashSet<String>,
+    /// TL-L2-FILENAME-FUNC-VISIBILITY (B1): display names declared inside loose sibling
+    /// files that MATLAB must NOT expose through the session-wide name table. MATLAB's
+    /// callable identity for an m-file is the FILE NAME; a declaration may bind to that
+    /// identity only when it is the file's first declaration AND its leaf name equals the
+    /// file stem. Everything else stays local to the composing execution.
+    pub loose_hidden_names: HashSet<String>,
     pub private_function_owners: HashMap<String, String>,
     pub private_function_aliases: HashMap<String, HashMap<String, String>>,
     pub function_source_contexts: HashMap<String, SourceContextData>,
@@ -708,6 +714,26 @@ async fn compose_loose_project_async(
                 qualify_companion_functions(&mut body, qualified);
             }
         }
+        // TL-L2-FILENAME-FUNC-VISIBILITY (B1): the file stem is the only callable identity
+        // MATLAB grants an m-file. Record every declaration that must not leak into the
+        // session-wide name table (all but "first declaration whose leaf name == file stem").
+        if private_owner_scope.is_none() && !is_class_source {
+            let stem = path
+                .file_stem()
+                .and_then(|stem| stem.to_str())
+                .unwrap_or_default();
+            let mut seen_first_function = false;
+            for stmt in &body {
+                if let runmat_parser::Stmt::Function { name, .. } = stmt {
+                    let is_first = !seen_first_function;
+                    seen_first_function = true;
+                    let leaf = name.rsplit('.').next().unwrap_or(name.as_str());
+                    if !(is_first && leaf == stem) {
+                        out.loose_hidden_names.insert(name.clone());
+                    }
+                }
+            }
+        }
         out.extend_body(
             body,
             private_owner_scope.as_deref(),
@@ -931,8 +957,10 @@ impl RunMatSession {
                 .take()
                 .unwrap_or_default();
             companion.apply_function_precedence(&primary_function_names);
-            let private_companion_function_names =
+            let mut private_companion_function_names =
                 std::mem::take(&mut companion.private_function_names);
+            private_companion_function_names
+                .extend(std::mem::take(&mut companion.loose_hidden_names));
             let private_companion_function_owners =
                 std::mem::take(&mut companion.private_function_owners);
             let private_companion_function_aliases =
@@ -1129,6 +1157,12 @@ impl RunMatSession {
             })
             .unwrap_or(0);
         let mut next_semantic_function_id = self.next_semantic_function_id.max(first_id_after_unit);
+        // TensorLab fork (TL-L2-FILENAME-FUNC-VISIBILITY, v2): a function declared by a composed
+        // sibling file must stay invisible from other files. `bytecode.source_id` was set at
+        // :1060 and every function received a concrete source id at :1061-1066, so the predicate
+        // below is total: `None` is unreachable and is deliberately NOT treated as "primary"
+        // (that would make the visible set wider than MATLAB's).
+        let primary_source_id = bytecode.source_id;
         let current_registry = bytecode.function_registry();
         if current_registry.functions.is_empty() {
             bytecode.function_registry = session_registry.clone();
@@ -1145,6 +1179,17 @@ impl RunMatSession {
             next_semantic_function_id += 1;
             remap.insert(old_id, new_id);
         }
+        // TensorLab fork (TL-L2-FILENAME-FUNC-VISIBILITY, v2): remember, per remapped id, whether
+        // the declaration belongs to this compilation's primary source. Only those may be
+        // published into the session-wide name table; a sibling file's declaration stays
+        // unit-local (MATLAB finds a sibling file by FILE NAME, never by its declarations).
+        // `function.function` still holds the pre-remap id here, so it is the lookup key.
+        let mut remap_primary_sources: HashMap<runmat_hir::FunctionId, bool> = HashMap::new();
+        for function in current_registry.functions.values() {
+            if let Some(new_id) = remap.get(&function.function).copied() {
+                remap_primary_sources.insert(new_id, function.source_id == primary_source_id);
+            }
+        }
 
         for instr in &mut bytecode.instructions {
             remap_semantic_function_instr(instr, &remap);
@@ -1157,7 +1202,9 @@ impl RunMatSession {
 
         let mut replaced_sources = Vec::new();
         for function in current_registry.functions.values() {
-            if private_companion_function_names.contains(&function.display_name) {
+            if function.source_id != primary_source_id
+                || private_companion_function_names.contains(&function.display_name)
+            {
                 continue;
             }
             if let Some(existing_id) = session_registry.resolve_name(&function.display_name) {
@@ -1195,8 +1242,8 @@ impl RunMatSession {
             for instr in &mut function.instructions {
                 remap_semantic_function_instr(instr, &remap);
             }
-            let persist_function =
-                !private_companion_function_names.contains(&function.display_name);
+            let persist_function = function.source_id == primary_source_id
+                && !private_companion_function_names.contains(&function.display_name);
             execution_registry.insert_replacing_name(function.clone());
             if persist_function {
                 session_registry.insert_replacing_name(function);
@@ -1207,7 +1254,14 @@ impl RunMatSession {
                 continue;
             };
             execution_registry.names.insert(name.clone(), new_id);
-            if !private_companion_function_names.contains(&name) {
+            // A name is published into the session-wide table only when its declaration belongs to
+            // the primary source. A missing entry hides the name (over-strict direction) instead of
+            // publishing it, so no fallback here can widen the visible set.
+            let visible_from_primary = remap_primary_sources
+                .get(&new_id)
+                .copied()
+                .is_some_and(|primary| primary);
+            if visible_from_primary && !private_companion_function_names.contains(&name) {
                 session_registry.names.insert(name, new_id);
             }
         }

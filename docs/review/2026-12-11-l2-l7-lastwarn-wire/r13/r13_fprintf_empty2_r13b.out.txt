@@ -1,0 +1,7 @@
+BEGIN fprintf_empty2
+U1|a_numel=0|a_r=1|a_c=0|a_class=char
+U2|b_numel=0|b_r=0|b_c=0|b_class=char
+U4|id=RunMat:fprintf:InvalidFormat
+U5|msg=[fprintf: not enough input arguments for format specifier]|mlen=1
+U7|m_numel=0|m_r=0|m_c=0|m_class=char|id_numel=0
+END fprintf_empty2

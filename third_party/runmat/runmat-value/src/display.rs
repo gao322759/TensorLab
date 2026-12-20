@@ -37,6 +37,33 @@ pub fn get_display_format() -> FormatMode {
     DISPLAY_FORMAT.with(|c| *c.borrow())
 }
 
+/// Vertical spacing around auto-displayed values, set by MATLAB `format compact` / `format loose`.
+///
+/// MATLAB keeps this orthogonal to the numeric format: `format long` does not change spacing and
+/// `format compact` does not change precision (verified against R2026a, see
+/// `docs/review/2026-12-09-format-compact-loose/`). `format` with no arguments resets both to the
+/// defaults (short + loose).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DisplaySpacing {
+    /// MATLAB default (`format loose`): one blank line before and one after every displayed value.
+    #[default]
+    Loose,
+    /// `format compact`: no blank line before/after displayed values.
+    Compact,
+}
+
+runmat_thread_local! {
+    static DISPLAY_SPACING: RefCell<DisplaySpacing> = const { RefCell::new(DisplaySpacing::Loose) };
+}
+
+pub fn set_display_spacing(spacing: DisplaySpacing) {
+    DISPLAY_SPACING.with(|c| *c.borrow_mut() = spacing);
+}
+
+pub fn get_display_spacing() -> DisplaySpacing {
+    DISPLAY_SPACING.with(|c| *c.borrow())
+}
+
 /// Format a number using the current thread-local display format.
 pub fn format_number(value: f64) -> String {
     if value.is_nan() {

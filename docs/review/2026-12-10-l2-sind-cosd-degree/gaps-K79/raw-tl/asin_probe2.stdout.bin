@@ -1,0 +1,12 @@
+B1  t=1.0000000000000001e-09  asin=1.0000000000000001e-09  t_over_asin=1
+B2  t=1e-10  asin=1e-10  t_over_asin=1
+B3  t=9.9999999999999994e-12  asin=9.9999999999999994e-12  t_over_asin=1
+B4  t=9.9999999999999998e-13  asin=9.9999999999999998e-13  t_over_asin=1
+B5  t=1e-13  asin=0  t_over_asin=0
+B6  t=1e-14  asin=0  t_over_asin=0
+B7  t=1.0000000000000001e-15  asin=0  t_over_asin=0
+B8  t=9.9999999999999998e-17  asin=0  t_over_asin=0
+B9  t=1.0000000000000001e-17  asin=0  t_over_asin=0
+B10  t=2e-16  asin=0  t_over_asin=0
+B11  t=5.0000000000000004e-16  asin=0  t_over_asin=0
+VER=0.6.2

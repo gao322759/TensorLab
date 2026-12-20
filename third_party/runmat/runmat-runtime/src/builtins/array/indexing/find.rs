@@ -19,6 +19,7 @@ use super::common::fits_positive_platform_index;
 use crate::builtins::array::type_resolvers::column_vector_type;
 use crate::builtins::common::arg_tokens::ArgToken;
 use crate::builtins::common::random_args::complex_tensor_into_value;
+use crate::builtins::introspection::class::class_name_for_value;
 use crate::builtins::common::spec::{
     BroadcastSemantics, BuiltinFusionSpec, BuiltinGpuSpec, ConstantStrategy, GpuOpKind,
     ProviderHook, ReductionNaN, ResidencyPolicy, ScalarType, ShapeRequirements,
@@ -781,8 +782,8 @@ async fn materialize_input(value: Value) -> crate::BuiltinResult<(DataStorage, b
         }
         other => Err(find_error_with_message(
             format!(
-                "find: unsupported input type {:?}; expected numeric, logical, or char data",
-                other
+                "find: unsupported input type {}; expected numeric, logical, or char data",
+                class_name_for_value(&other)
             ),
             &FIND_ERROR_INVALID_INPUT,
         )),

@@ -1,0 +1,33 @@
+BEGIN tl_lastwarn2
+TLVER|0.6.2
+OUT|L01|msg_len=0|msg=[]|id_len=0|id=[]
+Warning: hello world
+identifier: MyPkg:demo1
+OUT|L02|msg_len=0|msg=[]|id_len=0|id=[]
+Warning: value 5 of x
+identifier: MyPkg:fmt
+OUT|L03|msg_len=0|msg=[]|id_len=0|id=[]
+Warning: plain message
+OUT|L04|msg_len=0|msg=[]|id_len=0|id=[]
+OUT|L05|msg_len=0|msg=[]|id_len=0|id=[]
+Warning: restored msg
+identifier: MyPkg:supp
+OUT|L06|msg_len=0|msg=[]|id_len=0|id=[]
+OUT|L07|ERR|id=RunMat:TooManyInputs|msg=[semantic function lastwarn expected 1 inputs, got 2]
+OUT|L08|msg_len=0|msg=[]
+Warning: pre clear msg
+identifier: MyPkg:pre
+OUT|L09|msg_len=0|msg=[]|id_len=0|id=[]
+Warning: after clear
+identifier: MyPkg:after
+OUT|L10|msg_len=0|msg=[]|id_len=0|id=[]
+OUT|L11|msg_len=0|msg=[]|id_len=0|id=[]
+OUT|L12|ERR|id=RunMat:TooManyInputs|msg=[semantic function lastwarn expected 1 inputs, got 3]
+OUT|L13|NOERR
+OUT|L14|ERR|id=RunMat:TooManyInputs|msg=[semantic function lastwarn expected 1 inputs, got 3]
+OUT|L15a|ERR|id=RunMat:TooManyInputs|msg=[semantic function lastwarn expected 1 inputs, got 2]
+OUT|L15|ret_len=0|ret=[]|msg_len=0|msg=[]|id_len=0|id=[]
+Warning: from aux function
+identifier: Aux:id1
+OUT|L16|msg_len=0|msg=[]|id_len=0|id=[]
+END tl_lastwarn2

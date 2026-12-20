@@ -1,0 +1,2536 @@
+[
+  {
+    "id": "quadl-normal-1",
+    "category": "funfun",
+    "name": "quadl",
+    "kind": "normal",
+    "code": "q=quadl(@(x)x.^2,0,1); y=[q q];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格；tol 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.33333333333333315,
+              "im": 0
+            },
+            {
+              "re": 0.33333333333333315,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quadl-normal-2",
+    "category": "funfun",
+    "name": "quadl",
+    "kind": "normal",
+    "code": "q=quadl(@sin,0,pi); y=[q q];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格；tol 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 2.0000000000010805,
+              "im": 0
+            },
+            {
+              "re": 2.0000000000010805,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quadl-normal-3",
+    "category": "funfun",
+    "name": "quadl",
+    "kind": "normal",
+    "code": "q=quadl(@(x)exp(x),0,1); y=[q q];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格；tol 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 1.7182818284590555,
+              "im": 0
+            },
+            {
+              "re": 1.7182818284590555,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quadl-boundary-4",
+    "category": "funfun",
+    "name": "quadl",
+    "kind": "boundary",
+    "code": "q=quadl(@(x)x,0,2); y=[q q];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格；tol 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 2.0000000000000004,
+              "im": 0
+            },
+            {
+              "re": 2.0000000000000004,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quadl-boundary-5",
+    "category": "funfun",
+    "name": "quadl",
+    "kind": "boundary",
+    "code": "q=quadl(@(x)0*x+1,0,1); y=[q q];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格；tol 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            },
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quadl-abnormal-6",
+    "category": "funfun",
+    "name": "quadl",
+    "kind": "abnormal",
+    "code": "y=quadl(1,0,1);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格；tol 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Index out of bounds"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Index out of bounds",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quadl-abnormal-7",
+    "category": "funfun",
+    "name": "quadl",
+    "kind": "abnormal",
+    "code": "y=quadl(@(x)x.^2);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格；tol 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Not enough input arguments."
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Not enough input arguments.",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quadv-normal-1",
+    "category": "funfun",
+    "name": "quadv",
+    "kind": "normal",
+    "code": "q=quadv(@(x)x.^2,0,1); y=[q q];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格；tol 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.33333333333333315,
+              "im": 0
+            },
+            {
+              "re": 0.33333333333333315,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quadv-normal-2",
+    "category": "funfun",
+    "name": "quadv",
+    "kind": "normal",
+    "code": "q=quadv(@sin,0,pi); y=[q q];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格；tol 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 2.0000000000010805,
+              "im": 0
+            },
+            {
+              "re": 2.0000000000010805,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quadv-normal-3",
+    "category": "funfun",
+    "name": "quadv",
+    "kind": "normal",
+    "code": "q=quadv(@(x)exp(-x.^2),0,1); y=[q q];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格；tol 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.746824132812436,
+              "im": 0
+            },
+            {
+              "re": 0.746824132812436,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quadv-boundary-4",
+    "category": "funfun",
+    "name": "quadv",
+    "kind": "boundary",
+    "code": "q=quadv(@(x)x,0,2); y=[q q];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格；tol 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 2.0000000000000004,
+              "im": 0
+            },
+            {
+              "re": 2.0000000000000004,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quadv-boundary-5",
+    "category": "funfun",
+    "name": "quadv",
+    "kind": "boundary",
+    "code": "q=quadv(@(x)0*x+1,0,1); y=[q q];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格；tol 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            },
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quadv-abnormal-6",
+    "category": "funfun",
+    "name": "quadv",
+    "kind": "abnormal",
+    "code": "y=quadv(1,0,1);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格；tol 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Index out of bounds"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Index out of bounds",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "quadv-abnormal-7",
+    "category": "funfun",
+    "name": "quadv",
+    "kind": "abnormal",
+    "code": "y=quadv(@(x)x.^2);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "复合 Simpson 细网格；tol 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Not enough input arguments."
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Not enough input arguments.",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "dblquad-normal-1",
+    "category": "funfun",
+    "name": "dblquad",
+    "kind": "normal",
+    "code": "q=dblquad(@(x,y)x.*y,0,1,0,1); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "legacy 二维积分；tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.25,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "dblquad-normal-2",
+    "category": "funfun",
+    "name": "dblquad",
+    "kind": "normal",
+    "code": "q=dblquad(@(x,y)x.^2.*y,0,1,0,2); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "legacy 二维积分；tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.666666666666667,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "dblquad-normal-3",
+    "category": "funfun",
+    "name": "dblquad",
+    "kind": "normal",
+    "code": "q=dblquad(@(x,y)exp(-x.^2-y.^2),0,1,0,1); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "legacy 二维积分；tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.5577462853586658,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "dblquad-boundary-4",
+    "category": "funfun",
+    "name": "dblquad",
+    "kind": "boundary",
+    "code": "q=dblquad(@(x,y)ones(size(x)),0,2,0,3); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "legacy 二维积分；tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 5.999999999999981,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "dblquad-boundary-5",
+    "category": "funfun",
+    "name": "dblquad",
+    "kind": "boundary",
+    "code": "q=dblquad(@(x,y)x+y,0,1,0,2); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "legacy 二维积分；tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 3.000000000000002,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "dblquad-abnormal-6",
+    "category": "funfun",
+    "name": "dblquad",
+    "kind": "abnormal",
+    "code": "y=dblquad(1,0,1,0,1);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "legacy 二维积分；tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Index out of bounds"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Index out of bounds",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "dblquad-abnormal-7",
+    "category": "funfun",
+    "name": "dblquad",
+    "kind": "abnormal",
+    "code": "y=dblquad(@(x,y)x.*y,0,1);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "legacy 二维积分；tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Not enough input arguments."
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Not enough input arguments.",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "triplequad-normal-1",
+    "category": "funfun",
+    "name": "triplequad",
+    "kind": "normal",
+    "code": "q=triplequad(@(x,y,z)x.*y.*z,0,1,0,1,0,1); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-7,
+    "note": "Z 方向 Simpson 套 (X,Y) 向量化 Simpson；tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.12499999999999999,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "triplequad-normal-2",
+    "category": "funfun",
+    "name": "triplequad",
+    "kind": "normal",
+    "code": "q=triplequad(@(x,y,z)x+y+z,0,1,0,1,0,1); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-7,
+    "note": "Z 方向 Simpson 套 (X,Y) 向量化 Simpson；tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 1.5,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "triplequad-normal-3",
+    "category": "funfun",
+    "name": "triplequad",
+    "kind": "normal",
+    "code": "q=triplequad(@(x,y,z)x.^2.*y.*z,0,1,0,1,0,2); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-7,
+    "note": "Z 方向 Simpson 套 (X,Y) 向量化 Simpson；tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.33333333333333326,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "triplequad-boundary-4",
+    "category": "funfun",
+    "name": "triplequad",
+    "kind": "boundary",
+    "code": "q=triplequad(@(x,y,z)ones(size(x)),0,2,0,3,0,1); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-7,
+    "note": "Z 方向 Simpson 套 (X,Y) 向量化 Simpson；tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 5.99999999999999,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "triplequad-boundary-5",
+    "category": "funfun",
+    "name": "triplequad",
+    "kind": "boundary",
+    "code": "q=triplequad(@(x,y,z)x.*z,0,1,0,1,0,1); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-7,
+    "note": "Z 方向 Simpson 套 (X,Y) 向量化 Simpson；tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.24999999999999994,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "triplequad-abnormal-6",
+    "category": "funfun",
+    "name": "triplequad",
+    "kind": "abnormal",
+    "code": "y=triplequad(1,0,1,0,1,0,1);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-7,
+    "note": "Z 方向 Simpson 套 (X,Y) 向量化 Simpson；tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Index out of bounds"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Index out of bounds",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "triplequad-abnormal-7",
+    "category": "funfun",
+    "name": "triplequad",
+    "kind": "abnormal",
+    "code": "y=triplequad(@(x,y,z)x.*y.*z,0,1,0,1);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-7,
+    "note": "Z 方向 Simpson 套 (X,Y) 向量化 Simpson；tol 为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Not enough input arguments."
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Not enough input arguments.",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "integral3-normal-1",
+    "category": "funfun",
+    "name": "integral3",
+    "kind": "normal",
+    "code": "q=integral3(@(x,y,z)x.*y.*z,0,1,0,1,0,1); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-7,
+    "note": "Z 方向 Simpson 套 (X,Y) 向量化 Simpson；tol/waypoint 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.12499999999999999,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "integral3-normal-2",
+    "category": "funfun",
+    "name": "integral3",
+    "kind": "normal",
+    "code": "q=integral3(@(x,y,z)x+y+z,0,1,0,1,0,1); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-7,
+    "note": "Z 方向 Simpson 套 (X,Y) 向量化 Simpson；tol/waypoint 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 1.5,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "integral3-normal-3",
+    "category": "funfun",
+    "name": "integral3",
+    "kind": "normal",
+    "code": "q=integral3(@(x,y,z)x.^2.*y.*z,0,1,0,1,0,2); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-7,
+    "note": "Z 方向 Simpson 套 (X,Y) 向量化 Simpson；tol/waypoint 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.33333333333333326,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "integral3-boundary-4",
+    "category": "funfun",
+    "name": "integral3",
+    "kind": "boundary",
+    "code": "q=integral3(@(x,y,z)ones(size(x)),0,2,0,3,0,1); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-7,
+    "note": "Z 方向 Simpson 套 (X,Y) 向量化 Simpson；tol/waypoint 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 5.99999999999999,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "integral3-boundary-5",
+    "category": "funfun",
+    "name": "integral3",
+    "kind": "boundary",
+    "code": "q=integral3(@(x,y,z)x.*z,0,1,0,1,0,1); y=[q 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-7,
+    "note": "Z 方向 Simpson 套 (X,Y) 向量化 Simpson；tol/waypoint 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.24999999999999994,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "integral3-abnormal-6",
+    "category": "funfun",
+    "name": "integral3",
+    "kind": "abnormal",
+    "code": "y=integral3(1,0,1,0,1,0,1);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-7,
+    "note": "Z 方向 Simpson 套 (X,Y) 向量化 Simpson；tol/waypoint 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Index out of bounds"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Index out of bounds",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "integral3-abnormal-7",
+    "category": "funfun",
+    "name": "integral3",
+    "kind": "abnormal",
+    "code": "y=integral3(@(x,y,z)x.*y.*z,0,1,0,1);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 1e-7,
+    "note": "Z 方向 Simpson 套 (X,Y) 向量化 Simpson；tol/waypoint 选项为 gap。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "Not enough input arguments."
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：Not enough input arguments.",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode15i-normal-1",
+    "category": "funfun",
+    "name": "ode15i",
+    "kind": "normal",
+    "code": "[tt,yy]=ode15i(@(t,y,yp) yp+y,0:0.1:1,1,-1,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end) tt(end)];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "**内核 builtin（新增）**：全隐式 f(t,y,yp)=0 的**隐式中点法**（2 阶、A 稳定）+ 步加倍 Richardson 误差（(细−粗)/3），隐式方程用带阻尼 Newton（对 y 的残差 Jacobian 由「扰动 y1 → 同时更新 yp=(y1−y0)/h 与中点」前向差分得到）。用例覆盖标量/2-D 线性/非自治、两点 tspan（稠密输出）与反向积分；RelTol=1e-6 下与 MATLAB 比较 tol=1e-4。gap：变阶 BDF、事件函数、'Jacobian'/'Mass' 选项、单输出 solution struct。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.3678719939102602,
+              "im": 0
+            },
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode15i-normal-2",
+    "category": "funfun",
+    "name": "ode15i",
+    "kind": "normal",
+    "code": "A=[-2 1;1 -2]; [tt,yy]=ode15i(@(t,y,yp) yp-A*y,0:0.25:2,[1;0],[-2;1],odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end,1) yy(end,2)];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "**内核 builtin（新增）**：全隐式 f(t,y,yp)=0 的**隐式中点法**（2 阶、A 稳定）+ 步加倍 Richardson 误差（(细−粗)/3），隐式方程用带阻尼 Newton（对 y 的残差 Jacobian 由「扰动 y1 → 同时更新 yp=(y1−y0)/h 与中点」前向差分得到）。用例覆盖标量/2-D 线性/非自治、两点 tspan（稠密输出）与反向积分；RelTol=1e-6 下与 MATLAB 比较 tol=1e-4。gap：变阶 BDF、事件函数、'Jacobian'/'Mass' 选项、单输出 solution struct。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.06890524310430203,
+              "im": 0
+            },
+            {
+              "re": 0.06642766528367047,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode15i-normal-3",
+    "category": "funfun",
+    "name": "ode15i",
+    "kind": "normal",
+    "code": "[tt,yy]=ode15i(@(t,y,yp) yp-sin(t),0:0.2:2,0,0,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(3,1) yy(end,1)];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "**内核 builtin（新增）**：全隐式 f(t,y,yp)=0 的**隐式中点法**（2 阶、A 稳定）+ 步加倍 Richardson 误差（(细−粗)/3），隐式方程用带阻尼 Newton（对 y 的残差 Jacobian 由「扰动 y1 → 同时更新 yp=(y1−y0)/h 与中点」前向差分得到）。用例覆盖标量/2-D 线性/非自治、两点 tspan（稠密输出）与反向积分；RelTol=1e-6 下与 MATLAB 比较 tol=1e-4。gap：变阶 BDF、事件函数、'Jacobian'/'Mass' 选项、单输出 solution struct。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.07893943173708427,
+              "im": 0
+            },
+            {
+              "re": 1.4161661135463397,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode15i-boundary-4",
+    "category": "funfun",
+    "name": "ode15i",
+    "kind": "boundary",
+    "code": "[tt,yy]=ode15i(@(t,y,yp) yp+y,[0 1],1,-1,odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end) 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "**内核 builtin（新增）**：全隐式 f(t,y,yp)=0 的**隐式中点法**（2 阶、A 稳定）+ 步加倍 Richardson 误差（(细−粗)/3），隐式方程用带阻尼 Newton（对 y 的残差 Jacobian 由「扰动 y1 → 同时更新 yp=(y1−y0)/h 与中点」前向差分得到）。用例覆盖标量/2-D 线性/非自治、两点 tspan（稠密输出）与反向积分；RelTol=1e-6 下与 MATLAB 比较 tol=1e-4。gap：变阶 BDF、事件函数、'Jacobian'/'Mass' 选项、单输出 solution struct。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.3678711352509531,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode15i-boundary-5",
+    "category": "funfun",
+    "name": "ode15i",
+    "kind": "boundary",
+    "code": "[tt,yy]=ode15i(@(t,y,yp) yp+y,[1 0.75 0.5 0.25 0],1,-exp(-1),odeset('RelTol',1e-6,'AbsTol',1e-8)); y=[yy(end) tt(end)];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "**内核 builtin（新增）**：全隐式 f(t,y,yp)=0 的**隐式中点法**（2 阶、A 稳定）+ 步加倍 Richardson 误差（(细−粗)/3），隐式方程用带阻尼 Newton（对 y 的残差 Jacobian 由「扰动 y1 → 同时更新 yp=(y1−y0)/h 与中点」前向差分得到）。用例覆盖标量/2-D 线性/非自治、两点 tspan（稠密输出）与反向积分；RelTol=1e-6 下与 MATLAB 比较 tol=1e-4。gap：变阶 BDF、事件函数、'Jacobian'/'Mass' 选项、单输出 solution struct。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 2.718339276813573,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode15i-abnormal-6",
+    "category": "funfun",
+    "name": "ode15i",
+    "kind": "abnormal",
+    "code": "y=ode15i(@(t,y,yp) yp+y,[0 1],1);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "**内核 builtin（新增）**：全隐式 f(t,y,yp)=0 的**隐式中点法**（2 阶、A 稳定）+ 步加倍 Richardson 误差（(细−粗)/3），隐式方程用带阻尼 Newton（对 y 的残差 Jacobian 由「扰动 y1 → 同时更新 yp=(y1−y0)/h 与中点」前向差分得到）。用例覆盖标量/2-D 线性/非自治、两点 tspan（稠密输出）与反向积分；RelTol=1e-6 下与 MATLAB 比较 tol=1e-4。gap：变阶 BDF、事件函数、'Jacobian'/'Mass' 选项、单输出 solution struct。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "expected at least 4 args, got 3"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：expected at least 4 args, got 3",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode15i-abnormal-7",
+    "category": "funfun",
+    "name": "ode15i",
+    "kind": "abnormal",
+    "code": "y=ode15i(@(t,y,yp) yp+y,[0 1],1,-1,odeset('RelTol',1e-6),5);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "**内核 builtin（新增）**：全隐式 f(t,y,yp)=0 的**隐式中点法**（2 阶、A 稳定）+ 步加倍 Richardson 误差（(细−粗)/3），隐式方程用带阻尼 Newton（对 y 的残差 Jacobian 由「扰动 y1 → 同时更新 yp=(y1−y0)/h 与中点」前向差分得到）。用例覆盖标量/2-D 线性/非自治、两点 tspan（稠密输出）与反向积分；RelTol=1e-6 下与 MATLAB 比较 tol=1e-4。gap：变阶 BDF、事件函数、'Jacobian'/'Mass' 选项、单输出 solution struct。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "ode15i: invalid argument: too many input arguments"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：ode15i: invalid argument: too many input arguments",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "deval-normal-1",
+    "category": "funfun",
+    "name": "deval",
+    "kind": "normal",
+    "code": "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); v=deval(sol,0.5); y=[v(1) v(2)];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "**内核 builtin（新增）**：对解结构（`bvp4c`/`bvp5c`/`dde23` 等，字段 x/y/yp，bvp5c 的导数存在 `idata.yp`）做三次 Hermite 插值；`[y,yp]=deval(...)` 双输出；第三参为分量索引（1×numel(xint) 行）。R2026a 实测：`deval(sol,0.5)` 返回 n×1、区间外报 `MATLAB:deval:SolOutsideInterval`、零参/单参报 minrhs。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.569746704832878,
+              "im": 0
+            },
+            {
+              "re": 1.0429146098556028,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "deval-normal-2",
+    "category": "funfun",
+    "name": "deval",
+    "kind": "normal",
+    "code": "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); [v,vp]=deval(sol,[0 0.25 0.5]); y=[v(1,2) v(2,1) vp(1,3)];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "**内核 builtin（新增）**：对解结构（`bvp4c`/`bvp5c`/`dde23` 等，字段 x/y/yp，bvp5c 的导数存在 `idata.yp`）做三次 Hermite 插值；`[y,yp]=deval(...)` 双输出；第三参为分量索引（1×numel(xint) 行）。R2026a 实测：`deval(sol,0.5)` 返回 n×1、区间外报 `MATLAB:deval:SolOutsideInterval`、零参/单参报 minrhs。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            3
+          ],
+          "values": [
+            {
+              "re": 0.2940135646401783,
+              "im": 0
+            },
+            {
+              "re": 1.1883952671905094,
+              "im": 0
+            },
+            {
+              "re": 1.0429146098556035,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "deval-normal-3",
+    "category": "funfun",
+    "name": "deval",
+    "kind": "normal",
+    "code": "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); c=deval(sol,0.5,2); y=[c 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "**内核 builtin（新增）**：对解结构（`bvp4c`/`bvp5c`/`dde23` 等，字段 x/y/yp，bvp5c 的导数存在 `idata.yp`）做三次 Hermite 插值；`[y,yp]=deval(...)` 双输出；第三参为分量索引（1×numel(xint) 行）。R2026a 实测：`deval(sol,0.5)` 返回 n×1、区间外报 `MATLAB:deval:SolOutsideInterval`、零参/单参报 minrhs。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 1.0429146098556028,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "deval-boundary-4",
+    "category": "funfun",
+    "name": "deval",
+    "kind": "boundary",
+    "code": "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); v=deval(sol,[0 1]); y=[v(1,1) v(1,2)];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "**内核 builtin（新增）**：对解结构（`bvp4c`/`bvp5c`/`dde23` 等，字段 x/y/yp，bvp5c 的导数存在 `idata.yp`）做三次 Hermite 插值；`[y,yp]=deval(...)` 双输出；第三参为分量索引（1×numel(xint) 行）。R2026a 实测：`deval(sol,0.5)` 返回 n×1、区间外报 `MATLAB:deval:SolOutsideInterval`、零参/单参报 minrhs。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": -4.153111570374469e-25,
+              "im": 0
+            },
+            {
+              "re": 1,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "deval-boundary-5",
+    "category": "funfun",
+    "name": "deval",
+    "kind": "boundary",
+    "code": "sol=dde23(@(t,y,Z)-Z,0.5,1,[0 2],ddeset('RelTol',1e-6,'AbsTol',1e-8)); v=deval(sol,2); y=[v 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "**内核 builtin（新增）**：对解结构（`bvp4c`/`bvp5c`/`dde23` 等，字段 x/y/yp，bvp5c 的导数存在 `idata.yp`）做三次 Hermite 插值；`[y,yp]=deval(...)` 双输出；第三参为分量索引（1×numel(xint) 行）。R2026a 实测：`deval(sol,0.5)` 返回 n×1、区间外报 `MATLAB:deval:SolOutsideInterval`、零参/单参报 minrhs。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": -0.03906250381911673,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "deval-abnormal-6",
+    "category": "funfun",
+    "name": "deval",
+    "kind": "abnormal",
+    "code": "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); y=deval(sol);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "**内核 builtin（新增）**：对解结构（`bvp4c`/`bvp5c`/`dde23` 等，字段 x/y/yp，bvp5c 的导数存在 `idata.yp`）做三次 Hermite 插值；`[y,yp]=deval(...)` 双输出；第三参为分量索引（1×numel(xint) 行）。R2026a 实测：`deval(sol,0.5)` 返回 n×1、区间外报 `MATLAB:deval:SolOutsideInterval`、零参/单参报 minrhs。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "expected at least 2 args, got 1"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：expected at least 2 args, got 1",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "deval-abnormal-7",
+    "category": "funfun",
+    "name": "deval",
+    "kind": "abnormal",
+    "code": "s=bvpinit(linspace(0,1,10),[0 1]); sol=bvp4c(@(x,y)[y(2);-y(1)],@(ya,yb)[ya(1); yb(1)-1],s); y=deval(sol,5);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.0001,
+    "note": "**内核 builtin（新增）**：对解结构（`bvp4c`/`bvp5c`/`dde23` 等，字段 x/y/yp，bvp5c 的导数存在 `idata.yp`）做三次 Hermite 插值；`[y,yp]=deval(...)` 双输出；第三参为分量索引（1×numel(xint) 行）。R2026a 实测：`deval(sol,0.5)` 返回 n×1、区间外报 `MATLAB:deval:SolOutsideInterval`、零参/单参报 minrhs。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "deval: solution is defined only on the interval of the solution structure: query points must lie inside the solution interval"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：deval: solution is defined only on the interval of the solution structure: query points must lie inside the solution interval",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode78-normal-1",
+    "category": "funfun",
+    "name": "ode78",
+    "kind": "normal",
+    "code": "[tt,yy]=ode78(@(t,v)-v,[0 1],1,odeset('RelTol',1e-8,'AbsTol',1e-10)); y=[yy(end) 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：RK4 子步 Richardson 外推（1,2,4,8 子步、3 级消去 → 7 阶），非 Verner 系数复刻（clean-room；nfevals 与 MATLAB 不同）。用例用 RelTol 1e-8 使两端收敛，再以 1e-6 对比末态（每次回调经 VM，成本高，故意压缩步数）。gap：Events/Mass/非标量 AbsTol/'Jacobian'。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.36787944101909803,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode78-normal-2",
+    "category": "funfun",
+    "name": "ode78",
+    "kind": "normal",
+    "code": "[tt,yy]=ode78(@(t,v)[v(2);-v(1)],[0 3.141592653589793],[1;0],odeset('RelTol',1e-8,'AbsTol',1e-10)); y=[yy(end,1) yy(end,2)];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：RK4 子步 Richardson 外推（1,2,4,8 子步、3 级消去 → 7 阶），非 Verner 系数复刻（clean-room；nfevals 与 MATLAB 不同）。用例用 RelTol 1e-8 使两端收敛，再以 1e-6 对比末态（每次回调经 VM，成本高，故意压缩步数）。gap：Events/Mass/非标量 AbsTol/'Jacobian'。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": -0.999999998528682,
+              "im": 0
+            },
+            {
+              "re": 4.3892096727950967e-10,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode78-normal-3",
+    "category": "funfun",
+    "name": "ode78",
+    "kind": "normal",
+    "code": "[tt,yy]=ode78(@(t,v)-v,[0 0.5 1],1,odeset('RelTol',1e-8,'AbsTol',1e-10)); y=[numel(tt) yy(end)];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：RK4 子步 Richardson 外推（1,2,4,8 子步、3 级消去 → 7 阶），非 Verner 系数复刻（clean-room；nfevals 与 MATLAB 不同）。用例用 RelTol 1e-8 使两端收敛，再以 1e-6 对比末态（每次回调经 VM，成本高，故意压缩步数）。gap：Events/Mass/非标量 AbsTol/'Jacobian'。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 3,
+              "im": 0
+            },
+            {
+              "re": 0.36787944115424376,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode78-boundary-4",
+    "category": "funfun",
+    "name": "ode78",
+    "kind": "boundary",
+    "code": "[tt,yy]=ode78(@(t,v)-v,[0 1],1); y=[yy(end) 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：RK4 子步 Richardson 外推（1,2,4,8 子步、3 级消去 → 7 阶），非 Verner 系数复刻（clean-room；nfevals 与 MATLAB 不同）。用例用 RelTol 1e-8 使两端收敛，再以 1e-6 对比末态（每次回调经 VM，成本高，故意压缩步数）。gap：Events/Mass/非标量 AbsTol/'Jacobian'。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.3678794409287855,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode78-boundary-5",
+    "category": "funfun",
+    "name": "ode78",
+    "kind": "boundary",
+    "code": "[tt,yy]=ode78(@(t,v)-v,[0 1e-6],3,odeset('RelTol',1e-8,'AbsTol',1e-10)); y=[yy(end) 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：RK4 子步 Richardson 外推（1,2,4,8 子步、3 级消去 → 7 阶），非 Verner 系数复刻（clean-room；nfevals 与 MATLAB 不同）。用例用 RelTol 1e-8 使两端收敛，再以 1e-6 对比末态（每次回调经 VM，成本高，故意压缩步数）。gap：Events/Mass/非标量 AbsTol/'Jacobian'。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 2.9999970000015,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode78-abnormal-6",
+    "category": "funfun",
+    "name": "ode78",
+    "kind": "abnormal",
+    "code": "y=ode78(@(t,v)-v,[0 1]);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：RK4 子步 Richardson 外推（1,2,4,8 子步、3 级消去 → 7 阶），非 Verner 系数复刻（clean-room；nfevals 与 MATLAB 不同）。用例用 RelTol 1e-8 使两端收敛，再以 1e-6 对比末态（每次回调经 VM，成本高，故意压缩步数）。gap：Events/Mass/非标量 AbsTol/'Jacobian'。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "expected at least 3 args, got 2"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：expected at least 3 args, got 2",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode78-abnormal-7",
+    "category": "funfun",
+    "name": "ode78",
+    "kind": "abnormal",
+    "code": "y=ode78(@(t,v)-v,[0 1],1,'bad');",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：RK4 子步 Richardson 外推（1,2,4,8 子步、3 级消去 → 7 阶），非 Verner 系数复刻（clean-room；nfevals 与 MATLAB 不同）。用例用 RelTol 1e-8 使两端收敛，再以 1e-6 对比末态（每次回调经 VM，成本高，故意压缩步数）。gap：Events/Mass/非标量 AbsTol/'Jacobian'。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "ode78: options must be a struct, got CharArray(CharArray { data: ['b', 'a', 'd'], shape: [1, 3], rows: 1, cols: 3 })"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：ode78: options must be a struct, got CharArray(CharArray { data: ['b', 'a', 'd'], shape: [1, 3], rows: 1, cols: 3 })",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode89-normal-1",
+    "category": "funfun",
+    "name": "ode89",
+    "kind": "normal",
+    "code": "[tt,yy]=ode89(@(t,v)-v,[0 1],1,odeset('RelTol',1e-8,'AbsTol',1e-10)); y=[yy(end) 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：同 ode78 的 Richardson 外推，4 级消去（1..16 子步）= 8 阶。用例策略同上（注意：ode89 单步 124 次回调，用例已压到最短）。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.3678794411716587,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode89-normal-2",
+    "category": "funfun",
+    "name": "ode89",
+    "kind": "normal",
+    "code": "[tt,yy]=ode89(@(t,v)[v(2);-v(1)],[0 3.141592653589793],[1;0],odeset('RelTol',1e-8,'AbsTol',1e-10)); y=[yy(end,1) yy(end,2)];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：同 ode78 的 Richardson 外推，4 级消去（1..16 子步）= 8 阶。用例策略同上（注意：ode89 单步 124 次回调，用例已压到最短）。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": -0.9999999995991407,
+              "im": 0
+            },
+            {
+              "re": -8.972408482726763e-10,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode89-normal-3",
+    "category": "funfun",
+    "name": "ode89",
+    "kind": "normal",
+    "code": "[tt,yy]=ode89(@(t,v)-v,[0 0.5 1],1,odeset('RelTol',1e-8,'AbsTol',1e-10)); y=[numel(tt) yy(end)];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：同 ode78 的 Richardson 外推，4 级消去（1..16 子步）= 8 阶。用例策略同上（注意：ode89 单步 124 次回调，用例已压到最短）。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 3,
+              "im": 0
+            },
+            {
+              "re": 0.36787944117145455,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode89-boundary-4",
+    "category": "funfun",
+    "name": "ode89",
+    "kind": "boundary",
+    "code": "[tt,yy]=ode89(@(t,v)-v,[0 1],1); y=[yy(end) 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：同 ode78 的 Richardson 外推，4 级消去（1..16 子步）= 8 阶。用例策略同上（注意：ode89 单步 124 次回调，用例已压到最短）。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.3678794411716587,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode89-boundary-5",
+    "category": "funfun",
+    "name": "ode89",
+    "kind": "boundary",
+    "code": "[tt,yy]=ode89(@(t,v)-v,[0 1e-6],3,odeset('RelTol',1e-8,'AbsTol',1e-10)); y=[yy(end) 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：同 ode78 的 Richardson 外推，4 级消去（1..16 子步）= 8 阶。用例策略同上（注意：ode89 单步 124 次回调，用例已压到最短）。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 2.9999970000015,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode89-abnormal-6",
+    "category": "funfun",
+    "name": "ode89",
+    "kind": "abnormal",
+    "code": "y=ode89(@(t,v)-v,[0 1]);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：同 ode78 的 Richardson 外推，4 级消去（1..16 子步）= 8 阶。用例策略同上（注意：ode89 单步 124 次回调，用例已压到最短）。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "expected at least 3 args, got 2"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：expected at least 3 args, got 2",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "ode89-abnormal-7",
+    "category": "funfun",
+    "name": "ode89",
+    "kind": "abnormal",
+    "code": "y=ode89(@(t,v)-v,[0 1],1,'bad');",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：同 ode78 的 Richardson 外推，4 级消去（1..16 子步）= 8 阶。用例策略同上（注意：ode89 单步 124 次回调，用例已压到最短）。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "ode89: options must be a struct, got CharArray(CharArray { data: ['b', 'a', 'd'], shape: [1, 3], rows: 1, cols: 3 })"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：ode89: options must be a struct, got CharArray(CharArray { data: ['b', 'a', 'd'], shape: [1, 3], rows: 1, cols: 3 })",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "odextend-normal-1",
+    "category": "funfun",
+    "name": "odextend",
+    "kind": "normal",
+    "code": "s=ode45(@(t,v)-v,[0 1],1,odeset('RelTol',1e-8,'AbsTol',1e-10)); s2=odextend(s,@(t,v)-v,2); xx=s2.x; yy=s2.y; y=[xx(end) yy(end)];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：按 `sol.solver` 复用求解器继续积分；`[]` odefun 复用 `sol.extdata.odefun`；`y0` 覆盖末点状态；tfinal 已在区间内返回原解（R2026a 警告行为）。**依赖单输出解结构**：本批为 ode45/ode23/ode113/ode15s/ode23s/ode23t/ode23tb/ode78/ode89 补了 `sol = odeXX(...)`（solver/extdata/x/y/stats/idata.yp）。**K32 限制**：`s2.x(end)` 这类「字段+end」复合读取会报 `getfield: invalid index element`，用例先 `xx=s2.x;`。gap：MATLAB 的 idata.f3d 稠密输出、extdata.varargin 透传。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 2,
+              "im": 0
+            },
+            {
+              "re": 0.1353352838363012,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "odextend-normal-2",
+    "category": "funfun",
+    "name": "odextend",
+    "kind": "normal",
+    "code": "s=ode45(@(t,v)-v,[0 1],1,odeset('RelTol',1e-8,'AbsTol',1e-10)); s2=odextend(s,[],2); yy=s2.y; y=[yy(end) 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：按 `sol.solver` 复用求解器继续积分；`[]` odefun 复用 `sol.extdata.odefun`；`y0` 覆盖末点状态；tfinal 已在区间内返回原解（R2026a 警告行为）。**依赖单输出解结构**：本批为 ode45/ode23/ode113/ode15s/ode23s/ode23t/ode23tb/ode78/ode89 补了 `sol = odeXX(...)`（solver/extdata/x/y/stats/idata.yp）。**K32 限制**：`s2.x(end)` 这类「字段+end」复合读取会报 `getfield: invalid index element`，用例先 `xx=s2.x;`。gap：MATLAB 的 idata.f3d 稠密输出、extdata.varargin 透传。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 0.1353352838363012,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "odextend-normal-3",
+    "category": "funfun",
+    "name": "odextend",
+    "kind": "normal",
+    "code": "s=ode45(@(t,v)-v,[0 1],1,odeset('RelTol',1e-8,'AbsTol',1e-10)); s2=odextend(s,[],2,5); yy=s2.y; y=[yy(end) 0];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：按 `sol.solver` 复用求解器继续积分；`[]` odefun 复用 `sol.extdata.odefun`；`y0` 覆盖末点状态；tfinal 已在区间内返回原解（R2026a 警告行为）。**依赖单输出解结构**：本批为 ode45/ode23/ode113/ode15s/ode23s/ode23t/ode23tb/ode78/ode89 补了 `sol = odeXX(...)`（solver/extdata/x/y/stats/idata.yp）。**K32 限制**：`s2.x(end)` 这类「字段+end」复合读取会报 `getfield: invalid index element`，用例先 `xx=s2.x;`。gap：MATLAB 的 idata.f3d 稠密输出、extdata.varargin 透传。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 1.839397209810725,
+              "im": 0
+            },
+            {
+              "re": 0,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "odextend-boundary-4",
+    "category": "funfun",
+    "name": "odextend",
+    "kind": "boundary",
+    "code": "s=ode45(@(t,v)-v,[0 1],1,odeset('RelTol',1e-8,'AbsTol',1e-10)); s2=odextend(s,@(t,v)-v,0.5); xx=s2.x; yy=s2.y; y=[xx(end) yy(end)];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：按 `sol.solver` 复用求解器继续积分；`[]` odefun 复用 `sol.extdata.odefun`；`y0` 覆盖末点状态；tfinal 已在区间内返回原解（R2026a 警告行为）。**依赖单输出解结构**：本批为 ode45/ode23/ode113/ode15s/ode23s/ode23t/ode23tb/ode78/ode89 补了 `sol = odeXX(...)`（solver/extdata/x/y/stats/idata.yp）。**K32 限制**：`s2.x(end)` 这类「字段+end」复合读取会报 `getfield: invalid index element`，用例先 `xx=s2.x;`。gap：MATLAB 的 idata.f3d 稠密输出、extdata.varargin 透传。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 1,
+              "im": 0
+            },
+            {
+              "re": 0.3678794419739405,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "odextend-boundary-5",
+    "category": "funfun",
+    "name": "odextend",
+    "kind": "boundary",
+    "code": "s=ode78(@(t,v)-v,[0 1],1,odeset('RelTol',1e-8,'AbsTol',1e-10)); s2=odextend(s,@(t,v)-v,2); xx=s2.x; yy=s2.y; y=[xx(end) yy(end)];",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：按 `sol.solver` 复用求解器继续积分；`[]` odefun 复用 `sol.extdata.odefun`；`y0` 覆盖末点状态；tfinal 已在区间内返回原解（R2026a 警告行为）。**依赖单输出解结构**：本批为 ode45/ode23/ode113/ode15s/ode23s/ode23t/ode23tb/ode78/ode89 补了 `sol = odeXX(...)`（solver/extdata/x/y/stats/idata.yp）。**K32 限制**：`s2.x(end)` 这类「字段+end」复合读取会报 `getfield: invalid index element`，用例先 `xx=s2.x;`。gap：MATLAB 的 idata.f3d 稠密输出、extdata.varargin 透传。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": true,
+      "vars": {
+        "y": {
+          "dims": [
+            1,
+            2
+          ],
+          "values": [
+            {
+              "re": 2,
+              "im": 0
+            },
+            {
+              "re": 0.13533528312348098,
+              "im": 0
+            }
+          ]
+        }
+      }
+    },
+    "verdict": "SKIP",
+    "detail": "未与 MATLAB 对比（无对应函数/工具箱）",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "odextend-abnormal-6",
+    "category": "funfun",
+    "name": "odextend",
+    "kind": "abnormal",
+    "code": "y=odextend();",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：按 `sol.solver` 复用求解器继续积分；`[]` odefun 复用 `sol.extdata.odefun`；`y0` 覆盖末点状态；tfinal 已在区间内返回原解（R2026a 警告行为）。**依赖单输出解结构**：本批为 ode45/ode23/ode113/ode15s/ode23s/ode23t/ode23tb/ode78/ode89 补了 `sol = odeXX(...)`（solver/extdata/x/y/stats/idata.yp）。**K32 限制**：`s2.x(end)` 这类「字段+end」复合读取会报 `getfield: invalid index element`，用例先 `xx=s2.x;`。gap：MATLAB 的 idata.f3d 稠密输出、extdata.varargin 透传。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "expected at least 3 args, got 0"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：expected at least 3 args, got 0",
+    "absErr": null,
+    "relErr": null
+  },
+  {
+    "id": "odextend-abnormal-7",
+    "category": "funfun",
+    "name": "odextend",
+    "kind": "abnormal",
+    "code": "s=ode45(@(t,v)-v,[0 1],1); y=odextend(s,@(t,v)-v,-1);",
+    "setup": "",
+    "compare": [
+      "y"
+    ],
+    "matlab": true,
+    "tol": 0.000001,
+    "note": "**内核 builtin（新增，批 46）**：按 `sol.solver` 复用求解器继续积分；`[]` odefun 复用 `sol.extdata.odefun`；`y0` 覆盖末点状态；tfinal 已在区间内返回原解（R2026a 警告行为）。**依赖单输出解结构**：本批为 ode45/ode23/ode113/ode15s/ode23s/ode23t/ode23tb/ode78/ode89 补了 `sol = odeXX(...)`（solver/extdata/x/y/stats/idata.yp）。**K32 限制**：`s2.x(end)` 这类「字段+end」复合读取会报 `getfield: invalid index element`，用例先 `xx=s2.x;`。gap：MATLAB 的 idata.f3d 稠密输出、extdata.varargin 透传。",
+    "skipReason": "",
+    "knownCase": null,
+    "tl": {
+      "ok": false,
+      "error": "odextend: solution cannot be extended to the requested final time: solution on [0, 1] cannot be extended to -1"
+    },
+    "verdict": "PASS",
+    "detail": "TensorLab 按预期报错：odextend: solution cannot be extended to the requested final time: solution on [0, 1] cannot be extended to -1",
+    "absErr": null,
+    "relErr": null
+  }
+]

@@ -7,6 +7,12 @@ function sys2 = minreal(sys, tol)
         sys
         tol double = 1e-4
     end
+    % R2026a: Control:transformation:minreal3 — TOL must be a real value.
+    % A negative TOL used to be silently ignored (cancellation threshold
+    % |z-p| < tol*(1+|p|) can never hold), i.e. MINREAL silently became a no-op.
+    if numel(tol) ~= 1 || ~(tol >= 0)
+        error('minreal:tol', 'tol must be a real nonnegative scalar');
+    end
     num = sys.Numerator;
     den = sys.Denominator;
     z = roots(num);

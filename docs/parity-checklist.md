@@ -1,6 +1,9 @@
 # MATLAB R2026a 兼容性对标清单
 
-> 目标：**功能对齐 MATLAB 最新版（R2026a）**。本文是对标状态的**唯一清单**，随功能推进更新。
+> 目标：**功能对齐 MATLAB 最新版（R2026a）**。
+> **事实源**：逐函数的对标状态以 [`parity-base-matlab.md`](parity-base-matlab.md) 为**唯一事实源**（该文件更长、更细，含逐函数判定与证据列）。
+> **本文的定位**：按能力域组织的**分类索引/汇总视图**，用于快速浏览"哪一类差多少"，不承担逐函数裁决职责；与 `parity-base-matlab.md` 冲突时以该文件为准，并回改本文。随功能推进更新。
+> 注意：`parity-base-matlab.md` 当前未被 git 跟踪（在研），引用时请注明"在研事实源"。
 > 图例：✅ 已验证可用 · 🟡 部分/未验证 · ⬜ 未实现 · ➖ 明确不做
 
 ## 一、语言核心
@@ -40,8 +43,12 @@
 | `\` `mrdivide` 与最小二乘 | ✅ | `Am \ bm` 超定最小二乘已验证 |
 | `magic` / `eye` / `ones` / `zeros` / `linspace` / `logspace` | ✅ | |
 | `svd` / `lu` / `qr` / `chol` / `pinv` / `null` / `orth` | 🟡 | 内核对标表中存在，未逐项验证 |
+| `gmres` / `pcg` | 🟡 | `toolbox/numerics_*/`（v0.4，稠密矩阵）：重启 GMRES / 共轭梯度，数值与 `flag`/`relres`/`iter` 已与 R2026a 逐例对比；**无预条件子**（MATLAB 第 6/5 形参在本项目是 `x0` 热启动），白盒见 [toolboxes/numerics.md](toolboxes/numerics.md) |
+| `btri` | ✅ | `toolbox/numerics_btri/btri.m`（**TensorLab 专属**，MATLAB 无对应：块三对角 Thomas 直解；`+sicpvt` 传质/热后端） |
 | `expm` / `logm` / `sqrtm` | ⬜ | |
-| 稀疏矩阵 | 🟡 | 类型存在（`SparseTensor`），脚本层未验证 |
+| 稀疏矩阵 | 🟡 | 类型存在（`SparseTensor`），脚本层未验证；稀疏 `mldivide` 特化与稀疏迭代求解属 [plan.md](../plan.md) 2.2（K12 阻塞） |
+
+> 迭代/块三对角求解器（`gmres`/`pcg`/`btri`）的逐函数状态与验收见 [toolboxes/numerics.md](toolboxes/numerics.md)。
 
 ## 三、信号处理
 
@@ -83,7 +90,8 @@
 | `lsqnonlin` / `lsqcurvefit` / `linprog` / `coneprog` | 🟡（内核存在） |
 | `fminsearch` / `lsqnonneg` / `fmincon` / `lsqlin` / `intlinprog` | ✅ `toolbox/optim_*`（v0.2） |
 | `quadprog` | ⬜（K13 阻塞；最小复现 `repro/k13-quadprog-pollution/`，canary `kernel_canaries`） |
-| `ga` / `simulannealbnd` / `particleswarm` / `patternsearch` / `optimget` | ✅ `toolbox/optim_batch/` + `optim_extra/`（v0.2） |
+| `ga` / `simulannealbnd` / `particleswarm` / `patternsearch` | ✅ `toolbox/optim_batch/`（v0.2）。2026-12-06 复核：9 个历史 FAIL 全部消解（8 PASS / 1 KNOWN），a7 的 `lb>ub` 静默接受已修为报错；`nvars=1` 标量情形受内核缺陷 **K2** 影响（`ga-b4` / `simulannealbnd-b4` → KNOWN，L7 不绕过）。**口径限定**：这 4 个函数用例均 `"matlab": false`（随机算法，**无 MATLAB 参考值**），故 PASS 指"按 MATLAB 语义跑通、无异常告警"，**不代表与 MATLAB 数值一致**。另已按批准为 4 个函数各加 1 条 `lb==ub` 反向守护用例（用例总数 3208 → 3212）→ [裁定报告](review/2026-12-06-MATLAB对拍9FAIL裁定-toolbox-lead.md) |
+| `optimget` | ✅ `toolbox/optim_extra/`（v0.2） |
 | `optimoptions` / `optimset` | 🟡（内核存在） |
 
 > 逐函数状态见 [toolboxes/optimization.md](toolboxes/optimization.md)。

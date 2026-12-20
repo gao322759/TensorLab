@@ -1,0 +1,9 @@
+TL_L05 begin
+L1 numel_m=0 isempty_m=1 class_m=char numel_id=0 isempty_id=1 class_id=char
+Warning: suppressed msg
+identifier: x:probe
+L2 numel_m=14 isempty_m=0 class_m=char numel_id=7 class_id=char
+L3 numel_o=0 isempty_o=1 class_o=char
+L4 y1=0 y2=1
+L5 y1=0 y2=0
+TL_L05 done

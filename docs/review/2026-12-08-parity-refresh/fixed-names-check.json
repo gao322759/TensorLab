@@ -1,0 +1,246 @@
+[
+  {
+    "name": "printf",
+    "doc_rows": [],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "fprintf",
+    "doc_rows": [
+      {
+        "ln": 1552,
+        "cat": "io",
+        "status": "内核命令"
+      }
+    ],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "sprintf",
+    "doc_rows": [
+      {
+        "ln": 2192,
+        "cat": "strfun",
+        "status": "内核命令"
+      }
+    ],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "roots",
+    "doc_rows": [
+      {
+        "ln": 1992,
+        "cat": "polyfun",
+        "status": "内核命令"
+      }
+    ],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "optimget",
+    "doc_rows": [
+      {
+        "ln": 1929,
+        "cat": "optimfun",
+        "status": "toolbox-m"
+      }
+    ],
+    "probed": {
+      "batch": "S002",
+      "verdict": "CAUGHT",
+      "msg": "Not enough input arguments."
+    },
+    "probed_side": "spot(已覆盖列抽检)"
+  },
+  {
+    "name": "optimset",
+    "doc_rows": [
+      {
+        "ln": 1933,
+        "cat": "optimfun",
+        "status": "内核命令"
+      }
+    ],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "d2c",
+    "doc_rows": [],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "kaiserord",
+    "doc_rows": [],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "convn",
+    "doc_rows": [
+      {
+        "ln": 399,
+        "cat": "datafun",
+        "status": "toolbox-m"
+      }
+    ],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "kalman",
+    "doc_rows": [],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "ss2zp",
+    "doc_rows": [],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "tf2zp",
+    "doc_rows": [],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "imnoise",
+    "doc_rows": [],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "particleswarm",
+    "doc_rows": [],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "ga",
+    "doc_rows": [],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "patternsearch",
+    "doc_rows": [],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "simulannealbnd",
+    "doc_rows": [],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "stft",
+    "doc_rows": [],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "istft",
+    "doc_rows": [],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "pspectrum",
+    "doc_rows": [],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "allmargin",
+    "doc_rows": [],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "maxNumCompThreads",
+    "doc_rows": [
+      {
+        "ln": 819,
+        "cat": "elmat",
+        "status": "toolbox-m"
+      }
+    ],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "btri",
+    "doc_rows": [],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  },
+  {
+    "name": "Inf",
+    "doc_rows": [
+      {
+        "ln": 797,
+        "cat": "elmat",
+        "status": "内核命令"
+      }
+    ],
+    "probed": {
+      "batch": "S001",
+      "verdict": "CAUGHT",
+      "msg": "Undefined function: Inf"
+    },
+    "probed_side": "spot(已覆盖列抽检)"
+  },
+  {
+    "name": "license",
+    "doc_rows": [
+      {
+        "ln": 390,
+        "cat": "connector2",
+        "status": "未实现"
+      }
+    ],
+    "probed": {
+      "batch": "U003",
+      "verdict": "CAUGHT",
+      "msg": "Could not parse function source 'F:\\软件开发\\TensorLab\\license': Syntax error at position 157: Unexpected adjacency: interpret as function call? Use parentheses (e.g., foo(b(1))). (found: 'documentation')"
+    },
+    "probed_side": "unimpl(未实现列重探)"
+  },
+  {
+    "name": "addPath",
+    "doc_rows": [
+      {
+        "ln": 932,
+        "cat": "general",
+        "status": "未实现"
+      }
+    ],
+    "probed": {
+      "batch": "U007",
+      "verdict": "CAUGHT",
+      "msg": "Undefined function: addPath"
+    },
+    "probed_side": "unimpl(未实现列重探)"
+  },
+  {
+    "name": "addpath",
+    "doc_rows": [
+      {
+        "ln": 931,
+        "cat": "general",
+        "status": "内核命令"
+      }
+    ],
+    "probed": null,
+    "probed_side": "未纳入本轮探针"
+  }
+]

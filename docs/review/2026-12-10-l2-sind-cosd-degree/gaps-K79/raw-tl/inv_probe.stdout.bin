@@ -1,0 +1,13 @@
+P1 asind  t=10000000000000000 re=90 im=-2150.568932800229 isreal=0
+P1 acscd  t=10000000000000000 re=0 im=0 isreal=1
+P1 asecd  t=10000000000000000 re=90 im=0 isreal=1
+P2 asind  t=-10000000000000000 re=NaN im=NaN isreal=0
+P2 acscd  t=-10000000000000000 re=0 im=0 isreal=1
+P2 asecd  t=-10000000000000000 re=90 im=0 isreal=1
+P3 asind  t=9.9999999999999998e-17 re=0 im=0 isreal=1
+P3 acscd  t=9.9999999999999998e-17 re=90 im=-2150.568932800229 isreal=0
+P3 asecd  t=9.9999999999999998e-17 re=0 im=2150.568932800229 isreal=0
+P4 asind  t=-9.9999999999999998e-17 re=0 im=0 isreal=1
+P4 acscd  t=-9.9999999999999998e-17 re=NaN im=NaN isreal=0
+P4 asecd  t=-9.9999999999999998e-17 re=NaN im=NaN isreal=0
+VER=0.6.2

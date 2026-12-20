@@ -1,0 +1,118 @@
+﻿cargo.exe : warning: use of deprecated method `std::sync::atomic::Atomic::<usize>::fetch_update`: renamed to `try_updat
+e` for consistency
+所在位置 行:14 字符: 1
++ & cargo test -p tl-commands --test adversarial anti_cheat_two_inputs_ ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: use of...for consistency:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   --> third_party\runmat\runmat-gc\src\allocator.rs:186:18
+    |
+186 |                 .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+    |                  ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+186 -                 .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+186 +                 .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+    |
+
+warning: `runmat-gc` (lib) generated 1 warning (run `cargo fix --lib -p runmat-gc` to apply 1 suggestion)
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consist
+ency
+    --> third_party\runmat\runmat-accelerate\src\simple_provider.rs:1925:14
+     |
+1925 |             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+     |              ^^^^^^^^^^^^
+     |
+     = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+     |
+1925 -             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+1925 +             .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+     |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consist
+ency
+    --> third_party\runmat\runmat-accelerate\src\simple_provider.rs:1951:14
+     |
+1951 |             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+     |              ^^^^^^^^^^^^
+     |
+help: replace the use of the deprecated method
+     |
+1951 -             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+1951 +             .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+     |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consist
+ency
+    --> third_party\runmat\runmat-accelerate\src\simple_provider.rs:1974:14
+     |
+1974 |             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+     |              ^^^^^^^^^^^^
+     |
+help: replace the use of the deprecated method
+     |
+1974 -             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+1974 +             .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+     |
+
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consist
+ency
+    --> third_party\runmat\runmat-accelerate\src\simple_provider.rs:2056:14
+     |
+2056 |             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+     |              ^^^^^^^^^^^^
+     |
+help: replace the use of the deprecated method
+     |
+2056 -             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+2056 +             .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+     |
+
+warning: use of deprecated associated function `sha2::digest::generic_array::GenericArray::<T, N>::from_slice`: please 
+upgrade to generic-array 1.x
+   --> third_party\runmat\runmat-execution-artifact\src\encryption\run_key.rs:179:24
+    |
+179 |                 Nonce::from_slice(&nonce),
+    |                        ^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: use of deprecated associated function `sha2::digest::generic_array::GenericArray::<T, N>::from_slice`: please 
+upgrade to generic-array 1.x
+   --> third_party\runmat\runmat-execution-artifact\src\encryption\run_key.rs:214:24
+    |
+214 |                 Nonce::from_slice(&nonce),
+    |                        ^^^^^^^^^^
+
+warning: `runmat-accelerate` (lib) generated 4 warnings (run `cargo fix --lib -p runmat-accelerate` to apply 4 suggesti
+ons)
+warning: `runmat-execution-artifact` (lib) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.11s
+     Running tests\adversarial.rs (target\debug\deps\adversarial-a7ac79e749dc3174.exe)
+
+running 1 test
+test anti_cheat_two_inputs_change_outputs ... FAILED
+
+failures:
+
+---- anti_cheat_two_inputs_change_outputs stdout ----
+
+thread 'anti_cheat_two_inputs_change_outputs' (10536) panicked at crates\tl-commands\tests\adversarial.rs:866:5:
+freqs must depend on the system
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    anti_cheat_two_inputs_change_outputs
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 26.78s
+
+error: test failed, to rerun pass `-p tl-commands --test adversarial`
+
+EXIT=101
+ELAPSED_SEC=32.9
+ENDED=2026-12-09 04:25:18.129

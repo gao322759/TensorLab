@@ -1,0 +1,11 @@
+k01|scalar-complex-assign-true|0
+k02|array-complex-assign-mixed|[0 2]
+k03|array-complex-imag|[0 2]
+k04|guarded-empty-skip|3
+k05|mask-on-array|[0 0]
+k06|guarded-array-assign|[NaN 5]
+k07|cosh-inf|Inf
+k08|ov-scalar|1
+k09|guarded-scalar-assign|0
+DONE
+[VM 306.0 ms]

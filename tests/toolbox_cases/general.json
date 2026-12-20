@@ -1,0 +1,65 @@
+{
+  "category": "general",
+  "functions": [
+    {
+      "name": "isMATLABReleaseOlderThan",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=isMATLABReleaseOlderThan('R2020a'); y=[double(a) 0];",
+        "a=isMATLABReleaseOlderThan('R2030a'); y=[double(a) 0];",
+        "a=isMATLABReleaseOlderThan('R2025b'); y=[double(a) 0];"
+      ],
+      "boundary": [
+        "a=isMATLABReleaseOlderThan('R2026a'); y=[double(a) 0];",
+        "a=isMATLABReleaseOlderThan('R2026b'); y=[double(a) 0];"
+      ],
+      "abnormal": [
+        "y=isMATLABReleaseOlderThan();",
+        "y=isMATLABReleaseOlderThan('bad');"
+      ],
+      "note": "模拟版本 R2026a；当前版本更旧（小于 rel）返回 true。"
+    },
+    {
+      "name": "isstudent",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=isstudent(); y=[double(a) 0];",
+        "a=isstudent(); y=[double(a) double(a)];",
+        "a=isstudent(); y=[double(a) 0];"
+      ],
+      "boundary": [
+        "a=isstudent(); y=[double(a) double(a)];",
+        "a=isstudent(); y=[double(a) 0];"
+      ],
+      "abnormal": [
+        "y=isstudent(1);",
+        "y=isstudent('x');"
+      ],
+      "note": "无许可证概念，恒 false（已记 gap）。"
+    },
+    {
+      "name": "mexext",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=double(mexext());",
+        "y=[numel(mexext()) numel(mexext())];",
+        "y=double(mexext());"
+      ],
+      "boundary": [
+        "y=double(mexext());",
+        "y=[numel(mexext()) 0];"
+      ],
+      "abnormal": [
+        "y=mexext(1);",
+        "y=mexext('bad');"
+      ],
+      "note": "Windows 下返回 'mexw64'；仅无参形式，'all' 表为 gap。"
+    }
+  ]
+}

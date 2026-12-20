@@ -1,0 +1,98 @@
+﻿[
+    {
+        "id":  "anova1-boundary-4",
+        "rc":  0,
+        "endMarker":  true,
+        "firstErr":  null
+    },
+    {
+        "id":  "convn-abnormal-6",
+        "rc":  0,
+        "endMarker":  true,
+        "firstErr":  null
+    },
+    {
+        "id":  "dct-abnormal-7",
+        "rc":  0,
+        "endMarker":  true,
+        "firstErr":  null
+    },
+    {
+        "id":  "findpeaks-abnormal-6",
+        "rc":  0,
+        "endMarker":  true,
+        "firstErr":  null
+    },
+    {
+        "id":  "findpeaks-boundary-5",
+        "rc":  0,
+        "endMarker":  true,
+        "firstErr":  null
+    },
+    {
+        "id":  "idct-abnormal-7",
+        "rc":  0,
+        "endMarker":  true,
+        "firstErr":  null
+    },
+    {
+        "id":  "imcrop-abnormal-7",
+        "rc":  0,
+        "endMarker":  true,
+        "firstErr":  null
+    },
+    {
+        "id":  "kaiser-abnormal-7",
+        "rc":  0,
+        "endMarker":  true,
+        "firstErr":  null
+    },
+    {
+        "id":  "kalman-boundary-4",
+        "rc":  0,
+        "endMarker":  true,
+        "firstErr":  null
+    },
+    {
+        "id":  "kalman-boundary-5",
+        "rc":  0,
+        "endMarker":  true,
+        "firstErr":  null
+    },
+    {
+        "id":  "kalman-normal-1",
+        "rc":  0,
+        "endMarker":  true,
+        "firstErr":  null
+    },
+    {
+        "id":  "kalman-normal-2",
+        "rc":  0,
+        "endMarker":  true,
+        "firstErr":  null
+    },
+    {
+        "id":  "kruskalwallis-boundary-4",
+        "rc":  0,
+        "endMarker":  true,
+        "firstErr":  null
+    },
+    {
+        "id":  "mle-abnormal-7",
+        "rc":  0,
+        "endMarker":  true,
+        "firstErr":  null
+    },
+    {
+        "id":  "rectwin-abnormal-7",
+        "rc":  0,
+        "endMarker":  true,
+        "firstErr":  null
+    },
+    {
+        "id":  "zscore-abnormal-6",
+        "rc":  0,
+        "endMarker":  true,
+        "firstErr":  null
+    }
+]

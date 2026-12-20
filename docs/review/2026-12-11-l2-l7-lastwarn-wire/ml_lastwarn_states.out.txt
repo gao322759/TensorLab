@@ -1,0 +1,5 @@
+BEGIN ml_lastwarn_states
+MLVER|26.1.0.3203278 (R2026a)
+OUT|S1|msg_len=3|msg=[g:1]|id_len=0|id=[]
+OUT|S2|msg_len=3|msg=[g:1]|id_len=0|id=[]
+OUT|S3|ERR|id=MATLAB:warning:OnceAndAlwaysObsolete|msg=[WARNING 不接受 'once' 和 'always'。]

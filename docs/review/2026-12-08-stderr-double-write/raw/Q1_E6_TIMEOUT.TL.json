@@ -1,0 +1,47 @@
+{
+  "probe_id": "Q1_E6_TIMEOUT",
+  "side": "TL",
+  "label": "index-overrun-2A1078CE-timeout",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-index-overrun-2a1078ce-20261208-195823.exe",
+  "cmd_argv": [
+    "run",
+    "q1_e6_timeout_loop.m",
+    "--timeout-ms",
+    "200"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\probes",
+  "exit_code": 124,
+  "signal": null,
+  "elapsed_ms": 3424,
+  "stdout": {
+    "bytes": 0,
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+    "lf": 0,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "",
+    "visibleLatin1": "",
+    "utf8Valid": true,
+    "visibleUtf8": "",
+    "first16Hex": "",
+    "last16Hex": ""
+  },
+  "stderr": {
+    "bytes": 98,
+    "sha256": "C315DD7FE5106B9E46DA86DD76FC8A3B9FA54C2B9DD16467CA053E679A1EADAD",
+    "lf": 3,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "4572726F7220286C696E652033293A20457865637574696F6E2063616E63656C6C656420627920757365720A5B564D203139392E30206D735D0A4572726F723A20657865637574696F6E2074696D6564206F757420616674657220323030206D730A",
+    "visibleLatin1": "Error (line 3): Execution cancelled by user\\n[VM 199.0 ms]\\nError: execution timed out after 200 ms\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "Error (line 3): Execution cancelled by user\\n[VM 199.0 ms]\\nError: execution timed out after 200 ms\\n",
+    "first16Hex": "4572726F7220286C696E652033293A20",
+    "last16Hex": "757420616674657220323030206D730A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\Q1_E6_TIMEOUT.TL.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-stderr-double-write\\raw\\Q1_E6_TIMEOUT.TL.err.bin"
+  },
+  "judgement": null
+}

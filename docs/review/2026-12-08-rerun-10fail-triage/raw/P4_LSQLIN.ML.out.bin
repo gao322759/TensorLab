@@ -1,0 +1,11 @@
+[警告: 秩亏，秩 = 1，tol =  3.263376e-15。] 
+[> 位置：decomposition/warnIfIllConditioned (第 712 行)
+位置: \ (第 396 行)
+位置: lsqlin (第 259 行)
+位置: p4_lsqlin_rankdef (第 4 行)
+位置: run (第 100 行)] 
+LSQ x=3.5000000000000013,0 resnorm=17.5 ef=1
+LSQ alt1 x=1.75,1.75 resnorm=17.5
+LSQ alt2 x=3.5,0 resnorm=17.5
+LSQ col_equal=1 colmaxabs_diff=0
+LSQ rank_manual=1 sum_x=3.5000000000000013

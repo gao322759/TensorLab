@@ -1,0 +1,144 @@
+# 三侧对比（tol=1e-9；判据 = 逐元素 hypot(dre,dim) <= tol 或 相对 <= tol，与 toolbox_compare 同语义）
+# 列：case | ML真值 | 当前TL vs 真值 | 各变异体 vs 真值（RED=跑红 / ok=跑绿）
+
+## 1. 当前 TL 实现 vs R2026a 真值（42 条）
+PASS = 42 / FAIL = 0
+```
+cot|n1	PASS	
+cot|n2	PASS	
+cot|n3	PASS	
+cot|b1	PASS	
+cot|b2	PASS	
+cot|a1	PASS	同为报错(id 同)
+cot|a2	PASS	同为报错(id 同)
+csc|n1	PASS	
+csc|n2	PASS	
+csc|n3	PASS	
+csc|b1	PASS	
+csc|b2	PASS	
+csc|a1	PASS	同为报错(id 同)
+csc|a2	PASS	同为报错(id 同)
+csch|n1	PASS	
+csch|n2	PASS	
+csch|n3	PASS	
+csch|b1	PASS	
+csch|b2	PASS	
+csch|a1	PASS	同为报错(id 同)
+csch|a2	PASS	同为报错(id 同)
+nthroot|n1	PASS	
+nthroot|n2	PASS	
+nthroot|n3	PASS	
+nthroot|b1	PASS	
+nthroot|b2	PASS	
+nthroot|a1	PASS	同为报错(id 同)
+nthroot|a2	PASS	同为报错(id 异: MATLAB:minrhs vs RunMat:NotEnoughInputs)
+sec|n1	PASS	
+sec|n2	PASS	
+sec|n3	PASS	
+sec|b1	PASS	
+sec|b2	PASS	
+sec|a1	PASS	同为报错(id 同)
+sec|a2	PASS	同为报错(id 同)
+cplxpair|n1	PASS	
+cplxpair|n2	PASS	
+cplxpair|n3	PASS	
+cplxpair|b1	PASS	
+cplxpair|b2	PASS	
+cplxpair|a1	PASS	同为报错(id 同)
+cplxpair|a2	PASS	同为报错(id 异: MATLAB:eps:invalidClassName vs MATLAB:cplxpair:mustBeFloat)
+```
+
+## 2. 变异体 vs R2026a 真值（判「用例是否抓得住该缺陷」）
+### cot_m1  (cot)
+- 本函数跑红: cot|n1(elem2 rel=1.000e-7 got=-1.5726735636650302,0) | cot|n2(elem2 rel=1.000e-7 got=0.5773503269246529,0) | cot|n3(elem1 rel=1.031e-7 got=0.21762158361655884,-0.8680142296973393) | cot|b1(elem2 rel=1.000e-7 got=1.0000001,0) | cot|b2(elem2 rel=1.000e-7 got=0.6420926942664231,0)
+- 本函数跑绿: cot|a1 cot|a2
+### cot_m2  (cot)
+- 本函数跑红: cot|a1(应报错却返回值) | cot|a2(应报错却返回值)
+- 本函数跑绿: cot|n1 cot|n2 cot|n3 cot|b1 cot|b2
+### cplxpair_m1  (cplxpair)
+- 本函数跑红: cplxpair|n1(elem1 rel=1.414e-7 got=1.0000001,-1.0000001) | cplxpair|n2(elem1 rel=1.414e-7 got=1.0000001,-1.0000001) | cplxpair|n3(elem1 rel=1.414e-7 got=1.0000001,-1.0000001) | cplxpair|b1(elem1 rel=1.414e-7 got=1.0000001,-1.0000001) | cplxpair|b2(elem1 rel=1.414e-7 got=1.0000001,-1.0000001)
+- 本函数跑绿: cplxpair|a1 cplxpair|a2
+### cplxpair_m2  (cplxpair)
+- 本函数跑红: cplxpair|a2(应报错却返回值)
+- 本函数跑绿: cplxpair|n1 cplxpair|n2 cplxpair|n3 cplxpair|b1 cplxpair|b2 cplxpair|a1
+### cplxpair_m3  (cplxpair)
+- 本函数跑红: cplxpair|a1(应报错却返回值)
+- 本函数跑绿: cplxpair|n1 cplxpair|n2 cplxpair|n3 cplxpair|b1 cplxpair|b2 cplxpair|a2
+### cplxpair_m4  (cplxpair)
+- 本函数跑红: cplxpair|n1(elem1 rel=2.000e+0 got=1,1) | cplxpair|n2(elem1 rel=2.000e+0 got=1,1) | cplxpair|n3(elem1 rel=2.000e+0 got=1,1) | cplxpair|b1(elem1 rel=2.000e+0 got=1,1) | cplxpair|b2(elem1 rel=2.000e+0 got=1,1)
+- 本函数跑绿: cplxpair|a1 cplxpair|a2
+### csc_m1  (csc)
+- 本函数跑红: csc|n1(elem2 rel=1.000e-7 got=1.188395224617632,0) | csc|n2(elem2 rel=1.000e-7 got=1.0000001,0) | csc|n3(elem1 rel=1.113e-7 got=0.62151807932223,-0.3039310320215266) | csc|b1(elem2 rel=1.000e-7 got=100000009.38310024,0) | csc|b2(elem2 rel=1.000e-7 got=1.188395224617632,0)
+- 本函数跑绿: csc|a1 csc|a2
+### csc_m2  (csc)
+- 本函数跑红: csc|a1(应报错却返回值) | csc|a2(应报错却返回值)
+- 本函数跑绿: csc|n1 csc|n2 csc|n3 csc|b1 csc|b2
+### csch_m1  (csch)
+- 本函数跑红: csch|n1(elem3 rel=1.000e-7 got=0.2757205923438397,0) | csch|n2(elem1 rel=1.000e-7 got=0.8509182133311344,0) | csch|n3(elem1 rel=1.113e-7 got=0.3039310320215266,-0.62151807932223) | csch|b1(elem1 rel=1.000e-7 got=100000010,0)
+- 本函数跑绿: csch|b2 csch|a1 csch|a2
+### csch_m2  (csch)
+- 本函数跑红: csch|a1(应报错却返回值) | csch|a2(应报错却返回值)
+- 本函数跑绿: csch|n1 csch|n2 csch|n3 csch|b1 csch|b2
+### csch_m3  (csch)
+- 本函数跑红: csch|b2(elem1 rel=1.000e+0 got=0,0)
+- 本函数跑绿: csch|n1 csch|n2 csch|n3 csch|b1 csch|a1 csch|a2
+### nthroot_m1  (nthroot)
+- 本函数跑红: nthroot|n1(elem1 rel=1.000e-7 got=2.0000002,0) | nthroot|n2(elem1 rel=1.000e-7 got=2.0000002,0) | nthroot|n3(elem1 rel=1.000e-7 got=2.0000002,0) | nthroot|b1(elem1 rel=1.000e-7 got=1.2599211758869782,0) | nthroot|b2(elem2 rel=1.000e-7 got=9.000000900000002,0)
+- 本函数跑绿: nthroot|a1 nthroot|a2
+### nthroot_m2  (nthroot)
+- 本函数跑红: nthroot|a1(应报错却返回值)
+- 本函数跑绿: nthroot|n1 nthroot|n2 nthroot|n3 nthroot|b1 nthroot|b2 nthroot|a2
+### nthroot_m3  (nthroot)
+- 本函数跑红: nthroot|a2(应报错却返回值)
+- 本函数跑绿: nthroot|n1 nthroot|n2 nthroot|n3 nthroot|b1 nthroot|b2 nthroot|a1
+### sec_m1  (sec)
+- 本函数跑红: sec|n1(elem3 rel=1.000e-7 got=-2.4029982020221774,0) | sec|n2(elem2 rel=1.000e-7 got=1.1547006538493054,0) | sec|n3(elem1 rel=1.308e-7 got=0.4983370803888899,0.5910839008294292) | sec|b1(elem1 rel=1.000e-7 got=1.0000001,0) | sec|b2(elem2 rel=1.000e-7 got=1.8508159027624973,0)
+- 本函数跑绿: sec|a1 sec|a2
+### sec_m2  (sec)
+- 本函数跑红: sec|a1(应报错却返回值) | sec|a2(应报错却返回值)
+- 本函数跑绿: sec|n1 sec|n2 sec|n3 sec|b1 sec|b2
+
+## 3. 汇总矩阵（行=用例，列=变异体；1=跑红 0=跑绿）
+case	cot_m1	cot_m2	cplxpair_m1	cplxpair_m2	cplxpair_m3	cplxpair_m4	csc_m1	csc_m2	csch_m1	csch_m2	csch_m3	nthroot_m1	nthroot_m2	nthroot_m3	sec_m1	sec_m2
+cot|n1	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+cot|n2	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+cot|n3	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+cot|b1	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+cot|b2	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+cot|a1	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+cot|a2	0	1	0	0	0	0	0	0	0	0	0	0	0	0	0	0
+csc|n1	0	0	0	0	0	0	1	0	0	0	0	0	0	0	0	0
+csc|n2	0	0	0	0	0	0	1	0	0	0	0	0	0	0	0	0
+csc|n3	0	0	0	0	0	0	1	0	0	0	0	0	0	0	0	0
+csc|b1	0	0	0	0	0	0	1	0	0	0	0	0	0	0	0	0
+csc|b2	0	0	0	0	0	0	1	0	0	0	0	0	0	0	0	0
+csc|a1	0	0	0	0	0	0	0	1	0	0	0	0	0	0	0	0
+csc|a2	0	0	0	0	0	0	0	1	0	0	0	0	0	0	0	0
+csch|n1	0	0	0	0	0	0	0	0	1	0	0	0	0	0	0	0
+csch|n2	0	0	0	0	0	0	0	0	1	0	0	0	0	0	0	0
+csch|n3	0	0	0	0	0	0	0	0	1	0	0	0	0	0	0	0
+csch|b1	0	0	0	0	0	0	0	0	1	0	0	0	0	0	0	0
+csch|b2	0	0	0	0	0	0	0	0	0	0	1	0	0	0	0	0
+csch|a1	0	0	0	0	0	0	0	0	0	1	0	0	0	0	0	0
+csch|a2	0	0	0	0	0	0	0	0	0	1	0	0	0	0	0	0
+nthroot|n1	0	0	0	0	0	0	0	0	0	0	0	1	0	0	0	0
+nthroot|n2	0	0	0	0	0	0	0	0	0	0	0	1	0	0	0	0
+nthroot|n3	0	0	0	0	0	0	0	0	0	0	0	1	0	0	0	0
+nthroot|b1	0	0	0	0	0	0	0	0	0	0	0	1	0	0	0	0
+nthroot|b2	0	0	0	0	0	0	0	0	0	0	0	1	0	0	0	0
+nthroot|a1	0	0	0	0	0	0	0	0	0	0	0	0	1	0	0	0
+nthroot|a2	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0	0
+sec|n1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0
+sec|n2	0	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0
+sec|n3	0	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0
+sec|b1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0
+sec|b2	0	0	0	0	0	0	0	0	0	0	0	0	0	0	1	0
+sec|a1	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	1
+sec|a2	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	1
+cplxpair|n1	0	0	1	0	0	1	0	0	0	0	0	0	0	0	0	0
+cplxpair|n2	0	0	1	0	0	1	0	0	0	0	0	0	0	0	0	0
+cplxpair|n3	0	0	1	0	0	1	0	0	0	0	0	0	0	0	0	0
+cplxpair|b1	0	0	1	0	0	1	0	0	0	0	0	0	0	0	0	0
+cplxpair|b2	0	0	1	0	0	1	0	0	0	0	0	0	0	0	0	0
+cplxpair|a1	0	0	0	0	1	0	0	0	0	0	0	0	0	0	0	0
+cplxpair|a2	0	0	0	1	0	0	0	0	0	0	0	0	0	0	0	0

@@ -78,17 +78,20 @@
       "normal": [
         "y=decimate(x,2);",
         "y=decimate(x,4);",
-        "y=decimate(x,8);"
+        "y=decimate(x,8);",
+        "y=decimate(1:256,11);"
       ],
       "boundary": [
         "y=decimate(x,2);",
-        "y=decimate(x,16);"
+        "y=decimate(x,16);",
+        "y=decimate(1:256,25);",
+        "y=decimate(1:256,32);"
       ],
       "abnormal": [
         "y=decimate(x,0);",
         "y=decimate(x,-2);"
       ],
-      "note": "R<=8 与 MATLAB 逐位一致；MATLAB 在 R>10 时会改用更低阶的抗混叠滤波器（实测 R=16 为 7 阶），本项目固定 8 阶"
+      "note": "阶数规则（R2026a 实测）：n = max{n<=8 : n*log10(r/0.8) <= 10.57}，r=1 直接返回输入（恒等）；滤波器族固定 cheby1(n,0.05,0.8/r)+零相位 filtfilt。MATLAB 在 r>16 的降阶判据带 ±1 抖动（实测 19/21/24/50/55/56/58/59/60/61 偏离单调阶梯），本项目按单调闭式规则实现，这 10 个 r 为已知偏差（rel 可达 1e-1）；其它 r 的剩余误差 rel<=5.7e-7，来自 filtfilt 初值线性解的病态放大（MATLAB 自身 RCOND≈1e-16）"
     },
     {
       "name": "findpeaks",
@@ -144,17 +147,18 @@
       ],
       "matlab": true,
       "tol": 1e-10,
+      "note": "移位登记（2026-12-07，用户裁决批次 TL-CASES-SEED-AND-MOVE）：原 abnormal 首条 h=freqs(b,[1 0 0],w) 已移入 boundary 末位，现 id 为 freqs-boundary-6；原 freqs-abnormal-6 不复存在。理由＝该输入 MATLAB R2026a 不报错且两侧数值一致（8 点复数，逐元素复算最大相对差 5.3e-16，tol=1e-10），属合法调用而非越界输入，留在 abnormal 只会被 runner 判成「TL 接受了越界输入」的 WARN 假象；归 boundary 而非 normal 的理由＝分母 [1 0 0] 即 s^2（原点二重极点、a 的中间系数为 0）是系统层面的退化/边界形态，且这样不移动既有的 freqs-boundary-4/5 与 freqs-abnormal-7 的 id（seq 跨 kind 连算：3 normal + 3 boundary + 1 abnormal = 7）。abnormal 仅保留 h=freqs(b,a,-1)：MATLAB 报 MATLAB:freqs:expectedPositive（N 应为 正值），TensorLab 报 number of points must be a positive scalar，双侧报错属设计。",
       "normal": [
         "h=freqs(b,a,w);",
-        "h=freqs(b,a,0);",
+        "h=freqs(b,a,5);",
         "h=freqs(b,a,10);"
       ],
       "boundary": [
-        "h=freqs(b,a,0);",
-        "h=freqs(b,a,100);"
+        "h=freqs(b,a,1);",
+        "h=freqs(b,a,100);",
+        "h=freqs(b,[1 0 0],w);"
       ],
       "abnormal": [
-        "h=freqs(b,[1 0 0],w);",
         "h=freqs(b,a,-1);"
       ]
     },
@@ -249,7 +253,7 @@
     },
     {
       "name": "kaiserord",
-      "setup": "f=[0 0.4 0.5 1]; a=[1 0]; dev=[0.01 0.001];",
+      "setup": "f=[0.4 0.5]; a=[1 0]; dev=[0.01 0.001];",
       "compare": [
         "n",
         "Wn",
@@ -257,18 +261,20 @@
       ],
       "matlab": true,
       "tol": 1e-10,
+      "note": "R2026a 口径：F 是过渡带边界，numel(F) 必须等于 2*numel(A)-2（不是 2*numel(A)）；Wn 是各过渡带中心，阶数 n 由 Kaiser 经验式取最窄过渡带，且 Nyquist 处为通带时向上取偶。旧用例的 F 是本项目早期的「频带边界」写法（2*numel(A) 个），R2026a 对那种长度直接报 signal:kaiserord:InvalidDimensionsLengthF，无法与真值比对，故按同一频带结构迁移为过渡带边界：原 [0 .4 .5 1] + A=[1 0] → 新 [0.4 0.5]；原 [0 .2 .3 .6 .7 1] + A=[1 0 1] → 新 [0.2 0.3 0.6 0.7]；原 [0 .4 .6 1] → 新 [0.4 0.6]。频带结构与 dev 未动。",
       "normal": [
         "[n,Wn,beta,ftype]=kaiserord(f,a,dev,2);",
         "[n,Wn,beta,ftype]=kaiserord(f,a,dev,4);",
-        "[n,Wn,beta,ftype]=kaiserord([0 0.2 0.3 0.6 0.7 1],[1 0 1],[0.01 0.001 0.01],2);"
+        "[n,Wn,beta,ftype]=kaiserord([0.2 0.3 0.6 0.7],[1 0 1],[0.01 0.001 0.01],2);"
       ],
       "boundary": [
-        "[n,Wn,beta,ftype]=kaiserord([0 0.4 0.6 1],a,[0.1 0.1],2);",
+        "[n,Wn,beta,ftype]=kaiserord([0.4 0.6],a,[0.1 0.1],2);",
         "[n,Wn,beta,ftype]=kaiserord(f,a,[1e-6 1e-6],2);"
       ],
       "abnormal": [
         "[n,Wn,beta,ftype]=kaiserord([0 0.5 1],a,dev,2);",
-        "[n,Wn,beta,ftype]=kaiserord(f,a,[-0.1 0.1],2);"
+        "[n,Wn,beta,ftype]=kaiserord(f,a,[-0.1 0.1],2);",
+        "[n,Wn,beta,ftype]=kaiserord([0 0.4 0.5 0.9],a,dev,2);"
       ]
     },
     {

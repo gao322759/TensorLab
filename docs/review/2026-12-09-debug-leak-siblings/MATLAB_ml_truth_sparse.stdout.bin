@@ -1,0 +1,30 @@
+CASE=ishermitian(sparse(eye(2)))
+STATUS=NOERROR
+CLASS=[logical]
+   1
+
+---
+CASE=issymmetric(sparse(eye(2)))
+STATUS=NOERROR
+CLASS=[logical]
+   1
+
+---
+CASE=bandwidth(sparse(eye(3)))
+STATUS=NOERROR
+CLASS=[double]
+     0
+
+---
+CASE=isdiag(sparse(eye(2)))
+STATUS=NOERROR
+CLASS=[logical]
+   1
+
+---
+CASE=symrcm(sparse(eye(2)))
+STATUS=NOERROR
+CLASS=[double]
+     1     2
+
+---

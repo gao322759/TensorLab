@@ -24,7 +24,7 @@ target/toolbox-tests/results.json  程序化查询用结果（逐例 verdict/det
 工作原理：runner 把 JSON 清单编译成两份 m 脚本——TensorLab 侧**按函数拆分**（隔离死循环/崩溃），MATLAB 侧单脚本（`-batch`）。两进程各自以 `CASE/BEGIN/D/V/END` 多行协议输出每个变量的形状与数值（`%.17g` 保精度），runner 逐例计算 `max_abs/max_rel` 并与 `tol` 比较。
 
 ```bash
-node tests/toolbox_compare.mjs                     # 全量（TensorLab + MATLAB R2023b）
+node tests/toolbox_compare.mjs                     # 全量（TensorLab + MATLAB R2026a）
 node tests/toolbox_compare.mjs --category signal   # 单分类（日常开发用这个）
 node tests/toolbox_compare.mjs --no-matlab         # 只跑 TensorLab（快速冒烟）
 node tests/toolbox_compare.mjs --timeout 120       # 单函数超时秒数（默认 120）
@@ -38,7 +38,26 @@ node tests/toolbox_compare.mjs --timeout 120       # 单函数超时秒数（默
 | FAIL | TensorLab 报错 / 超 tol / 崩溃 / 超时 | **必须修** |
 | WARN | 非缺陷差异：双端均报错、形状不同但数值一致、越界输入被接受未报错 | 逐例评估 |
 | KNOWN | RunMat 内核限制（K2 标量切片 / K21 logical 运算），非算法问题 | 记录；内核升级后复测 |
-| SKIP | MATLAB 无对应实现 / 未授权工具箱 | 记录 |
+| SKIP | MATLAB 无对应实现 / 未授权工具箱 / `matlab:false`（**＝未校验，见下方铁律 2**） | 记录，**不得当作通过** |
+| KNOWN-CASE | **用例级已知差异**：该用例已在 `docs/gaps.md` 登记编号且经用户裁定（runner 用例级 known 机制，2026-12-07 落地）。**数值差异照样计算并写进报告**，只是不记 FAIL | **不等于 PASS**；见下方「KNOWN-CASE 的含义与边界」。引用非法（编号不存在/已关闭/reason 空或模糊）一律记 FAIL |
+
+> **⚠⚠ 口径铁律（2026-12-07 冻结，必须与本表同时引用）**
+> 1. **abnormal 桶的 WARN 不代表通过**：`MATLAB 报错 + TensorLab 静默` 在该桶**最高只能 WARN、永不 FAIL**——runner `tests/toolbox_compare.mjs:608-618` 的 abnormal 分支是 `if (tl.ok) verdict="WARN"`，**该分支根本不看 MATLAB 侧**（只有"TL 报错而 MATLAB 接受"才追加一句）。因此 **WARN 不计入红数**，detail 写「TensorLab 接受了越界输入（未报错）」的用例**必须逐条登记**，不得当成"已知即通过"。实证：`convn-abnormal-6`（`docs/review/logs-2026-12-06-baseline/toolbox-report.2026-12-07-baseline.md:4683`，TL ok / MATLAB `MATLAB:convnc:UnsupportedDataType` / 判 **WARN**）。**历史基线（2026-12-07 16:0x 前，当时 verdict=WARN）**；**现态：该例自 2026-12-07 16:2x 起为 PASS**（非法 SHAPE 已改为报错，依据 `docs/review/2026-12-07-convn-abnormal6.md`）——**盲区本身没有消失**：runner 未动，仍是「abnormal 桶只看 `tl.ok`、不读 ml 侧、不比数值」，只是这一条不再触发；现役同形态实例见 `docs/gaps.md` K58（`convn-abnormal-7`，修后仍判 WARN）。
+> **勘误（2026-12-07）**：上句里的 `:608-618` 是**旧版 runner 编号**；当时 runner（sha `DDE14800`，**该 sha 自 2026-12-07 18:4x 起已过期；现行 = `97640FDA…94ED41B1`（51,451 B / 964 行，口径 B），登记见 `docs/testing/artifact-freeze.md §6.8`**）下 abnormal 分支在 **`:713-717`**，而 `:608` 一带已属 MATLAB spawn 段。**原句保留为历史**，行号以勘误为准。**abnormal 分支本次未漂移**（仍自 `:713` 起）；引用前请按 sha 现测，不要照抄。
+> 2. **SKIP 不代表通过**：`matlab:false` 的用例（runner `:627-629`）数值**从未与 MATLAB 比对**，SKIP 桶的真实含义是"**未校验**"。看到 SKIP 一律按"未测"处理，不得当成"测过且没问题"。实证：`kalman` 组 4 条 normal/boundary（baseline `:387/388/390/391`）。
+> 3. **改分桶口径必须用户批**：如把 abnormal 的该形态升为 FAIL 级，须与 V2.0 那批用例一并处置，避免把冻结口径污染成一片红。待办登记见 `docs/gaps.md` §C（C7）。
+
+### KNOWN-CASE 的含义与边界（2026-12-07 用户裁「选项 2」后落地）
+
+**是什么**：runner 的**用例级** known 归类。用例在类别 JSON 里按 id 声明 `"known": { "<case-id>": { "gap": "K53", "reason": "…" } }`，判定阶段该用例归 `KNOWN-CASE` 桶。
+
+- **它回答的问题**：「这条差异是我们**已经裁定过**的，还是**新冒出来的 FAIL**」——此前 runner 只有机制级 `KNOWN`（内核 K2/K21）一条路径，已裁定的极点差异只能在报告里显示 FAIL，和真 FAIL 混在一个桶里，读数会被稀释。
+- **它不回答的问题**：「这条对上了没有」。**KNOWN-CASE ≠ PASS**，也 **≠ 已验证**：数值差异照旧计算、照旧写进 `detail`（形如 `实测差异 p: abs=1.000e+0 rel=5.000e-1（超出 tol，按已裁定差异归类）`），只是不计 FAIL。**因此「0 FAIL」永远不构成通过结论**，必须同时看 PASS 与 KNOWN-CASE 各是多少。
+- **谁能用**：只有 `docs/gaps.md` 已登记、且经**用户本人**裁定的用例。runner 内置白名单（目前只允许 `K53` 的 3 条极点顺序 + `K54` 的 `tf2zp-boundary-5` 三重根），**新增 known 必须先经用户裁决**；白名单外的声明一律判 FAIL 并打 `KNOWN-DECL-ERROR`。
+- **fail-closed 三道闸**：① `gap` 编号必须在 `docs/gaps.md` 存在且未关闭，`reason` 非空且不含「待查/待定/TODO」一类模糊词；② 声明必须在白名单内；③ 全量运行时白名单必须被完整声明（防止悄悄删掉声明）。触发 ①/② 时**该用例记 FAIL**（不静默转 SKIP/KNOWN），同时 stdout 打 `KNOWN-DECL-ERROR:`、整体**退出码 3（不可判定）**；`results.json` 与报告**照常落盘**（不因声明错误丢产物，避免门禁把「无产物」误判成 crash）。
+- **禁止事项**：不得用 known 掩盖未修的真实缺陷；不得为了让报告变绿给用例加 known；不得把 `KNOWN-CASE` 计入通过数；不得改 `tol` / 比对逻辑来配合 known。
+
+**引用行号的规则（2026-12-07 起）**：`tests/toolbox_compare.mjs` 已长到 900+ 行，早期文档里的 `:604` / `:627` 一类引用**已经漂移**。凡引用该文件行号，**一律写「sha 前 8 位 + 行号」**（例：**`97640FDA:736`**（现行 sha 下 `matlab:false` 短路分支）；旧示例 `DDE14800:721` **已过期**），只写行号不算合格引用。**更好的是写结构判据**（如"`!tl.ok && !c.matlab` 出现在 `!tl.ok` 之前"），行号会随每次改尺子漂移，结构不会。
 
 > 报告每次运行会被 runner **整体重写**，「结论与主要问题」段需手动重插；经验与结论的 canonical 版本维护在本指南。
 

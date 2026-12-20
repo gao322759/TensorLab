@@ -1,0 +1,7 @@
+[VM 18.0 ms]
+Error (line 1): Undefined function: undefined_fn_cc
+[VM 91.0 ms]
+[VM 17.0 ms]
+Error (line 1): Undefined function: undefined_fn_cc
+[VM 90.0 ms]
+Error: 2 REPL line(s) failed in a non-interactive session (stdin is not a terminal); exiting 1

@@ -1,0 +1,3 @@
+CASE pagepinv-abnormal-6
+ERR pagepinv-abnormal-6 ID <MATLAB:pagepinv:invalidSecondArgumentClass>
+ERR pagepinv-abnormal-6 MSG <Second input must be a real numeric tolerance.>

@@ -1,0 +1,16 @@
+#meta judged_at=2026-12-08 06:57:51
+#meta exe=F:\软件开发\TensorLab\target\artifacts\tensorlab-verbatim-016b163e-20261208-065504.exe
+#meta exe_sha256=016B163ECC159932C4B66E5095B038C3C5513DCDAAF4E386D39564A7FED044FE
+#meta exe_bytes=180771328
+#meta exe_mtime=2026-12-08 06:47:39
+#meta baseline=before_baseline_tl.tsv (exe 3EFAC5A2...FC366 PRE-FIX)
+#meta truth=matlab_case_truth.out.txt (MATLAB R2026a 26.1.0.3203278)
+#meta rule=line count must equal MATLAB count AND stdout must be byte-exact; t8 judged on line count only
+case	before_lines	after_lines	matlab_lines	bytes_match	verdict	stdout_joined
+t1_nospace	3	2	2	True	PASS	size=1 1 numel=1 || e1 class=double numel=1 val=-1
+t3_bothspace	3	2	2	True	PASS	size=1 1 numel=1 || e1 class=double numel=1 val=-1
+t4_mixed_len	7	4	4	True	PASS	size=1 3 numel=3 || e1 class=double numel=1 val=1 || e2 class=double numel=1 val=-2 || e3 class=double numel=1 val=3
+t5_vars_frontsp	5	3	3	True	PASS	size=1 2 numel=2 || e1 class=double numel=1 val=1 || e2 class=double numel=1 val=-2
+t6_vars_bothsp	3	2	2	True	PASS	size=1 1 numel=1 || e1 class=double numel=1 val=-1
+t7_vars_nospace	3	2	2	True	PASS	size=1 1 numel=1 || e1 class=double numel=1 val=-1
+t8_cell_imag	3	2	3	False	FAIL-LINECOUNT	size=1 1 numel=1 || e1 class=double numel=1 val=1 - 2i

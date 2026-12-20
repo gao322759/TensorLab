@@ -1,0 +1,13 @@
+#meta captured_at=2026-12-08 06:22:23
+#meta matlab=D:\Program Files\MATLAB\R2026a\bin\win64\MATLAB.exe
+#meta note=one MATLAB invocation per scenario; cap 300 s; sequential (single instance); exit code from System.Diagnostics.Process.ExitCode
+#meta note_family_A=assignment to error output: MATLAB R2026a raises TooManyOutputs, so family A is NOT a legal abort scenario (recorded for honesty)
+#meta note_family_B=bare error statement: the MATLAB-legal abort scenario; use family B as the expected-value source
+case	family	group	exit	elapsed_s	stdout_lines	stdout_joined	stderr_joined
+s1_assign_then_fail	A-assign-error-output	single_assign_then_fail	1	7.7	2	x = ||      1	{错误使用 error || 输出参数太多。 || 出错 s1_assign_then_fail (第 2 行) || y = error('boom') ||     ^^^^^^^^^^^^^ || 出错 run (第 100 行) || evalin('caller', strcat(scriptStem, ';')); || ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ || } 
+s2_multi_assign_then_fail	A-assign-error-output	multi_assign_then_fail	1	7.4	6	x = ||      3 || a = ||      1 || b = ||      2	{错误使用 error || 输出参数太多。 || 出错 s2_multi_assign_then_fail (第 3 行) || y = error('boom2') ||     ^^^^^^^^^^^^^^ || 出错 run (第 100 行) || evalin('caller', strcat(scriptStem, ';')); || ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ || } 
+s3_semicolon_then_fail	A-assign-error-output	semicolon_then_fail	1	7.3	0		{错误使用 error || 输出参数太多。 || 出错 s3_semicolon_then_fail (第 2 行) || y = error('boom3') ||     ^^^^^^^^^^^^^^ || 出错 run (第 100 行) || evalin('caller', strcat(scriptStem, ';')); || ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ || } 
+s4_all_success	A/B-shared	all_success_regression	0	7.5	8	x = ||      1 || y = ||      3 || a = ||      1 || b = ||      2	
+t1_assign_then_bare_error	B-bare-error-statement	single_assign_then_fail	1	7.3	2	x = ||      1	{错误使用 t1_assign_then_bare_error (第 2 行) || boom || 出错 run (第 100 行) || evalin('caller', strcat(scriptStem, ';')); || ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ || } 
+t2_multi_assign_then_bare_error	B-bare-error-statement	multi_assign_then_fail	1	7.4	6	x = ||      3 || a = ||      1 || b = ||      2	{错误使用 t2_multi_assign_then_bare_error (第 3 行) || boom2 || 出错 run (第 100 行) || evalin('caller', strcat(scriptStem, ';')); || ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ || } 
+t3_semicolon_then_bare_error	B-bare-error-statement	semicolon_then_fail	1	8.1	0		{错误使用 t3_semicolon_then_bare_error (第 2 行) || boom3 || 出错 run (第 100 行) || evalin('caller', strcat(scriptStem, ';')); || ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ || } 

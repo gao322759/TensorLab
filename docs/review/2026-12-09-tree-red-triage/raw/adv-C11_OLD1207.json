@@ -1,0 +1,11 @@
+{
+  "probe": "docs/review/2026-12-09-tree-red-triage/probes/c11_freqs_single_b.m",
+  "exe": "target/artifacts/tensorlab-printfg-614f2b43-20261207-211112.exe",
+  "exe_sha256": "614F2B43F23AB873029253778D60CF1874BBFB738297CCB714EFBD19CEFEA457",
+  "exit": 0,
+  "signal": null,
+  "out_bytes": 8,
+  "out_sha256": "7593108ADC03DF563D3C5414DAED46269F124463AED3AB6A0710BC9F113C97C9",
+  "err_bytes": 14,
+  "err_sha256": "FD2B05725C77D273D68DF46359944D1C43CABC2A822EB047410CE464D5AA80C7"
+}

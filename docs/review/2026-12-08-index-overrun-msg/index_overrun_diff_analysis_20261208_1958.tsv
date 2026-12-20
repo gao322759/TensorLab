@@ -1,0 +1,18 @@
+#meta analyzed_at=2026-12-08 20:01:22
+#meta tag=20261208_1958
+#meta timing_pattern=^\[VM [0-9.]+ ms\]\r?\n$
+case	stream	before_lines	after_lines	differing_lines	diff_confined_to_timing	before_seg	after_seg
+o1_scalar_x2	stdout	0	0	0	NA	
+o1_scalar_x2	stderr	3	3	3	False	L0 before=Error (line 2): Slicing only supported on tensors<LF> | after=Error (line 2): Index exceeds the number of array elements. Index must not exceed 1.<LF> ;; L1 before=[VM 42.0 ms]<LF> | after=[VM 26.0 ms]<LF> ;; L2 before=Error (line 2): Slicing only supported on tensors<LF> | after=Error (line 2): Index exceeds the number of array elements. Index must not exceed 1.<LF>
+o2_scalar_x12	stdout	0	0	0	NA	
+o2_scalar_x12	stderr	3	3	3	False	L0 before=Error (line 2): Slicing only supported on tensors<LF> | after=Error (line 2): Index exceeds the number of array elements. Index must not exceed 1.<LF> ;; L1 before=[VM 26.0 ms]<LF> | after=[VM 27.0 ms]<LF> ;; L2 before=Error (line 2): Slicing only supported on tensors<LF> | after=Error (line 2): Index exceeds the number of array elements. Index must not exceed 1.<LF>
+o6_scalar_x22	stdout	0	0	0	NA	
+o6_scalar_x22	stderr	3	3	3	False	L0 before=Error (line 2): Slicing only supported on tensors<LF> | after=Error (line 2): Index exceeds the number of array elements. Index must not exceed 1.<LF> ;; L1 before=[VM 33.0 ms]<LF> | after=[VM 28.0 ms]<LF> ;; L2 before=Error (line 2): Slicing only supported on tensors<LF> | after=Error (line 2): Index exceeds the number of array elements. Index must not exceed 1.<LF>
+o3_scalar_x0	stdout	0	0	0	NA	
+o3_scalar_x0	stderr	3	3	1	True	L1 before=[VM 29.0 ms]<LF> | after=[VM 25.0 ms]<LF>
+o4_scalar_x11	stdout	1	1	0	NA	
+o4_scalar_x11	stderr	1	1	0	NA	
+o5_scalar_xend	stdout	1	1	0	NA	
+o5_scalar_xend	stderr	1	1	0	NA	
+c1_canary_legal	stdout	1	1	0	NA	
+c1_canary_legal	stderr	1	1	0	NA	

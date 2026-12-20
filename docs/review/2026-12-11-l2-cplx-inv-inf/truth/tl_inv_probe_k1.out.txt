@@ -1,0 +1,14 @@
+PROBE=inv_probe_k1_tl
+Z1 fn=asin xre=-0 xim=0 | re=0 im=0 invre=Inf isreal=0 class=double
+Z2 fn=asin xre=0 xim=0 | re=0 im=0 invre=Inf isreal=0 class=double
+Z3 fn=asin xre=9.9999999999999998e-17 xim=0 | re=0 im=0 invre=Inf isreal=0 class=double
+Z4 fn=asin xre=-9.9999999999999998e-17 xim=0 | re=0 im=0 invre=Inf isreal=0 class=double
+Z5 fn=asin xre=2 xim=0 | re=1.5707963267948966 im=-1.3169578969248166 invre=0.63661977236758138 isreal=0 class=double
+Z6 fn=asin xre=2 xim=0 | re=1.5707963267948966 im=-1.3169578969248166 invre=0.63661977236758138 isreal=0 class=double
+Z7 fn=atanh xre=-0 xim=0 | re=0 im=0 invre=Inf isreal=0 class=double
+Z8 fn=atanh xre=9.9999999999999998e-17 xim=0 | re=0 im=0 invre=Inf isreal=0 class=double
+Z9 fn=atanh xre=-9.9999999999999998e-17 xim=0 | re=0 im=0 invre=Inf isreal=0 class=double
+Z10 fn=atanh xre=2 xim=0 | re=0.54930614433405489 im=-1.5707963267948966 invre=1.8204784532536746 isreal=0 class=double
+Z11 fn=asin xre=Inf xim=0 | re=NaN im=NaN invre=NaN isreal=0 class=double
+Z12 fn=atanh xre=Inf xim=0 | re=NaN im=NaN invre=NaN isreal=0 class=double
+PROBE_END=inv_probe_k1_tl

@@ -1,0 +1,34 @@
+PROBE=inv_inf_cmp2
+MATLABVER=0.6.2
+SC_1p5 lo=0 hi=1073217536
+IN CMP-A6 fn=asin EXPR=asin(1e16*1i) inre=0 inim=10000000000000000 ininvre=Inf inisreal=0
+OUT CMP-A6 re=0 im=37.534508668464682 invre=Inf isreal=0 class=double
+BITS CMP-A6 re_lo=0 re_hi=0 im_lo=3350281726 im_hi=1078117482
+IN CMP-A7 fn=asin EXPR=asin(-1e16*1i) inre=-0 inim=-10000000000000000 ininvre=-Inf inisreal=0
+OUT CMP-A7 re=-0 im=-37.534508668464682 invre=-Inf isreal=0 class=double
+BITS CMP-A7 re_lo=0 re_hi=2147483648 im_lo=3350281726 im_hi=3225601130
+IN CMP-A8 fn=asin EXPR=asin(1+1e16*1i) inre=1 inim=10000000000000000 ininvre=1 inisreal=0
+OUT CMP-A8 re=9.9999999999999998e-17 im=37.534508668464682 invre=10000000000000000 isreal=0 class=double
+BITS CMP-A8 re_lo=2547550652 re_hi=1016910514 im_lo=3350281726 im_hi=1078117482
+IN CMP-A9 fn=asin EXPR=asin(Inf+1i) inre=Inf inim=1 ininvre=0 inisreal=0
+OUT CMP-A9 re=1.5707963267948966 im=Inf invre=0.63661977236758138 isreal=0 class=double
+BITS CMP-A9 re_lo=1413754136 re_hi=1073291771 im_lo=0 im_hi=2146435072
+IN CMP-A10 fn=asin EXPR=asin(Inf+1e16*1i) inre=Inf inim=10000000000000000 ininvre=0 inisreal=0
+OUT CMP-A10 re=1.5707963267948966 im=Inf invre=0.63661977236758138 isreal=0 class=double
+BITS CMP-A10 re_lo=1413754136 re_hi=1073291771 im_lo=0 im_hi=2146435072
+IN CMP-B6 fn=atanh EXPR=atanh(1e16*1i) inre=0 inim=10000000000000000 ininvre=Inf inisreal=0
+OUT CMP-B6 re=0 im=1.5707963267948966 invre=Inf isreal=0 class=double
+BITS CMP-B6 re_lo=0 re_hi=0 im_lo=1413754136 im_hi=1073291771
+IN CMP-B7 fn=atanh EXPR=atanh(-1e16*1i) inre=-0 inim=-10000000000000000 ininvre=-Inf inisreal=0
+OUT CMP-B7 re=0 im=-1.5707963267948966 invre=Inf isreal=0 class=double
+BITS CMP-B7 re_lo=0 re_hi=0 im_lo=1413754136 im_hi=3220775419
+IN CMP-B8 fn=atanh EXPR=atanh(1+1e16*1i) inre=1 inim=10000000000000000 ininvre=1 inisreal=0
+OUT CMP-B8 re=0 im=1.5707963267948966 invre=Inf isreal=0 class=double
+BITS CMP-B8 re_lo=0 re_hi=0 im_lo=1413754136 im_hi=1073291771
+IN CMP-B9 fn=atanh EXPR=atanh(Inf+1i) inre=Inf inim=1 ininvre=0 inisreal=0
+OUT CMP-B9 re=0 im=1.5707963267948966 invre=Inf isreal=0 class=double
+BITS CMP-B9 re_lo=0 re_hi=0 im_lo=1413754136 im_hi=1073291771
+IN CMP-B10 fn=atanh EXPR=atanh(Inf+1e16*1i) inre=Inf inim=10000000000000000 ininvre=0 inisreal=0
+OUT CMP-B10 re=0 im=1.5707963267948966 invre=Inf isreal=0 class=double
+BITS CMP-B10 re_lo=0 re_hi=0 im_lo=1413754136 im_hi=1073291771
+PROBE_END=inv_inf_cmp2

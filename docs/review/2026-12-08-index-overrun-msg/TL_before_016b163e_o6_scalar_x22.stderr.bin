@@ -1,0 +1,3 @@
+Error (line 2): Slicing only supported on tensors
+[VM 25.0 ms]
+Error (line 2): Slicing only supported on tensors

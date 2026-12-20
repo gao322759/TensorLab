@@ -1,0 +1,12 @@
+--- run 1 ---
+WARM
+CASE U
+ERR U Not enough input arguments.
+--- run 2 ---
+WARM
+CASE U
+ERR U Not enough input arguments.
+--- run 3 ---
+WARM
+CASE U
+ERR U Not enough input arguments.

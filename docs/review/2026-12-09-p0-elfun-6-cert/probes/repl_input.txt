@@ -1,0 +1,6 @@
+disp(eval('1+1'))
+c = {'1+1'}; disp(eval(c{1}))
+x = 42; disp(evalin('base','x'))
+assignin('base','y',1); disp(y)
+names = {'z'}; disp(evalin('base','x'))
+exit

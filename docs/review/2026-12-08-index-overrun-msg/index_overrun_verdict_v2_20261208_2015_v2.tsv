@@ -1,0 +1,18 @@
+#meta judged_at=2026-12-08 20:12:13
+#meta judge_revision=2 (timing line masked; o2/o6 re-kinded changed_scalar_msg)
+#meta before_exe=F:\软件开发\TensorLab\target\artifacts\tensorlab-verbatim-016b163e-20261208-065504.exe
+#meta before_sha256=016B163ECC159932C4B66E5095B038C3C5513DCDAAF4E386D39564A7FED044FE
+#meta before_bytes=180771328
+#meta after_exe=F:\软件开发\TensorLab\target\artifacts\tensorlab-index-overrun-2a1078ce-20261208-195823.exe
+#meta after_sha256=2A1078CEA45ABBC97090BF07CE96CDE856D053E8FCE24152BF552E6F86E9B61F
+#meta after_bytes=180771328
+#meta after_mtime=2026-12-08 19:58:23
+#meta expectations=index_overrun_expectations_v2.tsv sha256=ED09AF134F842AD6A71193898B66605BD0DB32F689BE2614122C2436A260B8EA
+case	kind	before_exit	after_exit	before_out_B	after_out_B	before_err_B	after_err_B	timing_masked_equal	contained_before	contained_after	truth_present_after	verdict
+o1_scalar_x2	align_msg	1	1	0	0	113	183	False	False	True	False	PASS
+o2_scalar_x12	changed_scalar_msg	1	1	0	0	113	183	False	False	True	False	CHANGED-MSG-REGISTERED-GAP
+o6_scalar_x22	changed_scalar_msg	1	1	0	0	113	183	False	False	True	False	CHANGED-MSG-REGISTERED-GAP
+o3_scalar_x0	unchanged	1	1	0	0	85	85	True				PASS
+o4_scalar_x11	unchanged	0	0	8	8	13	13	True				PASS
+o5_scalar_xend	unchanged	0	0	8	8	13	13	True				PASS
+c1_canary_legal	unchanged	0	0	12	12	13	13	True				PASS

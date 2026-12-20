@@ -1,0 +1,154 @@
+bucket	category	name	detail_head
+TL_ERRED_ML_OK(:725)	audiovideo	avifinfo	TensorLab 按预期报错：expected at least 1 args, got 0；MATLAB 接受了该输入
+ML_ERRED(:763)	configtools	addpref	MATLAB 报错：MATLAB:addpref:PreferenceAlreadyExists 预设项 "a" 已存在于组 "tl_addpref_n1" 中。
+ML_ERRED(:763)	configtools	addpref	MATLAB 报错：MATLAB:addpref:PreferenceAlreadyExists 预设项 "v" 已存在于组 "tl_addpref_n2" 中。
+ML_ERRED(:763)	configtools	addpref	MATLAB 报错：MATLAB:addpref:PreferenceAlreadyExists 预设项 "s" 已存在于组 "tl_addpref_n3" 中。
+ML_ERRED(:763)	configtools	addpref	MATLAB 报错：MATLAB:addpref:PreferenceAlreadyExists 预设项 "p" 已存在于组 "tl_addpref_b1" 中。
+ML_ERRED(:763)	configtools	addpref	MATLAB 报错：MATLAB:addpref:PreferenceAlreadyExists 预设项 "n" 已存在于组 "tl_addpref_b2" 中。
+TL_ACCEPTED_OOB(:720)	control	acker	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	control	bode	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	control	bodemag	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	control	dlqr	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	control	dlqr	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	control	evalfr	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	control	freqresp	TensorLab 接受了越界输入（未报错）
+ML_ERRED(:763)	control	initial	MATLAB 报错：Control:analysis:utCheckComputability1 仅状态空间模型支持初始条件响应。
+ML_ERRED(:763)	control	initial	MATLAB 报错：Control:analysis:utCheckComputability1 仅状态空间模型支持初始条件响应。
+ML_ERRED(:763)	control	initial	MATLAB 报错：Control:analysis:utCheckComputability1 仅状态空间模型支持初始条件响应。
+ML_ERRED(:763)	control	initial	MATLAB 报错：Control:analysis:rfinputs13 在时间响应命令中，最终时间必须为正标量。
+ML_ERRED(:763)	control	initial	MATLAB 报错：Control:analysis:utCheckComputability1 仅状态空间模型支持初始条件响应。
+TL_ACCEPTED_OOB(:720)	control	initial	TensorLab 接受了越界输入（未报错）
+ML_ERRED(:763)	control	lsim	MATLAB 报错：Control:analysis:rfinputs18 当仿真对特定输入信号的响应时，输入数据 U 必须为包含至少两行(采样)的数值矩阵，并且不包含任何 NaN 或 Inf。
+TL_ACCEPTED_OOB(:720)	control	nichols	TensorLab 接受了越界输入（未报错）
+TL_ERRED_ML_OK(:725)	control	parallel	TensorLab 按预期报错：LoadMember on non-object；MATLAB 接受了该输入
+TL_ERRED_ML_OK(:725)	control	parallel	TensorLab 按预期报错：LoadMember on non-object；MATLAB 接受了该输入
+TL_ACCEPTED_OOB(:720)	control	place	TensorLab 接受了越界输入（未报错）
+TL_ERRED_ML_OK(:725)	control	series	TensorLab 按预期报错：LoadMember on non-object；MATLAB 接受了该输入
+TL_ERRED_ML_OK(:725)	control	series	TensorLab 按预期报错：LoadMember on non-object；MATLAB 接受了该输入
+TL_ACCEPTED_OOB(:720)	control	ss2tf	TensorLab 接受了越界输入（未报错）
+TL_ERRED_ML_OK(:725)	control	ss2tf	TensorLab 按预期报错：ss2tf currently supports single-input systems only；MATLAB 接受了该输入
+TL_ERRED_ML_OK(:725)	control	ss2zp	TensorLab 按预期报错：semantic function ss2zp expected 4 inputs, got 5；MATLAB 接受了该输入
+TL_ERRED_ML_OK(:725)	control	tf2ss	TensorLab 按预期报错：denominator leading coefficient must be non-zero；MATLAB 接受了该输入
+TL_ERRED_ML_OK(:725)	control	tf2ss	TensorLab 按预期报错：Index 1 out of bounds (1 to 0)；MATLAB 接受了该输入
+TL_ACCEPTED_OOB(:720)	control	tf2zp	TensorLab 接受了越界输入（未报错）
+ML_ERRED(:763)	control	tfdata	MATLAB 报错：MATLAB:math:mustBeNumericCharOrLogical 数据类型无效。参量必须为数值、字符或逻辑值。
+ML_ERRED(:763)	control	tfdata	MATLAB 报错：MATLAB:math:mustBeNumericCharOrLogical 数据类型无效。参量必须为数值、字符或逻辑值。
+ML_ERRED(:763)	control	tfdata	MATLAB 报错：MATLAB:math:mustBeNumericCharOrLogical 数据类型无效。参量必须为数值、字符或逻辑值。
+ML_ERRED(:763)	control	tfdata	MATLAB 报错：MATLAB:math:mustBeNumericCharOrLogical 数据类型无效。参量必须为数值、字符或逻辑值。
+ML_ERRED(:763)	control	tfdata	MATLAB 报错：MATLAB:math:mustBeNumericCharOrLogical 数据类型无效。参量必须为数值、字符或逻辑值。
+TL_ERRED_ML_OK(:725)	control	zp2ss	TensorLab 按预期报错：denominator must have degree at least 1；MATLAB 接受了该输入
+TL_ACCEPTED_OOB(:720)	control	zp2tf	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	control	zp2tf	TensorLab 接受了越界输入（未报错）
+ML_ERRED(:763)	datafun	sortrowsc	MATLAB 报错：MATLAB:sortrowsc:ColNotNumeric 第二个参数必须为双精度值。
+ML_ERRED(:763)	datafun	sortrowsc	MATLAB 报错：MATLAB:sortrowsc:ColNotNumeric 第二个参数必须为双精度值。
+ML_ERRED(:763)	datafun	sortrowsc	MATLAB 报错：MATLAB:sortrowsc:ColNotNumeric 第二个参数必须为双精度值。
+ML_ERRED(:763)	datafun	sortrowsc	MATLAB 报错：MATLAB:sortrowsc:ColNotNumeric 第二个参数必须为双精度值。
+ML_ERRED(:763)	datafun	sortrowsc	MATLAB 报错：MATLAB:sortrowsc:ColNotNumeric 第二个参数必须为双精度值。
+TL_ACCEPTED_OOB(:720)	datafun	sortrowsc	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	datafun	sortrowsc	TensorLab 接受了越界输入（未报错）
+TL_ERRED_ML_OK(:725)	funfun	decic	TensorLab 按预期报错：decic: number of free components (2) must equal the number of equations (1)；MATLAB 接受了该输入
+TL_ACCEPTED_OOB(:720)	image	bwconncomp	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	bwdist	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	bwdist	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	bwlabel	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	edge	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	imadjust	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	imadjust	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	imclose	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	imcrop	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	imcrop	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	imdilate	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	imerode	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	imfill	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	imnoise	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	imnoise	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	imopen	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	imquantize	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	imquantize	TensorLab 接受了越界输入（未报错）
+TL_ERRED_ML_OK(:725)	image	imresize	TensorLab 按预期报错：SCALE must be a positive number；MATLAB 接受了该输入
+TL_ACCEPTED_OOB(:720)	image	imrotate	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	imrotate	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	imtranslate	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	label2rgb	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	image	mat2gray	TensorLab 接受了越界输入（未报错）
+TL_ERRED_ML_OK(:725)	image	rgb2ycbcr	TensorLab 按预期报错：RGB must be an M-by-N-by-3 image；MATLAB 接受了该输入
+TL_ACCEPTED_OOB(:720)	image	strel	TensorLab 接受了越界输入（未报错）
+TL_ERRED_ML_OK(:725)	image	wiener2	TensorLab 按预期报错：the neighbourhood size must be odd and positive；MATLAB 接受了该输入
+TL_ERRED_ML_OK(:725)	image	wiener2	TensorLab 按预期报错：the neighbourhood size must be odd and positive；MATLAB 接受了该输入
+TL_ERRED_ML_OK(:725)	image	ycbcr2rgb	TensorLab 按预期报错：YCBCR must be an M-by-N-by-3 image；MATLAB 接受了该输入
+TL_ERRED_ML_OK(:725)	matfun	cdf2rdf	TensorLab 按预期报错：Inputs must be square matrices of the same size.；MATLAB 接受了该输入
+TL_ERRED_ML_OK(:725)	matfun	cdf2rdf	TensorLab 按预期报错：The second input must be diagonal.；MATLAB 接受了该输入
+TL_ERRED_ML_OK(:725)	matfun	cholupdate	TensorLab 按预期报错：The first input must be upper triangular.；MATLAB 接受了该输入
+TL_ERRED_ML_OK(:725)	matfun	logm	TensorLab 按预期报错：Matrix logarithm of a singular matrix does not exist.；MATLAB 接受了该输入
+TL_ERRED_ML_OK(:725)	matfun	normest	TensorLab 按预期报错：Tolerance must be a nonnegative scalar.；MATLAB 接受了该输入
+TL_ERRED_ML_OK(:725)	matfun	normest	TensorLab 按预期报错：Tolerance must be a nonnegative scalar.；MATLAB 接受了该输入
+TL_ERRED_ML_OK(:725)	matfun	pagelsqminnorm	TensorLab 按预期报错：A and B must have the same number of pages.；MATLAB 接受了该输入
+ML_ERRED(:763)	numerics	gmres	MATLAB 报错：MATLAB:gmres:PreConditioner1Size 预条件子必须是大小为 5 的方阵才能与问题大小匹配。
+TL_ACCEPTED_OOB(:720)	ops	paren	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	ops	paren	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	ops	punct	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	ops	punct	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	ops	subsindex	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	ops	subsindex	TensorLab 接受了越界输入（未报错）
+TL_ERRED_ML_OK(:725)	optimization	fminsearch	TensorLab 按预期报错：x0 must have at least 2 elements (use fminbnd for 1-D)；MATLAB 接受了该输入
+TL_ERRED_ML_OK(:725)	optimization	fminsearch	TensorLab 按预期报错：x0 must have at least 2 elements (use fminbnd for 1-D)；MATLAB 接受了该输入
+TL_ACCEPTED_OOB(:720)	optimization	lsqnonneg	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	optimization	fmincon	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	optimization	lsqlin	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	convn	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	czt	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	czt	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	dct	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	dct	TensorLab 接受了越界输入（未报错）
+SHAPE_MISMATCH(:791)	signal	findpeaks	shape mismatch（数值一致，形状不同）
+SHAPE_MISMATCH(:791)	signal	findpeaks	shape mismatch（数值一致，形状不同）
+SHAPE_MISMATCH(:791)	signal	findpeaks	shape mismatch（数值一致，形状不同）
+ML_ERRED(:763)	signal	findpeaks	MATLAB 报错：signal:findpeaks:emptyDataSet 数据集必须包含至少 3 个采样。
+TL_ACCEPTED_OOB(:720)	signal	findpeaks	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	findpeaks	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	goertzel	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	goertzel	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	idct	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	idct	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	istft	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	kaiser	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	kaiser	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	pspectrum	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	rectwin	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	rectwin	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	stft	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	stft	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	tukeywin	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	tukeywin	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	upfirdn	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	upfirdn	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	xcorr	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	xcorr	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	xcov	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	signal	xcov	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	stats	chi2inv	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	stats	chi2inv	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	stats	iqr	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	stats	iqr	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	stats	moment	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	stats	moment	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	stats	normfit	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	stats	normfit	TensorLab 接受了越界输入（未报错）
+TL_ERRED_ML_OK(:725)	stats	pca	TensorLab 按预期报错：X must have at least two rows；MATLAB 接受了该输入
+TL_ERRED_ML_OK(:725)	stats	pca	TensorLab 按预期报错：X must have at least two rows；MATLAB 接受了该输入
+TL_ACCEPTED_OOB(:720)	stats	range	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	stats	range	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	stats	vartest	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	stats	zscore	TensorLab 接受了越界输入（未报错）
+TL_ERRED_ML_OK(:725)	stats	zscore	TensorLab 按预期报错：if condition: expected scalar logical or numeric value, got numeric array with 0 elements；MATLAB 接受了该输入
+TL_ACCEPTED_OOB(:720)	stats	chi2pdf	TensorLab 接受了越界输入（未报错）
+TL_ERRED_ML_OK(:725)	stats	chi2pdf	TensorLab 按预期报错：gammaln: input must be nonnegative: input values must be nonnegative；MATLAB 接受了该输入
+TL_ACCEPTED_OOB(:720)	stats	fcdf	TensorLab 接受了越界输入（未报错）
+TL_ERRED_ML_OK(:725)	stats	fcdf	TensorLab 按预期报错：gammaln: input must be nonnegative: input values must be nonnegative；MATLAB 接受了该输入
+TL_ACCEPTED_OOB(:720)	stats	anova1	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	stats	kruskalwallis	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	stats	mle	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	stats	nlinfit	TensorLab 接受了越界输入（未报错）
+TL_ACCEPTED_OOB(:720)	timefun	addtodate	TensorLab 接受了越界输入（未报错）
+TL_ERRED_ML_OK(:725)	timefun	calendar	TensorLab 按预期报错：Not enough input arguments.；MATLAB 接受了该输入
+TL_ERRED_ML_OK(:725)	timefun	months	TensorLab 按预期报错：semantic function months expected 2 inputs, got 3；MATLAB 接受了该输入

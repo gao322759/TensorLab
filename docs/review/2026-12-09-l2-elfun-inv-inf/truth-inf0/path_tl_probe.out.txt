@@ -1,0 +1,12 @@
+D1 Inf .* 1i        re=NaN im=Inf
+D2 Inf * 1i         re=NaN im=Inf
+D3 times(Inf,1i)    re=NaN im=Inf
+D4 mtimes(Inf,1i)   re=NaN im=Inf
+D5 complex(0,Inf)*complex(0,1) re=-Inf im=NaN
+D6 complex(0,Inf)*complex(1,1) re=-Inf im=Inf
+D7 Inf*complex(0,1) re=NaN im=Inf
+D8 2*complex(0,Inf) re=NaN im=Inf
+D9 Inf+complex(0,Inf) re=Inf im=Inf
+E1 asin(complex(0,1e16)) re=NaN im=Inf
+E2 atanh(complex(0,1e16)) re=0 im=1.5707963267948966
+E3 asin(complex(1e-16,1e16)) re=NaN im=Inf

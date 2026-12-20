@@ -1,0 +1,153 @@
+SEVEN ELEMENTS — WIRING2 LOC ROUND 5 (K89 six-error-cell strings)
+Collected: 2026-12-11 by toolbox-lead, PowerShell 5.1, byte-level via [IO.File]::ReadAllBytes.
+Unit note: sizes are bytes; all files below are pure ASCII or UTF-8; BOM recorded explicitly.
+Identity check: LONE_CR = CR - (LF - BARE_LF) MUST be 0 (asserted per file before use).
+
+[1] .tmp\wiring2\loc20.m   (probe: 7 cells + length/char-dump; HUNG, see R5 §6)
+    bytes=3580
+    sha256=4FCE720082B91B13C42DB9F748D37372E8C14AF735E3602F6151D311A09A0888
+    LF=107  CR=0  BARE_LF=107  LONE_CR=0  BOM=False
+    mtime=2026-12-11T06:12:02.1600982+08:00
+
+[2] .tmp\wiring2\loc20.prediction.txt   (pre-registration, written BEFORE any run)
+    bytes=1909
+    sha256=6E871E64A55A7F70C9E7FC8CACA768CFCD6875F57E8296B990A1B2DC58C00DFF
+    LF=28  CR=0  BARE_LF=28  LONE_CR=0  BOM=False
+    mtime=2026-12-11T06:12:21.5756435+08:00
+
+[3] .tmp\wiring2\loc21.m   (E1 only with assign+class+numel; HUNG, exit=124)
+    bytes=511
+    sha256=C0E2A217CB2267702EC71AD1CC5D9CD0590158DBC2A632DC83F5C838CF7B619B
+    LF=15  CR=0  BARE_LF=15  LONE_CR=0  BOM=False
+    mtime=2026-12-11T06:15:57.7641887+08:00
+
+[4] .tmp\wiring2\loc22.m   (E1 only, plain %s printing; OK 7.4 s)
+    bytes=430
+    sha256=D0358703F0DE478898903C8C68DFA05A2FFA302B9518BA2364DADBBF488F4B45
+    LF=12  CR=0  BARE_LF=12  LONE_CR=0  BOM=False
+    mtime=2026-12-11T06:17:14.2470810+08:00
+
+[5] .tmp\wiring2\loc22.stdout.txt   (raw output of loc22)
+    bytes=522
+    sha256=2055CD5C6E0A1C0E13DFF7F9E782DE8A4B19E0F3B09E2987460C9A32B5CBDB2A
+    LF=12  CR=12  BARE_LF=0  LONE_CR=0  BOM=True
+    mtime=2026-12-11T06:17:32.9314916+08:00
+
+[6] .tmp\wiring2\loc23.m   (the 6-error-cell probe + 20x1 control; OK 8.4 s)
+    bytes=2992
+    sha256=DA7B40CE20B187D2F08B80DDB5E7D0209CCFEACA3485515E28AA1F13B22BA626
+    LF=91  CR=0  BARE_LF=91  LONE_CR=0  BOM=False
+    mtime=2026-12-11T06:18:08.9151675+08:00
+
+[7] .tmp\wiring2\loc23.stdout.txt   (raw output = the primary evidence for R5 / K89)
+    bytes=1615
+    sha256=B8D600D5FE300F576AE66E81CE30BE1B84C2A4914B5501B822C3FA6593E096F2
+    LF=34  CR=34  BARE_LF=0  LONE_CR=0  BOM=True
+    mtime=2026-12-11T06:18:37.2926760+08:00
+
+[8] docs\review\2026-12-11-imnoise-int16-poisson-truth\WIRING2-LOC-R4.md   (APPEND-ONLY CORRECTION APPLIED)
+    bytes=7978
+    sha256=6C311922F091426025D28CCC7F6912AF3E519086B92FE624C77413909982D10F
+    LF=134  CR=0  BARE_LF=134  LONE_CR=0  BOM=False
+    mtime=2026-12-11T06:21:20.9929964+08:00
+    SUPERSEDES: bytes=7130  sha256=04EFAD6BF4118B2A575C8331D53B0B2D114043201E31F486753B4B6D94463138
+                LF=130  CR=0  BARE_LF=130  LONE_CR=0  BOM=False (the value platform recorded in K86)
+    reason: R8 correction lines appended at end of section 3 ("2 处 Rust Debug 串" -> 3 cells;
+            "== returns logical (correct)" -> correct only on 4/5 forms). Original sentences kept.
+
+[9] docs\review\2026-12-11-imnoise-int16-poisson-truth\WIRING2-LOC-R5.md   (this round's report)
+    bytes=11968
+    sha256=FBFFB9C4E2885F6C260474D8510DAB21D1FC420AE8CAF1A7586F07E27273D53A
+    LF=147  CR=0  BARE_LF=147  LONE_CR=0  BOM=False
+    mtime=2026-12-11T06:24:21.5085395+08:00
+
+[10] docs\review\2026-12-11-imnoise-int16-poisson-truth\K89-TEXT-R1.md   (paste-ready K89 wording)
+    bytes=4960
+    sha256=6259E6014D2C541E1554444E61949CD1FDC2DAA10B7223B14A293FF0C39DC963
+    LF=56  CR=0  BARE_LF=56  LONE_CR=0  BOM=False
+    mtime=2026-12-11T06:24:32.9416838+08:00
+
+STRING FINGERPRINTS (measured OUTSIDE the probe, from loc23.stdout.txt via regex + ASCII bytes):
+  Debug-id  (#1/#2/#3/#8, 83 B ) sha256=6410190C81554F7719AFBE8A07B273F395988C9B9E2DEFC2757F46CEDF0B6DA0
+  msg #1/#3/#8 (16 B)           sha256=3957A914C0F76EBAC3FCE5030A13268F73B9F2C69B734D691C70F28FAA71E3E6
+  msg #2 (16 B)                 sha256=49E7331E82DA80184D9F6F6540C287AA9D5DCD15A417A884BD4E1C8A9C1C2535
+  20x1 id (116 B)               sha256=7BD1FC4C5DB2643D572FB11E198EA859BC4FAF947CF676038F6015AFD82F71F2
+  20x1 msg (17 B)               sha256=4E957D573AD168FC673325D2FC11E33DF415613CAEF95916D4F4934F601E1662
+  RunMat:error (#4/#5/#6, 12 B) sha256=D1DC9C8DFE0BBBFBC875CF84FC336D6AC1A7DA368EB3606F3E3FF7355DA3C1B1
+  Bool-msg (#4/#5/#6, 32 B)     sha256=C5127B3005E3B47CC596A5A7C6CB5148262B67EAA87852E6D7FED068A4C5D312
+
+NOTE ON MISSING BYTES: id-tail "shape" and msg-head "[" are separated by 2 bytes (": ") that appear in
+NEITHER field. Hence full-string length is NOT reported; only lower bounds (9-elem >= 101 B, 20-elem >= 135 B).
+
+=== REVISION BLOCK 2 (06:31-06:33, after the loc24 discriminating experiment) ===
+Entries [9] and [10] above are SUPERSEDED by the values below (rewrite order kept, old values kept above).
+
+[9-REV] docs\review\2026-12-11-imnoise-int16-poisson-truth\WIRING2-LOC-R5.md   (APPEND-ONLY edits: 3.3 note, 3.5)
+    bytes=14891
+    sha256=CA8CE800EC55674903151DCEC4AEB4BAEC4758F88E954FDAE3E9D11F433D3175
+    LF=169  CR=0  BARE_LF=169  LONE_CR=0  BOM=False
+    mtime=2026-12-11T06:31:36.9090749+08:00
+    SUPERSEDES: bytes=11968 sha256=FBFFB9C4E2885F6C260474D8510DAB21D1FC420AE8CAF1A7586F07E27273D53A LF=147
+
+[10-REV] docs\review\2026-12-11-imnoise-int16-poisson-truth\K89-TEXT-R1.md   (rev2: family a/b split + loc24 rule)
+    bytes=7433
+    sha256=F7572D08B668708DA8E439F0B6570B9C76377EE076DCC7748E0C33942624D56B
+    LF=66  CR=0  BARE_LF=66  LONE_CR=0  BOM=False
+    mtime=2026-12-11T06:32:07.6825173+08:00
+    SUPERSEDES: bytes=4960 sha256=6259E6014D2C541E1554444E61949CD1FDC2DAA10B7223B14A293FF0C39DC963 LF=56
+
+[11] .tmp\wiring2\loc24.m   (discriminating probe: 3+ colon Debug strings; K1..K8)
+    bytes=2753
+    sha256=3F230365087902CF713D7926EBE19C6020D187B0072C53A7003DC84F615E8515
+    LF=98  CR=0  BARE_LF=98  LONE_CR=0  BOM=False
+    mtime=2026-12-11T06:30:03.5301102+08:00
+
+[12] .tmp\wiring2\loc24.prediction.txt   (pre-registration; mtime 06:30:36 < run 06:31)
+    bytes=1606
+    sha256=D8E4F25F6C0F9F327B75FFCCE2716E0C3C06CD694169EC099071DAD074D02C97
+    LF=23  CR=0  BARE_LF=23  LONE_CR=0  BOM=False
+    mtime=2026-12-11T06:30:36.3375039+08:00
+
+[13] .tmp\wiring2\loc24.stdout.txt   (raw output of the discriminating experiment)
+    bytes=1409
+    sha256=A1FFE53CC0AEF555B7DBDF2501DC51A135E51C6B1BA09CD02E051228F28940B6
+    LF=34  CR=34  BARE_LF=0  LONE_CR=0  BOM=True
+    mtime=2026-12-11T06:31:06.2092378+08:00
+
+STRING FINGERPRINTS from loc24 (measured outside the probe, regex + ASCII bytes):
+  K4 Cell id (88 B, 3 ": " retained)     sha256=6E3CFB36E88481166FE81F7FCA77DFECD465707146C36E2BFD8EFFE9A46A2258
+  K5 CharArray id (83 B, 3 retained)     sha256=F7F645A0B6ADD3BCA231F6812B7909D63ACFB9C65081DE45E5536EAFE5C3104F
+  K6 Cell(StructValue) id (117 B, 5)     sha256=6DADEF946B6BF863F394F056B93D49F4EA651DA85D11706CCB728B44EA7B923E
+  K4 msg = K5 msg (11 B) "2 }) to f64"   sha256=E98DD916B18A76BD4D33CB21D407B6C7DAE2EA2BD22F6CF25DD830A5C14088C7
+  K6 msg (11 B) "1 }) to f64"            sha256=03318116D2842F24F76498CC127637321ED8743FD1308BAEECB712C6B58E2B1E
+  K7 == K8 == loc23 #1 (83 B / 16 B)     sha256=6410190C...F0B6DA0 / 3957A914...71E3E6
+  K1/K2/K3 id "RunMat:UndefinedVariable" sha256=3D40172416910F6FA87E2241594044164CC8075F2644C7ECD0C22FD8A8A524E7
+
+RULE (measured, 5 strings total: loc23 #1/#2/#3 + loc24 K4/K5/K6):
+  identifier = message truncated BEFORE the LAST ": "; the 2 bytes ": " are dropped from BOTH fields;
+  if the message contains no ": " at all -> identifier falls back to "RunMat:error".
+  Errors that DO carry an explicit id (K1..K3, "RunMat:UndefinedVariable") are NOT split.
+
+=== REVISION BLOCK 3 (06:34, Leader 06:33 ruling: wording raised to measured-level WITH scope) ===
+[9-REV2] docs\review\2026-12-11-imnoise-int16-poisson-truth\WIRING2-LOC-R5.md   (5-sample count added to 3.5)
+    bytes=15058
+    sha256=010E84A022BCF4CDBCACF0CDA2426C710238F17A691FE815269AA339FA0EAC77
+    LF=169  CR=0  BARE_LF=169  LONE_CR=0  BOM=False
+    mtime=2026-12-11T06:34:30.0988020+08:00
+    SUPERSEDES: bytes=14891 sha256=CA8CE800EC55674903151DCEC4AEB4BAEC4758F88E954FDAE3E9D11F433D3175
+
+[10-REV2] docs\review\2026-12-11-imnoise-int16-poisson-truth\K89-TEXT-R1.md   (rev3: rule = measured-level, 5 samples, scope paragraph)
+    bytes=7960
+    sha256=89D5E243C414EB64DB00852B0E0F524CDCD8C89DC039518424F265016C4A24C1
+    LF=66  CR=0  BARE_LF=66  LONE_CR=0  BOM=False
+    mtime=2026-12-11T06:34:11.6939692+08:00
+    SUPERSEDES: bytes=7433 sha256=F7572D08B668708DA8E439F0B6570B9C76377EE076DCC7748E0C33942624D56B
+
+SCOPE SENTENCE (must stay adjacent to the rule in any place the rule is quoted):
+  The split happens ONLY on errors WITHOUT an explicit identifier. Errors carrying an explicit id
+  (e.g. RunMat:UndefinedVariable / "Undefined variable: S") do not go through that derivation and keep
+  their ": " intact. Without this sentence the next person will "fix" all error messages and break
+  the ones that are currently correct.
+NO RUNS AFTER 06:33: Leader reported a build window in progress; nothing was executed after loc24.
+
+

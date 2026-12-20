@@ -1,0 +1,225 @@
+{
+  "category": "datatypes",
+  "functions": [
+    {
+      "name": "cast",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=double(cast([3.7 2.2],'int8'));",
+        "y=double(cast([3.1 4.9],'uint8'));",
+        "y=double(cast([1 0],'logical'));"
+      ],
+      "boundary": [
+        "y=double(cast([300 100],'uint8'));",
+        "y=double(cast([65 66],'char'));"
+      ],
+      "abnormal": [
+        "y=cast([1 2]);",
+        "y=cast([1 2],'bogus');"
+      ],
+      "note": "按目标类构造（四舍五入、整型饱和）；用例把结果 double 化后比较数值。"
+    },
+    {
+      "name": "isfloat",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=isfloat(1); y=[double(a) double(a)];",
+        "a=isfloat(single(1)); y=[double(a) double(a)];",
+        "a=isfloat(int8(1)); y=[double(a) double(a)];"
+      ],
+      "boundary": [
+        "a=isfloat('x'); y=[double(a) double(a)];",
+        "a=isfloat([1 2]); y=[double(a) double(a)];"
+      ],
+      "abnormal": [
+        "y=isfloat();",
+        "y=isfloat(1,2);"
+      ],
+      "note": "double/single 为 float；其余（含 char、整型）为 false。"
+    },
+    {
+      "name": "isinteger",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=isinteger(int8(1)); y=[double(a) double(a)];",
+        "a=isinteger(uint16(5)); y=[double(a) double(a)];",
+        "a=isinteger(1); y=[double(a) double(a)];"
+      ],
+      "boundary": [
+        "a=isinteger(single(1)); y=[double(a) double(a)];",
+        "a=isinteger('x'); y=[double(a) double(a)];"
+      ],
+      "abnormal": [
+        "y=isinteger();",
+        "y=isinteger(1,2);"
+      ],
+      "note": "八种整型类为 true；double/single/char 为 false。"
+    },
+    {
+      "name": "isstruct",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=isstruct(struct('a',1)); y=[double(a) double(a)];",
+        "a=isstruct(struct('a',1,'b',2)); y=[double(a) double(a)];",
+        "a=isstruct(1); y=[double(a) double(a)];"
+      ],
+      "boundary": [
+        "a=isstruct({1}); y=[double(a) double(a)];",
+        "a=isstruct('x'); y=[double(a) double(a)];"
+      ],
+      "abnormal": [
+        "y=isstruct();",
+        "y=isstruct(1,2);"
+      ],
+      "note": "仅 struct 为 true；cell/数值/char 为 false。"
+    },
+    {
+      "name": "isenum",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=isenum(1); y=[double(a) double(a)];",
+        "a=isenum('x'); y=[double(a) double(a)];",
+        "a=isenum([1 2]); y=[double(a) double(a)];"
+      ],
+      "boundary": [
+        "a=isenum(struct('a',1)); y=[double(a) double(a)];",
+        "a=isenum(single(1)); y=[double(a) double(a)];"
+      ],
+      "abnormal": [
+        "y=isenum();",
+        "y=isenum(1,2);"
+      ],
+      "note": "内核无枚举类，任何输入均为 false（已记 gap）。"
+    },
+    {
+      "name": "superiorfloat",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "s=superiorfloat(1,2); y=double(s);",
+        "s=superiorfloat(single(1),single(2)); y=double(s);",
+        "s=superiorfloat(single(1),2); y=double(s);"
+      ],
+      "boundary": [
+        "s=superiorfloat(1); y=double(s);",
+        "s=superiorfloat(1.5,single(2.5)); y=double(s);"
+      ],
+      "abnormal": [
+        "y=superiorfloat(int8(1),1);",
+        "y=superiorfloat();"
+      ],
+      "note": "含 single 结果为 'single'，否则 'double'；仅接受 float 输入。"
+    },
+    {
+      "name": "struct2cell",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "c=struct2cell(struct('a',1,'b',2)); y=cell2mat(c);",
+        "c=struct2cell(struct('p',10,'q',20,'r',30)); y=cell2mat(c);",
+        "c=struct2cell(struct('u',[1 2],'v',[3 4])); y=cell2mat(c);"
+      ],
+      "boundary": [
+        "c=struct2cell(struct('a',[5 6])); y=cell2mat(c);",
+        "c=struct2cell(struct('m',[1 2 3],'n',[4 5 6])); y=cell2mat(c);"
+      ],
+      "abnormal": [
+        "y=struct2cell(1);",
+        "y=struct2cell({1,2});"
+      ],
+      "note": "返回按字段顺序的列 cell；用例经 cell2mat 比较数值。"
+    },
+    {
+      "name": "isjava",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=isjava(1); y=[double(a) double(a)];",
+        "a=isjava('x'); y=[double(a) double(a)];",
+        "a=isjava([1 2]); y=[double(a) double(a)];"
+      ],
+      "boundary": [
+        "a=isjava(true); y=[double(a) double(a)];",
+        "a=isjava(@sin); y=[double(a) double(a)];"
+      ],
+      "abnormal": [
+        "y=isjava();",
+        "y=isjava(1,2);"
+      ],
+      "note": "本平台无 Java，恒返回 false（R2026a 对数值/char/struct 亦为 false）。"
+    },
+    {
+      "name": "iscom",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=iscom(1); y=[double(a) double(a)];",
+        "a=iscom('x'); y=[double(a) double(a)];",
+        "a=iscom([1 2]); y=[double(a) double(a)];"
+      ],
+      "boundary": [
+        "a=iscom(struct('a',1)); y=[double(a) double(a)];",
+        "a=iscom(@sin); y=[double(a) double(a)];"
+      ],
+      "abnormal": [
+        "y=iscom();",
+        "y=iscom(1,2);"
+      ],
+      "note": "本平台无 COM，恒返回 false（R2026a 实测非 COM 输入 false）。"
+    },
+    {
+      "name": "isinterface",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=isinterface(1); y=[double(a) double(a)];",
+        "a=isinterface('x'); y=[double(a) double(a)];",
+        "a=isinterface(struct('a',1)); y=[double(a) double(a)];"
+      ],
+      "boundary": [
+        "a=isinterface(@sin); y=[double(a) double(a)];",
+        "a=isinterface([1 2]); y=[double(a) double(a)];"
+      ],
+      "abnormal": [
+        "y=isinterface();",
+        "y=isinterface(1,2);"
+      ],
+      "note": "本平台无 COM 接口，恒返回 false（R2026a 实测 struct/数值均 false）。"
+    },
+    {
+      "name": "istabular",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "a=istabular(1); y=[double(a) double(a)];",
+        "a=istabular('x'); y=[double(a) double(a)];",
+        "a=istabular(struct('a',1)); y=[double(a) double(a)];"
+      ],
+      "boundary": [
+        "a=istabular(true); y=[double(a) double(a)];",
+        "a=istabular([1 2]); y=[double(a) double(a)];"
+      ],
+      "abnormal": [
+        "y=istabular();",
+        "y=istabular(1,2);"
+      ],
+      "note": "TensorLab 无 table/timetable 类型，任何输入返回 false（R2026a 实测数值/char/struct 均为 false，零参报 minrhs）。"
+    }
+  ]
+}

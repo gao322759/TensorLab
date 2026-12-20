@@ -1,0 +1,48 @@
+#P5 debug-leak 20 cells  at=2026-12-09 08:46:04
+#meta exe=F:\软件开发\TensorLab\target\debug\tensorlab.exe
+#meta exe_sha256=BB986306A5732A154D307AFDEE85AD4931A30773B3AAD7C7F3CA8D8330CD79DE
+#meta exe_bytes=180847104
+#meta tag=p5v3
+#src residue unsupported_input_type_debug=0  (bandwidth.rs=0 ishermitian.rs=0 issymmetric.rs=0 symrcm.rs=0 diagonal_triangular.rs=0)
+A PASS  dl_bandwidth  stderr_bytes=119 stderr_sha=C5EB50A4F9EF
+B PASS  dl_bandwidth  class=char
+A PASS  dx_bw_string  stderr_bytes=121 stderr_sha=B240F52ABB60
+B PASS  dx_bw_string  class=string
+A PASS  dx_bw_cell  stderr_bytes=119 stderr_sha=D821ED4492D5
+B PASS  dx_bw_cell  class=cell
+A PASS  dz_bw_sparse  stderr_bytes=121 stderr_sha=DFD6775C87C3
+B PASS  dz_bw_sparse  class=double
+A PASS  dl_ishermitian  stderr_bytes=121 stderr_sha=965A8EAE7AC9
+B PASS  dl_ishermitian  class=char
+A PASS  dx_ih_string  stderr_bytes=123 stderr_sha=FA0F3B256886
+B SKIP  dx_ih_string  A-only (truth not measured for this variant)
+A PASS  dx_ih_cell  stderr_bytes=121 stderr_sha=5446923A41C3
+B SKIP  dx_ih_cell  A-only (truth not measured for this variant)
+A PASS  dz_ih_sparse  stderr_bytes=123 stderr_sha=386A06FBB9EE
+B PASS  dz_ih_sparse  class=double
+A PASS  dl_issymmetric  stderr_bytes=121 stderr_sha=0B18A327A013
+B PASS  dl_issymmetric  class=char
+A PASS  dx_is_string  stderr_bytes=123 stderr_sha=D9907F038DD2
+B SKIP  dx_is_string  A-only (truth not measured for this variant)
+A PASS  dx_is_cell  stderr_bytes=121 stderr_sha=E7EB70A513F5
+B SKIP  dx_is_cell  A-only (truth not measured for this variant)
+A PASS  dz_is_sparse  stderr_bytes=123 stderr_sha=1F407D0EC78F
+B PASS  dz_is_sparse  class=double
+A PASS  dl_symrcm  stderr_bytes=116 stderr_sha=B2BEAFB56148
+B PASS  dl_symrcm  class=char
+A PASS  dx_symrcm_string  stderr_bytes=118 stderr_sha=EDF75DBABFBC
+B SKIP  dx_symrcm_string  A-only (truth not measured for this variant)
+A PASS  dx_symrcm_cell  stderr_bytes=116 stderr_sha=530EB9503274
+B SKIP  dx_symrcm_cell  A-only (truth not measured for this variant)
+A PASS  dz_symrcm_sparse  stderr_bytes=118 stderr_sha=8A859C39B4FC
+B PASS  dz_symrcm_sparse  class=double
+A PASS  dl_isdiag  stderr_bytes=144 stderr_sha=74AC5BD4E78A
+B PASS  dl_isdiag  class=char
+A PASS  dx_isdiag_string  stderr_bytes=146 stderr_sha=DD82A2792ED4
+B SKIP  dx_isdiag_string  A-only (truth not measured for this variant)
+A PASS  dx_isdiag_cell  stderr_bytes=144 stderr_sha=1F86E1DA2B35
+B SKIP  dx_isdiag_cell  A-only (truth not measured for this variant)
+A PASS  dz_isdiag_sparse  stderr_bytes=13 stderr_sha=D722598B727A
+D PASS  dz_isdiag_sparse  still succeeds=1
+SRC PASS  residue=0
+#summary pass=33  fail=0

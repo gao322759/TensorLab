@@ -1,0 +1,58 @@
+CASE=bandwidth('a')
+STATUS=ERROR
+MSG=[数据类型无效。参数必须为双精度、单精度或逻辑矩阵。]
+ID=[MATLAB:bandwidth:inputType]
+---
+CASE=bandwidth("a")
+STATUS=ERROR
+MSG=[数据类型无效。参数必须为双精度、单精度或逻辑矩阵。]
+ID=[MATLAB:bandwidth:inputType]
+---
+CASE=bandwidth({1})
+STATUS=ERROR
+MSG=[数据类型无效。参数必须为双精度、单精度或逻辑矩阵。]
+ID=[MATLAB:bandwidth:inputType]
+---
+CASE=ishermitian('a')
+STATUS=ERROR
+MSG=[数据类型无效。矩阵必须为双精度矩阵、单精度矩阵或逻辑矩阵。]
+ID=[MATLAB:isHermitian:inputType]
+---
+CASE=issymmetric('a')
+STATUS=ERROR
+MSG=[数据类型无效。矩阵必须为双精度矩阵、单精度矩阵或逻辑矩阵。]
+ID=[MATLAB:issymmetric:inputType]
+---
+CASE=symrcm('a')
+STATUS=ERROR
+MSG=[数据类型无效。参量必须为双精度值、单精度值或逻辑值。]
+ID=[MATLAB:math:mustBeFloatOrLogical]
+---
+CASE=isdiag('a')
+STATUS=ERROR
+MSG=[数据类型无效。参量必须为双精度值、单精度值或逻辑值。]
+ID=[MATLAB:math:mustBeFloatOrLogical]
+---
+CASE=cross('a','b')
+STATUS=ERROR
+MSG=[在获取交叉乘积的维度中，A 和 B 的长度必须为 3。]
+ID=[MATLAB:cross:InvalidDimAorBForCrossProd]
+---
+CASE=dot('a','b')
+
+ans =
+
+        9506
+
+STATUS=NOERROR
+---
+CASE=det('a')
+STATUS=ERROR
+MSG=[数据类型无效。参量必须为双精度值或单精度值。]
+ID=[MATLAB:math:mustBeFloat]
+---
+
+ans =
+
+    '26.1.0.3203278 (R2026a)'
+

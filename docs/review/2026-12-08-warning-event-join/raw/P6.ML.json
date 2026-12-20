@@ -1,0 +1,45 @@
+{
+  "probe_id": "P6",
+  "side": "ML",
+  "label": "matlab-r2026a",
+  "bin_path": "D:\\Program Files\\MATLAB\\R2026a\\bin\\win64\\MATLAB.exe",
+  "cmd_argv": [
+    "-batch",
+    "run('F:/软件开发/TensorLab/docs/review/2026-12-08-warning-event-join/probes/P6.m')"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab",
+  "exit_code": 1,
+  "signal": null,
+  "elapsed_ms": 7695,
+  "stdout": {
+    "bytes": 3,
+    "sha256": "C22FEA5D7428E5CF47EF6354C97C9223C95D6DCDC3E0D2300FF79056B1FF3D85",
+    "lf": 0,
+    "crlf": 0,
+    "endsLF": false,
+    "hex": "613D31",
+    "visibleLatin1": "a=1",
+    "utf8Valid": true,
+    "visibleUtf8": "a=1",
+    "first16Hex": "613D31",
+    "last16Hex": "613D31"
+  },
+  "stderr": {
+    "bytes": 157,
+    "sha256": "94A75AA3A99F295826A89DF124158C2E0B4881DF5BBE7EAEA27C2C8DF73DE111",
+    "lf": 7,
+    "crlf": 7,
+    "endsLF": true,
+    "hex": "7B08E99499E8AFAFE4BDBFE794A82050362028E7ACAC203120E8A18C290D0A626F6F6D0D0A0D0AE587BAE994992072756E2028E7ACAC2031303020E8A18C290D0A6576616C696E282763616C6C6572272C20737472636174287363726970745374656D2C20273B2729293B0D0A5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E0D0A7D08200D0A",
+    "visibleLatin1": "{\\x08éè¯¯ä½¿ç¨ P6 (ç¬¬ 1 è¡)\\r\\nboom\\r\\n\\r\\nåºé run (ç¬¬ 100 è¡)\\r\\nevalin('caller', strcat(scriptStem, ';'));\\r\\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\r\\n}\\x08 \\r\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "{\\x08错误使用 P6 (第 1 行)\\r\\nboom\\r\\n\\r\\n出错 run (第 100 行)\\r\\nevalin('caller', strcat(scriptStem, ';'));\\r\\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\r\\n}\\x08 \\r\\n",
+    "first16Hex": "7B08E99499E8AFAFE4BDBFE794A82050",
+    "last16Hex": "5E5E5E5E5E5E5E5E5E0D0A7D08200D0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-warning-event-join\\raw\\P6.ML.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-warning-event-join\\raw\\P6.ML.err.bin"
+  },
+  "judgement": null
+}

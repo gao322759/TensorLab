@@ -1,0 +1,15 @@
+
+running 1 test
+test signal_degenerate_and_anti_cheat_cases ... 
+thread 'signal_degenerate_and_anti_cheat_cases' (8096) panicked at crates\tl-commands\tests\adversarial.rs:78:5:
+freqs second system: expected 0.89443 ± 0.00001, got 0.19612
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    signal_degenerate_and_anti_cheat_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 7.68s
+

@@ -1,0 +1,34 @@
+PROBE=inv_inf_cmp
+MATLABVER=0.6.2
+SC_1p5 lo=0 hi=1073217536
+IN CMP-A1 fn=asin EXPR=asin(Inf*1i) inre=0 inim=Inf ininvre=Inf inisreal=0
+OUT CMP-A1 re=0 im=Inf invre=Inf isreal=0 class=double
+BITS CMP-A1 re_lo=0 re_hi=0 im_lo=0 im_hi=2146435072
+IN CMP-A2 fn=asin EXPR=asin(-Inf*1i) inre=0 inim=-Inf ininvre=Inf inisreal=0
+OUT CMP-A2 re=0 im=-Inf invre=Inf isreal=0 class=double
+BITS CMP-A2 re_lo=0 re_hi=0 im_lo=0 im_hi=4293918720
+IN CMP-A3 fn=asin EXPR=asin(Inf+Inf*1i) inre=Inf inim=Inf ininvre=0 inisreal=0
+OUT CMP-A3 re=0.78539816339744828 im=Inf invre=1.2732395447351628 isreal=0 class=double
+BITS CMP-A3 re_lo=1413754136 re_hi=1072243195 im_lo=0 im_hi=2146435072
+IN CMP-A4 fn=asin EXPR=asin((Inf*1i)*1i) inre=-Inf inim=0 ininvre=-0 inisreal=0
+OUT CMP-A4 re=-1.5707963267948966 im=Inf invre=-0.63661977236758138 isreal=0 class=double
+BITS CMP-A4 re_lo=1413754136 re_hi=3220775419 im_lo=0 im_hi=2146435072
+IN CMP-A5 fn=asin EXPR=asin(NaN*1i) inre=NaN inim=NaN ininvre=NaN inisreal=0
+OUT CMP-A5 re=NaN im=NaN invre=NaN isreal=0 class=double
+BITS CMP-A5 re_lo=0 re_hi=2146959360 im_lo=0 im_hi=2146959360
+IN CMP-B1 fn=atanh EXPR=atanh(Inf*1i) inre=0 inim=Inf ininvre=Inf inisreal=0
+OUT CMP-B1 re=0 im=1.5707963267948966 invre=Inf isreal=0 class=double
+BITS CMP-B1 re_lo=0 re_hi=0 im_lo=1413754136 im_hi=1073291771
+IN CMP-B2 fn=atanh EXPR=atanh(-Inf*1i) inre=0 inim=-Inf ininvre=Inf inisreal=0
+OUT CMP-B2 re=0 im=-1.5707963267948966 invre=Inf isreal=0 class=double
+BITS CMP-B2 re_lo=0 re_hi=0 im_lo=1413754136 im_hi=3220775419
+IN CMP-B3 fn=atanh EXPR=atanh(Inf+Inf*1i) inre=Inf inim=Inf ininvre=0 inisreal=0
+OUT CMP-B3 re=0 im=1.5707963267948966 invre=Inf isreal=0 class=double
+BITS CMP-B3 re_lo=0 re_hi=0 im_lo=1413754136 im_hi=1073291771
+IN CMP-B4 fn=atanh EXPR=atanh((Inf*1i)*1i) inre=-Inf inim=0 ininvre=-0 inisreal=0
+OUT CMP-B4 re=-0 im=-1.5707963267948966 invre=-Inf isreal=0 class=double
+BITS CMP-B4 re_lo=0 re_hi=2147483648 im_lo=1413754136 im_hi=3220775419
+IN CMP-B5 fn=atanh EXPR=atanh(NaN*1i) inre=NaN inim=NaN ininvre=NaN inisreal=0
+OUT CMP-B5 re=NaN im=NaN invre=NaN isreal=0 class=double
+BITS CMP-B5 re_lo=0 re_hi=2146959360 im_lo=0 im_hi=2146959360
+PROBE_END=inv_inf_cmp

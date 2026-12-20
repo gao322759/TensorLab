@@ -14,8 +14,10 @@ function [muhat, sigmahat, muci, sigmaci] = normfit(x, alpha)
     sigmahat = std(x);
     tc = tinv(1 - alpha / 2, n - 1);
     se = sigmahat / sqrt(n);
-    muci = [muhat - tc * se, muhat + tc * se];
+    % R2026a returns the confidence intervals as 2-by-1 columns, not 1-by-2 rows,
+    % so the interval endpoints are stacked with a semicolon.
+    muci = [muhat - tc * se; muhat + tc * se];
     lo = chi2inv(alpha / 2, n - 1);
     hi = chi2inv(1 - alpha / 2, n - 1);
-    sigmaci = [sqrt((n - 1) * sigmahat^2 / hi), sqrt((n - 1) * sigmahat^2 / lo)];
+    sigmaci = [sqrt((n - 1) * sigmahat^2 / hi); sqrt((n - 1) * sigmahat^2 / lo)];
 end

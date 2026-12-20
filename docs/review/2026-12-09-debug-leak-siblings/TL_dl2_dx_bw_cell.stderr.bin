@@ -1,0 +1,2 @@
+Error (line 1): bandwidth: invalid input: unsupported input type Cell(CellArray { data: [Num(1.0)], shape: [1, 1], rows: 1, cols: 1 }); expected numeric or logical values
+[VM 24.0 ms]

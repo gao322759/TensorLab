@@ -1,0 +1,12 @@
+PROBE=inv_probe_f32_tensor_tl
+T1 fn=asin numel=2 cls=double
+T1_e1 re=NaN im=NaN invre=NaN
+T1_e2 re=NaN im=NaN invre=NaN
+T2 fn=atanh numel=2 cls=double
+T2_e1 re=NaN im=NaN invre=NaN
+T2_e2 re=NaN im=NaN invre=NaN
+S1 fn=asin xcls=single ycls=single re=NaN im=NaN invre=NaN
+S2 fn=atanh xcls=single ycls=single re=NaN im=NaN invre=NaN
+S3 fn=asin xcls=single ycls=single re=NaN im=Inf invre=NaN
+S4 fn=atanh xcls=single ycls=single re=0 im=1.5707963705062866 invre=Inf
+PROBE_END=inv_probe_f32_tensor_tl

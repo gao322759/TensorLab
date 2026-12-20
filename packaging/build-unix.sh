@@ -5,7 +5,7 @@
 #   ./packaging/build-unix.sh --bundle
 set -euo pipefail
 
-VERSION="0.2.1"
+VERSION="0.7.0"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 

@@ -20,7 +20,9 @@ use runmat_value::{ComplexTensor, Tensor, Value};
 
 use crate::builtins::common::random_args::complex_tensor_into_value;
 use crate::builtins::common::{gpu_helpers, tensor};
-use crate::builtins::math::trigonometry::degree_helpers::reduce_degrees;
+use crate::builtins::math::trigonometry::degree_helpers::{
+    quadrant_split, reduce_degrees, sin_cos_residual,
+};
 use crate::builtins::math::type_resolvers::numeric_unary_type;
 use crate::{build_runtime_error, BuiltinResult, RuntimeError};
 
@@ -134,7 +136,9 @@ fn sind_scalar(x: f64) -> f64 {
     };
     // phi is in (-180, 180]
     if phi == 0.0 || phi == 180.0 {
-        0.0
+        // sin(180k) is the odd extension of sin(0) = +0, so the zero carries the
+        // sign of the argument: sind(-180) = -0, sind(180) = +0 (R2026a).
+        f64::copysign(0.0, x)
     } else if phi == 90.0 {
         1.0
     } else if phi == -90.0 {
@@ -144,7 +148,24 @@ fn sind_scalar(x: f64) -> f64 {
     } else if phi == -30.0 || phi == -150.0 {
         -0.5
     } else {
-        (x * DEG_TO_RAD).sin()
+        // Period 360 degrees plus the quadrant identities, evaluated on an exact
+        // reduction so large angles no longer lose the remainder:
+        //   sin(90 + t) = cos t, sin(180 + t) = -sin t, sin(270 + t) = -cos t
+        //   sin is odd: sin(-t) = -sin t
+        let (a0, q) = quadrant_split(x).expect("reduce_degrees already rejected non-finite angles");
+        let (sa, ca) = sin_cos_residual(a0);
+        let v = match q {
+            0 => sa,
+            1 => ca,
+            2 => -sa,
+            _ => -ca,
+        };
+        let v = if x.is_sign_negative() { -v } else { v };
+        if v == 0.0 {
+            f64::copysign(0.0, x)
+        } else {
+            v
+        }
     }
 }
 

@@ -1,0 +1,3 @@
+Warning: promoted msg
+Warning: displayed msg
+[VM 118.0 ms]

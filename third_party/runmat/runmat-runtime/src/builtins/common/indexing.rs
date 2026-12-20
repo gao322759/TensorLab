@@ -21,6 +21,17 @@ fn indexing_error_with_identifier(message: impl Into<String>, identifier: &str) 
         .build()
 }
 
+/// 标量（1x1）的「身份下标」：`A(1)` 或 `A(1,1)`，两者在 MATLAB 里都返回标量本身。
+///
+/// K2 第二面用：标量读取此前只放行一维 `A(1)`，`A(1,1)` 被误判为非张量切片。
+fn is_scalar_identity_subscript(indices: &[f64]) -> bool {
+    match indices {
+        [i] => *i == 1.0,
+        [i, j] => *i == 1.0 && *j == 1.0,
+        _ => false,
+    }
+}
+
 fn positive_integer_cell_index(value: f64, identifier: &str) -> Result<usize, RuntimeError> {
     let Some(index) = positive_platform_index(value) else {
         return Err(indexing_error_with_identifier(
@@ -571,15 +582,67 @@ pub async fn perform_indexing(base: &Value, indices: &[f64]) -> Result<Value, Ru
             }
         }
         Value::Num(_) | Value::Int(_) => {
-            if indices.len() == 1 && indices[0] == 1.0 {
-                // Scalar indexing with A(1) returns the scalar itself
+            // K2 第二面：标量是 1x1，MATLAB 的 A(1) 与 A(1,1) 都返回标量本身。
+            if is_scalar_identity_subscript(indices) {
+                // Scalar indexing with A(1) / A(1,1) returns the scalar itself
                 Ok(base.clone())
             } else {
+                // TL-L5-INDEX-OVERRUN-MSG: scalar linear-index overrun uses MATLAB's
+                // wording (same literal as scalar_index_out_of_bounds_error in the VM).
                 Err(indexing_error_with_identifier(
-                    "Slicing only supported on tensors",
+                    "Index exceeds the number of array elements. Index must not exceed 1.",
                     "RunMat:SliceNonTensor",
                 ))
             }
+        }
+        Value::Bool(_) | Value::Complex(_, _) => {
+            // K2 第二面：logical / complex 标量同样是 1x1 数组。此前这两个变体落到
+            // 末尾 `_ =>` 分支，把 Rust Debug 表示（`Bool(true)` / `Complex(1.0, 2.0)`）
+            // 直接作为错误消息吐给用户。
+            if is_scalar_identity_subscript(indices) {
+                Ok(base.clone())
+            } else {
+                // TL-L5-INDEX-OVERRUN-MSG: same wording as the numeric scalar branch above.
+                Err(indexing_error_with_identifier(
+                    "Index exceeds the number of array elements. Index must not exceed 1.",
+                    "RunMat:SliceNonTensor",
+                ))
+            }
+        }
+        Value::CharArray(ca) => {
+            // K2 第二面（D1）：char 按线性下标取单个字符（MATLAB 线性下标是列主序）。
+            // 多元素 / 范围选取属于 char 切片语义，单列在 D2，不在此实现——否则
+            // 「两个浮点下标 = (row, col)」与「两个线性下标 = 1:2」会二义。
+            if indices.len() != 1 {
+                return Err(indexing_error_with_identifier(
+                    "Slicing only supported on tensors",
+                    "RunMat:SliceNonTensor",
+                ));
+            }
+            let idx = positive_integer_index(indices[0], "RunMat:IndexOutOfBounds")?;
+            if idx < 1 || idx > ca.data.len() {
+                return Err(indexing_error_with_identifier(
+                    format!("Index {} out of bounds (1 to {})", idx, ca.data.len()),
+                    "RunMat:IndexOutOfBounds",
+                ));
+            }
+            let rows = ca.rows.max(1);
+            let cols = ca.cols.max(1);
+            let lin0 = idx - 1;
+            let page = lin0 / (rows * cols);
+            let row = lin0 % rows;
+            let col = (lin0 / rows) % cols;
+            // CharArray::data 是「每个 2-D page 内的行主序」，线性下标是列主序。
+            let offset = page * rows * cols + row * cols + col;
+            let ch = ca.data.get(offset).copied().ok_or_else(|| {
+                indexing_error_with_identifier(
+                    "Index exceeds the number of array elements.",
+                    "RunMat:IndexOutOfBounds",
+                )
+            })?;
+            runmat_value::CharArray::new(vec![ch], 1, 1)
+                .map(Value::CharArray)
+                .map_err(|err| indexing_error(format!("char index: {err}")))
         }
         Value::Cell(ca) => {
             if indices.is_empty() {

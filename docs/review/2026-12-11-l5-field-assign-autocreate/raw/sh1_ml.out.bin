@@ -1,0 +1,11 @@
+SH1BEGIN
+SH1_empty_literal class=struct size=[1 1] numel=1 isfield_a=yes fields=[a]
+SH2_zeros00 class=struct size=[1 1] numel=1 isfield_a=yes fields=[a]
+SH3_zeros03 class=struct size=[1 1] numel=1 isfield_a=yes fields=[a]
+SH4_empty_char class=struct size=[1 1] numel=1 isfield_a=yes fields=[a]
+SH5_empty_cell class=struct size=[1 1] numel=1 isfield_a=yes fields=[a]
+SH6_zeros03_nested class=struct size=[1 1] numel=1 fields=[a]
+SH6_inner class=struct size=[1 1]
+SH7_existing class=struct size=[1 1] numel=1 isfield_a=yes fields=[a]
+SH8 size=[1 1] val=5
+SH1END

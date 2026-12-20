@@ -1,0 +1,11 @@
+{
+  "probe": "docs/review/2026-12-09-tree-red-triage/probes/c8_c2d_d2c_d2d.m",
+  "exe": "target/artifacts/tensorlab-printfg-614f2b43-20261207-211112.exe",
+  "exe_sha256": "614F2B43F23AB873029253778D60CF1874BBFB738297CCB714EFBD19CEFEA457",
+  "exit": 0,
+  "signal": null,
+  "out_bytes": 54,
+  "out_sha256": "A216714FEE849929CF0199E5EF0405BF5D83FA3D884DF5C25BB14DCD47009A4F",
+  "err_bytes": 15,
+  "err_sha256": "A473CC76BF891D375FFAAC9664BF6AE2965A11576F43E894A8048C8889BE30AE"
+}

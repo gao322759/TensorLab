@@ -1,0 +1,2 @@
+Error (line 1): bandwidth: invalid input: unsupported input type SparseTensor(SparseTensor { rows: 3, cols: 3, col_ptrs: [0, 1, 2, 3], row_indices: [0, 1, 2], storage: F64([1.0, 1.0, 1.0]) }); expected numeric or logical values
+[VM 24.0 ms]

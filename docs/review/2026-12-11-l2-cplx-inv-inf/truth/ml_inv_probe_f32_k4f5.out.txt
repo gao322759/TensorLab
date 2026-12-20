@@ -1,0 +1,24 @@
+PROBE=inv_probe_f32_k4f5
+MATLAB_VERSION=26.1.0.3203278 (R2026a)
+SF5a fn=asin xcls=single ycls=single re=0.78539818525314331 im=Inf
+SF5b fn=atanh xcls=single ycls=single re=0 im=1.5707963705062866
+SF5c fn=asin xcls=single ycls=single re=0.78539818525314331 im=-Inf
+SF5d fn=atanh xcls=single ycls=single re=0 im=-1.5707963705062866
+SK4a fn=asin R=1e3 xcls=single ycls=single re=0.78539806604385376 im=7.9474759101867676
+SK4b fn=asin R=1e4 xcls=single ycls=single re=0.78539818525314331 im=10.25006103515625
+SK4c fn=asin R=1e6 xcls=single ycls=single re=0.78539818525314331 im=14.855232238769531
+SK4d fn=atanh R=1e3 xcls=single ycls=single re=0.00049999990733340383 im=1.5702962875366211
+SK4e fn=atanh R=1e6 xcls=single ycls=single re=4.9999999873762135e-07 im=1.5707957744598389
+TT1 fn=asin numel=2 cls=double
+TT1_e1 re=0.78539816339744828 im=37.881082258744648
+TT1_e2 re=0.78539816339744828 im=19.460401514792284
+TT2 fn=atanh numel=2 cls=double
+TT2_e1 re=4.9999999999999993e-17 im=1.5707963267948966
+TT2_e2 re=5.0000000000000001e-09 im=1.5707963217948966
+TT3 fn=asin numel=2 cls=double
+TT3_e1 re=0.78539816339744828 im=Inf
+TT3_e2 re=0.78539816339744828 im=-Inf
+TT4 fn=atanh numel=2 cls=double
+TT4_e1 re=0 im=1.5707963267948966
+TT4_e2 re=0 im=-1.5707963267948966
+PROBE_END=inv_probe_f32_k4f5

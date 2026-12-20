@@ -1,0 +1,49 @@
+=== R1: 最小复现 非单位 G（B=[1 0;0 0.5]）===
+size(B)=[2 2] nw=2
+L=[0.414213562373095; -1.19913666030612e-16]
+P11=0.414213562373095 P12=1.8172750594866e-18 P22=0.0625
+理论：状态噪声强度=G*QN*G'=[1 0;0 0.25] ⇒ P22 应 = 0.25/4 = 0.0625
+L 理论 = P*C'/R = [0.414213562373095; 1.8172750594866e-18]
+=== kalman-normal-1 ===
+VERBATIM-2OUT: OK（注意：MATLAB 下 L 是 ss 估计器，不是增益）
+TRUTH-3OUT: class(L)=double size(L)=[2 1] size(P)=[2 2]
+TRUTH-3OUT L=[0.414213562373095;2.38525023892629e-16]
+TRUTH-3OUT P=[0.414213562373095 8.48899358236914e-18;8.48899358236914e-18 0.25]
+=== kalman-normal-2 ===
+VERBATIM-2OUT: OK（注意：MATLAB 下 L 是 ss 估计器，不是增益）
+TRUTH-3OUT: class(L)=double size(L)=[2 1] size(P)=[2 2]
+TRUTH-3OUT L=[0.732050807568877;1.88462017448324e-16]
+TRUTH-3OUT P=[0.732050807568878 2.01343268252162e-16;2.01343268252162e-16 0.5]
+=== kalman-normal-3 ===
+VERBATIM-2OUT: OK（注意：MATLAB 下 L 是 ss 估计器，不是增益）
+TRUTH-3OUT: class(L)=double size(L)=[1 1] size(P)=[1 1]
+TRUTH-3OUT L=0.414213562373095
+TRUTH-3OUT P=0.414213562373095
+=== kalman-boundary-4 ===
+VERBATIM-2OUT: OK（注意：MATLAB 下 L 是 ss 估计器，不是增益）
+TRUTH-3OUT: class(L)=double size(L)=[2 1] size(P)=[2 2]
+TRUTH-3OUT L=[0.414213562373095;2.38525023892629e-16]
+TRUTH-3OUT P=[0.414213562373095 8.48899358236914e-18;8.48899358236914e-18 0.25]
+=== kalman-boundary-5 ===
+VERBATIM-2OUT: OK（注意：MATLAB 下 L 是 ss 估计器，不是增益）
+TRUTH-3OUT: class(L)=double size(L)=[2 1] size(P)=[2 2]
+TRUTH-3OUT L=[0.0488088481701515;1.77014688795306e-17]
+TRUTH-3OUT P=[0.488088481701515 -5.7020140333506e-17;-5.7020140333506e-17 0.25]
+=== kalman-abnormal-6 ===
+VERBATIM-2OUT IDENT: Control:design:kalman4
+VERBATIM-2OUT MSG: 无法计算卡尔曼滤波器的稳定黎卡提解 P。
+这可能是因为: 
+ * RN 不是正定矩阵，
+ * [QN NN;NN' RN] 是不定矩阵，
+ * 状态方程中的 E 矩阵是奇异矩阵。
+TRUTH-3OUT IDENT: Control:design:kalman4
+TRUTH-3OUT MSG: 无法计算卡尔曼滤波器的稳定黎卡提解 P。
+这可能是因为: 
+ * RN 不是正定矩阵，
+ * [QN NN;NN' RN] 是不定矩阵，
+ * 状态方程中的 E 矩阵是奇异矩阵。
+=== kalman-abnormal-7 ===
+VERBATIM-2OUT IDENT: MATLAB:UndefinedFunction
+VERBATIM-2OUT MSG: 未定义与 'double' 类型的输入参数相对应的函数 'kalman'。
+TRUTH-3OUT IDENT: MATLAB:UndefinedFunction
+TRUTH-3OUT MSG: 未定义与 'double' 类型的输入参数相对应的函数 'kalman'。

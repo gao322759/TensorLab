@@ -1,0 +1,8 @@
+
+running 3 tests
+test k13_control_dir_c2d_zoh_matches_analytic_scalar ... ok
+test k13_control_dir_ss2tf_roundtrip_recovers_transfer_function ... ok
+test k13_control_dir_tf2ss_returns_canonical_companion_form ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.53s
+

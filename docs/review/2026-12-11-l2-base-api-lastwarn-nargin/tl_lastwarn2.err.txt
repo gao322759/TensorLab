@@ -1,0 +1,8 @@
+Warning: hello world
+Warning: value 5 of x
+Warning: plain message
+Warning: restored msg
+Warning: pre clear msg
+Warning: after clear
+Warning: from aux function
+[VM 1151.0 ms]

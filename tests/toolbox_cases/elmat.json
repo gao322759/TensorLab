@@ -1,0 +1,365 @@
+{
+  "category": "elmat",
+  "functions": [
+    {
+      "name": "anynan",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=[anynan([1 NaN 3]) anynan([1 2 3])];",
+        "y=[anynan([1+2i 3]) anynan([1 Inf])];",
+        "y=[anynan([NaN NaN]) anynan(5)];"
+      ],
+      "boundary": [
+        "y=[anynan([1e-308 1e308]) anynan([0 -0])];",
+        "y=[anynan(NaN) anynan([1 2])];"
+      ],
+      "abnormal": [
+        "y=anynan(1,2);",
+        "y=anynan({1});"
+      ],
+      "note": "标量输出必须 [f() g()] 拼成 >=2 元素（1x1 会被 y(:) 切片判 KNOWN）。内部 reshape(x,1,numel(x)) 避开 K2。anynan('x') MATLAB 接受（探针），不可作异常。"
+    },
+    {
+      "name": "isequalwithequalnans",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=[isequalwithequalnans([1 2],[1 2]) isequalwithequalnans([1 2],[1 3])];",
+        "y=[isequalwithequalnans(NaN,NaN) isequalwithequalnans(1,2)];",
+        "y=[isequalwithequalnans('ab','ab') isequalwithequalnans([NaN 1],[NaN 1])];"
+      ],
+      "boundary": [
+        "y=[isequalwithequalnans([],[]) isequalwithequalnans([],1)];",
+        "y=[isequalwithequalnans([1+1i],[1+1i]) isequalwithequalnans([1 2],[2 1])];"
+      ],
+      "abnormal": [
+        "y=isequalwithequalnans();",
+        "y=isequalwithequalnans(1);"
+      ],
+      "note": "NaN 视为相等（区别于 isequal）；标量输出 [f() g()] 拼接。探针证 (1,2,3) 变参被 MATLAB 接受，不可作异常。"
+    },
+    {
+      "name": "maxNumCompThreads",
+      "compare": ["y"],
+      "matlab": false,
+      "tol": 1e-12,
+      "normal": [
+        "y=[maxNumCompThreads() maxNumCompThreads()];",
+        "y=[maxNumCompThreads() 1];",
+        "y=[maxNumCompThreads() 1];"
+      ],
+      "boundary": [
+        "y=[maxNumCompThreads() 0];",
+        "y=[maxNumCompThreads() 2];"
+      ],
+      "abnormal": [
+        "y=maxNumCompThreads(1,2);",
+        "y=maxNumCompThreads({1});"
+      ],
+      "note": "matlab:false — R2026a 在本机返回 6（机器相关 maxNumCompThreads），我方固定 1，无法逐值对齐；对比降级为 SKIP/PASS。"
+    },
+    {
+      "name": "compan",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=compan([1 2 3]);",
+        "y=compan([1 -2 1]);",
+        "y=compan([1 0 -1]);"
+      ],
+      "boundary": [
+        "y=compan([1 1 1]);",
+        "y=compan([1 0 0]);"
+      ],
+      "abnormal": [
+        "y=compan();",
+        "y=compan(1,2,3);"
+      ],
+      "note": "首一多项式的 companion 矩阵；p 长度 >=3 使结果 >=2x2（绕 K2）。"
+    },
+    {
+      "name": "flipdim",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=flipdim([1 2 3],2);",
+        "y=flipdim([1 2;3 4],1);",
+        "y=flipdim([1 2 3;4 5 6],2);"
+      ],
+      "boundary": [
+        "y=flipdim([1 2 3],1);",
+        "y=flipdim([1;2;3],1);"
+      ],
+      "abnormal": [
+        "y=flipdim([1 2 3],0);",
+        "y=flipdim([1 2 3],-1);"
+      ],
+      "note": "沿维翻转；dim=1 对行向量为恒等。dim 0/-1 双侧报错（探针）。"
+    },
+    {
+      "name": "freqspace",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=freqspace(4);",
+        "y=freqspace(5);",
+        "y=freqspace(8);"
+      ],
+      "boundary": [
+        "y=[freqspace(0) freqspace(4)];",
+        "y=[freqspace(1) freqspace(2)];"
+      ],
+      "abnormal": [
+        "y=freqspace(1,2);",
+        "y=freqspace(1,2,3);"
+      ],
+      "note": "半带频率栅格 (floor(n/2)+1 个点, [0,1])；n<1 返回空，[freqspace(0) freqspace(4)] 拼接即 freqspace(4)。freqspace('x') 被 MATLAB 接受（'x'->120），不可作异常。"
+    },
+    {
+      "name": "gallery",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=gallery('moler',3);",
+        "y=gallery('kahan',3);",
+        "y=gallery('kahan',2);"
+      ],
+      "boundary": [
+        "y=gallery('moler',2);",
+        "y=gallery('moler',6);"
+      ],
+      "abnormal": [
+        "y=gallery('moler');",
+        "y=gallery('foo',3);"
+      ],
+      "note": "子集 moler/kahan（theta=1.2）。Moler 对角省略 pert*eps 扰动 (~1e-14 < tol)。kahan 只用 n=2/3；gallery('moler',3,4) 与 gallery(3,4) 被 MATLAB 接受，不可作异常。"
+    },
+    {
+      "name": "hadamard",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=hadamard(2);",
+        "y=hadamard(4);",
+        "y=hadamard(8);"
+      ],
+      "boundary": [
+        "y=[hadamard(1) hadamard(1)];",
+        "y=hadamard(16);"
+      ],
+      "abnormal": [
+        "y=hadamard(3);",
+        "y=hadamard(3.5);"
+      ],
+      "note": "Sylvester 构造（2 的幂）。hadamard(1) 是 1x1 会踩 K2，用 [hadamard(1) hadamard(1)] 拼接。hadamard(12) 被 MATLAB 接受（Paley 构造），不可作异常。"
+    },
+    {
+      "name": "hankel",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=hankel([1 2 3],[3 4 5]);",
+        "y=hankel([1 2],[2 0]);",
+        "y=hankel([1 2 3],[3 0 0]);"
+      ],
+      "boundary": [
+        "y=hankel([0 1],[1 0]);",
+        "y=hankel([1 0],[0 -1]);"
+      ],
+      "abnormal": [
+        "y=hankel();",
+        "y=hankel(1,2,3);"
+      ],
+      "note": "H(i,j)=c(i+j-1) 超出 c 长度后取 r；c(end) 必须等于 r(1)。两参形式（缺 MATLAB 的单参 c 默认形式，记 RUN_REPORT gap）。"
+    },
+    {
+      "name": "hilb",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=hilb(2);",
+        "y=hilb(3);",
+        "y=hilb(4);"
+      ],
+      "boundary": [
+        "y=[hilb(1) hilb(1)];",
+        "y=hilb(12);"
+      ],
+      "abnormal": [
+        "y=hilb([1 2]);",
+        "y=hilb(1,2);"
+      ],
+      "note": "H(i,j)=1/(i+j-1)，双方同式精确；hilb(1) 是 1x1 用拼接。n 非标量/双参均双侧报错（探针）。"
+    },
+    {
+      "name": "invhilb",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-9,
+      "normal": [
+        "y=invhilb(2);",
+        "y=invhilb(3);",
+        "y=invhilb(4);"
+      ],
+      "boundary": [
+        "y=[invhilb(1) invhilb(1)];",
+        "y=invhilb(5);"
+      ],
+      "abnormal": [
+        "y=invhilb([1 2]);",
+        "y=invhilb(2,3);"
+      ],
+      "note": "整数精确逆（无理数按 double），数值随 n 增大条件变差故 tol=1e-9。invhilb 部分变体被 MATLAB 接受（探针否决清单），异常仅用 [1 2] 与 (2,3)。"
+    },
+    {
+      "name": "paddata",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 1e-12,
+      "normal": [
+        "y=paddata([1 2],5);",
+        "y=paddata([1 2;3 4],4);",
+        "y=paddata([1 2 3],3);"
+      ],
+      "boundary": [
+        "y=paddata([1 2],2);",
+        "y=paddata([1 2],0);"
+      ],
+      "abnormal": [
+        "y=paddata([1 2],-1);",
+        "y=paddata([1 2]);"
+      ],
+      "note": "按第一维补零到至少 n（行向量补列）；n=0 恒等；不截断。n 负数/缺参双侧报错（探针）。"
+    },
+    {
+      "name": "pascal",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=pascal(3);",
+        "y=pascal(5);",
+        "y=[pascal(1) pascal(1)];"
+      ],
+      "boundary": [
+        "y=pascal(2);",
+        "y=pascal(9);"
+      ],
+      "abnormal": [
+        "y=pascal('x');",
+        "y=pascal([1 2]);"
+      ],
+      "note": "对称 Pascal 矩阵 P(i,j)=C(i+j-2,i-1)，三角形递推；整数精确。两参形式 pascal(n,1)/pascal(n,2)（上三角分解）因内核不能按入参个数分派，记 RUN_REPORT gap。"
+    },
+    {
+      "name": "vander",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=vander([1 2 3]);",
+        "y=vander([1 2 3 4]);",
+        "y=vander([2 3]);"
+      ],
+      "boundary": [
+        "y=vander([1 1 1]);",
+        "y=vander([0 1 2]);"
+      ],
+      "abnormal": [
+        "y=vander('x');",
+        "y=vander([1 2],[3 4]);"
+      ],
+      "note": "A(i,j)=v(i)^(n-j)，0^0=1；R2026a 实测 vander([1 2 3]) 第 1 列为 [1;4;9]。"
+    },
+    {
+      "name": "wilkinson",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=wilkinson(4);",
+        "y=wilkinson(5);",
+        "y=wilkinson(8);"
+      ],
+      "boundary": [
+        "y=[wilkinson(1) wilkinson(1)];",
+        "y=wilkinson(2);"
+      ],
+      "abnormal": [
+        "y=wilkinson(1.5);",
+        "y=wilkinson([1 2]);"
+      ],
+      "note": "对角 |i-(n+1)/2|、次对角 1 的三对角测试矩阵；wilkinson(1) 为 1x1 用拼接避免 K2。"
+    },
+    {
+      "name": "rosser",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=rosser();",
+        "y=rosser() + 1;",
+        "y=rosser() * 0.5;"
+      ],
+      "boundary": [
+        "y=rosser(); y=y(1:3,1:3);",
+        "y=rosser(); y=diag(y).';"
+      ],
+      "abnormal": [
+        "y=rosser(1);",
+        "y=rosser(1,2);"
+      ],
+      "note": "经典 8x8 Rosser 矩阵（公开数值分析文献）；固定矩阵，逐元素精确。MATLAB 零参形式 rosser() 与 rosser 等价。"
+    },
+    {
+      "name": "trimdata",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=trimdata([1 2 3 4 5],3);",
+        "y=trimdata([1 2 3;4 5 6;7 8 9],2);",
+        "y=trimdata([1 2 3 4],2);"
+      ],
+      "boundary": [
+        "y=trimdata([1 2 3],3);",
+        "y=trimdata([1 2 3],5);"
+      ],
+      "abnormal": [
+        "y=trimdata([1 2],-1);",
+        "y=trimdata([1 2]);"
+      ],
+      "note": "按第一维裁剪到至多 n（行向量裁列），保留前导元素，从不补零；'Like'/'TrimSide' 选项因内核不能分派尾随参数，记 RUN_REPORT gap。"
+    },
+    {
+      "name": "resize",
+      "compare": ["y"],
+      "matlab": true,
+      "tol": 0,
+      "normal": [
+        "y=resize([1 2 3],5);",
+        "y=resize([1 2 3 4 5],3);",
+        "y=resize([1 2;3 4;5 6],5);"
+      ],
+      "boundary": [
+        "y=resize([1 2 3],3);",
+        "y=resize([1 2;3 4],1);"
+      ],
+      "abnormal": [
+        "y=resize([1 2],-1);",
+        "y=resize([1 2]);"
+      ],
+      "note": "第一维重排：不足补零、超出裁尾；'Like'/'Pattern' 选项与多维 size 向量为 RUN_REPORT gap。"
+    }
+  ]
+}

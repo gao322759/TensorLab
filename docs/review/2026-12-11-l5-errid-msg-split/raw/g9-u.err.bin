@@ -1,0 +1,2 @@
+Error (line 4): cannot convert LogicalArray(LogicalArray { data: [1, 0, 1, 0, 1, 0, 1, 0, 1], shape: [9, 1] }) to f64
+[VM 22.0 ms]

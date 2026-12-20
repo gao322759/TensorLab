@@ -1,0 +1,20 @@
+PHASE|DRYRUN
+--- 0. source-of-truth guards (stage fingerprints must equal the cited ones) ---
+ABORT|stage_missing:warning.rs
+ABORT|stage_missing:mod.rs
+ABORT|stage_missing:lastwarn.rs
+--- 0b. original encoding facts (read, not assumed) ---
+powershell.exe : 使用“1”个参数调用“ReadAllBytes”时发生异常:“未能找到路径“F:\杞欢寮€鍙慭TensorLab\third_party\runmat\runmat-runtime\src\
+所在位置 行:7 字符: 8
++ $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $repro 2 ...
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (使用“1”个参数调用“Read...at-runtime\src\:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+builtins\diagnostics\warning.rs”的一部分。”
+所在位置 F:\tl_tmp\lastwarn\_land_stage_nobom_repro.ps1:52 字符: 5
++     $b = [System.IO.File]::ReadAllBytes($p)
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], ParentContainsErrorRecordException
+    + FullyQualifiedErrorId : DirectoryNotFoundException
+ 

@@ -1,0 +1,17 @@
+﻿       Fresh hashbrown v0.17.1
+       Fresh equivalent v1.0.3
+       Fresh winnow v0.7.15
+       Fresh toml_write v0.1.2
+       Fresh serde_core v1.0.229
+       Fresh indexmap v2.14.2
+       Fresh serde v1.0.229
+       Fresh serde_spanned v0.6.9
+       Fresh toml_datetime v0.6.11
+       Fresh toml_edit v0.22.27
+       Fresh toml v0.8.23
+       Fresh xtask v0.7.0 (F:\杞欢寮€鍙慭TensorLab\tools\xtask)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.05s
+     Running `target\debug\xtask.exe layers`
+xtask layers: OK (13 manifests, 54 dependency edges checked)
+  crates: tl-cli, tl-commands, tl-desktop, tl-interpreter, tl-jit, tl-kernel, tl-linalg, tl-mcp-server, tl-mesh, tl-mex, tl-parser, tl-toolbox, tl-types
+  layering invariants hold

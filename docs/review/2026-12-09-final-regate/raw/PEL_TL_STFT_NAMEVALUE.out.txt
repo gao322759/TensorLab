@@ -1,0 +1,9 @@
+--- TL-1: 位置式 5 参（demo 现用法）---
+TL1|stft-5pos|OK|sizeS=[5 15]
+--- TL-2: name-value 3 个（拟改用法，comma-equals）---
+TL2|stft-nv3|ERR|RunMat:TooManyInputs
+--- TL-3: name-value 字符串形式 ---
+TL3|stft-nvstr|ERR|RunMat:TooManyInputs
+--- TL-4: 位置式 x + 1 值 ---
+TL4|stft-1val|OK|sizeS=[65 1]
+DONE

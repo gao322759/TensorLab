@@ -1,0 +1,8 @@
+Z22_START
+Z22_6_ID RunMat:TooManyInputs
+Z22_6_MSG semantic function simulannealbnd expected 5 inputs, got 6
+Z22_1_ID RunMat:NotEnoughInputs
+Z22_1_MSG Not enough input arguments.
+Z22_FNA2_ID RunMat:TooManyInputs
+Z22_FNA2_MSG semantic function fnA expected 1 inputs, got 2
+Z22_END

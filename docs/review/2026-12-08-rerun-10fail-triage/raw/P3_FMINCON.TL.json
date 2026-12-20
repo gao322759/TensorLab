@@ -1,0 +1,47 @@
+{
+  "probe_id": "P3_FMINCON",
+  "side": "TL",
+  "label": "v2final-C6BAF980",
+  "bin_path": "F:\\软件开发\\TensorLab\\target\\artifacts\\tensorlab-v2final-C6BAF980-20261208-220605.exe",
+  "cmd_argv": [
+    "run",
+    "docs\\review\\2026-12-08-rerun-10fail-triage\\probes\\p3_fmincon_flatdir.m",
+    "--timeout-ms",
+    "120000"
+  ],
+  "cwd": "F:\\软件开发\\TensorLab",
+  "exit_code": 0,
+  "signal": null,
+  "elapsed_ms": 4050,
+  "stdout": {
+    "bytes": 131,
+    "sha256": "0F02A413ADEA3B4A169E234602E9E62FE30707C2A348FB427545784BB3155B1C",
+    "lf": 4,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "464D494E20783D312C31206676616C3D312065663D310A464D494E20677261643D302C2D320A464D494E20665F61745F65786163745F315F313D310A464D494E2064665F666F725F6478313D382E34333335303039373836363835383236652D30372020665F61745F316D39652D343D312E303030303030383433333530303937380A",
+    "visibleLatin1": "FMIN x=1,1 fval=1 ef=1\\nFMIN grad=0,-2\\nFMIN f_at_exact_1_1=1\\nFMIN df_for_dx1=8.4335009786685826e-07  f_at_1m9e-4=1.0000008433500978\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "FMIN x=1,1 fval=1 ef=1\\nFMIN grad=0,-2\\nFMIN f_at_exact_1_1=1\\nFMIN df_for_dx1=8.4335009786685826e-07  f_at_1m9e-4=1.0000008433500978\\n",
+    "first16Hex": "464D494E20783D312C31206676616C3D",
+    "last16Hex": "3030303030383433333530303937380A"
+  },
+  "stderr": {
+    "bytes": 15,
+    "sha256": "58B137AF5810F0C9EB4270A33A3FAC194A9FD35D7D64A6123DAC9DE7AD757FEB",
+    "lf": 1,
+    "crlf": 0,
+    "endsLF": true,
+    "hex": "5B564D20333636322E30206D735D0A",
+    "visibleLatin1": "[VM 3662.0 ms]\\n",
+    "utf8Valid": true,
+    "visibleUtf8": "[VM 3662.0 ms]\\n",
+    "first16Hex": "5B564D20333636322E30206D735D0A",
+    "last16Hex": "5B564D20333636322E30206D735D0A"
+  },
+  "files": {
+    "out_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-rerun-10fail-triage\\raw\\P3_FMINCON.TL.out.bin",
+    "err_bin": "F:\\软件开发\\TensorLab\\docs\\review\\2026-12-08-rerun-10fail-triage\\raw\\P3_FMINCON.TL.err.bin"
+  },
+  "judgement": null
+}

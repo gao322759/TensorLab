@@ -1,0 +1,61 @@
+ishermitian|double_eye2|OK|class=logical|sparse=0|val=1
+ishermitian|single_eye2|OK|class=logical|sparse=0|val=1
+ishermitian|logical_eye2|OK|class=logical|sparse=0|val=1
+ishermitian|sparse_eye2|ERR|RunMat:ishermitian:InvalidInput
+ishermitian|sparse_eye3|ERR|RunMat:ishermitian:InvalidInput
+ishermitian|sparse_zeros2|ERR|RunMat:ishermitian:InvalidInput
+ishermitian|sparse_logical_eye2|ERR|RunMat:ishermitian:InvalidInput
+ishermitian|int8_eye2|ERR|RunMat:compatibility:IshermitianIntegerInputExtension
+ishermitian|char_ab|ERR|RunMat:ishermitian:InvalidInput
+ishermitian|string_ab|ERR|RunMat:ishermitian:InvalidInput
+ishermitian|cell_1x2|ERR|RunMat:ishermitian:InvalidInput
+ishermitian|complex_eye2|OK|class=logical|sparse=0|val=1
+issymmetric|double_eye2|OK|class=logical|sparse=0|val=1
+issymmetric|single_eye2|OK|class=logical|sparse=0|val=1
+issymmetric|logical_eye2|OK|class=logical|sparse=0|val=1
+issymmetric|sparse_eye2|ERR|RunMat:issymmetric:InvalidInput
+issymmetric|sparse_eye3|ERR|RunMat:issymmetric:InvalidInput
+issymmetric|sparse_zeros2|ERR|RunMat:issymmetric:InvalidInput
+issymmetric|sparse_logical_eye2|ERR|RunMat:issymmetric:InvalidInput
+issymmetric|int8_eye2|ERR|RunMat:compatibility:IssymmetricIntegerInputExtension
+issymmetric|char_ab|ERR|RunMat:issymmetric:InvalidInput
+issymmetric|string_ab|ERR|RunMat:issymmetric:InvalidInput
+issymmetric|cell_1x2|ERR|RunMat:issymmetric:InvalidInput
+issymmetric|complex_eye2|OK|class=logical|sparse=0|val=1
+bandwidth|double_eye2|OK|class=double|sparse=0|val=0
+bandwidth|single_eye2|OK|class=double|sparse=0|val=0
+bandwidth|logical_eye2|ERR|RunMat:compatibility:BandwidthLogicalInputExtension
+bandwidth|sparse_eye2|ERR|RunMat:bandwidth:InvalidInput
+bandwidth|sparse_eye3|ERR|RunMat:bandwidth:InvalidInput
+bandwidth|sparse_zeros2|ERR|RunMat:bandwidth:InvalidInput
+bandwidth|sparse_logical_eye2|ERR|RunMat:bandwidth:InvalidInput
+bandwidth|int8_eye2|ERR|RunMat:compatibility:BandwidthIntegerInputExtension
+bandwidth|char_ab|ERR|RunMat:bandwidth:InvalidInput
+bandwidth|string_ab|ERR|RunMat:bandwidth:InvalidInput
+bandwidth|cell_1x2|ERR|RunMat:bandwidth:InvalidInput
+bandwidth|complex_eye2|OK|class=double|sparse=0|val=0
+symrcm|double_eye2|OK|class=double|sparse=0|val=1 2
+symrcm|single_eye2|OK|class=double|sparse=0|val=1 2
+symrcm|logical_eye2|OK|class=double|sparse=0|val=1 2
+symrcm|sparse_eye2|ERR|RunMat:symrcm:InvalidInput
+symrcm|sparse_eye3|ERR|RunMat:symrcm:InvalidInput
+symrcm|sparse_zeros2|ERR|RunMat:symrcm:InvalidInput
+symrcm|sparse_logical_eye2|ERR|RunMat:symrcm:InvalidInput
+symrcm|int8_eye2|OK|class=double|sparse=0|val=1 2
+symrcm|char_ab|ERR|RunMat:symrcm:InvalidInput
+symrcm|string_ab|ERR|RunMat:symrcm:InvalidInput
+symrcm|cell_1x2|ERR|RunMat:symrcm:InvalidInput
+symrcm|complex_eye2|OK|class=double|sparse=0|val=1 2
+isdiag|double_eye2|OK|class=logical|sparse=0|val=1
+isdiag|single_eye2|OK|class=logical|sparse=0|val=1
+isdiag|logical_eye2|OK|class=logical|sparse=0|val=1
+isdiag|sparse_eye2|OK|class=logical|sparse=0|val=1
+isdiag|sparse_eye3|OK|class=logical|sparse=0|val=1
+isdiag|sparse_zeros2|OK|class=logical|sparse=0|val=1
+isdiag|sparse_logical_eye2|OK|class=logical|sparse=0|val=1
+isdiag|int8_eye2|ERR|RunMat:compatibility:IsdiagIntegerInputExtension
+isdiag|char_ab|ERR|RunMat:isdiag:InvalidInput
+isdiag|string_ab|ERR|RunMat:isdiag:InvalidInput
+isdiag|cell_1x2|ERR|RunMat:isdiag:InvalidInput
+isdiag|complex_eye2|OK|class=logical|sparse=0|val=1
+MATLAB_VERSION=0.6.2

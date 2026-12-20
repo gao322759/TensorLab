@@ -1,0 +1,32 @@
+[1/26] 03:54:46 tensorlab acosd ... done 1.6s/140s
+[2/26] 03:54:47 tensorlab asind ... done 1.3s/140s
+[3/26] 03:54:49 tensorlab acot ... done 1.4s/160s
+[4/26] 03:54:50 tensorlab acotd ... done 1.6s/160s
+[5/26] 03:54:52 tensorlab acoth ... done 1.8s/160s
+[6/26] 03:54:54 tensorlab acsc ... done 1.8s/160s
+[7/26] 03:54:55 tensorlab acscd ... done 1.7s/160s
+[8/26] 03:54:57 tensorlab acsch ... done 1.6s/160s
+[9/26] 03:54:59 tensorlab asec ... done 1.7s/160s
+[10/26] 03:55:00 tensorlab asecd ... done 1.7s/160s
+[11/26] 03:55:02 tensorlab asech ... done 1.7s/160s
+[12/26] 03:55:04 tensorlab atan2d ... done 1.7s/160s
+[13/26] 03:55:05 tensorlab atand ... done 1.8s/160s
+[14/26] 03:55:07 tensorlab cot ... done 1.5s/140s
+[15/26] 03:55:09 tensorlab cotd ... done 1.8s/160s
+[16/26] 03:55:11 tensorlab coth ... done 1.9s/160s
+[17/26] 03:55:12 tensorlab csc ... done 1.7s/140s
+[18/26] 03:55:14 tensorlab cscd ... done 2.0s/160s
+[19/26] 03:55:16 tensorlab csch ... done 1.6s/140s
+[20/26] 03:55:18 tensorlab nthroot ... done 1.5s/140s
+[21/26] 03:55:19 tensorlab reallog ... done 1.3s/160s
+[22/26] 03:55:21 tensorlab realpow ... done 1.4s/160s
+[23/26] 03:55:22 tensorlab sec ... done 1.2s/140s
+[24/26] 03:55:23 tensorlab secd ... done 1.6s/160s
+[25/26] 03:55:25 tensorlab sech ... done 1.3s/160s
+[26/26] 03:55:26 tensorlab cplxpair ... done 1.4s/140s
+> MATLAB R2026a (200 cases)
+  batch 1/1 (200 cases)
+
+200 passed, 0 failed, 0 timeout, 0 crash, 0 warn, 0 known, 0 known-case, 0 skipped
+report -> F:\软件开发\TensorLab\docs\testing\toolbox-report.md
+trace  -> F:\软件开发\TensorLab\target\toolbox-tests\run-trace-20261209-035446.jsonl / run-trace-functions-20261209-035446.json

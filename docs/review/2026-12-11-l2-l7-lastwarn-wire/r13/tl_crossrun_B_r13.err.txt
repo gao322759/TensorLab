@@ -1,0 +1,3 @@
+Warning: cross run msg
+Warning: cross run msg
+[VM 37.0 ms]

@@ -1,0 +1,4 @@
+M1|eval-brace-inline|OK|2
+M2|assignin-then-static-read|OK|y=1
+M3|evalin-brace-inline|OK|9
+DONE

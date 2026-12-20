@@ -1,0 +1,2 @@
+Error: undefined variable 'lastwarn'
+[VM 8.1 ms]

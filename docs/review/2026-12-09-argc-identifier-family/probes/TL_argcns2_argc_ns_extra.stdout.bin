@@ -1,0 +1,6 @@
+N01 acot_char ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+N02 atan2d_char ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Arguments must be double or single.
+N03 acotd_char ERRID=MATLAB:math:mustBeFloat ERRMSG=Invalid data type. Argument must be double or single.
+N04 narginchk_toofew ERRID=RunMat:NotEnoughInputs ERRMSG=narginchk: expected at least 2 input arguments, got 1
+N05 nargoutchk_toofew ERRID=RunMat:NotEnoughOutputs ERRMSG=nargoutchk: expected at least 2 output arguments, got 1
+ARGC_NS_EXTRA_DONE

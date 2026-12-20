@@ -1,0 +1,305 @@
+===BEGIN c01_scalar===
+
+ans =
+
+     2
+
+===END c01_scalar===
+===BEGIN c02_row===
+
+ans =
+
+     1     2     3
+
+===END c02_row===
+===BEGIN c03_col===
+
+ans =
+
+     1
+     2
+     3
+
+===END c03_col===
+===BEGIN c04_mat2===
+
+ans =
+
+     1     2
+     3     4
+
+===END c04_mat2===
+===BEGIN c05_wide===
+
+ans =
+
+     1     2     3     4     5     6     7     8     9    10    11    12
+
+===END c05_wide===
+===BEGIN c06_int32===
+
+ans =
+
+  int32
+
+   5
+
+===END c06_int32===
+===BEGIN c07_single===
+
+ans =
+
+  single
+
+    1.5000
+
+===END c07_single===
+===BEGIN c08_complex===
+
+ans =
+
+   1.0000 + 2.0000i
+
+===END c08_complex===
+===BEGIN c09_inf===
+
+ans =
+
+   Inf
+
+===END c09_inf===
+===BEGIN c10_nan===
+
+ans =
+
+   NaN
+
+===END c10_nan===
+===BEGIN c11_char===
+
+ans =
+
+    'hello'
+
+===END c11_char===
+===BEGIN c12_string===
+
+ans = 
+
+    "hello"
+
+===END c12_string===
+===BEGIN c13_cell===
+
+ans =
+
+  1×2 cell 数组
+
+    {[1]}    {'a'}
+
+===END c13_cell===
+===BEGIN c14_disp_scalar===
+     2
+
+===END c14_disp_scalar===
+===BEGIN c15_disp_row===
+     1     2     3
+
+===END c15_disp_row===
+===BEGIN c16_disp_mat2===
+     1     2
+     3     4
+
+===END c16_disp_mat2===
+===BEGIN c17_var_scalar===
+
+v =
+
+     7
+
+===END c17_var_scalar===
+===BEGIN c18_mat3neg===
+
+ans =
+
+   -1.5000    2.0000  -33.2500
+    4.5000   -5.0000    6.0000
+    7.0000    8.1250   -9.0000
+
+===END c18_mat3neg===
+===BEGIN c19_empty===
+
+ans =
+
+     []
+
+===END c19_empty===
+===BEGIN c20_logical===
+
+ans =
+
+  logical
+
+   1
+
+===END c20_logical===
+===BEGIN c21_div3===
+
+ans =
+
+   33.3333
+
+===END c21_div3===
+===BEGIN c22_negscalar===
+
+ans =
+
+   -2.5000
+
+===END c22_negscalar===
+===BEGIN c23_expform===
+
+ans =
+
+   1.0000e-05
+
+===END c23_expform===
+===BEGIN c24_struct===
+
+s = 
+
+  包含以下字段的 struct:
+
+    a: 1
+    b: 2.5000
+
+===END c24_struct===
+===BEGIN c25_stringarray===
+
+ans = 
+
+  1×2 string 数组
+
+    "a"    "bb"
+
+===END c25_stringarray===
+===BEGIN c26_cellnested===
+
+ans =
+
+  2×2 cell 数组
+
+    {[  1]}    {'a'     }
+    {[1 2]}    {1×1 cell}
+
+===END c26_cellnested===
+===BEGIN c27_long_scalar===
+
+ans =
+
+   3.141592653589793
+
+===END c27_long_scalar===
+===BEGIN c28_long_mat2===
+
+ans =
+
+   0.333333333333333   0.666666666666667
+   0.428571428571429   0.571428571428571
+
+===END c28_long_mat2===
+===BEGIN c29_long_wide===
+
+ans =
+
+  列 1 至 8
+
+   1.500000000000000   2.500000000000000   3.500000000000000   4.500000000000000   5.500000000000000   6.500000000000000   7.500000000000000   8.500000000000000
+
+  列 9 至 12
+
+   9.500000000000000  10.500000000000000  11.500000000000000  12.500000000000000
+
+===END c29_long_wide===
+===BEGIN c30_compact_scalar===
+ans =
+     2
+===END c30_compact_scalar===
+===BEGIN c31_compact_mat2===
+ans =
+     1     2
+     3     4
+===END c31_compact_mat2===
+===BEGIN c32_loose_scalar===
+
+ans =
+
+     2
+
+===END c32_loose_scalar===
+===BEGIN c33_mat5x2===
+
+ans =
+
+     1     2
+     3     4
+     5     6
+     7     8
+     9    10
+
+===END c33_mat5x2===
+===BEGIN c34_charrow===
+
+ans =
+
+    'abc'
+
+===END c34_charrow===
+===BEGIN c35_int32_row===
+
+ans =
+
+  1×3 int32 行向量
+
+   1   2   3
+
+===END c35_int32_row===
+===BEGIN c36_single_row===
+
+ans =
+
+  1×2 single 行向量
+
+    1.5000    2.5000
+
+===END c36_single_row===
+===BEGIN c37_complex_col===
+
+ans =
+
+   1.0000 + 2.0000i
+   3.0000 - 4.0000i
+
+===END c37_complex_col===
+===BEGIN c38_logical_row===
+
+ans =
+
+  1×3 logical 数组
+
+   1   0   1
+
+===END c38_logical_row===
+===BEGIN c39_two_expr===
+
+ans =
+
+     2
+
+
+ans =
+
+     3
+
+===END c39_two_expr===
+===DRIVER_DONE===

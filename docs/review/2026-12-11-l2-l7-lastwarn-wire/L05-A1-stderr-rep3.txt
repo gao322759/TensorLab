@@ -1,0 +1,2 @@
+Error (line 1): semantic function lastwarn expected 2 outputs, got 3
+[VM 89.0 ms]

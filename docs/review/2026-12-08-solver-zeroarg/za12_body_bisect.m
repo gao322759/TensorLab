@@ -1,0 +1,18 @@
+fprintf('Z12_START\n');
+x0 = [0;0];
+fun = @(x) (x-1)^2;
+fna = @fnA;
+ztry('A_numel', 'disp(numel(x0))');
+ztry('B_colon', 'disp(x0(:))');
+ztry('C_ones', 'disp(-10*ones(2,1))');
+ztry('D_zeros', 'disp(zeros(2,1))');
+ztry('F_anon_call_col', 'f = fun(x0(:)); disp(size(f))');
+ztry('G_named_call_col', 'g = fna(x0(:)); disp(g)');
+ztry('H_randn', 'r = randn; disp(size(r))');
+ztry('I_step', 'T = 1; step = 0.1 * 20 * sqrt(T) * randn; disp(step)');
+ztry('J_cand', 'cand = x0(:) + 0.1; disp(size(cand))');
+ztry('K_scalar_minus_vec', 'disp(1 - [0;0])');
+ztry('L_vec_minus_scalar', 'disp([0;0] - 1)');
+ztry('M_pow', 'disp(([0;0]-1)^2)');
+ztry('N_compare', 'disp(any([0;0] < [1;1]))');
+fprintf('Z12_END\n');

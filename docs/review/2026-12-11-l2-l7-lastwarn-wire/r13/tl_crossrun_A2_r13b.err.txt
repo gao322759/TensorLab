@@ -1,0 +1,2 @@
+Warning: first msg
+[VM 29.0 ms]

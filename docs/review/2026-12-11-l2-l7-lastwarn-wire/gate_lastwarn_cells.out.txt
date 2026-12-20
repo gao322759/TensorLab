@@ -1,0 +1,12 @@
+BEGIN gate_lastwarn_cells
+TLVER|0.6.2
+CELL|N1|y1=0|y2=1
+CELL|N2|y1=0|y2=0
+CELL|N3|y1=0|y2=1
+Warning: x
+identifier: x:probe
+CELL|B1|y1=0|y2=1
+CELL|B2|y1=1|y2=1
+CELL|A1|ERR|id=RunMat:TooManyOutputs|msg=[semantic function lastwarn expected 2 outputs, got 3]
+CELL|A2|ERR|id=RunMat:TooManyInputs|msg=[semantic function lastwarn expected 1 inputs, got 3]
+END gate_lastwarn_cells
