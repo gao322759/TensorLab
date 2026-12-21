@@ -1,20 +1,38 @@
 <#
-    TL-L2-RAND-TWISTER-PARITY 两臂验收（Windows / PowerShell 5.1+ / pwsh 7+）
+    TL-L2-RAND-TWISTER-PARITY two-arm acceptance test.
 
-    目的：在**同一份参考数据**上证明两件事——
-      * A 臂（默认）没有改变行为：A 臂 = `git worktree` 出的 HEAD 树（纯净基线），默认走 LCG，
-        其 `rand` 首值必须与改造前逐位相同；
-      * B 臂（opt-in）真的对上了 MATLAB：B 臂 = 当前工作树 + `RUNMAT_RNG_ENGINE=twister`，
-        `rng` 状态必须 625x1、`rand` 首值必须与 MATLAB R2026a 参考位型相同。
+    Target: Windows PowerShell 5.1 and PowerShell 7+. The file is pure ASCII
+    (no BOM, no non-ASCII bytes) and avoids PS7-only syntax, so 5.1 reads it
+    without code page problems.
 
-    两臂互不干扰：A 臂在独立 worktree（默认 %TEMP%），B 臂在当前树；每臂单独 cargo build、
-    单独跑 probe，逐项比较后打印逐项 diff，最后清理 worktree（-KeepWorktree 可保留现场）。
+    Goal: on the same reference data, prove two things:
+      * Arm A (default) did not change behaviour: arm A is a clean `git worktree`
+        of HEAD, it keeps the LCG engine, and its first `rand` values must be
+        bit-identical to the pre-change values.
+      * Arm B (opt-in) really matches MATLAB: arm B is the current working tree
+        with RUNMAT_RNG_ENGINE=twister; `rng` state must be 625x1 and the first
+        `rand` values must match MATLAB R2026a bit for bit.
 
-    用法：
-      pwsh docs/review/2026-12-21-rand-twister-state-parity/two_arm_accept.ps1
-      pwsh ... -SkipBuild          # 已构建过，只跑检查
-      pwsh ... -KeepWorktree       # 保留 A 臂 worktree 供人工排查
-    退出码：0 = 全部 PASS；1 = 有 FAIL；2 = 环境/构建失败（INCONCLUSIVE，不是通过）。
+    The two arms do not interfere: arm A lives in its own worktree (default
+    %TEMP%), arm B is the current tree. Each arm is built separately, probed
+    separately, compared item by item with a diff printout, and the worktree is
+    removed at the end (-KeepWorktree keeps it for inspection).
+
+    Arm A construction (important): arm A must be the PRE-CHANGE code. Two
+    situations are supported and detected automatically:
+      * HEAD is still pristine (the engine patch was never committed):
+        `git apply --check` succeeds and nothing is changed;
+      * HEAD already contains the engine patch (committed): the patch is
+        reverse-applied inside the throw-away worktree, so arm A becomes the
+        pre-change tree again. The user's own tree is never modified.
+
+    Usage:
+      powershell -NoProfile -ExecutionPolicy Bypass -File two_arm_accept.ps1
+      powershell ... -SkipBuild        # already built, run checks only
+      powershell ... -KeepWorktree     # keep the arm A worktree
+
+    Exit codes: 0 = all PASS; 1 = at least one FAIL; 2 = environment or build
+    problem (INCONCLUSIVE, not a pass).
 #>
 [CmdletBinding()]
 param(
@@ -27,9 +45,10 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# ---------------------------------------------------------------- 期望值表
-# A 臂（HEAD 的 64-bit LCG）`rng(seed); rand` 首值。
-# 来源：MT19937-PATCH-PLAN.md §1 表（源码转写）；其中 seed=42 另有 docs/gaps.md K57 真二进制实测锚。
+# ---------------------------------------------------------------- expectations
+# Arm A (HEAD 64-bit LCG): first value of `rng(seed); rand`.
+# Source: MT19937-PATCH-PLAN.md section 1 (source transcription); seed=42 also
+# has a real-binary anchor in docs/gaps.md K57.
 $ExpectedA = [ordered]@{
     "seed0.a1"        = 0.097251095525163644
     "seed1.a1"        = 0.522676371628915
@@ -39,7 +58,8 @@ $ExpectedA = [ordered]@{
 }
 $ExpectedAShape = "1x2"
 
-# B 臂（MATLAB R2026a rng(s,'twister'); rand）首值，取自 tests/fixtures/rand_r2026a/ 同源数据。
+# Arm B (MATLAB R2026a rng(s,'twister'); rand): first values from the same
+# reference data set in tests/fixtures/rand_r2026a/.
 $ExpectedB = [ordered]@{
     "seed0.a1"        = 0.81472368639317894
     "seed1.a1"        = 0.417022004702574
@@ -49,7 +69,7 @@ $ExpectedB = [ordered]@{
 }
 $ExpectedBShape = "625x1"
 
-# ---------------------------------------------------------------- 路径
+# ---------------------------------------------------------------- paths
 if (-not $RepoRoot) {
     $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
 }
@@ -57,12 +77,13 @@ if (-not $PatchFile) {
     $PatchFile = Join-Path $PSScriptRoot "mt19937-engine.patch"
 }
 if (-not $WorktreeDir) {
-    $WorktreeDir = Join-Path $env:TEMP ("tl-rand-arm-a-" + [guid]::NewGuid().ToString("N").Substring(0, 8))
+    $suffix = [guid]::NewGuid().ToString("N").Substring(0, 8)
+    $WorktreeDir = Join-Path $env:TEMP ("tl-rand-arm-a-" + $suffix)
 }
 $Marker = "TL-RAND-TWISTER-ARM"
 
 $script:Failures = New-Object System.Collections.Generic.List[string]
-$script:EnvBroken = $false
+$script:LastOutput = @()
 
 function Write-Section([string]$text) {
     Write-Host ""
@@ -82,7 +103,9 @@ function Invoke-Checked([string]$exe, [string[]]$arguments, [string]$workDir) {
     Push-Location $workDir
     try {
         $lines = & $exe @arguments 2>&1
-        foreach ($line in $lines) { Write-Host $line }
+        foreach ($line in $lines) {
+            Write-Host $line
+        }
         $script:LastOutput = $lines
         return $LASTEXITCODE
     }
@@ -91,8 +114,8 @@ function Invoke-Checked([string]$exe, [string[]]$arguments, [string]$workDir) {
     }
 }
 
-# 从最近一次 cargo test 输出里累计 "test result: ok. N passed" 的 N。
-# 用于识破「过滤器一个测试都没匹配 ⇒ 0 passed 也算退出码 0」的假绿。
+# Sum of "test result: ok. N passed" over the last cargo test output.
+# Guards against a filter that matches zero tests (exit code 0, nothing tested).
 function Get-TestsPassed {
     $total = 0
     foreach ($line in $script:LastOutput) {
@@ -108,13 +131,19 @@ function Get-DoubleBits([string]$text) {
     return [BitConverter]::DoubleToInt64Bits($value)
 }
 
-# 把 probe 的 stdout 解析成 key=value（key 形如 state_shape / seed0.a1）
+function Format-Bits([long]$bits) {
+    return ("{0:X16}" -f $bits)
+}
+
+# Parse probe output lines "key=value" (keys like state_shape / seed0.a1).
 function ConvertFrom-ProbeOutput([string[]]$lines) {
     $map = @{}
     foreach ($line in $lines) {
         $trimmed = $line.Trim()
         $eq = $trimmed.IndexOf("=")
-        if ($eq -lt 1) { continue }
+        if ($eq -lt 1) {
+            continue
+        }
         $key = $trimmed.Substring(0, $eq).Trim()
         $value = $trimmed.Substring($eq + 1).Trim()
         if ($key -match "^[A-Za-z_][A-Za-z0-9_.]*$") {
@@ -124,240 +153,313 @@ function ConvertFrom-ProbeOutput([string[]]$lines) {
     return $map
 }
 
-function Compare-ArmValues([string]$armName, $actual, [System.Collections.Specialized.OrderedDictionary]$expected, [string]$expectedShape) {
+function Compare-ArmValues([string]$armName, $actual, $expected, [string]$expectedShape) {
     $ok = $true
     $shape = $actual["state_shape"]
     if ($shape -ne $expectedShape) {
-        Add-Fail ("[{0}] rng 状态形状 {1} != 期望 {2}" -f $armName, $shape, $expectedShape)
+        Add-Fail ("[" + $armName + "] rng state shape " + $shape + " != expected " + $expectedShape)
         $ok = $false
     }
     else {
-        Add-Pass ("[{0}] rng 状态形状 {1}" -f $armName, $shape)
+        Add-Pass ("[" + $armName + "] rng state shape " + $shape)
     }
     foreach ($key in $expected.Keys) {
         if (-not $actual.ContainsKey($key)) {
-            Add-Fail ("[{0}] probe 缺少 {1}" -f $armName, $key)
+            Add-Fail ("[" + $armName + "] probe output lacks " + $key)
             $ok = $false
             continue
         }
-        $expectedBits = Get-DoubleBits ($expected[$key].ToString("R", [System.Globalization.CultureInfo]::InvariantCulture))
+        $expectedText = $expected[$key].ToString("R", [System.Globalization.CultureInfo]::InvariantCulture)
+        $expectedBits = Get-DoubleBits $expectedText
         $actualBits = Get-DoubleBits $actual[$key]
         if ($actualBits -ne $expectedBits) {
-            Add-Fail ("[{0}] {1}: 实测 {2} ({3}) != 期望 {4} ({5})" -f `
-                    $armName, $key, $actual[$key], ("{0:X16}" -f $actualBits), $expected[$key], ("{0:X16}" -f $expectedBits))
+            Add-Fail ("[" + $armName + "] " + $key + ": got " + $actual[$key] + " (" + (Format-Bits $actualBits) + ") expected " + $expectedText + " (" + (Format-Bits $expectedBits) + ")")
             $ok = $false
         }
         else {
-            Add-Pass ("[{0}] {1} = {2} ({3})" -f $armName, $key, $actual[$key], ("{0:X16}" -f $actualBits))
+            Add-Pass ("[" + $armName + "] " + $key + " = " + $actual[$key] + " (" + (Format-Bits $actualBits) + ")")
         }
     }
     return $ok
 }
 
-# ---------------------------------------------------------------- 前置检查
-Write-Section "0. 环境"
+# ---------------------------------------------------------------- preflight
+Write-Section "0. Environment"
 Write-Host ("repo      = " + $RepoRoot)
 Write-Host ("worktree  = " + $WorktreeDir)
 Write-Host ("patch     = " + $PatchFile)
+Write-Host ("psversion = " + $PSVersionTable.PSVersion.ToString())
 
 if (-not (Test-Path (Join-Path $RepoRoot "Cargo.toml"))) {
-    Write-Host "找不到 Cargo.toml，RepoRoot 不对" -ForegroundColor Red
+    Write-Host "Cargo.toml not found, RepoRoot looks wrong" -ForegroundColor Red
     exit 2
 }
-if (-not (Get-Command git -ErrorAction SilentlyContinue) -or -not (Get-Command cargo -ErrorAction SilentlyContinue)) {
-    Write-Host "缺少 git 或 cargo，无法执行两臂验收（INCONCLUSIVE）" -ForegroundColor Red
+$gitCmd = Get-Command git -ErrorAction SilentlyContinue
+if (-not $gitCmd) {
+    Write-Host "git not found, cannot run two-arm acceptance (INCONCLUSIVE)" -ForegroundColor Red
+    exit 2
+}
+$cargoCmd = Get-Command cargo -ErrorAction SilentlyContinue
+if (-not $cargoCmd) {
+    Write-Host "cargo not found, cannot run two-arm acceptance (INCONCLUSIVE)" -ForegroundColor Red
     exit 2
 }
 if (-not (Test-Path $PatchFile)) {
-    Write-Host ("缺少覆盖包 " + $PatchFile + "（INCONCLUSIVE）") -ForegroundColor Red
+    Write-Host ("patch bundle missing: " + $PatchFile + " (INCONCLUSIVE)") -ForegroundColor Red
     exit 2
 }
 
-# ---------------------------------------------------------------- A 臂工作树
-Write-Section "1. 准备 A 臂（HEAD worktree，纯净基线）"
+# ---------------------------------------------------------------- arm A worktree
+Write-Section "1. Prepare arm A (pre-change code in a throw-away worktree)"
 if (Test-Path $WorktreeDir) {
-    Write-Host "worktree 目录已存在，先移除：" + $WorktreeDir
+    Write-Host ("worktree dir exists, removing: " + $WorktreeDir)
     & git -C $RepoRoot worktree remove --force $WorktreeDir 2>&1 | Out-Null
     if (Test-Path $WorktreeDir) {
         Remove-Item -Recurse -Force $WorktreeDir
     }
 }
-& git -C $RepoRoot worktree add --detach $WorktreeDir HEAD
+& git -C $RepoRoot worktree add --detach $WorktreeDir HEAD | Out-Null
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "git worktree add 失败（INCONCLUSIVE）" -ForegroundColor Red
+    Write-Host "git worktree add failed (INCONCLUSIVE)" -ForegroundColor Red
     exit 2
 }
 
-$dirty = & git -C $WorktreeDir status --porcelain
-if ($dirty) {
-    Add-Fail ("A 臂 worktree 不是纯净 HEAD：" + ($dirty -join "; "))
+$dirty = @(& git -C $WorktreeDir status --porcelain)
+if ($dirty.Count -gt 0) {
+    Add-Fail ("arm A worktree is not clean HEAD: " + ($dirty -join "; "))
 }
 else {
-    Add-Pass "A 臂 worktree = HEAD（工作区干净）"
+    Add-Pass "arm A worktree starts from a clean HEAD"
 }
 
-# 覆盖包必须能干净地打到 HEAD 基线（证明 diff 与基线匹配）
-& git -C $WorktreeDir apply --check $PatchFile
-if ($LASTEXITCODE -ne 0) {
-    Add-Fail "覆盖包无法应用到 HEAD 基线（git apply --check 失败）"
+# Arm A must be the pre-change code; detect whether HEAD already carries the patch.
+$armMode = "unknown"
+& git -C $WorktreeDir apply --check $PatchFile 2>&1 | Out-Null
+if ($LASTEXITCODE -eq 0) {
+    $armMode = "pristine"
+    Add-Pass "HEAD is already the pre-change baseline (patch not applied yet)"
 }
 else {
-    Add-Pass "覆盖包可干净应用到 HEAD 基线"
+    & git -C $WorktreeDir apply -R --check $PatchFile 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Add-Fail "patch bundle neither applies nor reverses against HEAD; arm A cannot be built"
+    }
+    else {
+        & git -C $WorktreeDir apply -R $PatchFile 2>&1 | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            Add-Fail "reverse-apply of the patch failed inside the arm A worktree"
+        }
+        else {
+            $armMode = "reverted"
+            Add-Pass "arm A = HEAD with the engine patch reverted (pre-change code)"
+        }
+    }
 }
 
-# ---------------------------------------------------------------- 构建
+$expectedChanged = 0
+if ($armMode -eq "reverted") {
+    $expectedChanged = 3
+}
+$status = @(& git -C $WorktreeDir status --porcelain)
+$rsChanges = @($status | Where-Object { $_ -match "third_party/runmat/.+\.rs$" })
+if ($status.Count -ne $expectedChanged -or $rsChanges.Count -ne $expectedChanged) {
+    Add-Fail ("arm A worktree change set is unexpected: " + ($status -join "; "))
+}
+else {
+    Add-Pass ("arm A worktree change set = " + $expectedChanged + " Rust file(s)")
+}
+
+$randomRel = "third_party/runmat/runmat-runtime/src/builtins/common/random.rs"
+$armARandom = Join-Path $WorktreeDir $randomRel
+$armBRandom = Join-Path $RepoRoot $randomRel
+
+$aHasEngine = $true
+if (Test-Path $armARandom) {
+    $aHasEngine = [bool](Select-String -Path $armARandom -Pattern "Mt19937" -SimpleMatch -Quiet)
+}
+else {
+    Add-Fail ("arm A source file missing: " + $armARandom)
+}
+$bHasEngine = $false
+if (Test-Path $armBRandom) {
+    $bHasEngine = [bool](Select-String -Path $armBRandom -Pattern "Mt19937" -SimpleMatch -Quiet)
+}
+else {
+    Add-Fail ("arm B source file missing: " + $armBRandom)
+}
+if ($aHasEngine) {
+    Add-Fail "arm A source still contains MT19937, baseline is not pre-change"
+}
+else {
+    Add-Pass "arm A source has no MT19937 (pre-change LCG engine)"
+}
+if ($bHasEngine) {
+    Add-Pass "arm B source contains MT19937 (patched engine)"
+}
+else {
+    Add-Fail "arm B source lacks MT19937, patched tree expected"
+}
+
+# ---------------------------------------------------------------- build
 $armA = $WorktreeDir
 $armB = $RepoRoot
 $binA = Join-Path $armA "target\debug\tensorlab.exe"
 $binB = Join-Path $armB "target\debug\tensorlab.exe"
 
 if (-not $SkipBuild) {
-    Write-Section "2. 构建两臂（cargo build -p tl-cli，各自 target）"
+    Write-Section "2. Build both arms (cargo build -p tl-cli, separate targets)"
     $rc = Invoke-Checked "cargo" @("build", "-p", "tl-cli") $armA
     if ($rc -ne 0) {
-        Write-Host "A 臂构建失败，后续检查无法进行（INCONCLUSIVE）" -ForegroundColor Red
+        Write-Host "arm A build failed, later checks cannot run (INCONCLUSIVE)" -ForegroundColor Red
         exit 2
     }
-    Add-Pass "A 臂构建完成"
+    Add-Pass "arm A build finished"
     $rc = Invoke-Checked "cargo" @("build", "-p", "tl-cli") $armB
     if ($rc -ne 0) {
-        Write-Host "B 臂构建失败，后续检查无法进行（INCONCLUSIVE）" -ForegroundColor Red
+        Write-Host "arm B build failed, later checks cannot run (INCONCLUSIVE)" -ForegroundColor Red
         exit 2
     }
-    Add-Pass "B 臂构建完成"
+    Add-Pass "arm B build finished"
 }
 
-if (-not (Test-Path $binA)) { Add-Fail ("A 臂二进制缺失：" + $binA) ; $script:EnvBroken = $true }
-if (-not (Test-Path $binB)) { Add-Fail ("B 臂二进制缺失：" + $binB) ; $script:EnvBroken = $true }
-if ($script:EnvBroken) {
-    Write-Host "二进制缺失，probe 无法执行（INCONCLUSIVE）" -ForegroundColor Red
+$binariesMissing = $false
+if (-not (Test-Path $binA)) {
+    Add-Fail ("arm A binary missing: " + $binA)
+    $binariesMissing = $true
+}
+if (-not (Test-Path $binB)) {
+    Add-Fail ("arm B binary missing: " + $binB)
+    $binariesMissing = $true
+}
+if ($binariesMissing) {
+    Write-Host "binaries missing, probe cannot run (INCONCLUSIVE)" -ForegroundColor Red
     exit 2
 }
 
-# ---------------------------------------------------------------- probe
-Write-Section "3. 生成 probe 脚本与 C1（离线纯算法单测，两臂都应绿）"
+# ---------------------------------------------------------------- probe + C1
+Write-Section "3. Generate probe script and run C1 (offline pure-algorithm tests)"
 
 $probe = Join-Path $env:TEMP ("tl_rand_probe_" + [guid]::NewGuid().ToString("N").Substring(0, 8) + ".m")
 $probeLines = @(
-    "s = rng(0);",
-    "sz = size(s.State);",
+    's = rng(0);',
+    'sz = size(s.State);',
     "fprintf('state_shape=%dx%d\n', sz(1), sz(2));",
     "fprintf('seed0.a1=%.17g\n', rand);",
     "rng(1); fprintf('seed1.a1=%.17g\n', rand);",
     "rng(42); fprintf('seed42.a1=%.17g\n', rand);",
     "rng(20261211); fprintf('seed20261211.a1=%.17g\n', rand);",
     "rng('default'); fprintf('default.a1=%.17g\n', rand);",
-    "fprintf('" + $Marker + "\n');"
+    "fprintf('$Marker\n');"
 )
 Set-Content -Path $probe -Value $probeLines -Encoding ASCII
 Write-Host ("probe = " + $probe)
 
-# C1-A：HEAD 树的参考数据自洽性（该测试在 HEAD 即存在；0 个测试被匹配视为失败，防假绿）
+# C1-A: reference-data self consistency, already present in HEAD.
 $rc = Invoke-Checked "cargo" @("test", "-p", "runmat-runtime", "--lib", "rand_reference_files_decode_to_mt19937_state", "--", "--nocapture") $armA
 $passed = Get-TestsPassed
 if ($rc -ne 0 -or $passed -lt 1) {
-    Add-Fail ("C1-A HEAD 参考数据自洽性未通过（rc={0}, passed={1}）" -f $rc, $passed)
+    Add-Fail ("C1-A HEAD reference-data self check failed (rc=" + $rc + ", passed=" + $passed + ")")
 }
 else {
-    Add-Pass ("C1-A HEAD 参考数据自洽性（{0} passed）" -f $passed)
+    Add-Pass ("C1-A HEAD reference-data self check (" + $passed + " passed)")
 }
 
-# C1-B：当前树的离线引擎对照（不读 env、不碰全局 RNG）
+# C1-B: offline engine comparison on the current tree.
 $rc = Invoke-Checked "cargo" @("test", "-p", "runmat-runtime", "--lib", "mt19937_engine_matches_matlab_reference_state", "--", "--nocapture") $armB
 $passed = Get-TestsPassed
 if ($rc -ne 0 -or $passed -lt 1) {
-    Add-Fail ("C1-B 离线引擎 4x624 对照未通过（rc={0}, passed={1}）" -f $rc, $passed)
+    Add-Fail ("C1-B offline engine 4x624 comparison failed (rc=" + $rc + ", passed=" + $passed + ")")
 }
 else {
-    Add-Pass ("C1-B 离线引擎 4x624 对照（{0} passed）" -f $passed)
+    Add-Pass ("C1-B offline engine 4x624 comparison (" + $passed + " passed)")
 }
 
 $rc = Invoke-Checked "cargo" @("test", "-p", "runmat-runtime", "--lib", "skip_uniforms_matches_sequential_draws_for_both_engines") $armB
 $passed = Get-TestsPassed
 if ($rc -ne 0 -or $passed -lt 1) {
-    Add-Fail ("C1-B skip_uniforms 等价性未通过（rc={0}, passed={1}）" -f $rc, $passed)
+    Add-Fail ("C1-B skip_uniforms equivalence failed (rc=" + $rc + ", passed=" + $passed + ")")
 }
 else {
-    Add-Pass ("C1-B skip_uniforms 等价性（{0} passed）" -f $passed)
+    Add-Pass ("C1-B skip_uniforms equivalence (" + $passed + " passed)")
 }
 
-# ---------------------------------------------------------------- C2 A 臂默认流
-Write-Section "4. C2：A 臂（HEAD，默认 LCG）默认流逐位不变"
+# ---------------------------------------------------------------- C2 arm A
+Write-Section "4. C2: arm A (HEAD, default LCG) default stream unchanged"
 $outA = & $binA run $probe 2>&1
 Write-Host ($outA -join "`n")
 if (-not ($outA -contains $Marker)) {
-    Add-Fail "A 臂 probe 未跑到结尾（缺少结束标记），输出来自中途失败"
+    Add-Fail "arm A probe did not reach the end marker (output came from an early failure)"
 }
 $mapA = ConvertFrom-ProbeOutput $outA
 $null = Compare-ArmValues "A" $mapA $ExpectedA $ExpectedAShape
 
-# 附：A 臂既有随机单测（断言未改，绿 ⇒ 默认流未变；至少要有 10 个测试被匹配）
+# Existing random unit tests on arm A (assertions unchanged, green => stream unchanged).
 $rc = Invoke-Checked "cargo" @("test", "-p", "runmat-runtime", "--lib", "stats::random", "--", "--test-threads=1") $armA
 $passed = Get-TestsPassed
 if ($rc -ne 0 -or $passed -lt 10) {
-    Add-Fail ("C2-A 既有 stats::random 单测在 A 臂未全绿（rc={0}, passed={1}）" -f $rc, $passed)
+    Add-Fail ("C2-A existing stats::random tests not green on arm A (rc=" + $rc + ", passed=" + $passed + ")")
 }
 else {
-    Add-Pass ("C2-A 既有 stats::random 单测全绿（{0} passed）" -f $passed)
+    Add-Pass ("C2-A existing stats::random tests green (" + $passed + " passed)")
 }
 
-# ---------------------------------------------------------------- C3 B 臂宿主对照
-Write-Section "5. C3：B 臂（RUNMAT_RNG_ENGINE=twister）宿主 4 seed 与 MATLAB 4x624 逐字一致"
+# ---------------------------------------------------------------- C3 arm B
+Write-Section "5. C3: arm B (RUNMAT_RNG_ENGINE=twister) host 4-seed state vs MATLAB 4x624"
 $env:RUNMAT_RNG_ENGINE = "twister"
 try {
     $rc = Invoke-Checked "cargo" @("test", "-p", "runmat-runtime", "--lib", "rand_host_stream_matches_matlab_r2026a_twister", "--", "--ignored", "--nocapture") $armB
     $passed = Get-TestsPassed
     if ($rc -ne 0 -or $passed -lt 1) {
-        Add-Fail ("C3 宿主 625 字状态对照未通过（rc={0}, passed={1}；见上方逐 seed 报告）" -f $rc, $passed)
+        Add-Fail ("C3 host 625-word state comparison failed (rc=" + $rc + ", passed=" + $passed + "; see per-seed report above)")
     }
     else {
-        Add-Pass ("C3 宿主 625 字状态对照 4/4 seed（{0} passed）" -f $passed)
+        Add-Pass ("C3 host 625-word state comparison, 4 of 4 seeds (" + $passed + " passed)")
     }
 
-    # ------------------------------------------------------------ C4 B 臂布局与首值
-    Write-Section "6. C4：B 臂 rng 状态 625x1 + rand 首值与 MATLAB 一致 + 与 A 臂不同流"
+    # ------------------------------------------------------------ C4 arm B
+    Write-Section "6. C4: arm B rng state 625x1 + rand first values vs MATLAB + different stream"
     $outB = & $binB run $probe 2>&1
     Write-Host ($outB -join "`n")
     if (-not ($outB -contains $Marker)) {
-        Add-Fail "B 臂 probe 未跑到结尾（缺少结束标记），输出来自中途失败"
+        Add-Fail "arm B probe did not reach the end marker (output came from an early failure)"
     }
     $mapB = ConvertFrom-ProbeOutput $outB
     $null = Compare-ArmValues "B" $mapB $ExpectedB $ExpectedBShape
 
-    $beforeDiff = $script:Failures.Count
+    $failuresBefore = $script:Failures.Count
     foreach ($key in $ExpectedB.Keys) {
         if ($mapA.ContainsKey($key) -and $mapB.ContainsKey($key)) {
             if ((Get-DoubleBits $mapA[$key]) -eq (Get-DoubleBits $mapB[$key])) {
-                Add-Fail ("C4 {0} 在两臂相同（{1}），开关没有生效" -f $key, $mapA[$key])
+                Add-Fail ("C4 " + $key + " is identical on both arms (" + $mapA[$key] + "), switch did not take effect")
             }
         }
     }
-    if ($script:Failures.Count -eq $beforeDiff) {
-        Add-Pass "C4 两臂值互不相同（开关生效）"
+    if ($script:Failures.Count -eq $failuresBefore) {
+        Add-Pass "C4 arm A and arm B values differ (switch effective)"
     }
 }
 finally {
     Remove-Item Env:\RUNMAT_RNG_ENGINE -ErrorAction SilentlyContinue
 }
 
-# ---------------------------------------------------------------- 清理
-Write-Section "7. 清理"
+# ---------------------------------------------------------------- cleanup
+Write-Section "7. Cleanup"
 if ($KeepWorktree) {
-    Write-Host ("保留 A 臂 worktree：" + $WorktreeDir)
+    Write-Host ("keeping arm A worktree: " + $WorktreeDir)
 }
 else {
     & git -C $RepoRoot worktree remove --force $WorktreeDir | Out-Null
-    Write-Host "已移除 A 臂 worktree"
+    Write-Host "arm A worktree removed"
 }
 Remove-Item $probe -ErrorAction SilentlyContinue
 
-# ---------------------------------------------------------------- 汇总
-Write-Section "结果"
+# ---------------------------------------------------------------- summary
+Write-Section "Result"
 if ($script:Failures.Count -eq 0) {
-    Write-Host "ALL PASS（C1-C4）" -ForegroundColor Green
+    Write-Host "ALL PASS (C1-C4)" -ForegroundColor Green
     exit 0
 }
-Write-Host ("失败 " + $script:Failures.Count + " 项：") -ForegroundColor Red
+Write-Host ("failures: " + $script:Failures.Count) -ForegroundColor Red
 foreach ($failure in $script:Failures) {
     Write-Host ("  - " + $failure) -ForegroundColor Red
 }
