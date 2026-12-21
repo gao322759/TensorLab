@@ -1,0 +1,5 @@
+ledgerFound = True
+cells       = 7
+c0Len       = 64
+treeHits    = (none)
+treeKnown   = True
