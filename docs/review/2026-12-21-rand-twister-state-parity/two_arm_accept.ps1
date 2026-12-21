@@ -1,50 +1,54 @@
 <#
-    TL-L2-RAND-TWISTER-PARITY two-arm acceptance test.
+    TL-L2-RAND-TWISTER-PARITY two-arm acceptance test (reuse-binary mode).
 
     Target: Windows PowerShell 5.1 and PowerShell 7+. Pure ASCII, CRLF, no BOM,
-    no PS7-only syntax, so 5.1 loads it without code page problems.
+    no PS7-only syntax. Native stderr is captured with Continue + "2>&1 |
+    ForEach-Object", success is judged only by $LASTEXITCODE.
 
-    What the two arms are (simple on purpose):
-      * Arm A = `git worktree` of the baseline ref (default HEAD). It must be the
-        PRE-CHANGE code, so the script only asserts that its source does NOT
-        contain the MT19937 engine. It never patches or reverts anything.
-      * Arm B = the user's current working tree. The user applies the engine-only
-        patch BEFORE running this script; the script only asserts that the engine
-        is present, then builds and probes it.
+    Arms (no worktree, no apply/revert inside this script):
+      * Arm A = a PRE-CHANGE frozen executable, by default
+          target\artifacts\tensorlab-c7aa3a66-20261221-011534.exe
+        (built from HEAD 466f6be). Override with -AArmExe. If it is missing the
+        script stops with exit code 2. Arm A keeps the old LCG stream.
+      * Arm B = the user's current tree with the engine-only patch applied. The
+        script runs an INCREMENTAL `cargo build -p tl-cli` inside the existing
+        `target` directory (so the already-built HDF5 is reused, nothing is
+        rebuilt from scratch), then runs target\debug\tensorlab.exe with
+        RUNMAT_RNG_ENGINE=twister.
 
-    Precondition for arm B (apply once, from the repo root):
+    User steps (from the repo root, clean working tree):
       git apply docs/review/2026-12-21-rand-twister-state-parity/mt19937-engine.patch
+      git apply docs/review/2026-12-21-rand-twister-state-parity/mt19937-canary-tests.patch   # optional
+      powershell -NoProfile -ExecutionPolicy Bypass -File docs\review\2026-12-21-rand-twister-state-parity\two_arm_accept.ps1
 
-    Optional canary tests (needed for checks C1 and C3):
-      git apply docs/review/2026-12-21-rand-twister-state-parity/mt19937-canary-tests.patch
+    If the incremental build still re-runs the HDF5 step and CMake rejects the
+    "Visual Studio 18 2026" generator, switch the generator to Ninja (CMake is
+    already able to reuse the existing build tree) and rebuild incrementally:
+      $env:CMAKE_GENERATOR = "Ninja"
+      cargo build -p tl-cli
+    Ninja must be on PATH (or pass CMAKE_MAKE_PROGRAM). Do NOT set
+    CARGO_TARGET_DIR to a fresh directory: that is exactly what forces a full
+    re-build and the CMake generator error.
 
     Checks:
-      C1  offline pure-algorithm tests on arm B (skipped when the canary patch
-          is not applied)
-      C2  default stream unchanged: arm A probe, arm B probe with the env var
-          cleared, plus the existing stats::random unit tests on arm B
-      C3  arm B host 4x624 state vs MATLAB reference (skipped without canary)
-      C4  arm B rng state 625x1, first rand values vs MATLAB, and values differ
-          from arm A
-
-    Usage:
-      powershell -NoProfile -ExecutionPolicy Bypass -File two_arm_accept.ps1
-      powershell ... -SkipBuild          # already built, run checks only
-      powershell ... -KeepWorktree       # keep the arm A worktree
-      powershell ... -BaselineRef 466f6be
+      C1  offline pure-algorithm tests on arm B (skipped without canary patch)
+      C2  default stream unchanged: arm A probe = LCG values, arm B probe with
+          the env var cleared = the same LCG values, existing stats::random
+          tests green on arm B
+      C3  arm B host 4x624 state vs MATLAB (skipped without canary patch)
+      C4  arm B with env var: rng state 625x1, first rand values match MATLAB,
+          and differ from arm A
 
     Exit codes: 0 = all executed checks PASS; 1 = at least one FAIL;
-    2 = environment/build problem or missing precondition (INCONCLUSIVE).
+    2 = missing precondition / build problem (INCONCLUSIVE).
 #>
 [CmdletBinding()]
 param(
     [string]$RepoRoot = "",
-    [string]$WorktreeDir = "",
+    [string]$AArmExe = "",
     [string]$PatchFile = "",
     [string]$CanaryPatchFile = "",
-    [string]$BaselineRef = "HEAD",
-    [switch]$SkipBuild,
-    [switch]$KeepWorktree
+    [switch]$SkipBuild
 )
 
 # Native commands write progress to stderr; never let that become a terminating
@@ -79,16 +83,16 @@ $ExpectedBShape = "625x1"
 if (-not $RepoRoot) {
     $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
 }
+if (-not $AArmExe) {
+    $AArmExe = Join-Path $RepoRoot "target\artifacts\tensorlab-c7aa3a66-20261221-011534.exe"
+}
 if (-not $PatchFile) {
     $PatchFile = Join-Path $PSScriptRoot "mt19937-engine.patch"
 }
 if (-not $CanaryPatchFile) {
     $CanaryPatchFile = Join-Path $PSScriptRoot "mt19937-canary-tests.patch"
 }
-if (-not $WorktreeDir) {
-    $suffix = [guid]::NewGuid().ToString("N").Substring(0, 8)
-    $WorktreeDir = Join-Path $env:TEMP ("tl-rand-arm-a-" + $suffix)
-}
+$BArmExe = Join-Path $RepoRoot "target\debug\tensorlab.exe"
 $Marker = "TL-RAND-TWISTER-ARM"
 $randomRel = "third_party/runmat/runmat-runtime/src/builtins/common/random.rs"
 $rngRel = "third_party/runmat/runmat-runtime/src/builtins/stats/random/rng.rs"
@@ -116,8 +120,8 @@ function Add-Skip([string]$text) {
     $script:Skipped.Add($text) | Out-Null
 }
 
-# Run a native command, streaming both streams as plain text (5.1 turns bare
-# stderr redirection into NativeCommandError), and return $LASTEXITCODE.
+# Run a native command, stream both streams as plain text (5.1 turns bare
+# stderr redirection into NativeCommandError), return $LASTEXITCODE.
 function Invoke-Checked([string]$exe, [string[]]$arguments, [string]$workDir) {
     Push-Location $workDir
     try {
@@ -205,33 +209,46 @@ function Clear-RngEngineEnv {
     Remove-Item Env:\RUNMAT_RNG_ENGINE -ErrorAction SilentlyContinue
 }
 
+function Invoke-Probe([string]$binary, [string]$name) {
+    $lines = @(& $binary run $probe 2>&1 | ForEach-Object { "$_" })
+    $rc = $LASTEXITCODE
+    Write-Host ("--- probe " + $name + " (exit " + $rc + ")")
+    foreach ($line in $lines) {
+        Write-Host $line
+    }
+    if ($rc -ne 0) {
+        Add-Fail ("probe " + $name + " exited with " + $rc)
+    }
+    if (-not ($lines -contains $Marker)) {
+        Add-Fail ("probe " + $name + " did not reach the end marker (early failure)")
+    }
+    return @($lines)
+}
+
 # ---------------------------------------------------------------- preflight
 Write-Section "0. Environment"
-Write-Host ("repo        = " + $RepoRoot)
-Write-Host ("worktree    = " + $WorktreeDir)
-Write-Host ("patch       = " + $PatchFile)
-Write-Host ("canary      = " + $CanaryPatchFile)
-Write-Host ("baselineref = " + $BaselineRef)
-Write-Host ("psversion   = " + $PSVersionTable.PSVersion.ToString())
+Write-Host ("repo          = " + $RepoRoot)
+Write-Host ("arm A exe     = " + $AArmExe)
+Write-Host ("arm B exe     = " + $BArmExe)
+Write-Host ("engine patch  = " + $PatchFile)
+Write-Host ("canary patch  = " + $CanaryPatchFile)
+Write-Host ("psversion     = " + $PSVersionTable.PSVersion.ToString())
 
 if (-not (Test-Path (Join-Path $RepoRoot "Cargo.toml"))) {
     Write-Host "Cargo.toml not found, RepoRoot looks wrong" -ForegroundColor Red
     exit 2
 }
-if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-    Write-Host "git not found, cannot run two-arm acceptance (INCONCLUSIVE)" -ForegroundColor Red
+if (-not (Test-Path $AArmExe)) {
+    Write-Host ""
+    Write-Host ("Arm A executable missing: " + $AArmExe) -ForegroundColor Red
+    Write-Host "Arm A must be the PRE-CHANGE frozen build (HEAD 466f6be)." -ForegroundColor Red
+    Write-Host "Either put it at the default path above or pass -AArmExe <path>." -ForegroundColor Red
+    Write-Host "INCONCLUSIVE: nothing was checked." -ForegroundColor Red
     exit 2
 }
-if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
-    Write-Host "cargo not found, cannot run two-arm acceptance (INCONCLUSIVE)" -ForegroundColor Red
-    exit 2
-}
-if (-not (Test-Path $PatchFile)) {
-    Write-Host ("engine patch missing: " + $PatchFile + " (INCONCLUSIVE)") -ForegroundColor Red
-    exit 2
-}
+Add-Pass ("arm A executable found: " + $AArmExe)
 
-# Arm B precondition: the engine must already be applied to the current tree.
+# Arm B must already carry the engine; the script never patches the tree.
 $armBRandom = Join-Path $RepoRoot $randomRel
 $armBRng = Join-Path $RepoRoot $rngRel
 $bHasEngine = $false
@@ -259,83 +276,25 @@ else {
     Add-Skip "canary tests not applied (C1 and C3 will be skipped)"
 }
 
-# ---------------------------------------------------------------- arm A
-Write-Section "1. Prepare arm A (baseline worktree, no patching inside the script)"
-if (Test-Path $WorktreeDir) {
-    Write-Host ("worktree dir exists, removing: " + $WorktreeDir)
-    & git -C $RepoRoot worktree remove --force $WorktreeDir 2>&1 | Out-Null
-    if (Test-Path $WorktreeDir) {
-        Remove-Item -Recurse -Force $WorktreeDir
-    }
-}
-& git -C $RepoRoot worktree add --detach $WorktreeDir $BaselineRef 2>&1 | ForEach-Object { "$_" } | Out-Null
-if ($LASTEXITCODE -ne 0) {
-    Write-Host ("git worktree add failed for ref " + $BaselineRef + " (INCONCLUSIVE)") -ForegroundColor Red
-    exit 2
-}
-
-$dirty = @(& git -C $WorktreeDir status --porcelain 2>&1 | ForEach-Object { "$_" })
-if ($dirty.Count -gt 0) {
-    Add-Fail ("arm A worktree is not clean: " + ($dirty -join "; "))
-}
-else {
-    Add-Pass ("arm A worktree = " + $BaselineRef + " (clean)")
-}
-
-$armARandom = Join-Path $WorktreeDir $randomRel
-$aHasEngine = $true
-if (Test-Path $armARandom) {
-    $aHasEngine = [bool](Select-String -Path $armARandom -Pattern "Mt19937" -SimpleMatch -Quiet)
-}
-else {
-    Add-Fail ("arm A source file missing: " + $armARandom)
-}
-if ($aHasEngine) {
-    Add-Fail "arm A source contains MT19937, it is not a pre-change baseline"
-}
-else {
-    Add-Pass "arm A source has no MT19937 (pre-change LCG engine)"
-}
-
-# ---------------------------------------------------------------- build
-$armA = $WorktreeDir
-$armB = $RepoRoot
-$binA = Join-Path $armA "target\debug\tensorlab.exe"
-$binB = Join-Path $armB "target\debug\tensorlab.exe"
-
-if (-not $SkipBuild) {
-    Write-Section "2. Build both arms (cargo build -p tl-cli, separate targets)"
-    $rc = Invoke-Checked "cargo" @("build", "-p", "tl-cli") $armA
-    if ($rc -ne 0) {
-        Write-Host "arm A build failed, later checks cannot run (INCONCLUSIVE)" -ForegroundColor Red
+# Reusing the existing target dir is the whole point: a fresh CARGO_TARGET_DIR
+# would rebuild HDF5 and hit the CMake generator problem again.
+$repoTarget = (Join-Path $RepoRoot "target")
+if ($env:CARGO_TARGET_DIR) {
+    $configuredTarget = [System.IO.Path]::GetFullPath($env:CARGO_TARGET_DIR)
+    $expectedTarget = [System.IO.Path]::GetFullPath($repoTarget)
+    Write-Host ("CARGO_TARGET_DIR = " + $configuredTarget)
+    if ($configuredTarget.TrimEnd("\", "/") -ne $expectedTarget.TrimEnd("\", "/")) {
+        Write-Host "CARGO_TARGET_DIR points outside the repo target dir." -ForegroundColor Red
+        Write-Host "That forces a fresh HDF5 build. Unset it (or set it to the repo target) and retry." -ForegroundColor Red
         exit 2
     }
-    Add-Pass "arm A build finished"
-    $rc = Invoke-Checked "cargo" @("build", "-p", "tl-cli") $armB
-    if ($rc -ne 0) {
-        Write-Host "arm B build failed, later checks cannot run (INCONCLUSIVE)" -ForegroundColor Red
-        exit 2
-    }
-    Add-Pass "arm B build finished"
 }
-
-$binariesMissing = $false
-if (-not (Test-Path $binA)) {
-    Add-Fail ("arm A binary missing: " + $binA)
-    $binariesMissing = $true
-}
-if (-not (Test-Path $binB)) {
-    Add-Fail ("arm B binary missing: " + $binB)
-    $binariesMissing = $true
-}
-if ($binariesMissing) {
-    Write-Host "binaries missing, probe cannot run (INCONCLUSIVE)" -ForegroundColor Red
-    exit 2
+if ($env:CMAKE_GENERATOR) {
+    Write-Host ("CMAKE_GENERATOR  = " + $env:CMAKE_GENERATOR)
 }
 
 # ---------------------------------------------------------------- probe
-Write-Section "3. Probe script"
-
+Write-Section "1. Probe script"
 $probe = Join-Path $env:TEMP ("tl_rand_probe_" + [guid]::NewGuid().ToString("N").Substring(0, 8) + ".m")
 $probeLines = @(
     's = rng(0);',
@@ -351,27 +310,49 @@ $probeLines = @(
 Set-Content -Path $probe -Value $probeLines -Encoding ASCII
 Write-Host ("probe = " + $probe)
 
-function Invoke-Probe([string]$binary, [string]$name) {
-    $lines = @(& $binary run $probe 2>&1 | ForEach-Object { "$_" })
-    $rc = $LASTEXITCODE
-    Write-Host ("--- probe " + $name + " (exit " + $rc + ")")
-    foreach ($line in $lines) {
-        Write-Host $line
-    }
-    if ($rc -ne 0) {
-        Add-Fail ("probe " + $name + " exited with " + $rc)
-    }
-    if (-not ($lines -contains $Marker)) {
-        Add-Fail ("probe " + $name + " did not reach the end marker (early failure)")
-    }
-    return @($lines)
+# ---------------------------------------------------------------- C2 (arm A half)
+Write-Section "2. C2: arm A (pre-change exe) default LCG stream"
+Clear-RngEngineEnv
+$aVersion = @(& $AArmExe version 2>&1 | ForEach-Object { "$_" })
+foreach ($line in $aVersion) {
+    Write-Host ("arm A version: " + $line)
 }
+$outA = Invoke-Probe $AArmExe "arm A"
+$mapA = ConvertFrom-ProbeOutput $outA
+$null = Compare-ArmValues "A" $mapA $ExpectedA $ExpectedAShape
+
+# ---------------------------------------------------------------- build arm B
+Write-Section "3. Build arm B incrementally in the existing target dir"
+if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
+    Write-Host "cargo not found, arm B cannot be built (INCONCLUSIVE)" -ForegroundColor Red
+    exit 2
+}
+if (-not $SkipBuild) {
+    $rc = Invoke-Checked "cargo" @("build", "-p", "tl-cli") $RepoRoot
+    if ($rc -ne 0) {
+        Write-Host ""
+        Write-Host "arm B build failed (INCONCLUSIVE)." -ForegroundColor Red
+        Write-Host "If the failure is the HDF5 step rejecting the CMake generator," -ForegroundColor Red
+        Write-Host "switch to Ninja and rebuild incrementally in the same target dir:" -ForegroundColor Red
+        Write-Host '  $env:CMAKE_GENERATOR = "Ninja"' -ForegroundColor Red
+        Write-Host "  cargo build -p tl-cli" -ForegroundColor Red
+        Write-Host "Do not point CARGO_TARGET_DIR at a fresh directory." -ForegroundColor Red
+        exit 2
+    }
+    Add-Pass "arm B incremental build finished"
+}
+if (-not (Test-Path $BArmExe)) {
+    Write-Host ("arm B binary missing: " + $BArmExe) -ForegroundColor Red
+    Write-Host "Run without -SkipBuild first (INCONCLUSIVE)." -ForegroundColor Red
+    exit 2
+}
+Add-Pass ("arm B binary found: " + $BArmExe)
 
 # ---------------------------------------------------------------- C1
 Write-Section "4. C1: offline pure-algorithm tests on arm B"
 if ($bHasCanary) {
     Clear-RngEngineEnv
-    $rc = Invoke-Checked "cargo" @("test", "-p", "runmat-runtime", "--lib", "mt19937_engine_matches_matlab_reference_state", "--", "--nocapture") $armB
+    $rc = Invoke-Checked "cargo" @("test", "-p", "runmat-runtime", "--lib", "mt19937_engine_matches_matlab_reference_state", "--", "--nocapture") $RepoRoot
     $passed = Get-TestsPassed
     if ($rc -ne 0 -or $passed -lt 1) {
         Add-Fail ("C1 offline engine 4x624 comparison failed (rc=" + $rc + ", passed=" + $passed + ")")
@@ -379,7 +360,7 @@ if ($bHasCanary) {
     else {
         Add-Pass ("C1 offline engine 4x624 comparison (" + $passed + " passed)")
     }
-    $rc = Invoke-Checked "cargo" @("test", "-p", "runmat-runtime", "--lib", "skip_uniforms_matches_sequential_draws_for_both_engines") $armB
+    $rc = Invoke-Checked "cargo" @("test", "-p", "runmat-runtime", "--lib", "skip_uniforms_matches_sequential_draws_for_both_engines") $RepoRoot
     $passed = Get-TestsPassed
     if ($rc -ne 0 -or $passed -lt 1) {
         Add-Fail ("C1 skip_uniforms equivalence failed (rc=" + $rc + ", passed=" + $passed + ")")
@@ -392,19 +373,14 @@ else {
     Add-Skip "C1 needs the canary patch (mt19937-canary-tests.patch)"
 }
 
-# ---------------------------------------------------------------- C2
-Write-Section "5. C2: default stream unchanged (env var cleared)"
+# ---------------------------------------------------------------- C2 (arm B half)
+Write-Section "5. C2: arm B with the env var cleared still produces the LCG stream"
 Clear-RngEngineEnv
-
-$outA = Invoke-Probe $binA "arm A"
-$mapA = ConvertFrom-ProbeOutput $outA
-$null = Compare-ArmValues "A" $mapA $ExpectedA $ExpectedAShape
-
-$outB0 = Invoke-Probe $binB "arm B default"
+$outB0 = Invoke-Probe $BArmExe "arm B default"
 $mapB0 = ConvertFrom-ProbeOutput $outB0
 $null = Compare-ArmValues "B-default" $mapB0 $ExpectedA $ExpectedAShape
 
-$rc = Invoke-Checked "cargo" @("test", "-p", "runmat-runtime", "--lib", "stats::random", "--", "--test-threads=1") $armB
+$rc = Invoke-Checked "cargo" @("test", "-p", "runmat-runtime", "--lib", "stats::random", "--", "--test-threads=1") $RepoRoot
 $passed = Get-TestsPassed
 if ($rc -ne 0 -or $passed -lt 10) {
     Add-Fail ("C2 existing stats::random tests not green on arm B (rc=" + $rc + ", passed=" + $passed + ")")
@@ -418,7 +394,7 @@ Write-Section "6. C3: arm B host 4x624 state vs MATLAB (env var set)"
 $env:RUNMAT_RNG_ENGINE = "twister"
 try {
     if ($bHasCanary) {
-        $rc = Invoke-Checked "cargo" @("test", "-p", "runmat-runtime", "--lib", "rand_host_stream_matches_matlab_r2026a_twister", "--", "--ignored", "--nocapture") $armB
+        $rc = Invoke-Checked "cargo" @("test", "-p", "runmat-runtime", "--lib", "rand_host_stream_matches_matlab_r2026a_twister", "--", "--ignored", "--nocapture") $RepoRoot
         $passed = Get-TestsPassed
         if ($rc -ne 0 -or $passed -lt 1) {
             Add-Fail ("C3 host 625-word state comparison failed (rc=" + $rc + ", passed=" + $passed + "; see per-seed report above)")
@@ -432,7 +408,7 @@ try {
     }
 
     Write-Section "7. C4: arm B rng state 625x1 + rand first values vs MATLAB"
-    $outB = Invoke-Probe $binB "arm B twister"
+    $outB = Invoke-Probe $BArmExe "arm B twister"
     $mapB = ConvertFrom-ProbeOutput $outB
     $null = Compare-ArmValues "B" $mapB $ExpectedB $ExpectedBShape
 
@@ -454,14 +430,8 @@ finally {
 
 # ---------------------------------------------------------------- cleanup
 Write-Section "8. Cleanup"
-if ($KeepWorktree) {
-    Write-Host ("keeping arm A worktree: " + $WorktreeDir)
-}
-else {
-    & git -C $RepoRoot worktree remove --force $WorktreeDir 2>&1 | Out-Null
-    Write-Host "arm A worktree removed"
-}
 Remove-Item $probe -ErrorAction SilentlyContinue
+Write-Host "probe script removed (arm A exe and arm B target dir were only read)"
 
 # ---------------------------------------------------------------- summary
 Write-Section "Result"

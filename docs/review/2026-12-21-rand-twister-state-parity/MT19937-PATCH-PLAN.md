@@ -170,7 +170,7 @@ impl Mt19937 {
    （改默认流 = 改尺子，须升版本 + 重采基线 + 全量对拍）。
 3. **无 MATLAB**：B 臂的参照只来自用户 2026-12-21 采集的 4×624 fixture；MATLAB 现场复采仍需 Windows。
 
-## 6. 在 Windows（有 Rust 的机器）上的两臂验收
+## 6. 在 Windows（有 Rust 的机器）上的两臂验收（复用已有二进制）
 
 补丁按「引擎 / 测试」拆成两个，避免测试模块的上下文拖累引擎补丁（用户 HEAD `466f6be` 没有该模块）：
 
@@ -179,9 +179,13 @@ impl Mt19937 {
 | `mt19937-engine.patch` | 只有 `random.rs` / `rng.rs` / `rand.rs` 的引擎改动，**不含** `twister_state_parity` 测试模块 | 必打 |
 | `mt19937-canary-tests.patch` | 只有 `rng.rs` 末尾的 `twister_state_parity` 测试模块（doc + 4 个测试） | 可选（C1/C3 需要） |
 
-脚本逻辑（刻意简单，脚本内**不做**任何 apply/revert）：
-- **A 臂** = `git worktree` 出的基线 ref（默认 `HEAD`，可用 `-BaselineRef 466f6be` 固定），脚本只断言其源码**不含** `Mt19937`；
-- **B 臂** = 用户当前树，用户先打引擎补丁，脚本断言其源码**含** `Mt19937`，否则直接退出 2 并打印该打的命令。
+两臂都不再新建 target、不再新建 worktree、脚本内**不做**任何 apply/revert：
+- **A 臂** = 改动前的冻结 exe，默认 `target\artifacts\tensorlab-c7aa3a66-20261221-011534.exe`
+  （HEAD `466f6be` 的 pre-change 构建），可用 `-AArmExe <path>` 覆盖；文件不存在直接 `exit 2` 并打印应放的路径。
+- **B 臂** = 当前树（用户已打引擎补丁）。脚本在**主 `target`** 目录里跑增量 `cargo build -p tl-cli`，
+  复用已编好的 HDF5（不会触发 CMake/`hdf5-metno-src` 重编），产物 `target\debug\tensorlab.exe`，
+  运行时设 `RUNMAT_RNG_ENGINE=twister`。
+- 脚本会检查 `CARGO_TARGET_DIR`：指向仓库外的新目录会强制全量重编，直接 `exit 2` 并提示取消该变量。
 
 操作顺序：
 
@@ -192,12 +196,21 @@ git apply docs/review/2026-12-21-rand-twister-state-parity/mt19937-engine.patch
 # 0b) 可选：再打测试模块，C1/C3 才会真正执行（不打则自动 SKIP）
 git apply docs/review/2026-12-21-rand-twister-state-parity/mt19937-canary-tests.patch
 
-# 1) 跑两臂（A 臂 = 干净 HEAD worktree，B 臂 = 当前树）
+# 1) 跑两臂（A 臂 = 冻结 exe，B 臂 = 当前树增量构建）
 powershell -NoProfile -ExecutionPolicy Bypass -File docs\review\2026-12-21-rand-twister-state-parity\two_arm_accept.ps1
 
 # 2) 收工：撤掉两个补丁（脚本只读用户树，不替你还原）
 git apply -R docs/review/2026-12-21-rand-twister-state-parity/mt19937-canary-tests.patch
 git apply -R docs/review/2026-12-21-rand-twister-state-parity/mt19937-engine.patch
+```
+
+**若 B 臂增量构建仍触发 HDF5 重编**（日志里再次出现 `hdf5-metno-src` 且 CMake 报
+`Visual Studio 18 2026` 未知 generator），回退到 Ninja 生成器，仍在原 `target` 里增量：
+
+```powershell
+$env:CMAKE_GENERATOR = "Ninja"     # CMake 会复用已有 build tree，不重下依赖
+cargo build -p tl-cli
+# 若 PATH 里没有 ninja：$env:CMAKE_MAKE_PROGRAM = "C:\path\to\ninja.exe"
 ```
 
 > 5.1 的坑已在脚本内处理：`$ErrorActionPreference='Continue'` + `2>&1 | ForEach-Object { "$_" }`，
@@ -263,5 +276,5 @@ GPU 与 CPU 同流，在 B 臂红。这两条是**能力边界**而非回归，A
 |---|---|
 | `mt19937-engine.patch` | **仅引擎**：`random.rs`/`rng.rs`/`rand.rs` 的 diff，已剔除 `twister_state_parity` 模块；在「无 canary 模块的干净基线」上 `git apply --check` 通过（27,570 B，31 hunks） |
 | `mt19937-canary-tests.patch` | **仅测试**：`rng.rs` 末尾模块（doc + 4 个测试），叠在引擎补丁之后打（17,461 B） |
-| `two_arm_accept.ps1` | Windows 两臂验收（C1–C4，含 A 臂 worktree + 反向还原补丁、逐项 diff）；**纯 ASCII / 无 BOM / CRLF / 无 PS7-only 语法**，5.1 与 7 均可加载 |
+| `two_arm_accept.ps1` | Windows 两臂验收（C1–C4）：A 臂复用冻结 exe（`-AArmExe` 可覆盖）、B 臂在主 `target` 增量构建并设 `RUNMAT_RNG_ENGINE=twister`；无 worktree、脚本内无 apply/revert；**纯 ASCII / 无 BOM / CRLF / 无 PS7-only 语法** |
 | `RAND-DEFAULT-STREAM-CENSUS.md` | 隐式随机依赖清单与影响分级（上一轮产出） |
