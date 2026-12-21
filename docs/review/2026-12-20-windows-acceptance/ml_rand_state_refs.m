@@ -9,7 +9,9 @@
 %       (pit 89: CJK path/content breaks MATLAB), seed set 0,1,42,20261211,
 %       %.17g value format.
 %     - section 1: hard anchor A1 rng(0,'twister'); rand =
-%       0.81472368639317894, hex 7BBA8A683712EA3F.
+%       0.81472368639317894. The R1 hex 7BBA8A683712EA3F is x86/x64
+%       little-endian memory byte order; num2hex prints canonical IEEE 754
+%       big-endian byte order, 3FEA1237688ABA7B.
 %     - section 3: seed 0 special case mt[0]=5489, otherwise mt[0]=seed.
 %     - section 4: State is 625x1 uint32 = 624 words mt[0..623] + index field
 %       (624 at rest); 4 seeds x 624 = 2496 words compared equal; first5 words.
@@ -81,6 +83,13 @@ expectedFirst5 = [ ...
     42,          3107752595, 1895908407, 3900362577, 3030691166; ...
     20261211,    1922565096, 4151327727, 3805081631, 2283648784  ...
 ];
+
+% R1 section 1 A1 bit anchor. Keep the documented memory-order hex as the
+% source constant, then reverse its byte pairs for canonical num2hex output.
+expectedA1Value = '0.81472368639317894';
+expectedA1MemoryHex = '7BBA8A683712EA3F';
+expectedA1MemoryBytes = uint8(hex2dec(reshape(expectedA1MemoryHex, 2, []).'));
+expectedA1CanonicalHex = sprintf('%02X', expectedA1MemoryBytes(end:-1:1));
 
 warnings = {};
 
@@ -176,12 +185,15 @@ for i = 1:numel(seeds)
         a1 = rand;
         anchorHex = upper(num2hex(a1));
         anchorStr = sprintf('%.17g', a1);
-        anchorOk = strcmp(anchorStr, '0.81472368639317894') && ...
-            strcmp(anchorHex, '7BBA8A683712EA3F');
+        anchorOk = strcmp(anchorStr, expectedA1Value) && ...
+            strcmp(anchorHex, expectedA1CanonicalHex);
         if ~anchorOk
             error('ml_rand_state_refs:A1Anchor', ...
-                'Hard anchor A1 failed: value=%s hex=%s expected value=0.81472368639317894 hex=7BBA8A683712EA3F', ...
-                anchorStr, anchorHex);
+                ['Hard anchor A1 failed: value=%s num2hex=%s ' ...
+                 'expected value=%s canonicalIEEE754Hex=%s ' ...
+                 '(R1 memory-order hex=%s; byte order must not be mixed)'], ...
+                anchorStr, anchorHex, expectedA1Value, ...
+                expectedA1CanonicalHex, expectedA1MemoryHex);
         end
     end
 

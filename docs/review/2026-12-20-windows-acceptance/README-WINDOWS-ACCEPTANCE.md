@@ -213,7 +213,7 @@ powershell -ExecutionPolicy Bypass -File .\Invoke-WindowsAcceptance.ps1 `
 - `indexField`：`State(625)`（静止态 R1 实测恒为 624；若非 624 只告警记录不中断）；
 - `defaultPathStateEqual`：`rng(s)` 与 `rng(s,'twister')` 的 State/Type 是否相同；
 - `first5Words` 与 `first5Rand17g`：前 5 个状态字与新流前 5 个 `rand`（`%.17g` 字符串，避免 JSON 数字往返歧义）；
-- seed 0 额外做硬锚自检：`rng(0,'twister'); rand` 必须等于 `0.81472368639317894` 且 `num2hex` = `7BBA8A683712EA3F`，不一致脚本直接报错（说明 MATLAB 版本/算法偏离 R2026a 基线）；
+- seed 0 额外做硬锚自检：`rng(0,'twister'); rand` 必须等于 `0.81472368639317894`；hex 比较统一使用 `num2hex` 的 IEEE 754 大端显示 `3FEA1237688ABA7B`。R1 中的 `7BBA8A683712EA3F` 是 x86/x64 小端内存字节序，脚本会将其按字节反转后再比较；不一致脚本直接报错（说明 MATLAB 版本/算法偏离 R2026a 基线）；
 - 每个 seed 还会用 R1 §4 登记的 first5 状态字做硬断言（四行常量已内嵌于 `ml_rand_state_refs.m`），不一致直接 `error`，不产出误导性参考。
 
 JSON `meta` 记录：`version`、`version('-release')`、`rng().Type`、生成器说明（MT19937 32-bit）、State 布局、seed 数、每 seed 字数、`%.17g` 格式、依据文档相对路径、输出目录、告警。**注意：MATLAB 没有独立的「rng 算法版本号」可打印**，rng 算法版本只能由「R2026a + MT19937 + State 625 布局 + 硬锚」共同钉住（脚本注释中已写明）。
