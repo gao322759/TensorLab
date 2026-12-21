@@ -78,7 +78,11 @@ fn percent_g_matches_matlab() {
         ("g_neg0", "-0", "sprintf('%g', -0)"),
         ("g3_1234", "1.23e+03", "sprintf('%.3g', 1234)"),
         ("g0_5", "5", "sprintf('%.0g', 5)"),
-        ("g10_pi", "3.141592654", "sprintf('%.10g', 3.141592653589793)"),
+        (
+            "g10_pi",
+            "3.141592654",
+            "sprintf('%.10g', 3.141592653589793)",
+        ),
         ("g17_0", "0", "sprintf('%.17g', 0)"),
         ("G_1em5", "1E-05", "sprintf('%G', 1e-5)"),
         ("hashg_5", "5.00000", "sprintf('%#g', 5)"),
@@ -156,9 +160,7 @@ fn non_complex_float_and_integer_paths_are_unchanged() {
 fn check_cases_exact(cases: &[(&str, &str, &str)]) {
     let mut script = String::new();
     for (id, _, call) in cases {
-        script.push_str(&format!(
-            "s = {call};\nfprintf('{id}=[%s]\\n', s);\n"
-        ));
+        script.push_str(&format!("s = {call};\nfprintf('{id}=[%s]\\n', s);\n"));
     }
     let (out, err) = run(&script);
     assert!(err.is_none(), "sprintf must not error: {err:?}\n{out}");
@@ -218,11 +220,7 @@ fn rule_non_integers_and_out_of_range_values_degenerate_to_percent_e() {
         ("X_m3", "-3.000000e+00", "sprintf('%X', -3)"),
         ("o_m3", "-3.000000e+00", "sprintf('%o', -3)"),
         ("x_int32m5", "-5.000000e+00", "sprintf('%x', int32(-5))"),
-        (
-            "X_int32m5",
-            "-5.000000e+00",
-            "sprintf('%X', int32(-5))",
-        ),
+        ("X_int32m5", "-5.000000e+00", "sprintf('%X', int32(-5))"),
         // 无符号上界：`2^64` 越界退化
         ("u_2p64", "1.844674e+19", "sprintf('%u', 2^64)"),
         // 非有限值：`%e` 路径的字面量（不是整数路径的报错）
@@ -238,11 +236,7 @@ fn rule_non_integers_and_out_of_range_values_degenerate_to_percent_e() {
 fn rule_in_range_integers_stay_exact() {
     let cases: &[(&str, &str, &str)] = &[
         // `%d` 下界与上界（`-2^63` 含、`2^63` 不含）
-        (
-            "d_neg2p63",
-            "-9223372036854775808",
-            "sprintf('%d', -2^63)",
-        ),
+        ("d_neg2p63", "-9223372036854775808", "sprintf('%d', -2^63)"),
         (
             "d_int64max",
             "9223372036854775807",
@@ -326,11 +320,7 @@ fn matlab_measured_cells_regression() {
         ("c_u_2p63", "9223372036854775808", "sprintf('%u', 2^63)"),
         ("c_u_2p64", "1.844674e+19", "sprintf('%u', 2^64)"),
         ("c_x_2p63", "8000000000000000", "sprintf('%x', 2^63)"),
-        (
-            "c_vec_d",
-            "12.500000e+003",
-            "sprintf('%d', [1 2.5 3])",
-        ),
+        ("c_vec_d", "12.500000e+003", "sprintf('%d', [1 2.5 3])"),
         ("c_vec_u", "1-2.500000e+00", "sprintf('%u', [1 -2.5])"),
         ("c_d_inf", "Inf", "sprintf('%d', Inf)"),
         ("c_d_nan", "NaN", "sprintf('%d', NaN)"),

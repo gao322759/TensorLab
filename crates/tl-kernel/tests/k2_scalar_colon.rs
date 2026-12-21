@@ -110,7 +110,11 @@ fn scalar_colon_keeps_each_class() {
     // 只验证 K2 关心的「切片后类不变 + 虚部不被吞」。
     let (out, err) = run("z = 1 + 2i;\nv = z(:);\nfprintf('%s %d %d %d %d\\n', class(v), size(v,1), size(v,2), real(v), imag(v));");
     assert_eq!(err, None, "complex scalar x(:) must not error");
-    assert_eq!(out.trim(), "double 1 1 1 2", "x(:) must keep class and the imaginary part");
+    assert_eq!(
+        out.trim(),
+        "double 1 1 1 2",
+        "x(:) must keep class and the imaginary part"
+    );
 }
 
 #[test]
@@ -121,7 +125,8 @@ fn scalar_colon_assignment_keeps_logical_and_complex_semantics() {
     assert_eq!(out.trim(), "logical 1");
 
     // 实标量赋复数：MATLAB 提升为复数 double。
-    let (out, err) = run("x = 5;\nx(:) = 1 + 2i;\nfprintf('%s %d %d\\n', class(x), real(x), imag(x));");
+    let (out, err) =
+        run("x = 5;\nx(:) = 1 + 2i;\nfprintf('%s %d %d\\n', class(x), real(x), imag(x));");
     assert_eq!(err, None);
     assert_eq!(out.trim(), "double 1 2");
 }
@@ -167,10 +172,7 @@ fn scalar_slice_rejects_bad_rhs() {
 #[ignore = "K2 残留缺口：标量的 x(1,1)/x(end)/x(2)/b(1)/z(1) 读仍报错，见 gaps.md K2 行"]
 fn scalar_read_forms_outside_colon_path_are_still_missing() {
     let expect_scalar = ["double 1 1 5", "double 1 1 5"];
-    let bodies = [
-        "x = 5;\nv = x(1, 1);",
-        "x = 5;\nv = x(end);",
-    ];
+    let bodies = ["x = 5;\nv = x(1, 1);", "x = 5;\nv = x(end);"];
     for (body, expected) in bodies.iter().zip(expect_scalar) {
         let script = format!("{body}\n{SIGNATURE}");
         let (out, err) = run(&script);

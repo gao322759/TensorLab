@@ -40,7 +40,9 @@ fn take_compat_arg(argv: &mut Vec<String>) -> anyhow::Result<tl_kernel::KernelCo
         if argv[i] == "--compat-mode" && i + 1 < argv.len() {
             let raw = argv[i + 1].clone();
             let mode = tl_kernel::KernelCompatMode::parse(&raw).ok_or_else(|| {
-                anyhow::anyhow!("--compat-mode '{raw}' is not supported (expected 'matlab' or 'runmat')")
+                anyhow::anyhow!(
+                    "--compat-mode '{raw}' is not supported (expected 'matlab' or 'runmat')"
+                )
             })?;
             explicit = Some(mode);
             argv.drain(i..=i + 1);

@@ -1,0 +1,374 @@
+diff --git a/apps/tl-cli/src/main.rs b/apps/tl-cli/src/main.rs
+index 1e657f1..b17986a 100644
+--- a/apps/tl-cli/src/main.rs
++++ b/apps/tl-cli/src/main.rs
+@@ -40,7 +40,9 @@ fn take_compat_arg(argv: &mut Vec<String>) -> anyhow::Result<tl_kernel::KernelCo
+         if argv[i] == "--compat-mode" && i + 1 < argv.len() {
+             let raw = argv[i + 1].clone();
+             let mode = tl_kernel::KernelCompatMode::parse(&raw).ok_or_else(|| {
+-                anyhow::anyhow!("--compat-mode '{raw}' is not supported (expected 'matlab' or 'runmat')")
++                anyhow::anyhow!(
++                    "--compat-mode '{raw}' is not supported (expected 'matlab' or 'runmat')"
++                )
+             })?;
+             explicit = Some(mode);
+             argv.drain(i..=i + 1);
+diff --git a/crates/tl-commands/tests/adversarial.rs b/crates/tl-commands/tests/adversarial.rs
+index ac11bbb..bf4a46c 100644
+--- a/crates/tl-commands/tests/adversarial.rs
++++ b/crates/tl-commands/tests/adversarial.rs
+@@ -105,7 +105,10 @@ fn fmincon_rejects_scalar_and_handles_infeasible_constraints() {
+     // 标量 x0 是合法输入：x0(:) 走 K2 标量切片分支，不报 SliceNonTensor；MATLAB R2026a fmincon(@(v) v^2,1) ⇒ x≈0。
+     // 旧断言期望 "Slicing only supported on tensors" 随 K2 P8 并入失效（PRE-EXISTING-STALE-ASSERTION）。
+     // 原件（原样，只取 exit）：实测基线 016B163E 与新 2A1078CE 均 exit=0、stdout 空。
+-    assert_ok(&h.run("x=fmincon(@(v) v^2,1);"), "fmincon scalar x0 (as-is)");
++    assert_ok(
++        &h.run("x=fmincon(@(v) v^2,1);"),
++        "fmincon scalar x0 (as-is)",
++    );
+     // 变体（仅在末尾追加 fprintf，只取数值）：实测两 exe 均 stdout "scalar 0"。
+     let text = assert_ok(
+         &h.run("x=fmincon(@(v) v^2,1); fprintf('scalar %.6g\\n',x);"),
+diff --git a/crates/tl-kernel/tests/k2_scalar_colon.rs b/crates/tl-kernel/tests/k2_scalar_colon.rs
+index 692bb43..8bf2e5f 100644
+--- a/crates/tl-kernel/tests/k2_scalar_colon.rs
++++ b/crates/tl-kernel/tests/k2_scalar_colon.rs
+@@ -110,7 +110,11 @@ fn scalar_colon_keeps_each_class() {
+     // 只验证 K2 关心的「切片后类不变 + 虚部不被吞」。
+     let (out, err) = run("z = 1 + 2i;\nv = z(:);\nfprintf('%s %d %d %d %d\\n', class(v), size(v,1), size(v,2), real(v), imag(v));");
+     assert_eq!(err, None, "complex scalar x(:) must not error");
+-    assert_eq!(out.trim(), "double 1 1 1 2", "x(:) must keep class and the imaginary part");
++    assert_eq!(
++        out.trim(),
++        "double 1 1 1 2",
++        "x(:) must keep class and the imaginary part"
++    );
+ }
+ 
+ #[test]
+@@ -121,7 +125,8 @@ fn scalar_colon_assignment_keeps_logical_and_complex_semantics() {
+     assert_eq!(out.trim(), "logical 1");
+ 
+     // 实标量赋复数：MATLAB 提升为复数 double。
+-    let (out, err) = run("x = 5;\nx(:) = 1 + 2i;\nfprintf('%s %d %d\\n', class(x), real(x), imag(x));");
++    let (out, err) =
++        run("x = 5;\nx(:) = 1 + 2i;\nfprintf('%s %d %d\\n', class(x), real(x), imag(x));");
+     assert_eq!(err, None);
+     assert_eq!(out.trim(), "double 1 2");
+ }
+@@ -167,10 +172,7 @@ fn scalar_slice_rejects_bad_rhs() {
+ #[ignore = "K2 残留缺口：标量的 x(1,1)/x(end)/x(2)/b(1)/z(1) 读仍报错，见 gaps.md K2 行"]
+ fn scalar_read_forms_outside_colon_path_are_still_missing() {
+     let expect_scalar = ["double 1 1 5", "double 1 1 5"];
+-    let bodies = [
+-        "x = 5;\nv = x(1, 1);",
+-        "x = 5;\nv = x(end);",
+-    ];
++    let bodies = ["x = 5;\nv = x(1, 1);", "x = 5;\nv = x(end);"];
+     for (body, expected) in bodies.iter().zip(expect_scalar) {
+         let script = format!("{body}\n{SIGNATURE}");
+         let (out, err) = run(&script);
+diff --git a/crates/tl-kernel/tests/k44_arity.rs b/crates/tl-kernel/tests/k44_arity.rs
+index a602f4f..30341dc 100644
+--- a/crates/tl-kernel/tests/k44_arity.rs
++++ b/crates/tl-kernel/tests/k44_arity.rs
+@@ -149,7 +149,10 @@ end
+         err.contains("Not enough input arguments"),
+         "expected MATLAB:minrhs text, got {err}"
+     );
+-    assert!(!out.contains("FT_BODY_RAN"), "body must not run, got {out:?}");
++    assert!(
++        !out.contains("FT_BODY_RAN"),
++        "body must not run, got {out:?}"
++    );
+ }
+ 
+ /// 输入侧方向 2 的反面：**可选参数（有默认值）不得被误伤**。
+@@ -169,7 +172,11 @@ end
+ "#,
+     );
+     assert_eq!(err, None, "optional argument with default must not error");
+-    assert_eq!(out.trim(), "5", "default value must be applied, got {out:?}");
++    assert_eq!(
++        out.trim(),
++        "5",
++        "default value must be applied, got {out:?}"
++    );
+ }
+ 
+ /// 输入侧方向 3（既有行为，防回归）：多传必须仍然报错。
+@@ -274,5 +281,9 @@ end
+ "#,
+     );
+     assert_eq!(err, None, "requesting fewer outputs must be legal");
+-    assert_eq!(out.trim(), "7", "first output must be returned, got {out:?}");
++    assert_eq!(
++        out.trim(),
++        "7",
++        "first output must be returned, got {out:?}"
++    );
+ }
+diff --git a/crates/tl-kernel/tests/no_fake_echo_semantics.rs b/crates/tl-kernel/tests/no_fake_echo_semantics.rs
+index 08ca823..8c05cb8 100644
+--- a/crates/tl-kernel/tests/no_fake_echo_semantics.rs
++++ b/crates/tl-kernel/tests/no_fake_echo_semantics.rs
+@@ -53,10 +53,7 @@ static KERNEL_LOCK: Mutex<()> = Mutex::new(());
+ fn failed_and_value_is_none(source: &str) -> (bool, bool) {
+     let mut session = RunMatSession::with_options(false, false).expect("session");
+     match execute_text_request_for_testing(&mut session, source) {
+-        Ok(result) => (
+-            result.error.is_some(),
+-            result.value.is_none(),
+-        ),
++        Ok(result) => (result.error.is_some(), result.value.is_none()),
+         // 顶层 RunError 形态：没有 SessionExecutionResult 可观察，按「失败且无值」记。
+         Err(_) => (true, true),
+     }
+@@ -64,7 +61,8 @@ fn failed_and_value_is_none(source: &str) -> (bool, bool) {
+ 
+ fn succeeded_value_is_one(source: &str) -> bool {
+     let mut session = RunMatSession::with_options(false, false).expect("session");
+-    let result = execute_text_request_for_testing(&mut session, source).expect("no top-level error");
++    let result =
++        execute_text_request_for_testing(&mut session, source).expect("no top-level error");
+     assert!(result.error.is_none(), "{source:?} 不该报错");
+     matches!(
+         result.value,
+diff --git a/crates/tl-kernel/tests/printf_format_g.rs b/crates/tl-kernel/tests/printf_format_g.rs
+index 7188dce..14c72da 100644
+--- a/crates/tl-kernel/tests/printf_format_g.rs
++++ b/crates/tl-kernel/tests/printf_format_g.rs
+@@ -78,7 +78,11 @@ fn percent_g_matches_matlab() {
+         ("g_neg0", "-0", "sprintf('%g', -0)"),
+         ("g3_1234", "1.23e+03", "sprintf('%.3g', 1234)"),
+         ("g0_5", "5", "sprintf('%.0g', 5)"),
+-        ("g10_pi", "3.141592654", "sprintf('%.10g', 3.141592653589793)"),
++        (
++            "g10_pi",
++            "3.141592654",
++            "sprintf('%.10g', 3.141592653589793)",
++        ),
+         ("g17_0", "0", "sprintf('%.17g', 0)"),
+         ("G_1em5", "1E-05", "sprintf('%G', 1e-5)"),
+         ("hashg_5", "5.00000", "sprintf('%#g', 5)"),
+@@ -156,9 +160,7 @@ fn non_complex_float_and_integer_paths_are_unchanged() {
+ fn check_cases_exact(cases: &[(&str, &str, &str)]) {
+     let mut script = String::new();
+     for (id, _, call) in cases {
+-        script.push_str(&format!(
+-            "s = {call};\nfprintf('{id}=[%s]\\n', s);\n"
+-        ));
++        script.push_str(&format!("s = {call};\nfprintf('{id}=[%s]\\n', s);\n"));
+     }
+     let (out, err) = run(&script);
+     assert!(err.is_none(), "sprintf must not error: {err:?}\n{out}");
+@@ -218,11 +220,7 @@ fn rule_non_integers_and_out_of_range_values_degenerate_to_percent_e() {
+         ("X_m3", "-3.000000e+00", "sprintf('%X', -3)"),
+         ("o_m3", "-3.000000e+00", "sprintf('%o', -3)"),
+         ("x_int32m5", "-5.000000e+00", "sprintf('%x', int32(-5))"),
+-        (
+-            "X_int32m5",
+-            "-5.000000e+00",
+-            "sprintf('%X', int32(-5))",
+-        ),
++        ("X_int32m5", "-5.000000e+00", "sprintf('%X', int32(-5))"),
+         // 无符号上界：`2^64` 越界退化
+         ("u_2p64", "1.844674e+19", "sprintf('%u', 2^64)"),
+         // 非有限值：`%e` 路径的字面量（不是整数路径的报错）
+@@ -238,11 +236,7 @@ fn rule_non_integers_and_out_of_range_values_degenerate_to_percent_e() {
+ fn rule_in_range_integers_stay_exact() {
+     let cases: &[(&str, &str, &str)] = &[
+         // `%d` 下界与上界（`-2^63` 含、`2^63` 不含）
+-        (
+-            "d_neg2p63",
+-            "-9223372036854775808",
+-            "sprintf('%d', -2^63)",
+-        ),
++        ("d_neg2p63", "-9223372036854775808", "sprintf('%d', -2^63)"),
+         (
+             "d_int64max",
+             "9223372036854775807",
+@@ -326,11 +320,7 @@ fn matlab_measured_cells_regression() {
+         ("c_u_2p63", "9223372036854775808", "sprintf('%u', 2^63)"),
+         ("c_u_2p64", "1.844674e+19", "sprintf('%u', 2^64)"),
+         ("c_x_2p63", "8000000000000000", "sprintf('%x', 2^63)"),
+-        (
+-            "c_vec_d",
+-            "12.500000e+003",
+-            "sprintf('%d', [1 2.5 3])",
+-        ),
++        ("c_vec_d", "12.500000e+003", "sprintf('%d', [1 2.5 3])"),
+         ("c_vec_u", "1-2.500000e+00", "sprintf('%u', [1 -2.5])"),
+         ("c_d_inf", "Inf", "sprintf('%d', Inf)"),
+         ("c_d_nan", "NaN", "sprintf('%d', NaN)"),
+diff --git a/crates/tl-kernel/tests/roots_cubic.rs b/crates/tl-kernel/tests/roots_cubic.rs
+index 793ed05..06e02f9 100644
+--- a/crates/tl-kernel/tests/roots_cubic.rs
++++ b/crates/tl-kernel/tests/roots_cubic.rs
+@@ -79,7 +79,10 @@ fn residual_report(polys: &[(&str, &str)]) -> Vec<(String, f64, f64)> {
+         "for k = 1:numel(polys)\n  p = polys{k};\n  r = roots(p);\n  resid = polyval(p, r);\n  m = max(abs(r));\n  sc = 0;\n  for j = 1:numel(p)\n    sc = sc + abs(p(j)) * m^(numel(p) - j);\n  end\n  fprintf('RESID %d %.17g %.17g\\n', k, max(abs(resid)), max(1, sc));\nend\n",
+     );
+     let (out, err) = run(&script);
+-    assert!(err.is_none(), "roots/polyval must not error: {err:?}\n{out}");
++    assert!(
++        err.is_none(),
++        "roots/polyval must not error: {err:?}\n{out}"
++    );
+     let mut rows = Vec::new();
+     for line in out.lines() {
+         if let Some(rest) = line.trim().strip_prefix("RESID ") {
+@@ -90,7 +93,11 @@ fn residual_report(polys: &[(&str, &str)]) -> Vec<(String, f64, f64)> {
+             rows.push((polys[idx - 1].0.to_string(), resid, scale));
+         }
+     }
+-    assert_eq!(rows.len(), polys.len(), "expected one RESID line per polynomial, got {out}");
++    assert_eq!(
++        rows.len(),
++        polys.len(),
++        "expected one RESID line per polynomial, got {out}"
++    );
+     rows
+ }
+ 
+@@ -124,14 +131,12 @@ fn cubic_roots_are_actual_roots() {
+ /// 三重根必须给精确值（不允许为修「非根」把三重根精度弄差）。
+ #[test]
+ fn triple_root_stays_exact() {
+-    let (out, err) = run(
+-        r#"r = roots([1 3 3 1]);
++    let (out, err) = run(r#"r = roots([1 3 3 1]);
+ fprintf('N %d\n', numel(r));
+ for k = 1:numel(r)
+   fprintf('R %.17g %.17g\n', real(r(k)), imag(r(k)));
+ end
+-"#,
+-    );
++"#);
+     assert!(err.is_none(), "roots must not error: {err:?}");
+     let mut count = 0usize;
+     for line in out.lines() {
+@@ -155,15 +160,16 @@ end
+ /// 复系数三次多项式：判别式分支不可靠，必须走伴随矩阵路径且仍是真根。
+ #[test]
+ fn complex_coefficient_cubic_still_returns_roots() {
+-    let (out, err) = run(
+-        r#"p = [1, -2+1i, 3-1i, -1];
++    let (out, err) = run(r#"p = [1, -2+1i, 3-1i, -1];
+ r = roots(p);
+ resid = polyval(p, r);
+ fprintf('N %d\n', numel(r));
+ fprintf('RESID %.17g\n', max(abs(resid)));
+-"#,
++"#);
++    assert!(
++        err.is_none(),
++        "complex-coefficient roots must not error: {err:?}"
+     );
+-    assert!(err.is_none(), "complex-coefficient roots must not error: {err:?}");
+     let mut resid = f64::NAN;
+     for line in out.lines() {
+         if let Some(rest) = line.trim().strip_prefix("N ") {
+@@ -172,20 +178,21 @@ fprintf('RESID %.17g\n', max(abs(resid)));
+             resid = rest.trim().parse().expect("resid parse");
+         }
+     }
+-    assert!(resid < 1e-9, "complex-coefficient cubic roots must satisfy polyval, got {resid:e}");
++    assert!(
++        resid < 1e-9,
++        "complex-coefficient cubic roots must satisfy polyval, got {resid:e}"
++    );
+ }
+ 
+ /// 度 2 与度 4 分支不得被本次改动影响（同一脚本里三种次数一起跑）。
+ #[test]
+ fn other_degrees_unchanged() {
+-    let (out, err) = run(
+-        r#"q2 = roots([1 -3 2]);
++    let (out, err) = run(r#"q2 = roots([1 -3 2]);
+ fprintf('Q %d %.17g %.17g\n', numel(q2), q2(1), q2(2));
+ q4 = roots([1 -10 35 -50 24]);
+ fprintf('L %d\n', numel(q4));
+ fprintf('QR %.17g\n', max(abs(polyval([1 -10 35 -50 24], q4))));
+-"#,
+-    );
++"#);
+     assert!(err.is_none(), "quadratic/quartic must not error: {err:?}");
+     let mut lines = Vec::new();
+     for line in out.lines() {
+@@ -194,7 +201,10 @@ fprintf('QR %.17g\n', max(abs(polyval([1 -10 35 -50 24], q4))));
+             lines.push(l.to_string());
+         }
+     }
+-    assert!(lines.iter().any(|l| l == "L 4"), "quartic must return 4 roots: {out}");
++    assert!(
++        lines.iter().any(|l| l == "L 4"),
++        "quartic must return 4 roots: {out}"
++    );
+     let qr: f64 = lines
+         .iter()
+         .find_map(|l| l.strip_prefix("QR "))
+@@ -216,8 +226,7 @@ fprintf('QR %.17g\n', max(abs(polyval([1 -10 35 -50 24], q4))));
+ /// - 复系数：必须落回伴随矩阵路径 ⇒ 其结果**不能**等于"只取实部再求根"的结果。
+ #[test]
+ fn dispatch_branches_have_distinct_fingerprints() {
+-    let (out, err) = run(
+-        r#"% D1 = Δ>0：一实根 2 + 共轭对 1±1i
++    let (out, err) = run(r#"% D1 = Δ>0：一实根 2 + 共轭对 1±1i
+ r = roots([1 -4 6 -4]);
+ fprintf('D1N %d\n', numel(r));
+ for k = 1:numel(r)
+@@ -241,9 +250,11 @@ rc = roots(pc);
+ pr = roots([1 -2 3 -1]);
+ fprintf('D4N %d\n', numel(rc));
+ fprintf('D4GAP %.17g\n', max(abs(rc - pr)));
+-"#,
++"#);
++    assert!(
++        err.is_none(),
++        "branch probes must not error: {err:?}\n{out}"
+     );
+-    assert!(err.is_none(), "branch probes must not error: {err:?}\n{out}");
+ 
+     let mut d1: Vec<(f64, f64)> = Vec::new();
+     let mut d2: Vec<(f64, f64)> = Vec::new();
+@@ -274,10 +285,15 @@ fprintf('D4GAP %.17g\n', max(abs(rc - pr)));
+     // ---- Δ > 0 ----
+     assert_eq!(d1.len(), 3, "Δ>0 must yield 3 roots, output was {out}");
+     assert!(
+-        d1.iter().any(|(re, im)| (*re - 2.0).abs() < 1e-12 && im.abs() < 1e-12),
++        d1.iter()
++            .any(|(re, im)| (*re - 2.0).abs() < 1e-12 && im.abs() < 1e-12),
+         "Δ>0 must contain the real root 2, got {d1:?}"
+     );
+-    let pair: Vec<f64> = d1.iter().filter(|(_, im)| im.abs() > 0.5).map(|(_, im)| im.abs()).collect();
++    let pair: Vec<f64> = d1
++        .iter()
++        .filter(|(_, im)| im.abs() > 0.5)
++        .map(|(_, im)| im.abs())
++        .collect();
+     assert_eq!(pair.len(), 2, "Δ>0 must yield a conjugate pair, got {d1:?}");
+     for abs_im in pair {
+         assert!(
+@@ -307,14 +323,19 @@ fprintf('D4GAP %.17g\n', max(abs(rc - pr)));
+     }
+     reals.sort_by(|a, b| a.partial_cmp(b).expect("cmp"));
+     for (got, want) in reals.iter().zip([1.0f64, 2.0, 3.0]) {
+-        assert!((got - want).abs() < 1e-12, "Δ<0 roots must be 1,2,3, got {reals:?}");
++        assert!(
++            (got - want).abs() < 1e-12,
++            "Δ<0 roots must be 1,2,3, got {reals:?}"
++        );
+     }
+ 
+     // ---- 复系数落回伴随矩阵 ----
+-    assert_eq!(d4_count, 3, "complex-coefficient cubic must yield 3 roots: {out}");
++    assert_eq!(
++        d4_count, 3,
++        "complex-coefficient cubic must yield 3 roots: {out}"
++    );
+     assert!(
+         d4_gap > 1e-3,
+         "complex-coefficient input must NOT be silently treated as real (gap vs real-part roots = {d4_gap:e})"
+     );
+ }
+-
