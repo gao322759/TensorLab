@@ -374,7 +374,7 @@ impl LegacyRandCommand {
             Self::SetSeed(seed) => {
                 random::set_legacy_seed(seed)?;
                 let snapshot = random::snapshot()?;
-                sync_provider_rng_state(snapshot.state);
+                sync_provider_rng_state(snapshot.state.provider_word());
                 Tensor::new(Vec::new(), vec![0, 0])
                     .map(Value::Tensor)
                     .map_err(|e| builtin_error(format!("rand: {e}")))
@@ -439,6 +439,10 @@ fn legacy_seed_from_int(value: &IntValue) -> crate::BuiltinResult<Option<u64>> {
     Ok(Some(parsed))
 }
 
+/// 把宿主随机源同步给 GPU provider。
+///
+/// 契约仍是 1 个 u64：A 臂就是 LCG 状态；B 臂（MT19937）取 `mt[0] | mt[1] << 32`。
+/// **GPU 侧仍是 LCG 流**，与 CPU 的 MT 流不同（本补丁不扩 `set_rng_state` 签名）。
 fn sync_provider_rng_state(state: u64) {
     if let Some(provider) = runmat_accelerate_api::provider() {
         if let Err(err) = provider.set_rng_state(state) {

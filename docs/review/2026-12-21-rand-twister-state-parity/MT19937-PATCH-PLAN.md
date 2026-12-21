@@ -1,9 +1,10 @@
-# TL-L2-RAND-TWISTER-PARITY：MT19937 状态对齐的最小 patch 计划（DRAFT，**未应用、未编译**）
+# TL-L2-RAND-TWISTER-PARITY：MT19937 引擎的可切换落地（**已应用 / 默认关闭 / 未整 crate 编译**）
 
-> 状态：**DRAFT / NOT APPLIED / NOT COMPILED**。本文件只给根因、改动清单、核心算法代码与验收命令；
-> 未写入 `third_party/runmat` 的任何引擎代码（沙箱无 `cc`/`crt1.o`，无法编译验证，见 §5）。
-> 唯一已入库的改动是**测试**（`runmat-runtime/src/builtins/stats/random/rng.rs` 末尾
-> `#[cfg(test)] mod twister_state_parity`），已在 `third_party/runmat/PATCHES.md` P12 登记。
+> 状态：**APPLIED（默认 LCG，B 臂 opt-in）/ 沙箱整体 INCONCLUSIVE**。2026-12-21 已把本计划的
+> §2/§3/§4 落成实际改动，并在同一棵树上做成**可切换引擎**：
+> 不设 `RUNMAT_RNG_ENGINE` ⇒ A 臂（HEAD 的 64-bit LCG，逐位不变）；
+> `RUNMAT_RNG_ENGINE=twister` ⇒ B 臂（MATLAB `rng(s,'twister')` 的 MT19937，625 字状态）。
+> 落地记录、实跑证据与两臂验收脚本见 §7/§8；补丁登记见 `third_party/runmat/PATCHES.md` P12。
 >
 > 参考数据：`tests/fixtures/rand_r2026a/`（MATLAB R2026a `26.1.0.3203278`，4 seed × 624 uint32，
 > `%.17g` 值 + 十六进制锚）。数据自洽性已双路复核（CSV/JSON/summary 互推 + MT19937 教科书递推）。
@@ -29,33 +30,38 @@
 | 42 | 0.6800231656097514 | `3FE5C2BFF11A1EEB` | 0.37454011884736249 | `3FD7F8771E5F51EC` |
 | 20261211 | 0.038170047365107429 | `3FA38B06423D6480` | 0.57348462456004323 | `3FE259FC6D67D0AF` |
 
-## 2. 最小改动集（按依赖顺序；**未落地**）
+## 2. 最小改动集（**已落地**，默认关闭；行号为落地后实读）
 
 > 「最小」= 让 4×624 状态与 `rand` 首值逐位一致所需的**最少**接口面；不含分布采样算法本身的改动
 > （gamma/binomial 等只改随机源形参类型，算法不动）。
 
-1. **新增 `Mt19937` 引擎**（§3，新代码，~70 行）：624 字 + index，`from_matlab_seed`（seed 0 → 5489）、
-   `next_u32`（含 twist + temper）、`next_double`（双字 53 位）、`words()`、`index_field()`。
+1. **新增 `Mt19937` 引擎**（§3，落地于 `random.rs:44-117`）：624 字 + index，`from_matlab_seed`（seed 0 → 5489）、
+   `next_u32`（含 twist + temper）、`next_double`（双字 53 位）、`words()`、`index_field()`、`from_state()`（625 字回灌）。
 2. **统一随机源类型**：`random.rs` 里 10 个 `fn ...(state: &mut u64, ...)` 与 26 处 `guard.state` 引用
    （含 2 处赋值）改为 `&mut Engine`（`Engine::Twister(Mt19937)` / `Engine::Lcg(u64)` 两态，后者保留
-   `rng(...,'runmat-lcg')`）。
-   受影响签名（实读行号）：`random.rs:250` `generate_integer_offsets_from_state`、`:297` `advance_state`、
-   `:330` `next_uniform_state`、`:336` `next_u64_state`、`:343` `next_normal_pair`、`:514`
-   `sample_gamma_shape_scale`、`:537` `sample_binomial`、`:562` `sample_binomial_direct`、`:572`
-   `sample_poisson_knuth`、`:588` `sample_binomial_normal_approx`；`advance_state` 的 LCG 跳步公式对 MT 不成立，
-   MT 侧改为 `skip(n)` 顺序调用（或保留跳步仅给 LCG 用）。
-3. **`RngSnapshot` 携带引擎**：`state: u64` → `engine: Engine`（`Mt19937` 为 `Copy`，`RngSnapshot: Copy` 可保）。
-   `legacy_seed_value`/`set_legacy_seed`（`random.rs:174-196`）仍以 `u64` 为对外 token，内部改读引擎。
-4. **`rng` 状态结构体改为 625 字**（§4 的 diff 形态）：`snapshot_to_value` 输出 `625x1` double（`uint32` 全域
-   在 f64 中精确可表示）；`parse_state_scalar` 接受 624/625 元素并还原 index；`Type` 仍返回 `"twister"`。
-5. **GPU 同步**：`sync_provider_state(u64)` 保持签名不变，取值改为 `mt[0] as u64 | (mt[1] as u64) << 32`
-   **并在 `docs/kernel-notes.md` 显式登记「GPU 侧与 CPU MT 不同流」**（本轮不扩 `runmat_accelerate_api`
-   签名；扩 API 属第二阶段，涉及 `set_rng_state` 跨 crate 契约）。
+   `rng(...,'runmat-lcg')` 的别名语义）。
+   受影响签名（落地后行号）：`random.rs:451` `generate_integer_offsets_from_state`、`:519` `next_lcg_u64`、
+   `:543` `next_normal_pair`、`:722` `sample_gamma_shape_scale`、`:736` `sample_binomial`、`:761`
+   `sample_binomial_direct`、`:771` `sample_poisson_knuth`、`:787` `sample_binomial_normal_approx`；
+   `advance_state` 更名 `advance_lcg_state`（`:493`）只给 LCG 用，MT 侧走 `Engine::skip_uniforms`（`:180`）顺序推进 `2n` 字。
+3. **`RngSnapshot` 携带引擎**：字段名仍叫 `state`，类型 `u64` → `Engine`（`Mt19937` 为 `Copy`，`RngSnapshot: Copy` 保持；
+   既有 `assert_eq!(a.state, b.state)` 断言靠 `Engine: PartialEq + Debug` 原样成立）。
+   `legacy_seed_value`/`set_legacy_seed`（`random.rs:381-416`）仍以 `u64` 为对外 token，内部改读 `Engine::matches_seed`。
+4. **`rng` 状态结构体改为 625 字**（§4 的 diff 形态）：B 臂 `snapshot_to_value` 输出 `625x1` double（`uint32` 全域
+   在 f64 中精确可表示），A 臂仍 `1x2`；反解 `parse_state_engine` 按元素数判引擎（1/2 ⇒ Lcg，624/625 ⇒ Twister），
+   因此两臂结构体可互喂；`Type` 两臂都返回 `"twister"`。
+5. **GPU 同步**：`sync_provider_state(u64)` 签名不变，B 臂取值 `mt[0] as u64 | (mt[1] as u64) << 32`
+   （`Engine::provider_word`）；**GPU 侧仍是 LCG 流**，已在源码注释与 PATCHES P12 登记（本轮不扩
+   `runmat_accelerate_api` 签名；扩 API 属第二阶段，涉及 `set_rng_state` 跨 crate 契约）。
 
 ## 3. 核心算法代码（等价性已用 Python 逐位复核 4×624 + 20 个 double）
 
+> **落地形态以源码为准**：`runmat-runtime/src/builtins/common/random.rs:44-117`（`Mt19937`）与 `:121-219`（`Engine`）。
+> 与下面草案的差异：`from_matlab_seed` 形参改为 `u32`（超域由 `Engine::for_new_seed` 显式报错）、
+> 新增 `from_state`（625 字回灌）、`next_u32`/`next_double` 为私有、对外只暴露 `Engine::next_uniform`。
+
 ```rust
-// 拟新增 runmat-runtime/src/builtins/common/mt19937.rs（或并入 random.rs 顶部）
+// 落地位置：runmat-runtime/src/builtins/common/random.rs 顶部（未新建文件）
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Mt19937 {
     mt: [u32; 624],
@@ -150,32 +156,86 @@ impl Mt19937 {
 反解侧（`parse_state_scalar`）需接受 624/625 元素并写回 `mt` 与 `index`；`Tensor` 用 double 承载 uint32 全域
 （`u32::MAX = 4294967295 < 2^53`，精确）。
 
-## 5. 为什么本轮不落地（BLOCKED 项）
+> **落地形态**：`rng.rs:423-455`（`snapshot_to_value` 用 `match snapshot.state` 分双布局，A 臂仍 `1x2`）与
+> `rng.rs:511-561`（`parse_state_engine` 按元素数判引擎 + `parse_twister_state` 逐字校验并还原 index）。
+
+## 5. 验证边界（本轮 **INCONCLUSIVE** 的项，逐条说明为什么）
 
 1. **沙箱无法编译宿主 crate**：`cc`/`gcc`/`clang`/`ld` 全缺，且 `/usr/lib/x86_64-linux-gnu/crt1.o` 不存在
    ⇒ `cargo check -p runmat-runtime --offline --lib` 实测
-   `error: linker "cc" not found`，连 `proc-macro2`/`libc` 的 build script 都链接不了。
-   （**已取得的旁证**：canary 的「参考侧」函数已原样抽出、以 `x86_64-unknown-linux-musl` 自包含链接
-   编成独立二进制实跑通过，4/4 seed 全绿；`serde_json` 段与宿主侧断言段仍未编译，须 Windows 执行。）
-2. **换默认流是「改尺子」级变更**：`random.rs:7` 的固定默认种子决定了所有不写 `rng(` 的用例的流；
-   `docs/review/2026-12-11-l2-rand-twister-parity/RAND-GENERATOR-MITIGATION-PLAN.md` §4 的
-   「隐式随机依赖清单 + 两臂对拍」**尚未产出**，此时落地无法判定 `tests/toolbox_cases/*.json` 里哪些
-   数值断言该动、哪些不该动。
-3. **无 MATLAB**：改完必须重采参照（`tests/toolbox_compare.mjs` 的对拍基线），沙箱内做不到。
+   `error: linker "cc" not found`（`quote`/`proc-macro2`/`libc`/`serde_core` 的 build script 都无法链接）。
+   因此 **`rng.rs` / `rand.rs` 的集成编译与 `cargo test` 未执行**；只能靠 §7 的等价壳与 Windows 两臂脚本补证。
+2. **默认流不切换**：本轮默认仍是 LCG，故 `tests/toolbox_cases/*.json` 的数值基线**不需要**重采，
+   `docs/gaps.md` K57 的 `rng(42)` 首值等既有实测数字**不受影响**。是否把 MT19937 设为默认是另一个决策
+   （改默认流 = 改尺子，须升版本 + 重采基线 + 全量对拍）。
+3. **无 MATLAB**：B 臂的参照只来自用户 2026-12-21 采集的 4×624 fixture；MATLAB 现场复采仍需 Windows。
 
-## 6. 在 Windows（有 Rust + MATLAB 的机器）上的最小验收命令
+## 6. 在 Windows（有 Rust 的机器）上的两臂验收
+
+一键脚本（A 臂 = `git worktree` 的 HEAD，B 臂 = 当前工作树 + `RUNMAT_RNG_ENGINE=twister`）：
 
 ```powershell
-# 0) 只跑参考数据自洽性（当前实现下也应为绿；验证 fixture 与 MT19937 定义）
-cargo test -p runmat-runtime --lib twister_state_parity::rand_reference_files_decode_to_mt19937_state -- --nocapture
+pwsh docs/review/2026-12-21-rand-twister-state-parity/two_arm_accept.ps1
+```
 
-# 1) 跑宿主对照（当前必然红：会打印 4 个 seed 的 state 宽度 / 命中字数 / 首值位型）
-cargo test -p runmat-runtime --lib twister_state_parity::rand_host_stream_matches_matlab_r2026a_twister -- --ignored --nocapture
+等价的手工最小命令：
 
-# 2) 引擎落地后：把该测试的 #[ignore] 去掉，4 个 seed 必须 624/624 + index=624 + 首值位型相等
-#    然后先小面回归，不跑全量：
+```powershell
+# C1 纯算法对照（常开，两臂都必须绿；不依赖 env、不碰全局 RNG）
+cargo test -p runmat-runtime --lib mt19937_engine_matches_matlab_reference_state -- --nocapture
+cargo test -p runmat-runtime --lib skip_uniforms_matches_sequential_draws_for_both_engines
+
+# C2 A 臂（HEAD）默认流不变：不设 env，重跑既有随机单测
 cargo test -p runmat-runtime --lib stats::random
 cargo test -p runmat-runtime --lib random
+
+# C3 B 臂宿主对照（4 个 seed 必须 624/624 + index=624 + 首值位型相等）
+$env:RUNMAT_RNG_ENGINE = "twister"
+cargo test -p runmat-runtime --lib rand_host_stream_matches_matlab_r2026a_twister -- --ignored --nocapture
+Remove-Item Env:\RUNMAT_RNG_ENGINE
+
+# C4 B 臂 625 字状态布局 + rng(s) 往返（走真二进制更直观）
+cargo run -p tl-cli -- run <probe>.m
 ```
 
 参考数据可用 `RUNMAT_RAND_REF_DIR` 指到任意目录（默认解析到仓内 `tests/fixtures/rand_r2026a`）。
+
+## 7. 落地记录（2026-12-21）
+
+**改动面**（`git diff --stat`）：`runmat-runtime/src/builtins/common/random.rs` +339/−79、
+`.../stats/random/rng.rs` +188/−?、`.../array/creation/rand.rs` +6/−2（详见本目录 `mt19937-engine.patch`）。
+
+| 项 | 落地形态 |
+|---|---|
+| 引擎 | `enum Engine { Lcg(u64), Twister(Mt19937) }`，`Mt19937 { mt: [u32;624], index: usize }`（`Copy + Debug + PartialEq + Eq`） |
+| 开关 | `RUNMAT_RNG_ENGINE`：未设/其它 ⇒ LCG；`twister`/`mt19937` ⇒ MT。**只在 `set_seed`/`set_default`/`reset_rng` 读取**，不缓存 |
+| seed | B 臂 `seed 0 → 5489` + `init_genrand`；`seed ≥ 2^32` 显式报错（不静默截断）；A 臂仍 `mix_seed` 全域 u64 |
+| rand | B 臂 `((a>>5)*2^26 + (b>>6))*2^-53`（每次 2 个 32 位字）；A 臂 `(u64>>11)*2^-53` |
+| 跳步 | `Engine::skip_uniforms`：LCG 用 `advance_lcg_state`（O(log n)），MT 顺序推进 `2n` 字 |
+| rng 状态 | A 臂 `1x2`；B 臂 `625x1`（前 624 字 + index）。反解按元素数判引擎，两臂结构体可互喂 |
+| GPU | `provider_word()` 保持 u64 契约；B 臂 = `mt[0]｜mt[1]<<32`；GPU 侧仍是 LCG 流（已登记） |
+
+**沙箱内已实跑的证据**（不能替代 Windows 的 crate 级 `cargo test`）：
+
+1. `rustfmt --edition 2021 --check` 三个改动文件 CLEAN。
+2. 用最小 crate 壳 `include!` **整个 `random.rs`**（仅桩 `RuntimeError`/`BuiltinResult`/`build_runtime_error`/
+   `common::test_support`），`x86_64-unknown-linux-musl` 编译通过；`--test` 构建实跑
+   `integer_offset_tests` **3/3 绿**（A 臂与 `RUNMAT_RNG_ENGINE=twister` 各跑一次）。
+3. 逐字抽出引擎段编成独立二进制实跑：
+   - B 臂 4/4 seed `words_match=true`、`index_field=624`、首值位型 `3FEA1237688ABA7B` / `3FDAB07D0FFA3C06` /
+     `3FD7F8771E5F51EC` / `3FE259FC6D67D0AF`、`index_after_rand=2`、625 字回灌 `roundtrip=true`；
+   - A 臂 4 个首值位型 `3FB8E572A2C7DF38` / `3FE0B9C3CC513861` / `3FE5C2BFF11A1EEB` / `3FA38B06423D6480`
+     与 §1 表**逐位相同**（= 默认流未变）；
+   - `skip_uniforms` 与逐次抽取等价、`matches_seed` 锚 PASS。
+
+**已知 B 臂偏差（不改断言，如实登记）**：① GPU/`gpuArray` 抽样仍走 LCG；② `seed ≥ 2^32` 在 B 臂报错，
+故 `rng_wide_seed_is_gated_and_query_preserves_exact_seed` 在 B 臂红；③ `rng_syncs_provider_state` 依赖
+GPU 与 CPU 同流，在 B 臂红。这两条是**能力边界**而非回归，A 臂（默认）全绿。
+
+## 8. 覆盖包与 Diff
+
+| 文件 | 用途 |
+|---|---|
+| `mt19937-engine.patch` | 三个 `.rs` 的 `git diff`（`git apply` 可直接打/反打到任意树） |
+| `two_arm_accept.ps1` | Windows 两臂验收（C1–C4，含 A 臂 worktree 与逐项 diff） |
+| `RAND-DEFAULT-STREAM-CENSUS.md` | 隐式随机依赖清单与影响分级（上一轮产出） |

@@ -28,6 +28,8 @@ use crate::{build_runtime_error, BuiltinResult, RuntimeError};
 
 const NAME: &str = "rng";
 const MATLAB_SEED_UPPER_BOUND: u64 = 1_u64 << 32;
+/// MATLAB `rng(s,'twister')` 状态的前 624 字（mt[0..623]）；第 625 字是 index。
+const MT_STATE_WORDS: usize = 624;
 
 const RNG_WIDE_SEED_EXTENSION: BuiltinExtensionDescriptor = BuiltinExtensionDescriptor {
     id: "rng-wide-seed",
@@ -327,7 +329,7 @@ async fn rng_builtin(args: Vec<Value>) -> BuiltinResult<Value> {
     let command = parse_command(&args)?;
     apply_command(command)?;
     let current = random::snapshot()?;
-    sync_provider_state(current.state);
+    sync_provider_state(current.state.provider_word());
     snapshot_to_value(previous)
 }
 
@@ -432,13 +434,25 @@ fn snapshot_to_value(snapshot: RngSnapshot) -> BuiltinResult<Value> {
         Value::String(snapshot.algorithm.as_str().to_string()),
     );
     struct_value.fields.insert("Seed".to_string(), seed_value);
-    let lo = (snapshot.state & 0xFFFF_FFFF) as f64;
-    let hi = (snapshot.state >> 32) as f64;
-    let tensor = Tensor::new(vec![lo, hi], vec![1, 2])
-        .map_err(|e| rng_internal_error(format!("rng: {e}")))?;
+    // A 臂沿用 1x2 double（[lo, hi] 承载 1 个 u64）；B 臂按 MATLAB R2026a 的
+    // 625x1 布局：元素 1..624 = mt[0..623]，元素 625 = index（静止 624）。
+    // u32 全域 < 2^53，double 承载精确。
+    let state_tensor = match snapshot.state {
+        random::Engine::Lcg(state) => {
+            let lo = (state & 0xFFFF_FFFF) as f64;
+            let hi = (state >> 32) as f64;
+            Tensor::new(vec![lo, hi], vec![1, 2])
+        }
+        random::Engine::Twister(mt) => {
+            let mut words: Vec<f64> = mt.words().iter().map(|word| f64::from(*word)).collect();
+            words.push(f64::from(mt.index_field()));
+            Tensor::new(words, vec![MT_STATE_WORDS + 1, 1])
+        }
+    }
+    .map_err(|e| rng_internal_error(format!("rng: {e}")))?;
     struct_value
         .fields
-        .insert("State".to_string(), Value::Tensor(tensor));
+        .insert("State".to_string(), Value::Tensor(state_tensor));
     Ok(Value::Struct(struct_value))
 }
 
@@ -480,12 +494,70 @@ fn snapshot_from_value(value: &Value) -> BuiltinResult<RngSnapshot> {
                 "rng: state struct is missing the 'State' field",
             )
         })?;
-    let state = parse_state_scalar(state_value)?;
+    let state = parse_state_engine(state_value)?;
     Ok(RngSnapshot {
         state,
         seed: seed_opt,
         algorithm: generator,
     })
+}
+
+/// 还原 `State` 字段：按元素数判引擎，不做跨臂的隐式转换。
+///
+/// - 1 / 2 个元素 ⇒ `Engine::Lcg`（A 臂格式，`[lo, hi]` 拼回 u64）；
+/// - 624 / 625 个元素 ⇒ `Engine::Twister`（MATLAB 格式，第 625 个是 index）。
+///
+/// 判据用宽度而非 `Type` 字段，这样 A 臂写出的结构体在 B 臂仍能还原、反之亦然。
+fn parse_state_engine(value: &Value) -> BuiltinResult<random::Engine> {
+    if let Value::Tensor(tensor) = value {
+        let count = tensor::element_count(&tensor.shape);
+        if count == MT_STATE_WORDS || count == MT_STATE_WORDS + 1 {
+            return parse_twister_state(tensor);
+        }
+    }
+    Ok(random::Engine::Lcg(parse_state_scalar(value)?))
+}
+
+fn parse_twister_state(tensor: &Tensor) -> BuiltinResult<random::Engine> {
+    let count = tensor::element_count(&tensor.shape);
+    let read_word = |index: usize| -> BuiltinResult<u64> {
+        let label = format!("rng: State[{}]", index + 1);
+        match tensor.integer_storage() {
+            Some(storage) => {
+                let value = storage.value_at(index).ok_or_else(|| {
+                    rng_error_with(
+                        &RNG_ERROR_INVALID_ARGUMENT,
+                        format!("{label}: word is missing"),
+                    )
+                })?;
+                parse_state_word_int(value, &label)
+            }
+            None => parse_state_word(tensor::tensor_value_f64(tensor, index), &label),
+        }
+    };
+    let mut words = [0u32; MT_STATE_WORDS];
+    for (index, slot) in words.iter_mut().enumerate() {
+        *slot = read_word(index)? as u32;
+    }
+    let index_word = if count == MT_STATE_WORDS {
+        MT_STATE_WORDS as u64
+    } else {
+        read_word(MT_STATE_WORDS)?
+    };
+    if index_word > MT_STATE_WORDS as u64 {
+        return Err(rng_error_with(
+            &RNG_ERROR_INVALID_ARGUMENT,
+            format!("rng: State index {index_word} must be in 0..={MT_STATE_WORDS}"),
+        ));
+    }
+    random::Mt19937::from_state(words, index_word as usize)
+        .map(random::Engine::Twister)
+        .ok_or_else(|| {
+            rng_error_with(
+                &RNG_ERROR_INVALID_ARGUMENT,
+                "rng: twister State index is out of range",
+            )
+        })
 }
 
 fn parse_generator(value: &Value) -> BuiltinResult<RngAlgorithm> {
@@ -733,6 +805,10 @@ fn shuffle_seed() -> u64 {
     }
 }
 
+/// 把宿主随机源同步给 GPU provider（契约仍是 1 个 u64，由 `Engine::provider_word` 提供）。
+///
+/// A 臂 = LCG 状态（行为与 HEAD 一致）；B 臂 = `mt[0] | mt[1] << 32`。
+/// GPU 侧仍按 LCG 抽取，**与 CPU 的 MT 流不同流**。
 fn sync_provider_state(state: u64) {
     if let Some(provider) = runmat_accelerate_api::provider() {
         if let Err(err) = provider.set_rng_state(state) {
@@ -1064,13 +1140,19 @@ pub(crate) mod tests {
 /// 第 625 字 = index），seed ∈ {0, 1, 42, 20261211}，落在
 /// `tests/fixtures/rand_r2026a/`（可用 `RUNMAT_RAND_REF_DIR` 覆盖）。
 ///
-/// 两个测试分工：
+/// 四个测试分工：
 /// - `rand_reference_files_decode_to_mt19937_state`（常开）：只校验**参考数据自身**与
 ///   MT19937 教科书定义的互推（seed 0 → 5489、init_genrand 递推、Temper、A1 锚），
 ///   不触碰宿主 RNG，因此当前实现下也是绿的。
+/// - `mt19937_engine_matches_matlab_reference_state`（常开，**离线纯算法**）：直接驱动
+///   `random::Mt19937` / `random::Engine`，与 4x624 逐字比较，并锁定「一次 rand 消耗
+///   两个 32 位字」与 625 字状态回灌；不读环境变量、不碰全局状态，两臂都可跑。
+/// - `skip_uniforms_matches_sequential_draws_for_both_engines`（常开，离线纯算法）：
+///   `skip_uniforms` 与逐次抽取必须落到同一状态（MT 侧每个 rand 2 字）。
 /// - `rand_host_stream_matches_matlab_r2026a_twister`（`#[ignore]`）：驱动**真实宿主 RNG**
 ///   （`set_seed` / `snapshot_to_value` / `generate_uniform`）与 4x624 状态逐字比较，
-///   并打印差异摘要。当前宿主是 64-bit LCG，必然红，等引擎补齐后去掉 `#[ignore]`。
+///   并打印差异摘要。仅 `RUNMAT_RNG_ENGINE=twister` 的 B 臂为绿，A 臂（LCG）必然红，
+///   故保持 `#[ignore]`，用 `--ignored` 显式在 B 臂执行。
 #[cfg(test)]
 mod twister_state_parity {
     use super::*;
@@ -1380,6 +1462,94 @@ mod twister_state_parity {
                 "TL-L2-RAND-TWISTER-PARITY: {failing_seeds}/{} seeds differ from MATLAB R2026a twister\n{}",
                 reference.len(),
                 report.join("\n")
+            );
+        }
+    }
+
+    /// 离线纯算法对照：不读 `RUNMAT_RNG_ENGINE`、不碰全局 RNG，A/B 两臂都可直接跑。
+    ///
+    /// 断言四件事：
+    /// 1. `Mt19937::from_matlab_seed(seed).words()` 与参考 624 字逐字相等（含 seed 0 → 5489 特例）；
+    /// 2. 静止状态的 index 字段是 624；
+    /// 3. 首个 `rand` 的位型与 MATLAB 参考首值相等，且一次抽取恰好推进 2 个 32 位字；
+    /// 4. 625 字状态回灌（`from_state`）得到同一引擎（`rng(s)` 往返的前提）。
+    #[test]
+    fn mt19937_engine_matches_matlab_reference_state() {
+        let reference = load_csv_reference();
+        assert_eq!(reference[0].seed, 0);
+        assert_eq!(
+            random::Mt19937::from_matlab_seed(0).words()[0],
+            MT_SEED_ZERO_WORD,
+            "MATLAB rng(0) must seed mt[0] with 5489"
+        );
+        for entry in &reference {
+            let seed = u32::try_from(entry.seed).expect("reference seed fits in u32");
+            let mut engine = random::Engine::Twister(random::Mt19937::from_matlab_seed(seed));
+            {
+                let mt = engine.as_twister().expect("twister engine");
+                assert_eq!(
+                    mt.words(),
+                    &entry.words,
+                    "init_genrand mismatch seed={}",
+                    entry.seed
+                );
+                assert_eq!(
+                    mt.index_field(),
+                    MT_N as u32,
+                    "fresh twister index field must be {MT_N} (seed {})",
+                    entry.seed
+                );
+            }
+            let first = engine.next_uniform();
+            assert_eq!(
+                first.to_bits(),
+                entry.first_rand.to_bits(),
+                "first rand mismatch seed={}: got {first:.17e} ({:016X}), want {:.17e} ({:016X})",
+                entry.seed,
+                first.to_bits(),
+                entry.first_rand,
+                entry.first_rand.to_bits()
+            );
+            let mt = engine.as_twister().expect("twister engine");
+            assert_eq!(
+                mt.index_field(),
+                2,
+                "one rand must consume two 32-bit words (seed {})",
+                entry.seed
+            );
+            let restored = random::Mt19937::from_state(*mt.words(), mt.index_field() as usize)
+                .expect("restore twister state");
+            assert_eq!(
+                random::Engine::Twister(restored),
+                engine,
+                "625-word state roundtrip mismatch seed={}",
+                entry.seed
+            );
+        }
+    }
+
+    /// `skip_uniforms(n)` 必须等价于连续 `n` 次 `next_uniform()`（MT 每个 rand 2 字）。
+    ///
+    /// 这条锁死 `rand(...,0)` / 空输出的跳步语义：B 臂若按 1 字/rand 推进，这里会红。
+    #[test]
+    fn skip_uniforms_matches_sequential_draws_for_both_engines() {
+        let engines = [
+            random::Engine::Lcg(random::DEFAULT_RNG_SEED),
+            random::Engine::Twister(random::Mt19937::from_matlab_seed(42)),
+        ];
+        for mut engine in engines {
+            let mut skipped = engine;
+            skipped.skip_uniforms(5);
+            for _ in 0..5 {
+                let _ = engine.next_uniform();
+            }
+            assert_eq!(
+                skipped, engine,
+                "skip_uniforms(5) diverged from five sequential draws"
+            );
+            assert_eq!(
+                skipped.next_uniform().to_bits(),
+                engine.next_uniform().to_bits()
             );
         }
     }

@@ -1,0 +1,877 @@
+diff --git a/third_party/runmat/runmat-runtime/src/builtins/array/creation/rand.rs b/third_party/runmat/runmat-runtime/src/builtins/array/creation/rand.rs
+index b629f18..c172e66 100644
+--- a/third_party/runmat/runmat-runtime/src/builtins/array/creation/rand.rs
++++ b/third_party/runmat/runmat-runtime/src/builtins/array/creation/rand.rs
+@@ -374,7 +374,7 @@ impl LegacyRandCommand {
+             Self::SetSeed(seed) => {
+                 random::set_legacy_seed(seed)?;
+                 let snapshot = random::snapshot()?;
+-                sync_provider_rng_state(snapshot.state);
++                sync_provider_rng_state(snapshot.state.provider_word());
+                 Tensor::new(Vec::new(), vec![0, 0])
+                     .map(Value::Tensor)
+                     .map_err(|e| builtin_error(format!("rand: {e}")))
+@@ -439,6 +439,10 @@ fn legacy_seed_from_int(value: &IntValue) -> crate::BuiltinResult<Option<u64>> {
+     Ok(Some(parsed))
+ }
+ 
++/// 把宿主随机源同步给 GPU provider。
++///
++/// 契约仍是 1 个 u64：A 臂就是 LCG 状态；B 臂（MT19937）取 `mt[0] | mt[1] << 32`。
++/// **GPU 侧仍是 LCG 流**，与 CPU 的 MT 流不同（本补丁不扩 `set_rng_state` 签名）。
+ fn sync_provider_rng_state(state: u64) {
+     if let Some(provider) = runmat_accelerate_api::provider() {
+         if let Err(err) = provider.set_rng_state(state) {
+diff --git a/third_party/runmat/runmat-runtime/src/builtins/common/random.rs b/third_party/runmat/runmat-runtime/src/builtins/common/random.rs
+index 16bedc8..6130f98 100644
+--- a/third_party/runmat/runmat-runtime/src/builtins/common/random.rs
++++ b/third_party/runmat/runmat-runtime/src/builtins/common/random.rs
+@@ -12,10 +12,214 @@ const RNG_SHIFT: u32 = 11;
+ const RNG_SCALE: f64 = 1.0 / ((1u64 << 53) as f64);
+ const MIN_UNIFORM: f64 = f64::MIN_POSITIVE;
+ 
++/// 随机引擎的显式开关（`TL-L2-RAND-TWISTER-PARITY` 的两臂开关）。
++///
++/// - 未设置 / 其它值 ⇒ `Engine::Lcg`（A 臂，与 v0.3 HEAD 逐位一致）；
++/// - `twister` / `mt19937` ⇒ `Engine::Twister`（B 臂，MATLAB `rng(s,'twister')` 的 MT19937）。
++///
++/// 只在构造/重置随机源（`set_seed` / `set_default` / `reset_rng`）时读取，不缓存，
++/// 因此同一进程内改环境变量只影响下一次 reset，不改变已抽取的流。
++pub(crate) const RNG_ENGINE_ENV: &str = "RUNMAT_RNG_ENGINE";
++
+ fn random_error(label: &str, message: impl Into<String>) -> RuntimeError {
+     build_runtime_error(message).with_builtin(label).build()
+ }
+ 
++/// B 臂是否启用：`RUNMAT_RNG_ENGINE=twister|mt19937`（大小写不敏感）。
++fn twister_enabled() -> bool {
++    match std::env::var(RNG_ENGINE_ENV) {
++        Ok(value) => {
++            let value = value.trim();
++            value.eq_ignore_ascii_case("twister") || value.eq_ignore_ascii_case("mt19937")
++        }
++        Err(_) => false,
++    }
++}
++
++/// MATLAB `twister` 的 MT19937：624 个 32 位字 + 抽取下标。
++///
++/// 状态布局与 MATLAB `rng(s,'twister')` 一致：`mt[0..623]` 为 624 字（静止时是
++/// `init_genrand` 的原始输出，尚未 twist），`index` 为第 625 字（静止 624）。
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) struct Mt19937 {
++    mt: [u32; 624],
++    index: usize,
++}
++
++impl Mt19937 {
++    const N: usize = 624;
++    const M: usize = 397;
++    const MATRIX_A: u32 = 0x9908_B0DF;
++    const UPPER_MASK: u32 = 0x8000_0000;
++    const LOWER_MASK: u32 = 0x7FFF_FFFF;
++
++    /// `rng(s,'twister')` 的初始化：MATLAB 把 seed 0 特例成 5489，然后走教科书
++    /// `init_genrand` 递推 `mt[i] = 1812433253*(mt[i-1]^(mt[i-1]>>30)) + i`。
++    pub(crate) fn from_matlab_seed(seed: u32) -> Self {
++        let seed_word = if seed == 0 { 5489 } else { seed };
++        let mut mt = [0u32; Self::N];
++        mt[0] = seed_word;
++        for index in 1..Self::N {
++            let previous = mt[index - 1];
++            mt[index] = 1_812_433_253u32
++                .wrapping_mul(previous ^ (previous >> 30))
++                .wrapping_add(index as u32);
++        }
++        Self { mt, index: Self::N }
++    }
++
++    /// 从 `rng` 状态结构体（625 字）还原：`words` = 前 624 字，`index` = 第 625 字。
++    pub(crate) fn from_state(words: [u32; Self::N], index: usize) -> Option<Self> {
++        (index <= Self::N).then_some(Self { mt: words, index })
++    }
++
++    pub(crate) fn words(&self) -> &[u32; Self::N] {
++        &self.mt
++    }
++
++    /// MATLAB 状态第 625 个元素：静止时为 624。
++    pub(crate) fn index_field(&self) -> u32 {
++        self.index as u32
++    }
++
++    fn twist(&mut self) {
++        for k in 0..Self::N {
++            let y =
++                (self.mt[k] & Self::UPPER_MASK) | (self.mt[(k + 1) % Self::N] & Self::LOWER_MASK);
++            let mut next = self.mt[(k + Self::M) % Self::N] ^ (y >> 1);
++            if y & 1 == 1 {
++                next ^= Self::MATRIX_A;
++            }
++            self.mt[k] = next;
++        }
++        self.index = 0;
++    }
++
++    fn next_u32(&mut self) -> u32 {
++        if self.index >= Self::N {
++            self.twist();
++        }
++        let mut y = self.mt[self.index];
++        self.index += 1;
++        y ^= y >> 11;
++        y ^= (y << 7) & 0x9D2C_5680;
++        y ^= (y << 15) & 0xEFC6_0000;
++        y ^= y >> 18;
++        y
++    }
++
++    /// MATLAB `rand`：相邻两个 tempered 32 位字拼 53 位，**顺序不可交换**。
++    fn next_double(&mut self) -> f64 {
++        let a = self.next_u32();
++        let b = self.next_u32();
++        (((a >> 5) as f64) * 67_108_864.0 + ((b >> 6) as f64)) * (1.0 / 9_007_199_254_740_992.0)
++    }
++}
++
++/// 全局随机源的两态实现：A 臂 `Lcg`（默认，行为与 HEAD 逐位一致）与 B 臂 `Twister`。
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum Engine {
++    Lcg(u64),
++    Twister(Mt19937),
++}
++
++impl Engine {
++    /// 按 `RUNMAT_RNG_ENGINE` 为给定 seed 构造引擎。
++    ///
++    /// MT19937 的 seed 域是 `0..2^32`（MATLAB 语义）；超域在 B 臂显式报错，
++    /// 绝不静默截断成不同流。A 臂保持原有 `mix_seed` 全域 `u64` 行为。
++    fn for_new_seed(seed: u64) -> BuiltinResult<Self> {
++        if twister_enabled() {
++            let word = u32::try_from(seed).map_err(|_| {
++                random_error(
++                    "rng",
++                    format!("rng: seed {seed} exceeds the 32-bit domain of the twister engine"),
++                )
++            })?;
++            Ok(Engine::Twister(Mt19937::from_matlab_seed(word)))
++        } else {
++            Ok(Engine::Lcg(mix_seed(seed)))
++        }
++    }
++
++    /// `rng default` / `reset_rng` 的零点：B 臂 = MATLAB `rng(0)`（首字 5489）。
++    pub(crate) fn default_for_active() -> Self {
++        if twister_enabled() {
++            Engine::Twister(Mt19937::from_matlab_seed(0))
++        } else {
++            Engine::Lcg(DEFAULT_RNG_SEED)
++        }
++    }
++
++    pub(crate) fn next_uniform(&mut self) -> f64 {
++        match self {
++            Engine::Lcg(state) => {
++                let word = next_lcg_u64(state);
++                ((word >> RNG_SHIFT) as f64) * RNG_SCALE
++            }
++            Engine::Twister(mt) => mt.next_double(),
++        }
++    }
++
++    /// 一个 64 位字：LCG 直接取状态（与原实现一致）；MT 用相邻两字拼接。
++    fn next_u64_word(&mut self) -> u64 {
++        match self {
++            Engine::Lcg(state) => next_lcg_u64(state),
++            Engine::Twister(mt) => {
++                let lo = u64::from(mt.next_u32());
++                let hi = u64::from(mt.next_u32());
++                lo | (hi << 32)
++            }
++        }
++    }
++
++    /// 跳过 `len` 个 `rand` 抽样。
++    ///
++    /// LCG 用跳步公式 O(log n)；MT 无闭式跳步（周期 2^19937-1），按每个 `rand`
++    /// 消耗 2 个 32 位字顺序推进——语义等价，代价 O(len)。
++    pub(crate) fn skip_uniforms(&mut self, len: u64) {
++        match self {
++            Engine::Lcg(state) => *state = advance_lcg_state(*state, len),
++            Engine::Twister(mt) => {
++                for _ in 0..len.saturating_mul(2) {
++                    mt.next_u32();
++                }
++            }
++        }
++    }
++
++    /// 当前引擎是否恰好等于「刚用 `seed` 播种、尚未抽取」的状态（供 `rand('seed')` 回读）。
++    pub(crate) fn matches_seed(&self, seed: u64) -> bool {
++        match self {
++            Engine::Lcg(state) => *state == mix_seed(seed),
++            Engine::Twister(mt) => u32::try_from(seed)
++                .map(|word| *mt == Mt19937::from_matlab_seed(word))
++                .unwrap_or(false),
++        }
++    }
++
++    /// 供 GPU provider 播种的 64 位字。
++    ///
++    /// LCG 臂即原有 u64 状态（行为不变）；MT 臂取 `mt[0] | mt[1] << 32`。
++    /// **GPU 侧仍是 LCG 流**，与 CPU MT 不同流，本轮不扩 `set_rng_state` 契约
++    /// （见 `docs/kernel-notes.md` 的 GPU/CPU 流差异登记）。
++    pub(crate) fn provider_word(&self) -> u64 {
++        match self {
++            Engine::Lcg(state) => *state,
++            Engine::Twister(mt) => u64::from(mt.mt[0]) | (u64::from(mt.mt[1]) << 32),
++        }
++    }
++
++    pub(crate) fn as_twister(&self) -> Option<&Mt19937> {
++        match self {
++            Engine::Lcg(_) => None,
++            Engine::Twister(mt) => Some(mt),
++        }
++    }
++}
++
++/// 对外的生成器名称。A/B 两臂都叫 `"twister"`（MATLAB 的名字），具体实现由 [`Engine`]
++/// 承载；这样 `rng` 结构体的 `Type` 字段在两臂保持一致，切换只由 `RUNMAT_RNG_ENGINE` 决定。
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub(crate) enum RngAlgorithm {
+     RunMatLcg,
+@@ -31,13 +235,13 @@ impl RngAlgorithm {
+ 
+ #[derive(Clone, Copy, Debug)]
+ pub(crate) struct RngSnapshot {
+-    pub state: u64,
++    pub state: Engine,
+     pub seed: Option<u64>,
+     pub algorithm: RngAlgorithm,
+ }
+ 
+ impl RngSnapshot {
+-    pub(crate) fn new(state: u64, seed: Option<u64>, algorithm: RngAlgorithm) -> Self {
++    pub(crate) fn new(state: Engine, seed: Option<u64>, algorithm: RngAlgorithm) -> Self {
+         Self {
+             state,
+             seed,
+@@ -48,18 +252,14 @@ impl RngSnapshot {
+ 
+ #[derive(Clone, Copy)]
+ struct GlobalRng {
+-    state: u64,
++    state: Engine,
+     seed: Option<u64>,
+     algorithm: RngAlgorithm,
+ }
+ 
+ impl GlobalRng {
+     fn new() -> Self {
+-        Self {
+-            state: DEFAULT_RNG_SEED,
+-            seed: Some(DEFAULT_USER_SEED),
+-            algorithm: RngAlgorithm::RunMatLcg,
+-        }
++        Self::from(default_snapshot())
+     }
+ 
+     fn snapshot(&self) -> RngSnapshot {
+@@ -167,14 +367,18 @@ pub(crate) fn apply_snapshot(snapshot: RngSnapshot) -> BuiltinResult<RngSnapshot
+ }
+ 
+ pub(crate) fn set_seed(seed: u64) -> BuiltinResult<RngSnapshot> {
+-    let state = mix_seed(seed);
+-    apply_snapshot(RngSnapshot::new(state, Some(seed), RngAlgorithm::RunMatLcg))
++    let engine = Engine::for_new_seed(seed)?;
++    apply_snapshot(RngSnapshot::new(
++        engine,
++        Some(seed),
++        RngAlgorithm::RunMatLcg,
++    ))
+ }
+ 
+ pub(crate) fn legacy_seed_value() -> BuiltinResult<u64> {
+     let snapshot = snapshot()?;
+     if let Some(seed) = snapshot.seed {
+-        if snapshot.state == mix_seed(seed) {
++        if snapshot.state.matches_seed(seed) {
+             return Ok(seed);
+         }
+     }
+@@ -204,7 +408,7 @@ pub(crate) fn set_default() -> BuiltinResult<RngSnapshot> {
+ 
+ pub(crate) fn default_snapshot() -> RngSnapshot {
+     RngSnapshot::new(
+-        DEFAULT_RNG_SEED,
++        Engine::default_for_active(),
+         Some(DEFAULT_USER_SEED),
+         RngAlgorithm::RunMatLcg,
+     )
+@@ -216,7 +420,7 @@ pub(crate) fn generate_uniform(len: usize, label: &str) -> BuiltinResult<Vec<f64
+         .map_err(|_| random_error(label, format!("{label}: failed to acquire RNG lock")))?;
+     let mut out = Vec::with_capacity(len);
+     for _ in 0..len {
+-        out.push(next_uniform_state(&mut guard.state));
++        out.push(guard.state.next_uniform());
+     }
+     Ok(out)
+ }
+@@ -247,18 +451,18 @@ pub(crate) fn generate_integer_offsets(
+     ))
+ }
+ 
+-fn generate_integer_offsets_from_state(state: &mut u64, span: u128, len: usize) -> Vec<u64> {
++fn generate_integer_offsets_from_state(state: &mut Engine, span: u128, len: usize) -> Vec<u64> {
+     if span == 1 {
+         return vec![0; len];
+     }
+     if span == (1_u128 << 64) {
+-        return (0..len).map(|_| next_u64_state(state)).collect();
++        return (0..len).map(|_| state.next_u64_word()).collect();
+     }
+ 
+     let span = span as u64;
+     let mut out = Vec::with_capacity(len);
+     while out.len() < len {
+-        let word = next_u64_state(state);
++        let word = state.next_u64_word();
+         if let Some(offset) = unbiased_offset_from_word(word, span) {
+             out.push(offset);
+         }
+@@ -290,11 +494,12 @@ pub(crate) fn skip_uniform(len: usize, label: &str) -> BuiltinResult<()> {
+     let mut guard = rng_state()
+         .lock()
+         .map_err(|_| random_error(label, format!("{label}: failed to acquire RNG lock")))?;
+-    guard.state = advance_state(guard.state, len as u64);
++    guard.state.skip_uniforms(len as u64);
+     Ok(())
+ }
+ 
+-fn advance_state(state: u64, mut delta: u64) -> u64 {
++/// LCG 的跳步（jump-ahead）：`delta` 次 `next_lcg_u64` 后的状态，O(log delta)。
++fn advance_lcg_state(state: u64, mut delta: u64) -> u64 {
+     if delta == 0 {
+         return state;
+     }
+@@ -314,38 +519,32 @@ fn advance_state(state: u64, mut delta: u64) -> u64 {
+     acc_mult.wrapping_mul(state).wrapping_add(acc_plus)
+ }
+ 
++fn next_lcg_u64(state: &mut u64) -> u64 {
++    *state = state
++        .wrapping_mul(RNG_MULTIPLIER)
++        .wrapping_add(RNG_INCREMENT);
++    *state
++}
++
+ pub(crate) fn generate_complex(len: usize, label: &str) -> BuiltinResult<Vec<(f64, f64)>> {
+     let mut guard = rng_state()
+         .lock()
+         .map_err(|_| random_error(label, format!("{label}: failed to acquire RNG lock")))?;
+     let mut out = Vec::with_capacity(len);
+     for _ in 0..len {
+-        let re = next_uniform_state(&mut guard.state);
+-        let im = next_uniform_state(&mut guard.state);
++        let re = guard.state.next_uniform();
++        let im = guard.state.next_uniform();
+         out.push((re, im));
+     }
+     Ok(out)
+ }
+ 
+-pub(crate) fn next_uniform_state(state: &mut u64) -> f64 {
+-    let word = next_u64_state(state);
+-    let bits = word >> RNG_SHIFT;
+-    (bits as f64) * RNG_SCALE
+-}
+-
+-fn next_u64_state(state: &mut u64) -> u64 {
+-    *state = state
+-        .wrapping_mul(RNG_MULTIPLIER)
+-        .wrapping_add(RNG_INCREMENT);
+-    *state
+-}
+-
+-fn next_normal_pair(state: &mut u64) -> (f64, f64) {
+-    let mut u1 = next_uniform_state(state);
++fn next_normal_pair(state: &mut Engine) -> (f64, f64) {
++    let mut u1 = state.next_uniform();
+     if u1 <= 0.0 {
+         u1 = MIN_UNIFORM;
+     }
+-    let u2 = next_uniform_state(state);
++    let u2 = state.next_uniform();
+     let radius = (-2.0 * u1.ln()).sqrt();
+     let angle = 2.0 * PI * u2;
+     (radius * angle.cos(), radius * angle.sin())
+@@ -357,7 +556,7 @@ pub(crate) fn generate_exponential(mu: f64, len: usize, label: &str) -> BuiltinR
+         .map_err(|_| random_error(label, format!("{label}: failed to acquire RNG lock")))?;
+     let mut out = Vec::with_capacity(len);
+     for _ in 0..len {
+-        let u = next_uniform_state(&mut guard.state).max(MIN_UNIFORM);
++        let u = guard.state.next_uniform().max(MIN_UNIFORM);
+         out.push(-mu * u.ln());
+     }
+     Ok(out)
+@@ -376,7 +575,7 @@ pub(crate) fn generate_exponential_array(
+         .map_err(|_| random_error(label, format!("{label}: failed to acquire RNG lock")))?;
+     let mut out = Vec::with_capacity(len);
+     for index in 0..len {
+-        let u = next_uniform_state(&mut guard.state).max(MIN_UNIFORM);
++        let u = guard.state.next_uniform().max(MIN_UNIFORM);
+         let mean = if mu.len() == 1 { mu[0] } else { mu[index] };
+         out.push(-mean * u.ln());
+     }
+@@ -505,15 +704,15 @@ pub(crate) fn generate_weibull(
+         } else {
+             shape[idx]
+         };
+-        let u = next_uniform_state(&mut guard.state).max(MIN_UNIFORM);
++        let u = guard.state.next_uniform().max(MIN_UNIFORM);
+         out.push(a * (-u.ln()).powf(1.0 / b));
+     }
+     Ok(out)
+ }
+ 
+-fn sample_gamma_shape_scale(state: &mut u64, shape: f64, scale: f64) -> f64 {
++fn sample_gamma_shape_scale(state: &mut Engine, shape: f64, scale: f64) -> f64 {
+     if shape < 1.0 {
+-        let u = next_uniform_state(state).max(MIN_UNIFORM);
++        let u = state.next_uniform().max(MIN_UNIFORM);
+         return sample_gamma_shape_scale(state, shape + 1.0, scale) * u.powf(1.0 / shape);
+     }
+ 
+@@ -526,7 +725,7 @@ fn sample_gamma_shape_scale(state: &mut u64, shape: f64, scale: f64) -> f64 {
+             continue;
+         }
+         let v = v_base * v_base * v_base;
+-        let u = next_uniform_state(state);
++        let u = state.next_uniform();
+         let x2 = x * x;
+         if u < 1.0 - 0.0331 * x2 * x2 || u.ln() < 0.5 * x2 + d * (1.0 - v + v.ln()) {
+             return scale * d * v;
+@@ -534,7 +733,7 @@ fn sample_gamma_shape_scale(state: &mut u64, shape: f64, scale: f64) -> f64 {
+     }
+ }
+ 
+-fn sample_binomial(state: &mut u64, trials: f64, probability: f64) -> f64 {
++fn sample_binomial(state: &mut Engine, trials: f64, probability: f64) -> f64 {
+     if trials == 0.0 || probability == 0.0 {
+         return 0.0;
+     }
+@@ -559,17 +758,17 @@ fn sample_binomial(state: &mut u64, trials: f64, probability: f64) -> f64 {
+     }
+ }
+ 
+-fn sample_binomial_direct(state: &mut u64, trials: u64, probability: f64) -> f64 {
++fn sample_binomial_direct(state: &mut Engine, trials: u64, probability: f64) -> f64 {
+     let mut successes = 0_u64;
+     for _ in 0..trials {
+-        if next_uniform_state(state) < probability {
++        if state.next_uniform() < probability {
+             successes += 1;
+         }
+     }
+     successes as f64
+ }
+ 
+-fn sample_poisson_knuth(state: &mut u64, lambda: f64) -> f64 {
++fn sample_poisson_knuth(state: &mut Engine, lambda: f64) -> f64 {
+     if lambda <= 0.0 {
+         return 0.0;
+     }
+@@ -578,14 +777,14 @@ fn sample_poisson_knuth(state: &mut u64, lambda: f64) -> f64 {
+     let mut count = 0_u64;
+     loop {
+         count += 1;
+-        product *= next_uniform_state(state).max(MIN_UNIFORM);
++        product *= state.next_uniform().max(MIN_UNIFORM);
+         if product <= threshold {
+             return (count - 1) as f64;
+         }
+     }
+ }
+ 
+-fn sample_binomial_normal_approx(state: &mut u64, trials: f64, probability: f64) -> f64 {
++fn sample_binomial_normal_approx(state: &mut Engine, trials: f64, probability: f64) -> f64 {
+     let mean = trials * probability;
+     let variance = mean * (1.0 - probability);
+     if variance <= 0.0 {
+@@ -606,7 +805,7 @@ pub(crate) fn generate_uniform_scaled(
+         .map_err(|_| random_error(label, format!("{label}: failed to acquire RNG lock")))?;
+     let mut out = Vec::with_capacity(len);
+     for _ in 0..len {
+-        out.push(a + (b - a) * next_uniform_state(&mut guard.state));
++        out.push(a + (b - a) * guard.state.next_uniform());
+     }
+     Ok(out)
+ }
+@@ -656,10 +855,10 @@ pub(crate) fn reset_rng() {
+ 
+ #[cfg(test)]
+ pub(crate) fn expected_exponential_sequence(mu: f64, count: usize) -> Vec<f64> {
+-    let mut seed = DEFAULT_RNG_SEED;
++    let mut engine = Engine::default_for_active();
+     let mut seq = Vec::with_capacity(count);
+     for _ in 0..count {
+-        let u = next_uniform_state(&mut seed).max(MIN_UNIFORM);
++        let u = engine.next_uniform().max(MIN_UNIFORM);
+         seq.push(-mu * u.ln());
+     }
+     seq
+@@ -667,10 +866,10 @@ pub(crate) fn expected_exponential_sequence(mu: f64, count: usize) -> Vec<f64> {
+ 
+ #[cfg(test)]
+ pub(crate) fn expected_normal_scaled_sequence(mu: f64, sigma: f64, count: usize) -> Vec<f64> {
+-    let mut seed = DEFAULT_RNG_SEED;
++    let mut engine = Engine::default_for_active();
+     let mut seq = Vec::with_capacity(count);
+     while seq.len() < count {
+-        let (z0, z1) = next_normal_pair(&mut seed);
++        let (z0, z1) = next_normal_pair(&mut engine);
+         seq.push(mu + sigma * z0);
+         if seq.len() < count {
+             seq.push(mu + sigma * z1);
+@@ -681,37 +880,37 @@ pub(crate) fn expected_normal_scaled_sequence(mu: f64, sigma: f64, count: usize)
+ 
+ #[cfg(test)]
+ pub(crate) fn expected_uniform_scaled_sequence(a: f64, b: f64, count: usize) -> Vec<f64> {
+-    let mut seed = DEFAULT_RNG_SEED;
++    let mut engine = Engine::default_for_active();
+     let mut seq = Vec::with_capacity(count);
+     for _ in 0..count {
+-        seq.push(a + (b - a) * next_uniform_state(&mut seed));
++        seq.push(a + (b - a) * engine.next_uniform());
+     }
+     seq
+ }
+ 
+ #[cfg(test)]
+ pub(crate) fn expected_uniform_sequence(count: usize) -> Vec<f64> {
+-    let mut seed = DEFAULT_RNG_SEED;
++    let mut engine = Engine::default_for_active();
+     let mut seq = Vec::with_capacity(count);
+     for _ in 0..count {
+-        seq.push(next_uniform_state(&mut seed));
++        seq.push(engine.next_uniform());
+     }
+     seq
+ }
+ 
+ #[cfg(test)]
+ pub(crate) fn expected_integer_offset_sequence(span: u128, count: usize) -> Vec<u64> {
+-    let mut seed = DEFAULT_RNG_SEED;
+-    generate_integer_offsets_from_state(&mut seed, span, count)
++    let mut engine = Engine::default_for_active();
++    generate_integer_offsets_from_state(&mut engine, span, count)
+ }
+ 
+ #[cfg(test)]
+ pub(crate) fn expected_complex_sequence(count: usize) -> Vec<(f64, f64)> {
+-    let mut seed = DEFAULT_RNG_SEED;
++    let mut engine = Engine::default_for_active();
+     let mut seq = Vec::with_capacity(count);
+     for _ in 0..count {
+-        let re = next_uniform_state(&mut seed);
+-        let im = next_uniform_state(&mut seed);
++        let re = engine.next_uniform();
++        let im = engine.next_uniform();
+         seq.push((re, im));
+     }
+     seq
+@@ -719,10 +918,10 @@ pub(crate) fn expected_complex_sequence(count: usize) -> Vec<(f64, f64)> {
+ 
+ #[cfg(test)]
+ pub(crate) fn expected_normal_sequence(count: usize) -> Vec<f64> {
+-    let mut seed = DEFAULT_RNG_SEED;
++    let mut engine = Engine::default_for_active();
+     let mut seq = Vec::with_capacity(count);
+     while seq.len() < count {
+-        let (z0, z1) = next_normal_pair(&mut seed);
++        let (z0, z1) = next_normal_pair(&mut engine);
+         seq.push(z0);
+         if seq.len() < count {
+             seq.push(z1);
+@@ -733,10 +932,10 @@ pub(crate) fn expected_normal_sequence(count: usize) -> Vec<f64> {
+ 
+ #[cfg(test)]
+ pub(crate) fn expected_complex_normal_sequence(count: usize) -> Vec<(f64, f64)> {
+-    let mut seed = DEFAULT_RNG_SEED;
++    let mut engine = Engine::default_for_active();
+     let mut seq = Vec::with_capacity(count);
+     for _ in 0..count {
+-        seq.push(next_normal_pair(&mut seed));
++        seq.push(next_normal_pair(&mut engine));
+     }
+     seq
+ }
+@@ -769,9 +968,11 @@ mod integer_offset_tests {
+ 
+     #[test]
+     fn full_width_offsets_preserve_every_rng_word() {
+-        let mut state = DEFAULT_RNG_SEED;
+-        let expected: Vec<u64> = (0..32).map(|_| next_u64_state(&mut state)).collect();
+-        let mut state = DEFAULT_RNG_SEED;
++        // 参考侧用 LCG 的自由函数（与 Engine 的 Lcg 分支同源但独立调用），
++        // 宿主侧用 Engine；两臂都必须覆盖 2^64 全域而不丢弃任何字。
++        let mut word_state = DEFAULT_RNG_SEED;
++        let expected: Vec<u64> = (0..32).map(|_| next_lcg_u64(&mut word_state)).collect();
++        let mut state = Engine::Lcg(DEFAULT_RNG_SEED);
+         assert_eq!(
+             generate_integer_offsets_from_state(&mut state, 1_u128 << 64, 32),
+             expected
+diff --git a/third_party/runmat/runmat-runtime/src/builtins/stats/random/rng.rs b/third_party/runmat/runmat-runtime/src/builtins/stats/random/rng.rs
+index bf88726..15d1063 100644
+--- a/third_party/runmat/runmat-runtime/src/builtins/stats/random/rng.rs
++++ b/third_party/runmat/runmat-runtime/src/builtins/stats/random/rng.rs
+@@ -28,6 +28,8 @@ use crate::{build_runtime_error, BuiltinResult, RuntimeError};
+ 
+ const NAME: &str = "rng";
+ const MATLAB_SEED_UPPER_BOUND: u64 = 1_u64 << 32;
++/// MATLAB `rng(s,'twister')` 状态的前 624 字（mt[0..623]）；第 625 字是 index。
++const MT_STATE_WORDS: usize = 624;
+ 
+ const RNG_WIDE_SEED_EXTENSION: BuiltinExtensionDescriptor = BuiltinExtensionDescriptor {
+     id: "rng-wide-seed",
+@@ -327,7 +329,7 @@ async fn rng_builtin(args: Vec<Value>) -> BuiltinResult<Value> {
+     let command = parse_command(&args)?;
+     apply_command(command)?;
+     let current = random::snapshot()?;
+-    sync_provider_state(current.state);
++    sync_provider_state(current.state.provider_word());
+     snapshot_to_value(previous)
+ }
+ 
+@@ -432,13 +434,25 @@ fn snapshot_to_value(snapshot: RngSnapshot) -> BuiltinResult<Value> {
+         Value::String(snapshot.algorithm.as_str().to_string()),
+     );
+     struct_value.fields.insert("Seed".to_string(), seed_value);
+-    let lo = (snapshot.state & 0xFFFF_FFFF) as f64;
+-    let hi = (snapshot.state >> 32) as f64;
+-    let tensor = Tensor::new(vec![lo, hi], vec![1, 2])
+-        .map_err(|e| rng_internal_error(format!("rng: {e}")))?;
++    // A 臂沿用 1x2 double（[lo, hi] 承载 1 个 u64）；B 臂按 MATLAB R2026a 的
++    // 625x1 布局：元素 1..624 = mt[0..623]，元素 625 = index（静止 624）。
++    // u32 全域 < 2^53，double 承载精确。
++    let state_tensor = match snapshot.state {
++        random::Engine::Lcg(state) => {
++            let lo = (state & 0xFFFF_FFFF) as f64;
++            let hi = (state >> 32) as f64;
++            Tensor::new(vec![lo, hi], vec![1, 2])
++        }
++        random::Engine::Twister(mt) => {
++            let mut words: Vec<f64> = mt.words().iter().map(|word| f64::from(*word)).collect();
++            words.push(f64::from(mt.index_field()));
++            Tensor::new(words, vec![MT_STATE_WORDS + 1, 1])
++        }
++    }
++    .map_err(|e| rng_internal_error(format!("rng: {e}")))?;
+     struct_value
+         .fields
+-        .insert("State".to_string(), Value::Tensor(tensor));
++        .insert("State".to_string(), Value::Tensor(state_tensor));
+     Ok(Value::Struct(struct_value))
+ }
+ 
+@@ -480,7 +494,7 @@ fn snapshot_from_value(value: &Value) -> BuiltinResult<RngSnapshot> {
+                 "rng: state struct is missing the 'State' field",
+             )
+         })?;
+-    let state = parse_state_scalar(state_value)?;
++    let state = parse_state_engine(state_value)?;
+     Ok(RngSnapshot {
+         state,
+         seed: seed_opt,
+@@ -488,6 +502,64 @@ fn snapshot_from_value(value: &Value) -> BuiltinResult<RngSnapshot> {
+     })
+ }
+ 
++/// 还原 `State` 字段：按元素数判引擎，不做跨臂的隐式转换。
++///
++/// - 1 / 2 个元素 ⇒ `Engine::Lcg`（A 臂格式，`[lo, hi]` 拼回 u64）；
++/// - 624 / 625 个元素 ⇒ `Engine::Twister`（MATLAB 格式，第 625 个是 index）。
++///
++/// 判据用宽度而非 `Type` 字段，这样 A 臂写出的结构体在 B 臂仍能还原、反之亦然。
++fn parse_state_engine(value: &Value) -> BuiltinResult<random::Engine> {
++    if let Value::Tensor(tensor) = value {
++        let count = tensor::element_count(&tensor.shape);
++        if count == MT_STATE_WORDS || count == MT_STATE_WORDS + 1 {
++            return parse_twister_state(tensor);
++        }
++    }
++    Ok(random::Engine::Lcg(parse_state_scalar(value)?))
++}
++
++fn parse_twister_state(tensor: &Tensor) -> BuiltinResult<random::Engine> {
++    let count = tensor::element_count(&tensor.shape);
++    let read_word = |index: usize| -> BuiltinResult<u64> {
++        let label = format!("rng: State[{}]", index + 1);
++        match tensor.integer_storage() {
++            Some(storage) => {
++                let value = storage.value_at(index).ok_or_else(|| {
++                    rng_error_with(
++                        &RNG_ERROR_INVALID_ARGUMENT,
++                        format!("{label}: word is missing"),
++                    )
++                })?;
++                parse_state_word_int(value, &label)
++            }
++            None => parse_state_word(tensor::tensor_value_f64(tensor, index), &label),
++        }
++    };
++    let mut words = [0u32; MT_STATE_WORDS];
++    for (index, slot) in words.iter_mut().enumerate() {
++        *slot = read_word(index)? as u32;
++    }
++    let index_word = if count == MT_STATE_WORDS {
++        MT_STATE_WORDS as u64
++    } else {
++        read_word(MT_STATE_WORDS)?
++    };
++    if index_word > MT_STATE_WORDS as u64 {
++        return Err(rng_error_with(
++            &RNG_ERROR_INVALID_ARGUMENT,
++            format!("rng: State index {index_word} must be in 0..={MT_STATE_WORDS}"),
++        ));
++    }
++    random::Mt19937::from_state(words, index_word as usize)
++        .map(random::Engine::Twister)
++        .ok_or_else(|| {
++            rng_error_with(
++                &RNG_ERROR_INVALID_ARGUMENT,
++                "rng: twister State index is out of range",
++            )
++        })
++}
++
+ fn parse_generator(value: &Value) -> BuiltinResult<RngAlgorithm> {
+     match keyword_of(value) {
+         Some(keyword) => parse_generator_keyword(&keyword),
+@@ -733,6 +805,10 @@ fn shuffle_seed() -> u64 {
+     }
+ }
+ 
++/// 把宿主随机源同步给 GPU provider（契约仍是 1 个 u64，由 `Engine::provider_word` 提供）。
++///
++/// A 臂 = LCG 状态（行为与 HEAD 一致）；B 臂 = `mt[0] | mt[1] << 32`。
++/// GPU 侧仍按 LCG 抽取，**与 CPU 的 MT 流不同流**。
+ fn sync_provider_state(state: u64) {
+     if let Some(provider) = runmat_accelerate_api::provider() {
+         if let Err(err) = provider.set_rng_state(state) {
+@@ -1064,13 +1140,19 @@ pub(crate) mod tests {
+ /// 第 625 字 = index），seed ∈ {0, 1, 42, 20261211}，落在
+ /// `tests/fixtures/rand_r2026a/`（可用 `RUNMAT_RAND_REF_DIR` 覆盖）。
+ ///
+-/// 两个测试分工：
++/// 四个测试分工：
+ /// - `rand_reference_files_decode_to_mt19937_state`（常开）：只校验**参考数据自身**与
+ ///   MT19937 教科书定义的互推（seed 0 → 5489、init_genrand 递推、Temper、A1 锚），
+ ///   不触碰宿主 RNG，因此当前实现下也是绿的。
++/// - `mt19937_engine_matches_matlab_reference_state`（常开，**离线纯算法**）：直接驱动
++///   `random::Mt19937` / `random::Engine`，与 4x624 逐字比较，并锁定「一次 rand 消耗
++///   两个 32 位字」与 625 字状态回灌；不读环境变量、不碰全局状态，两臂都可跑。
++/// - `skip_uniforms_matches_sequential_draws_for_both_engines`（常开，离线纯算法）：
++///   `skip_uniforms` 与逐次抽取必须落到同一状态（MT 侧每个 rand 2 字）。
+ /// - `rand_host_stream_matches_matlab_r2026a_twister`（`#[ignore]`）：驱动**真实宿主 RNG**
+ ///   （`set_seed` / `snapshot_to_value` / `generate_uniform`）与 4x624 状态逐字比较，
+-///   并打印差异摘要。当前宿主是 64-bit LCG，必然红，等引擎补齐后去掉 `#[ignore]`。
++///   并打印差异摘要。仅 `RUNMAT_RNG_ENGINE=twister` 的 B 臂为绿，A 臂（LCG）必然红，
++///   故保持 `#[ignore]`，用 `--ignored` 显式在 B 臂执行。
+ #[cfg(test)]
+ mod twister_state_parity {
+     use super::*;
+@@ -1383,4 +1465,92 @@ mod twister_state_parity {
+             );
+         }
+     }
++
++    /// 离线纯算法对照：不读 `RUNMAT_RNG_ENGINE`、不碰全局 RNG，A/B 两臂都可直接跑。
++    ///
++    /// 断言四件事：
++    /// 1. `Mt19937::from_matlab_seed(seed).words()` 与参考 624 字逐字相等（含 seed 0 → 5489 特例）；
++    /// 2. 静止状态的 index 字段是 624；
++    /// 3. 首个 `rand` 的位型与 MATLAB 参考首值相等，且一次抽取恰好推进 2 个 32 位字；
++    /// 4. 625 字状态回灌（`from_state`）得到同一引擎（`rng(s)` 往返的前提）。
++    #[test]
++    fn mt19937_engine_matches_matlab_reference_state() {
++        let reference = load_csv_reference();
++        assert_eq!(reference[0].seed, 0);
++        assert_eq!(
++            random::Mt19937::from_matlab_seed(0).words()[0],
++            MT_SEED_ZERO_WORD,
++            "MATLAB rng(0) must seed mt[0] with 5489"
++        );
++        for entry in &reference {
++            let seed = u32::try_from(entry.seed).expect("reference seed fits in u32");
++            let mut engine = random::Engine::Twister(random::Mt19937::from_matlab_seed(seed));
++            {
++                let mt = engine.as_twister().expect("twister engine");
++                assert_eq!(
++                    mt.words(),
++                    &entry.words,
++                    "init_genrand mismatch seed={}",
++                    entry.seed
++                );
++                assert_eq!(
++                    mt.index_field(),
++                    MT_N as u32,
++                    "fresh twister index field must be {MT_N} (seed {})",
++                    entry.seed
++                );
++            }
++            let first = engine.next_uniform();
++            assert_eq!(
++                first.to_bits(),
++                entry.first_rand.to_bits(),
++                "first rand mismatch seed={}: got {first:.17e} ({:016X}), want {:.17e} ({:016X})",
++                entry.seed,
++                first.to_bits(),
++                entry.first_rand,
++                entry.first_rand.to_bits()
++            );
++            let mt = engine.as_twister().expect("twister engine");
++            assert_eq!(
++                mt.index_field(),
++                2,
++                "one rand must consume two 32-bit words (seed {})",
++                entry.seed
++            );
++            let restored = random::Mt19937::from_state(*mt.words(), mt.index_field() as usize)
++                .expect("restore twister state");
++            assert_eq!(
++                random::Engine::Twister(restored),
++                engine,
++                "625-word state roundtrip mismatch seed={}",
++                entry.seed
++            );
++        }
++    }
++
++    /// `skip_uniforms(n)` 必须等价于连续 `n` 次 `next_uniform()`（MT 每个 rand 2 字）。
++    ///
++    /// 这条锁死 `rand(...,0)` / 空输出的跳步语义：B 臂若按 1 字/rand 推进，这里会红。
++    #[test]
++    fn skip_uniforms_matches_sequential_draws_for_both_engines() {
++        let engines = [
++            random::Engine::Lcg(random::DEFAULT_RNG_SEED),
++            random::Engine::Twister(random::Mt19937::from_matlab_seed(42)),
++        ];
++        for mut engine in engines {
++            let mut skipped = engine;
++            skipped.skip_uniforms(5);
++            for _ in 0..5 {
++                let _ = engine.next_uniform();
++            }
++            assert_eq!(
++                skipped, engine,
++                "skip_uniforms(5) diverged from five sequential draws"
++            );
++            assert_eq!(
++                skipped.next_uniform().to_bits(),
++                engine.next_uniform().to_bits()
++            );
++        }
++    }
+ }
