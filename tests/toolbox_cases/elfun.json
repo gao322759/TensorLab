@@ -57,13 +57,15 @@
       "boundary": [
         "y=acot([0 -0.5]);",
         "y=acot([1e-8 -1e-8]);",
-        "y=[acot(0), acot(-1*0)];"
+        "y=[acot(0), acot(-1*0)];",
+        "y=acot(0.5i);",
+        "y=acot([0.5i, -0.5i, 2i, -2i]);"
       ],
       "abnormal": [
         "y=acot('x');",
         "y=acot(1,2);"
       ],
-      "note": "R2026a 实测：real x 上 acot(x)=atan(1/x)，值域 (-pi/2,pi/2]，acot(0)=pi/2（不是 [0,pi]）。纯虚 |x|<1 的内核 atan 分支偏差在 m 层按 sign(imag(x)) 补 ±pi。 【本批加尺子·±0】boundary 该条为本轮新增：改前该点符号丢失/给 NaN，改后与 R2026a 逐位一致（见 docs/review/2026-12-09-p0-elfun-1/REPORT.md §2.2/§7.1）。"
+      "note": "R2026a 实测：real x 上 acot(x)=atan(1/x)，值域 (-pi/2,pi/2]，acot(0)=pi/2（不是 [0,pi]）。 【本批加尺子·±0】boundary-3 为 ±0 符号条，改后与 R2026a 逐位一致（见 docs/review/2026-12-09-p0-elfun-1/REPORT.md §2.2/§7.1）。【2026-12-21 复数分支修正】boundary-4/5 为本轮新增（标量 + 向量、两种纯虚符号）：内核 atan 已按 R2026a 修正纯虚轴 |Im z|>1 的主值（third_party/runmat/runmat-runtime/src/builtins/math/trigonometry/atan.rs:351-367），m 层原来补的 ±pi 变成二次修正（acot(0.5i) 实部 4.7124），本轮删除该补偿，改由 ATAN(1./X) 直接给出 pi/2-0.5493i。"
     },
     {
       "name": "acotd",
@@ -79,13 +81,15 @@
       "boundary": [
         "y=acotd([0 -0.5]);",
         "y=acotd([1e-8 -1e-8]);",
-        "y=[acotd(0), acotd(-1*0)];"
+        "y=[acotd(0), acotd(-1*0)];",
+        "y=acotd(0.5i);",
+        "y=acotd([0.5i, -0.5i, 2i, -2i]);"
       ],
       "abnormal": [
         "y=acotd('x');",
         "y=acotd(int8(1));"
       ],
-      "note": "R2026a 实测：acotd(x)=rad2deg(atan(1/x))，值域 (-90,90]，acotd(0)=90。 【本批加尺子·±0】boundary 该条为本轮新增：改前该点符号丢失/给 NaN，改后与 R2026a 逐位一致（见 docs/review/2026-12-09-p0-elfun-1/REPORT.md §2.2/§7.1）。"
+      "note": "R2026a 实测：acotd(x)=rad2deg(atan(1/x))，值域 (-90,90]，acotd(0)=90。 【本批加尺子·±0】boundary-3 为 ±0 符号条，改后与 R2026a 逐位一致（见 docs/review/2026-12-09-p0-elfun-1/REPORT.md §2.2/§7.1）。【2026-12-21 复数分支修正】boundary-4/5 为本轮新增：内核 atan 已按 R2026a 修正（atan.rs:351-367），m 层原补的 ±180 度成二次修正（acotd(0.5i) 为 270），本轮删除，改由 rad2deg(ATAN(1./X)) 给出 90-31.4729i。"
     },
     {
       "name": "acoth",
@@ -101,13 +105,15 @@
       "boundary": [
         "y=acoth([0.5 -0.5]);",
         "y=acoth([1.5 -1.5]);",
-        "y=[imag(acoth(0)), imag(acoth(-1*0))];"
+        "y=[imag(acoth(0)), imag(acoth(-1*0))];",
+        "y=acoth(-0.5);",
+        "y=acoth([-0.5, -0.25, -2]);"
       ],
       "abnormal": [
         "y=acoth('x');",
         "y=acoth(true);"
       ],
-      "note": "R2026a 实测：acoth(x)=atanh(1/x)；real x in (-1,0) 的内核 atanh 虚部符号相反，m 层用 conj 修正。 【本批加尺子·±0】boundary 该条为本轮新增：改前该点符号丢失/给 NaN，改后与 R2026a 逐位一致（见 docs/review/2026-12-09-p0-elfun-1/REPORT.md §2.2/§7.1）。"
+      "note": "R2026a 实测：acoth(x)=atanh(1/x)；内核 atanh 的实轴越界主值已按 R2026a 修正为随 sign(x) 取虚部符号（third_party/runmat/runmat-runtime/src/builtins/math/trigonometry/atanh.rs:495-503，ATANH(-2)=-0.5493-1.5708i），故 m 层对 -1<x<0 的 conj 补偿已成二次修正（acoth(-0.5) 虚部被翻成 +1.5708），2026-12-21 删除；boundary-4/5 为本轮新增回归（标量 + 向量 -0.5/-0.25/-2）。 【本批加尺子·±0】boundary-3 为 ±0 符号条，改后与 R2026a 逐位一致（见 docs/review/2026-12-09-p0-elfun-1/REPORT.md §2.2/§7.1）。"
     },
     {
       "name": "acsc",
@@ -276,13 +282,15 @@
       "boundary": [
         "y=atand([0 1]);",
         "y=atand([1e6 -1e6]);",
-        "y=[sign(real(atand(1i))) real(atand(2i)) imag(atand(2i)) real(atand(-2i)) imag(atand(-2i))];"
+        "y=[sign(real(atand(1i))) real(atand(2i)) imag(atand(2i)) real(atand(-2i)) imag(atand(-2i))];",
+        "y=atand(2i);",
+        "y=[real(atand([2i, -2i, 3i, -3i])) imag(atand([2i, -2i, 3i, -3i]))];"
       ],
       "abnormal": [
         "y=atand('x');",
         "y=atand(int8(1));"
       ],
-      "note": "atan(x)*180/pi elementwise; complex supported. 【elfun-2·判别力=实测级】改前 atand(±1i) 实部为 NaN（复数乘法遇 Inf 虚部产生 0*Inf），atand(±2i/±3i/±1.5i) 实部符号与 R2026a 相反（-90 给成 +90）；改后与 R2026a 一致。atand(1i) 的虚部是 Inf，进不了对比口径，boundary 新增条只断言 sign(real(atand(1i)))=0 这一有限投影。见 docs/review/2026-12-09-p0-elfun-2/REPORT.md §2/§7。"
+      "note": "atan(x)*180/pi elementwise; complex supported. 【elfun-2·判别力=实测级】改前 atand(±1i) 实部为 NaN（复数乘法遇 Inf 虚部产生 0*Inf），atand(±2i/±3i/±1.5i) 实部符号与 R2026a 相反（-90 给成 +90）；改后与 R2026a 一致。atand(1i) 的虚部是 Inf，进不了对比口径，boundary-3 只断言 sign(real(atand(1i)))=0 这一有限投影。见 docs/review/2026-12-09-p0-elfun-2/REPORT.md §2/§7。【2026-12-21 复数分支修正】内核 atan 已按 R2026a 修正纯虚轴 |Im|>1 主值（third_party/runmat/runmat-runtime/src/builtins/math/trigonometry/atan.rs:351-367，ATAN(2i)=-pi/2+0.5493i），m 层再减 180*sign(imag) 成二次修正（实部 -270/270）；本轮删除该补偿，boundary-4/5 为本轮新增回归（atand(2i)=-90+31.4729i）。"
     },
     {
       "name": "cot",

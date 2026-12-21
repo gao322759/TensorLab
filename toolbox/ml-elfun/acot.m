@@ -10,6 +10,12 @@ function y = acot(x)
 %   (cot^-1 x = tan^-1 1/x); branch cut per NIST DLMF 4.23.23 and W. Kahan
 %   (1987). No MathWorks sources were consulted.
 %
+%   The complex branch is carried by the kernel ATAN alone: its principal values
+%   are the R2026a ones on the inverse-cotangent cut (ATAN(2i) = -pi/2+0.5493i,
+%   ATAN(1i) = 0+Inf*i), so the m layer adds no branch correction. With
+%   1/(+/-0.5i) = -/+2i this gives ACOT(0.5i) = pi/2-0.5493i and
+%   ACOT(-0.5i) = -pi/2+0.5493i, as required for X on the imaginary axis |X| <= 1.
+%
 %   See also COT, ACOTD, ATAN, ACSC.
 
     cl = class(x);
@@ -17,21 +23,12 @@ function y = acot(x)
         error('MATLAB:math:mustBeFloat', 'Invalid data type. Argument must be double or single.');
     end
     y = atan(1 ./ (x + (abs(x) == 0)));
-    % 内核 atan 在虚轴 |Im z|>1 上取到另一侧分支（实测 R2026a：MATLAB atan(2i) =
-    % -pi/2+0.5493i，内核返回 +pi/2+0.5493i）。acot 的 1/x 落在该集合上等价于
-    % 原输入纯虚且 |x|<1，此时整体相差 ±pi，按 sign(imag(x)) 补回。
+    % ±0 保留符号：acot(+0) = +pi/2，acot(-0) = -pi/2（R2026a 实测）
     if numel(x) == 1
-        if (real(x) == 0) && (imag(x) ~= 0) && (abs(x) < 1)
-            y = y + pi * sign(imag(x));
-        end
         if abs(x) == 0
-            y = sign(1 / real(x)) * (pi / 2);   % R2026a 实测：+0 → +pi/2，-0 → -pi/2
+            y = sign(1 / real(x)) * (pi / 2);
         end
     else
-        i2 = find((real(x) == 0) & (imag(x) ~= 0) & (abs(x) < 1));
-        if ~isempty(i2)
-            y(i2) = y(i2) + pi * sign(imag(x(i2)));
-        end
         i0 = find(abs(x) == 0);
         if ~isempty(i0)
             y(i0) = sign(1 ./ real(x(i0))) * (pi / 2);

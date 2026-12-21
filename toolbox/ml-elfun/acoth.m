@@ -10,6 +10,11 @@ function y = acoth(x)
 %   (coth^-1 x = tanh^-1 1/x); branch cuts per NIST DLMF 4.37.3 and W. Kahan
 %   (1987). No MathWorks sources were consulted.
 %
+%   The complex branch is carried by the kernel ATANH alone. Its R2026a values on
+%   the real cut outside [-1,1] follow sign(x) (ATANH(-2) = -0.5493-1.5708i), so
+%   1/x < -1 (i.e. -1 < X < 0) already yields the R2026a imaginary part and the
+%   m layer adds no conjugate correction.
+%
 %   See also COTH, ATANH, ACSCH, ACOTH.
 
     cl = class(x);
@@ -17,22 +22,13 @@ function y = acoth(x)
         error('MATLAB:math:mustBeFloat', 'Invalid data type. Argument must be double or single.');
     end
     y = atanh(1 ./ (x + (abs(x) == 0)));
-    % 内核 atanh 在实部 < -1 时取到另一侧分支（实测 R2026a：MATLAB atanh(-2) =
-    % -0.5493-1.5708i，内核返回 -0.5493+1.5708i）。acoth 的 1/x 落在小于 -1 的
-    % 实轴上等价于原输入 imag==0 且 -1 < x < 0，这些元素取共轭复原。
+    % ±0 保留符号：acoth(+0) = +i*pi/2，acoth(-0) = -i*pi/2（R2026a 实测）
     if numel(x) == 1
-        if (imag(x) == 0) && (real(x) > -1) && (real(x) < 0)
-            y = conj(y);
-        end
         if abs(x) == 0
-            s0 = sign(1 / real(x));   % R2026a 实测：+0 → +i*pi/2，-0 → -i*pi/2
+            s0 = sign(1 / real(x));
             y = complex(0, s0 * (pi / 2));
         end
     else
-        i1 = find((imag(x) == 0) & (real(x) > -1) & (real(x) < 0));
-        if ~isempty(i1)
-            y(i1) = conj(y(i1));
-        end
         i0 = find(abs(x) == 0);
         if ~isempty(i0)
             y = complex(real(y), imag(y));
