@@ -150,6 +150,19 @@
 | 验证状态（2026-12-07 18:43 实测） | `cargo test -p tl-kernel --test printf_format_g --test roots_cubic --test k2_scalar_colon --test k44_arity --test no_fake_echo_semantics -j 1` ⇒ exit=101、1015.2 s：`k2_scalar_colon` 8+1ign ／ `k44_arity` 7 ／ `no_fake_echo_semantics` 6 ／ `printf_format_g` **9 passed + 1 FAILED**（`roots_cubic` 未运行，18:53 单独补跑 **5 passed**）⇒ 合计 **35 passed / 1 failed / 1 ignored**。唯一红是 **canary 自身的期望值多写 1 个尾空格**：`wl10_2d` 期望 `"2.50e+00   "`（11 字符），MATLAB 两次实跑（14:47 哨兵法、18:46 `strlength`+十六进制）均为 `len=10 / hex …20 20`（10 字符），**实现输出与 MATLAB 逐字节一致**。根因、出处行号与 sha 见 `docs/review/2026-12-07-printf-g-failure.md`；**修法为改断言 2 个字面量（待用户门批准），实现不改** |
 | 备注 | ① `%b` 空串属 **TL 扩展**（MATLAB 无对应 conversion），不得当缺陷"修回去"；② 整数退化属**已对齐行为**，同理反向"修回饱和"即引入缺陷；③ 构建侧教训：`format.rs` 一改会连带 `runmat-runtime` 及其下游 12 个 crate 重编（本轮 dev profile 24 m 11 s），且**外部强杀后 `.fingerprint` 仍判新鲜、残损 rlib 会被复用**，必须 `cargo clean -p runmat-runtime` 才能真重编 —— 详见 `docs/kernel-notes.md` 新坑 |
 
+### P12 — `TL-L2-RAND-TWISTER-PARITY` 4×624 状态对照 canary（**仅测试，零行为改动**；2026-12-21）
+
+| 项 | 内容 |
+|---|---|
+| 文件:行号 | `runmat-runtime/src/builtins/stats/random/rng.rs:1061-1386`（文件末尾新增 `#[cfg(test)] mod twister_state_parity`；前 1059 行原文未改，sha256 `10f959A6…6F34B7` 为本轮改动后整文件值） |
+| 动机 | `docs/gaps.md:932` 记录的 `TL-L2-RAND-TWISTER-PARITY`：TL 与 R2026a 的 `rand` 不同流，此前只有「值级」散点锚（A1）与 Python 反推，**没有**「625 字状态逐字」维度的常驻回归。本 canary 把用户 2026-12-21 采集的 4 seed × 624 字参考数据固化为可重复执行的断言 |
+| 改动前 | —（无实现代码改动） |
+| 改动后 | ① `rand_reference_files_decode_to_mt19937_state`（常开）：校验 CSV 2496 行/4 seed/0..623 无缺无重、JSON 与 CSV 逐字一致、summary 的 `first5=` 与 A1 hex 一致，并用教科书 MT19937 反推 `init_genrand`（seed 0 → 5489）、temper、`((a>>5)*2^26+(b>>6))*2^-53` ⇒ A1 位型 `3FEA1237688ABA7B`；② `rand_host_stream_matches_matlab_r2026a_twister`（`#[ignore]`，原因写明「宿主仍是 64-bit LCG」）：驱动真实宿主 `reset_rng`/`set_seed`/`snapshot_to_value`/`generate_uniform`，逐 seed 报 `host_words / matched / index_field / 首值位型` 并断言 625 字 + index=624 + 首值位型相等 |
+| 参考数据 | `tests/fixtures/rand_r2026a/`（TensorLab 仓内，非本目录）：`rand_states_4x624_20261221-192345.csv`（`49A815E0…4849DB` / 46,348 B）、`.json`（`D473E31B…8E4DE7` / 62,136 B）、`rand_states_summary_20261221-192345.txt`（`642B5DDE…A3473F` / 1,195 B）；来源 MATLAB `26.1.0.3203278 (R2026a)`，`rng(s,'twister')`，seed ∈ {0,1,42,20261211}。可用 `RUNMAT_RAND_REF_DIR` 覆盖目录 |
+| canary | 自身（上述 2 个 `#[test]`） |
+| 验证状态（2026-12-21，**部分证据 / 整体 INCONCLUSIVE**） | 沙箱缺 `cc`/`gcc`/`clang`/`ld` 且无 `/usr/lib/x86_64-linux-gnu/crt1.o` ⇒ `cargo check -p runmat-runtime --offline --lib` 实测 `error: linker "cc" not found`（`quote`/`proc-macro2`/`libc`/`serde_core` 的 build script 均无法链接）⇒ **该 crate 内的测试无法编译**。已取得的旁证：① `rustfmt --edition 2021 --check` 通过；② 把本模块「参考侧」代码（常量 + `mt_reference_state`/`mt_twist`/`mt_temper`/`matlab_rand_from_words` + CSV 解析 + summary 校验，逐行原样抽取）编成 `x86_64-unknown-linux-musl` 独立二进制并**实跑**：4/4 seed `init_genrand_mismatch=0`、`first_rand` 位型 `3FEA1237688ABA7B`/`3FDAB07D0FFA3C06`/`3FD7F8771E5F51EC`/`3FE259FC6D67D0AF`、`summary_first5_hit=true`；③ **`serde_json` 交叉校验段与「宿主侧」断言段未编译、未运行**，必须在 Windows 执行（命令见 plan §6） |
+| 备注 | ① 本补丁**不改默认种子、不改流、不改 `rng` 输出**，故不触碰 `docs/gaps.md` K57 里 `rng(42)` 首值等既有实测数字；② 引擎级 MT19937 落地**不在本补丁内**，方案与根因见上述 plan 文档（**DRAFT，未应用**）；③ 该测试的 `#[ignore]` 是**诚实标注**（宿主当前必然不匹配），不是跳过验收；引擎落地后必须去掉 `#[ignore]` 才算关闭 `TL-L2-RAND-TWISTER-PARITY` |
+
 ## 3. 补丁与 canary 的对应关系（速查）
 
 | 补丁 | 文件:行号 | canary |
@@ -165,6 +178,7 @@
 | P9 K44 | `runmat-runtime/src/call/function_abi.rs`（`prepare_function_inputs_async` 内，defaults/validate 之后） | `crates/tl-kernel/tests/k44_arity.rs` |
 | P10 K48 | `runmat-runtime/src/builtins/math/poly/roots.rs:281-291` / `:321-330` / `:341-379` | `crates/tl-kernel/tests/roots_cubic.rs`（5 test，含分派指纹） |
 | P11 K52 | `runmat-runtime/src/builtins/common/format.rs`（`format_float_general` / `%e` 指数 / `numeric_real_part` / 新增 `integer_degenerates_to_float` + 五个整数臂的退化分支） | `crates/tl-kernel/tests/printf_format_g.rs`（10 test，其中透传 13 条 case 用 `[...]` 哨兵；**当前 1 红为断言抄错，待用户门批准后改 2 个字面量**） |
+| P12 RAND-PARITY canary | `runmat-runtime/src/builtins/stats/random/rng.rs:1061-1386`（**仅 `#[cfg(test)]` 模块**） | 自身：`twister_state_parity::rand_reference_files_decode_to_mt19937_state`（常开）＋ `twister_state_parity::rand_host_stream_matches_matlab_r2026a_twister`（`#[ignore]`，引擎补齐后启用） |
 
 ## 4. 已知未穷举（残留风险，显式声明）
 
