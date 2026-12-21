@@ -17,21 +17,15 @@ function y = acot(x)
         error('MATLAB:math:mustBeFloat', 'Invalid data type. Argument must be double or single.');
     end
     y = atan(1 ./ (x + (abs(x) == 0)));
-    % 内核 atan 在虚轴 |Im z|>1 上取到另一侧分支（实测 R2026a：MATLAB atan(2i) =
-    % -pi/2+0.5493i，内核返回 +pi/2+0.5493i）。acot 的 1/x 落在该集合上等价于
-    % 原输入纯虚且 |x|<1，此时整体相差 ±pi，按 sign(imag(x)) 补回。
+    % 不做 ±pi 补偿：内核 atan 的虚轴分支已逐位对齐 R2026a（atan.rs:351-370：
+    % atan(2i) = -pi/2+0.5493i，atan(-2i) = +pi/2-0.5493i），故 acot(0.5i) =
+    % atan(-2i) = +pi/2-0.5493i 直接成立。旧版按 sign(imag(x)) 补 ±pi 是针对修前
+    % 内核分支写的，现会把纯虚 |x|<1 的结果整体推偏 pi。
     if numel(x) == 1
-        if (real(x) == 0) && (imag(x) ~= 0) && (abs(x) < 1)
-            y = y + pi * sign(imag(x));
-        end
         if abs(x) == 0
             y = sign(1 / real(x)) * (pi / 2);   % R2026a 实测：+0 → +pi/2，-0 → -pi/2
         end
     else
-        i2 = find((real(x) == 0) & (imag(x) ~= 0) & (abs(x) < 1));
-        if ~isempty(i2)
-            y(i2) = y(i2) + pi * sign(imag(x(i2)));
-        end
         i0 = find(abs(x) == 0);
         if ~isempty(i0)
             y(i0) = sign(1 ./ real(x(i0))) * (pi / 2);

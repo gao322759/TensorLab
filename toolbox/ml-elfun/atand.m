@@ -8,10 +8,11 @@ function y = atand(x)
 %   to the real and imaginary parts separately: a plain complex multiplication
 %   (ATAN(X).*(180/PI)) turns a real part of 0 into NaN as soon as the imaginary
 %   part is Inf, because IEEE evaluates 0*Inf = NaN on the cross terms.
-%   For purely imaginary X with |X| > 1 the kernel ATAN returns the real part
-%   with the opposite sign (registered toolbox gap, same defect as ATAN(2i)
-%   returning -pi/2 where R2026a gives +pi/2); the real part is therefore
-%   corrected by -180*sign(imag(X)). This is a local bypass, not a root fix.
+%   For purely imaginary X the kernel ATAN already follows the R2026a branch
+%   (atan.rs:351-370: atan(2i) = -pi/2+0.5493i, atan(-2i) = +pi/2-0.5493i), so
+%   ATAND(2i) = -90+31.4729i and ATAND(-2i) = 90-31.4729i without any extra
+%   correction; the former -180*sign(imag(X)) repair targeted the pre-fix kernel
+%   branch and now shifts both projections by 180 degrees.
 %   No MathWorks sources were consulted.
 %
 %   See also ATAN, TAND, ATAN2D.
@@ -24,18 +25,5 @@ function y = atand(x)
         y = a .* (180 / pi);
     else
         y = complex(real(a) .* (180 / pi), imag(a) .* (180 / pi));
-    end
-    if isreal(x)
-        return;
-    end
-    if numel(x) == 1
-        if (real(x) == 0) && (abs(x) > 1)
-            y = complex(real(y) - 180 * sign(imag(x)), imag(y));
-        end
-    else
-        i2 = find((real(x) == 0) & (abs(x) > 1));
-        if ~isempty(i2)
-            y(i2) = complex(real(y(i2)) - 180 * sign(imag(x(i2))), imag(y(i2)));
-        end
     end
 end

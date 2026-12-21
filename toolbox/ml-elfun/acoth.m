@@ -17,11 +17,12 @@ function y = acoth(x)
         error('MATLAB:math:mustBeFloat', 'Invalid data type. Argument must be double or single.');
     end
     y = atanh(1 ./ (x + (abs(x) == 0)));
-    % 内核 atanh 在实部 < -1 时取到另一侧分支（实测 R2026a：MATLAB atanh(-2) =
-    % -0.5493-1.5708i，内核返回 -0.5493+1.5708i）。acoth 的 1/x 落在小于 -1 的
-    % 实轴上等价于原输入 imag==0 且 -1 < x < 0，这些元素取共轭复原。
+    % 只有复数类输入才需要共轭复原：real X 的 1./X 走内核实数 atanh，而
+    % atanh_real_outside_domain 已按 R2026a 给出 copysign(pi/2, x)
+    % （atanh.rs:495-503：atanh(-2) = -0.5493-1.5708i），故 acoth(-0.5) 本来就对；
+    % 复数类的 1./X 落到 num-complex 的 atanh(+pi/2 约定) 才偏号，那一支用 conj 补。
     if numel(x) == 1
-        if (imag(x) == 0) && (real(x) > -1) && (real(x) < 0)
+        if ~isreal(x) && (imag(x) == 0) && (real(x) > -1) && (real(x) < 0)
             y = conj(y);
         end
         if abs(x) == 0
@@ -29,9 +30,11 @@ function y = acoth(x)
             y = complex(0, s0 * (pi / 2));
         end
     else
-        i1 = find((imag(x) == 0) & (real(x) > -1) & (real(x) < 0));
-        if ~isempty(i1)
-            y(i1) = conj(y(i1));
+        if ~isreal(x)
+            i1 = find((imag(x) == 0) & (real(x) > -1) & (real(x) < 0));
+            if ~isempty(i1)
+                y(i1) = conj(y(i1));
+            end
         end
         i0 = find(abs(x) == 0);
         if ~isempty(i0)

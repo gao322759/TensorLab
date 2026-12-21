@@ -1,0 +1,131 @@
+diff --git a/toolbox/ml-elfun/acot.m b/toolbox/ml-elfun/acot.m
+index 4bfc948..435b57c 100644
+--- a/toolbox/ml-elfun/acot.m
++++ b/toolbox/ml-elfun/acot.m
+@@ -17,21 +17,15 @@ function y = acot(x)
+         error('MATLAB:math:mustBeFloat', 'Invalid data type. Argument must be double or single.');
+     end
+     y = atan(1 ./ (x + (abs(x) == 0)));
+-    % 内核 atan 在虚轴 |Im z|>1 上取到另一侧分支（实测 R2026a：MATLAB atan(2i) =
+-    % -pi/2+0.5493i，内核返回 +pi/2+0.5493i）。acot 的 1/x 落在该集合上等价于
+-    % 原输入纯虚且 |x|<1，此时整体相差 ±pi，按 sign(imag(x)) 补回。
++    % 不做 ±pi 补偿：内核 atan 的虚轴分支已逐位对齐 R2026a（atan.rs:351-370：
++    % atan(2i) = -pi/2+0.5493i，atan(-2i) = +pi/2-0.5493i），故 acot(0.5i) =
++    % atan(-2i) = +pi/2-0.5493i 直接成立。旧版按 sign(imag(x)) 补 ±pi 是针对修前
++    % 内核分支写的，现会把纯虚 |x|<1 的结果整体推偏 pi。
+     if numel(x) == 1
+-        if (real(x) == 0) && (imag(x) ~= 0) && (abs(x) < 1)
+-            y = y + pi * sign(imag(x));
+-        end
+         if abs(x) == 0
+             y = sign(1 / real(x)) * (pi / 2);   % R2026a 实测：+0 → +pi/2，-0 → -pi/2
+         end
+     else
+-        i2 = find((real(x) == 0) & (imag(x) ~= 0) & (abs(x) < 1));
+-        if ~isempty(i2)
+-            y(i2) = y(i2) + pi * sign(imag(x(i2)));
+-        end
+         i0 = find(abs(x) == 0);
+         if ~isempty(i0)
+             y(i0) = sign(1 ./ real(x(i0))) * (pi / 2);
+diff --git a/toolbox/ml-elfun/acotd.m b/toolbox/ml-elfun/acotd.m
+index ba940c0..229ba3d 100644
+--- a/toolbox/ml-elfun/acotd.m
++++ b/toolbox/ml-elfun/acotd.m
+@@ -16,20 +16,13 @@ function y = acotd(x)
+         error('MATLAB:math:mustBeFloat', 'Invalid data type. Argument must be double or single.');
+     end
+     y = atan(1 ./ (x + (abs(x) == 0))) * (180 / pi);
+-    % 内核 atan 在虚轴 |Im z|>1 上取到另一侧分支（见 acot.m）；纯虚 |x|<1 的输入
+-    % 整体相差 ±180 度，按 sign(imag(x)) 补回。
++    % 不做 ±180 补偿：内核 atan 的虚轴分支已逐位对齐 R2026a（见 acot.m / atan.rs:351-370），
++    % acotd(0.5i) = 90-31.4729i 直接成立。旧版按 sign(imag(x)) 补 ±180 会推偏 180 度。
+     if numel(x) == 1
+-        if (real(x) == 0) && (imag(x) ~= 0) && (abs(x) < 1)
+-            y = y + 180 * sign(imag(x));
+-        end
+         if abs(x) == 0
+             y = sign(1 / real(x)) * 90;   % R2026a 实测：+0 → +90，-0 → -90
+         end
+     else
+-        i2 = find((real(x) == 0) & (imag(x) ~= 0) & (abs(x) < 1));
+-        if ~isempty(i2)
+-            y(i2) = y(i2) + 180 * sign(imag(x(i2)));
+-        end
+         i0 = find(abs(x) == 0);
+         if ~isempty(i0)
+             y(i0) = sign(1 ./ real(x(i0))) * 90;
+diff --git a/toolbox/ml-elfun/acoth.m b/toolbox/ml-elfun/acoth.m
+index d6f321b..ade2a1d 100644
+--- a/toolbox/ml-elfun/acoth.m
++++ b/toolbox/ml-elfun/acoth.m
+@@ -17,11 +17,12 @@ function y = acoth(x)
+         error('MATLAB:math:mustBeFloat', 'Invalid data type. Argument must be double or single.');
+     end
+     y = atanh(1 ./ (x + (abs(x) == 0)));
+-    % 内核 atanh 在实部 < -1 时取到另一侧分支（实测 R2026a：MATLAB atanh(-2) =
+-    % -0.5493-1.5708i，内核返回 -0.5493+1.5708i）。acoth 的 1/x 落在小于 -1 的
+-    % 实轴上等价于原输入 imag==0 且 -1 < x < 0，这些元素取共轭复原。
++    % 只有复数类输入才需要共轭复原：real X 的 1./X 走内核实数 atanh，而
++    % atanh_real_outside_domain 已按 R2026a 给出 copysign(pi/2, x)
++    % （atanh.rs:495-503：atanh(-2) = -0.5493-1.5708i），故 acoth(-0.5) 本来就对；
++    % 复数类的 1./X 落到 num-complex 的 atanh(+pi/2 约定) 才偏号，那一支用 conj 补。
+     if numel(x) == 1
+-        if (imag(x) == 0) && (real(x) > -1) && (real(x) < 0)
++        if ~isreal(x) && (imag(x) == 0) && (real(x) > -1) && (real(x) < 0)
+             y = conj(y);
+         end
+         if abs(x) == 0
+@@ -29,9 +30,11 @@ function y = acoth(x)
+             y = complex(0, s0 * (pi / 2));
+         end
+     else
+-        i1 = find((imag(x) == 0) & (real(x) > -1) & (real(x) < 0));
+-        if ~isempty(i1)
+-            y(i1) = conj(y(i1));
++        if ~isreal(x)
++            i1 = find((imag(x) == 0) & (real(x) > -1) & (real(x) < 0));
++            if ~isempty(i1)
++                y(i1) = conj(y(i1));
++            end
+         end
+         i0 = find(abs(x) == 0);
+         if ~isempty(i0)
+diff --git a/toolbox/ml-elfun/atand.m b/toolbox/ml-elfun/atand.m
+index fc37923..767ed84 100644
+--- a/toolbox/ml-elfun/atand.m
++++ b/toolbox/ml-elfun/atand.m
+@@ -8,10 +8,11 @@ function y = atand(x)
+ %   to the real and imaginary parts separately: a plain complex multiplication
+ %   (ATAN(X).*(180/PI)) turns a real part of 0 into NaN as soon as the imaginary
+ %   part is Inf, because IEEE evaluates 0*Inf = NaN on the cross terms.
+-%   For purely imaginary X with |X| > 1 the kernel ATAN returns the real part
+-%   with the opposite sign (registered toolbox gap, same defect as ATAN(2i)
+-%   returning -pi/2 where R2026a gives +pi/2); the real part is therefore
+-%   corrected by -180*sign(imag(X)). This is a local bypass, not a root fix.
++%   For purely imaginary X the kernel ATAN already follows the R2026a branch
++%   (atan.rs:351-370: atan(2i) = -pi/2+0.5493i, atan(-2i) = +pi/2-0.5493i), so
++%   ATAND(2i) = -90+31.4729i and ATAND(-2i) = 90-31.4729i without any extra
++%   correction; the former -180*sign(imag(X)) repair targeted the pre-fix kernel
++%   branch and now shifts both projections by 180 degrees.
+ %   No MathWorks sources were consulted.
+ %
+ %   See also ATAN, TAND, ATAN2D.
+@@ -25,17 +26,4 @@ function y = atand(x)
+     else
+         y = complex(real(a) .* (180 / pi), imag(a) .* (180 / pi));
+     end
+-    if isreal(x)
+-        return;
+-    end
+-    if numel(x) == 1
+-        if (real(x) == 0) && (abs(x) > 1)
+-            y = complex(real(y) - 180 * sign(imag(x)), imag(y));
+-        end
+-    else
+-        i2 = find((real(x) == 0) & (abs(x) > 1));
+-        if ~isempty(i2)
+-            y(i2) = complex(real(y(i2)) - 180 * sign(imag(x(i2))), imag(y(i2)));
+-        end
+-    end
+ end

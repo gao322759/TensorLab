@@ -16,20 +16,13 @@ function y = acotd(x)
         error('MATLAB:math:mustBeFloat', 'Invalid data type. Argument must be double or single.');
     end
     y = atan(1 ./ (x + (abs(x) == 0))) * (180 / pi);
-    % 内核 atan 在虚轴 |Im z|>1 上取到另一侧分支（见 acot.m）；纯虚 |x|<1 的输入
-    % 整体相差 ±180 度，按 sign(imag(x)) 补回。
+    % 不做 ±180 补偿：内核 atan 的虚轴分支已逐位对齐 R2026a（见 acot.m / atan.rs:351-370），
+    % acotd(0.5i) = 90-31.4729i 直接成立。旧版按 sign(imag(x)) 补 ±180 会推偏 180 度。
     if numel(x) == 1
-        if (real(x) == 0) && (imag(x) ~= 0) && (abs(x) < 1)
-            y = y + 180 * sign(imag(x));
-        end
         if abs(x) == 0
             y = sign(1 / real(x)) * 90;   % R2026a 实测：+0 → +90，-0 → -90
         end
     else
-        i2 = find((real(x) == 0) & (imag(x) ~= 0) & (abs(x) < 1));
-        if ~isempty(i2)
-            y(i2) = y(i2) + 180 * sign(imag(x(i2)));
-        end
         i0 = find(abs(x) == 0);
         if ~isempty(i0)
             y(i0) = sign(1 ./ real(x(i0))) * 90;
