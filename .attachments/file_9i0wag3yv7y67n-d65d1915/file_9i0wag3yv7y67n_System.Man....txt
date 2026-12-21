@@ -1,0 +1,2716 @@
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\array\indexing\find.rs:1526:13
+     |
+1526 |             runmat_accelerate::simple_provider::InProcessProvider::new(),
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1526 |             runmat_accelerate_api::simple_provider::InProcessProvider::new(),
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\array\indexing\find.rs:1529:13
+     |
+1529 |             runmat_accelerate::simple_provider::InProcessProvider::new(),
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1529 |             runmat_accelerate_api::simple_provider::InProcessProvider::new(),
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\array\shape\shiftdim.rs:947:9
+    |
+947 |         runmat_accelerate::simple_provider::register_inprocess_provider();
+    |         ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+    |
+help: there is a crate or module with a similar name
+    |
+947 |         runmat_accelerate_api::simple_provider::register_inprocess_provider();
+    |                          ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\array\shape\shiftdim.rs:965:17
+    |
+965 |         assert!(runmat_accelerate::fusion_residency::is_resident(&output));
+    |                 ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+    |
+help: there is a crate or module with a similar name
+    |
+965 |         assert!(runmat_accelerate_api::fusion_residency::is_resident(&output));
+    |                                  ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\array\shape\shiftdim.rs:979:17
+    |
+979 |         assert!(runmat_accelerate::fusion_residency::is_resident(&output));
+    |                 ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+    |
+help: there is a crate or module with a similar name
+    |
+979 |         assert!(runmat_accelerate_api::fusion_residency::is_resident(&output));
+    |                                  ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\array\shape\shiftdim.rs:985:9
+    |
+985 |         runmat_accelerate::simple_provider::register_inprocess_provider();
+    |         ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+    |
+help: there is a crate or module with a similar name
+    |
+985 |         runmat_accelerate_api::simple_provider::register_inprocess_provider();
+    |                          ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\array\shape\shiftdim.rs:1003:17
+     |
+1003 |         assert!(runmat_accelerate::fusion_residency::is_resident(&output));
+     |                 ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1003 |         assert!(runmat_accelerate_api::fusion_residency::is_resident(&output));
+     |                                  ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\array\shape\shiftdim.rs:1017:9
+     |
+1017 |         runmat_accelerate::simple_provider::register_inprocess_provider();
+     |         ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1017 |         runmat_accelerate_api::simple_provider::register_inprocess_provider();
+     |                          ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\control\impulse.rs:1335:13
+     |
+1335 |             runmat_accelerate::fusion_residency::mark(&handle);
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1335 |             runmat_accelerate_api::fusion_residency::mark(&handle);
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\control\impulse.rs:1355:21
+     |
+1355 |             assert!(runmat_accelerate::fusion_residency::is_resident(&handle));
+     |                     ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1355 |             assert!(runmat_accelerate_api::fusion_residency::is_resident(&handle));
+     |                                      ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\geometry\mod.rs:539:19
+    |
+539 |         let tmp = tempfile::TempDir::new().unwrap();
+    |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\geometry\mod.rs:560:19
+    |
+560 |         let tmp = tempfile::TempDir::new().unwrap();
+    |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\geometry\mod.rs:581:19
+    |
+581 |         let tmp = tempfile::TempDir::new().unwrap();
+    |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\image\filters\imfilter.rs:1423:16
+     |
+1423 |         inner: runmat_accelerate::simple_provider::InProcessProvider,
+     |                ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1423 |         inner: runmat_accelerate_api::simple_provider::InProcessProvider,
+     |                                 ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\image\filters\imfilter.rs:1429:24
+     |
+1429 |                 inner: runmat_accelerate::simple_provider::InProcessProvider::new(),
+     |                        ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1429 |                 inner: runmat_accelerate_api::simple_provider::InProcessProvider::new(),
+     |                                         ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\image\imhist.rs:1684:21
+     |
+1684 |             assert!(runmat_accelerate::fusion_residency::is_resident(&source));
+     |                     ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1684 |             assert!(runmat_accelerate_api::fusion_residency::is_resident(&source));
+     |                                      ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\image\imwrite.rs:1884:21
+     |
+1884 |             assert!(runmat_accelerate::fusion_residency::is_resident(&handle));
+     |                     ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1884 |             assert!(runmat_accelerate_api::fusion_residency::is_resident(&handle));
+     |                                      ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `axum` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4395:15
+     |
+4395 |         body: axum::body::Bytes,
+     |               ^^^^ use of unresolved module or unlinked crate `axum`
+     |
+     = help: if you wanted to use a crate named `axum`, use `cargo add axum` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\filetext\fread.rs:2145:16
+     |
+2145 |         inner: runmat_accelerate::simple_provider::InProcessProvider,
+     |                ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+2145 |         inner: runmat_accelerate_api::simple_provider::InProcessProvider,
+     |                                 ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\filetext\fread.rs:2153:24
+     |
+2153 |                 inner: runmat_accelerate::simple_provider::InProcessProvider::new(),
+     |                        ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+2153 |                 inner: runmat_accelerate_api::simple_provider::InProcessProvider::new(),
+     |                                         ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `matfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\mat\save.rs:1331:19
+     |
+1331 |         let mat = matfile::MatFile::parse(file).unwrap();
+     |                   ^^^^^^^ use of unresolved module or unlinked crate `matfile`
+     |
+help: to make use of source file third_party\runmat\runmat-runtime\src\builtins\io\mat\matfile.rs, use `mod matfile` in this file to declare the module
+    -->  third_party\runmat\runmat-runtime\src\lib.rs:14:1
+     |
+  14 + mod matfile;
+     |
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `matfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\mat\save.rs:1390:19
+     |
+1390 |         let mat = matfile::MatFile::parse(file).unwrap();
+     |                   ^^^^^^^ use of unresolved module or unlinked crate `matfile`
+     |
+help: to make use of source file third_party\runmat\runmat-runtime\src\builtins\io\mat\matfile.rs, use `mod matfile` in this file to declare the module
+    -->  third_party\runmat\runmat-runtime\src\lib.rs:14:1
+     |
+  14 + mod matfile;
+     |
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `matfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\mat\save.rs:1506:19
+     |
+1506 |         let mat = matfile::MatFile::parse(file).unwrap();
+     |                   ^^^^^^^ use of unresolved module or unlinked crate `matfile`
+     |
+help: to make use of source file third_party\runmat\runmat-runtime\src\builtins\io\mat\matfile.rs, use `mod matfile` in this file to declare the module
+    -->  third_party\runmat\runmat-runtime\src\lib.rs:14:1
+     |
+  14 + mod matfile;
+     |
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `matfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\mat\save.rs:1532:19
+     |
+1532 |         let mat = matfile::MatFile::parse(file).unwrap();
+     |                   ^^^^^^^ use of unresolved module or unlinked crate `matfile`
+     |
+help: to make use of source file third_party\runmat\runmat-runtime\src\builtins\io\mat\matfile.rs, use `mod matfile` in this file to declare the module
+    -->  third_party\runmat\runmat-runtime\src\lib.rs:14:1
+     |
+  14 + mod matfile;
+     |
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `matfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\mat\save.rs:1561:19
+     |
+1561 |         let mat = matfile::MatFile::parse(file).unwrap();
+     |                   ^^^^^^^ use of unresolved module or unlinked crate `matfile`
+     |
+help: to make use of source file third_party\runmat\runmat-runtime\src\builtins\io\mat\matfile.rs, use `mod matfile` in this file to declare the module
+    -->  third_party\runmat\runmat-runtime\src\lib.rs:14:1
+     |
+  14 + mod matfile;
+     |
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `matfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\mat\save.rs:1593:19
+     |
+1593 |         let mat = matfile::MatFile::parse(file).unwrap();
+     |                   ^^^^^^^ use of unresolved module or unlinked crate `matfile`
+     |
+help: to make use of source file third_party\runmat\runmat-runtime\src\builtins\io\mat\matfile.rs, use `mod matfile` in this file to declare the module
+    -->  third_party\runmat\runmat-runtime\src\lib.rs:14:1
+     |
+  14 + mod matfile;
+     |
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `matfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\mat\save.rs:1636:19
+     |
+1636 |         let mat = matfile::MatFile::parse(file).unwrap();
+     |                   ^^^^^^^ use of unresolved module or unlinked crate `matfile`
+     |
+help: to make use of source file third_party\runmat\runmat-runtime\src\builtins\io\mat\matfile.rs, use `mod matfile` in this file to declare the module
+    -->  third_party\runmat\runmat-runtime\src\lib.rs:14:1
+     |
+  14 + mod matfile;
+     |
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `matfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\mat\save.rs:1731:19
+     |
+1731 |         let mat = matfile::MatFile::parse(file).unwrap();
+     |                   ^^^^^^^ use of unresolved module or unlinked crate `matfile`
+     |
+help: to make use of source file third_party\runmat\runmat-runtime\src\builtins\io\mat\matfile.rs, use `mod matfile` in this file to declare the module
+    -->  third_party\runmat\runmat-runtime\src\lib.rs:14:1
+     |
+  14 + mod matfile;
+     |
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `matfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\mat\save.rs:1766:19
+     |
+1766 |         let mat = matfile::MatFile::parse(file).unwrap();
+     |                   ^^^^^^^ use of unresolved module or unlinked crate `matfile`
+     |
+help: to make use of source file third_party\runmat\runmat-runtime\src\builtins\io\mat\matfile.rs, use `mod matfile` in this file to declare the module
+    -->  third_party\runmat\runmat-runtime\src\lib.rs:14:1
+     |
+  14 + mod matfile;
+     |
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `matfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\mat\save.rs:1797:23
+     |
+1797 |             let mat = matfile::MatFile::parse(file).unwrap();
+     |                       ^^^^^^^ use of unresolved module or unlinked crate `matfile`
+     |
+help: to make use of source file third_party\runmat\runmat-runtime\src\builtins\io\mat\matfile.rs, use `mod matfile` in this file to declare the module
+    -->  third_party\runmat\runmat-runtime\src\lib.rs:14:1
+     |
+  14 + mod matfile;
+     |
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\pcode.rs:719:20
+    |
+719 |         let temp = tempfile::TempDir::new().expect("tempdir");
+    |                    ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\pcode.rs:739:20
+    |
+739 |         let temp = tempfile::TempDir::new().expect("tempdir");
+    |                    ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\pcode.rs:763:20
+    |
+763 |         let temp = tempfile::TempDir::new().expect("tempdir");
+    |                    ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\pcode.rs:787:20
+    |
+787 |         let temp = tempfile::TempDir::new().expect("tempdir");
+    |                    ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\run.rs:347:20
+    |
+347 |         let temp = tempfile::TempDir::new().expect("tempdir");
+    |                    ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\run.rs:359:20
+    |
+359 |         let temp = tempfile::TempDir::new().expect("tempdir");
+    |                    ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\run.rs:375:20
+    |
+375 |         let temp = tempfile::TempDir::new().expect("tempdir");
+    |                    ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\run.rs:388:20
+    |
+388 |         let temp = tempfile::TempDir::new().expect("tempdir");
+    |                    ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\math\elementwise\integer_cast_builtins.rs:315:34
+    |
+315 |         let provider_a: &'static runmat_accelerate::simple_provider::InProcessProvider = Box::leak(
+    |                                  ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+    |
+help: there is a crate or module with a similar name
+    |
+315 |         let provider_a: &'static runmat_accelerate_api::simple_provider::InProcessProvider = Box::leak(
+    |                                                   ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\math\elementwise\integer_cast_builtins.rs:316:22
+    |
+316 |             Box::new(runmat_accelerate::simple_provider::InProcessProvider::new()),
+    |                      ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+    |
+help: there is a crate or module with a similar name
+    |
+316 |             Box::new(runmat_accelerate_api::simple_provider::InProcessProvider::new()),
+    |                                       ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\math\elementwise\integer_cast_builtins.rs:318:34
+    |
+318 |         let provider_b: &'static runmat_accelerate::simple_provider::InProcessProvider = Box::leak(
+    |                                  ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+    |
+help: there is a crate or module with a similar name
+    |
+318 |         let provider_b: &'static runmat_accelerate_api::simple_provider::InProcessProvider = Box::leak(
+    |                                                   ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\math\elementwise\integer_cast_builtins.rs:319:22
+    |
+319 |             Box::new(runmat_accelerate::simple_provider::InProcessProvider::new()),
+    |                      ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+    |
+help: there is a crate or module with a similar name
+    |
+319 |             Box::new(runmat_accelerate_api::simple_provider::InProcessProvider::new()),
+    |                                       ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\linalg\ops\cross.rs:1227:34
+     |
+1227 |         let provider_a: &'static runmat_accelerate::simple_provider::InProcessProvider = Box::leak(
+     |                                  ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1227 |         let provider_a: &'static runmat_accelerate_api::simple_provider::InProcessProvider = Box::leak(
+     |                                                   ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\linalg\ops\cross.rs:1228:22
+     |
+1228 |             Box::new(runmat_accelerate::simple_provider::InProcessProvider::new()),
+     |                      ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1228 |             Box::new(runmat_accelerate_api::simple_provider::InProcessProvider::new()),
+     |                                       ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\linalg\ops\cross.rs:1230:34
+     |
+1230 |         let provider_b: &'static runmat_accelerate::simple_provider::InProcessProvider = Box::leak(
+     |                                  ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1230 |         let provider_b: &'static runmat_accelerate_api::simple_provider::InProcessProvider = Box::leak(
+     |                                                   ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\linalg\ops\cross.rs:1231:22
+     |
+1231 |             Box::new(runmat_accelerate::simple_provider::InProcessProvider::new()),
+     |                      ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1231 |             Box::new(runmat_accelerate_api::simple_provider::InProcessProvider::new()),
+     |                                       ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\linalg\ops\cross.rs:1286:34
+     |
+1286 |         let provider_a: &'static runmat_accelerate::simple_provider::InProcessProvider = Box::leak(
+     |                                  ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1286 |         let provider_a: &'static runmat_accelerate_api::simple_provider::InProcessProvider = Box::leak(
+     |                                                   ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\linalg\ops\cross.rs:1287:22
+     |
+1287 |             Box::new(runmat_accelerate::simple_provider::InProcessProvider::new()),
+     |                      ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1287 |             Box::new(runmat_accelerate_api::simple_provider::InProcessProvider::new()),
+     |                                       ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\linalg\ops\cross.rs:1289:34
+     |
+1289 |         let provider_b: &'static runmat_accelerate::simple_provider::InProcessProvider = Box::leak(
+     |                                  ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1289 |         let provider_b: &'static runmat_accelerate_api::simple_provider::InProcessProvider = Box::leak(
+     |                                                   ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\linalg\ops\cross.rs:1290:22
+     |
+1290 |             Box::new(runmat_accelerate::simple_provider::InProcessProvider::new()),
+     |                      ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1290 |             Box::new(runmat_accelerate_api::simple_provider::InProcessProvider::new()),
+     |                                       ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\linalg\ops\ctranspose.rs:1245:13
+     |
+1245 |             runmat_accelerate::simple_provider::InProcessProvider::new(),
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1245 |             runmat_accelerate_api::simple_provider::InProcessProvider::new(),
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\linalg\ops\mldivide.rs:1013:13
+     |
+1013 |             runmat_accelerate::simple_provider::InProcessProvider::new(),
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1013 |             runmat_accelerate_api::simple_provider::InProcessProvider::new(),
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\linalg\ops\mldivide.rs:1016:13
+     |
+1016 |             runmat_accelerate::simple_provider::InProcessProvider::new(),
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1016 |             runmat_accelerate_api::simple_provider::InProcessProvider::new(),
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\linalg\ops\mldivide.rs:1110:13
+     |
+1110 |             runmat_accelerate::simple_provider::InProcessProvider::new(),
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1110 |             runmat_accelerate_api::simple_provider::InProcessProvider::new(),
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\linalg\ops\mldivide.rs:1113:13
+     |
+1113 |             runmat_accelerate::simple_provider::InProcessProvider::new(),
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1113 |             runmat_accelerate_api::simple_provider::InProcessProvider::new(),
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\linalg\ops\mldivide.rs:1149:13
+     |
+1149 |             runmat_accelerate::simple_provider::InProcessProvider::new(),
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1149 |             runmat_accelerate_api::simple_provider::InProcessProvider::new(),
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\linalg\ops\mldivide.rs:1152:13
+     |
+1152 |             runmat_accelerate::simple_provider::InProcessProvider::new(),
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1152 |             runmat_accelerate_api::simple_provider::InProcessProvider::new(),
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\linalg\ops\mrdivide.rs:1030:13
+     |
+1030 |             runmat_accelerate::simple_provider::InProcessProvider::new(),
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1030 |             runmat_accelerate_api::simple_provider::InProcessProvider::new(),
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\linalg\ops\mrdivide.rs:1033:13
+     |
+1033 |             runmat_accelerate::simple_provider::InProcessProvider::new(),
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1033 |             runmat_accelerate_api::simple_provider::InProcessProvider::new(),
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\linalg\ops\mrdivide.rs:1066:13
+     |
+1066 |             runmat_accelerate::simple_provider::InProcessProvider::new(),
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1066 |             runmat_accelerate_api::simple_provider::InProcessProvider::new(),
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\linalg\ops\mrdivide.rs:1069:13
+     |
+1069 |             runmat_accelerate::simple_provider::InProcessProvider::new(),
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1069 |             runmat_accelerate_api::simple_provider::InProcessProvider::new(),
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\math\reduction\cumtrapz.rs:877:16
+    |
+877 |         inner: runmat_accelerate::simple_provider::InProcessProvider,
+    |                ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+    |
+help: there is a crate or module with a similar name
+    |
+877 |         inner: runmat_accelerate_api::simple_provider::InProcessProvider,
+    |                                 ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\math\reduction\cumtrapz.rs:942:20
+    |
+942 |             inner: runmat_accelerate::simple_provider::InProcessProvider::new(),
+    |                    ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+    |
+help: there is a crate or module with a similar name
+    |
+942 |             inner: runmat_accelerate_api::simple_provider::InProcessProvider::new(),
+    |                                     ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\math\signal\conv.rs:989:34
+    |
+989 |         let provider_a: &'static runmat_accelerate::simple_provider::InProcessProvider = Box::leak(
+    |                                  ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+    |
+help: there is a crate or module with a similar name
+    |
+989 |         let provider_a: &'static runmat_accelerate_api::simple_provider::InProcessProvider = Box::leak(
+    |                                                   ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\math\signal\conv.rs:990:22
+    |
+990 |             Box::new(runmat_accelerate::simple_provider::InProcessProvider::new()),
+    |                      ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+    |
+help: there is a crate or module with a similar name
+    |
+990 |             Box::new(runmat_accelerate_api::simple_provider::InProcessProvider::new()),
+    |                                       ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\math\signal\conv.rs:992:34
+    |
+992 |         let provider_b: &'static runmat_accelerate::simple_provider::InProcessProvider = Box::leak(
+    |                                  ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+    |
+help: there is a crate or module with a similar name
+    |
+992 |         let provider_b: &'static runmat_accelerate_api::simple_provider::InProcessProvider = Box::leak(
+    |                                                   ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\math\signal\conv.rs:993:22
+    |
+993 |             Box::new(runmat_accelerate::simple_provider::InProcessProvider::new()),
+    |                      ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+    |
+help: there is a crate or module with a similar name
+    |
+993 |             Box::new(runmat_accelerate_api::simple_provider::InProcessProvider::new()),
+    |                                       ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\signal\conv.rs:1048:34
+     |
+1048 |         let provider_a: &'static runmat_accelerate::simple_provider::InProcessProvider = Box::leak(
+     |                                  ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1048 |         let provider_a: &'static runmat_accelerate_api::simple_provider::InProcessProvider = Box::leak(
+     |                                                   ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\signal\conv.rs:1049:22
+     |
+1049 |             Box::new(runmat_accelerate::simple_provider::InProcessProvider::new()),
+     |                      ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1049 |             Box::new(runmat_accelerate_api::simple_provider::InProcessProvider::new()),
+     |                                       ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\signal\conv.rs:1051:34
+     |
+1051 |         let provider_b: &'static runmat_accelerate::simple_provider::InProcessProvider = Box::leak(
+     |                                  ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1051 |         let provider_b: &'static runmat_accelerate_api::simple_provider::InProcessProvider = Box::leak(
+     |                                                   ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\signal\conv.rs:1052:22
+     |
+1052 |             Box::new(runmat_accelerate::simple_provider::InProcessProvider::new()),
+     |                      ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1052 |             Box::new(runmat_accelerate_api::simple_provider::InProcessProvider::new()),
+     |                                       ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\signal\conv2.rs:1132:34
+     |
+1132 |         let provider_a: &'static runmat_accelerate::simple_provider::InProcessProvider = Box::leak(
+     |                                  ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1132 |         let provider_a: &'static runmat_accelerate_api::simple_provider::InProcessProvider = Box::leak(
+     |                                                   ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\signal\conv2.rs:1133:22
+     |
+1133 |             Box::new(runmat_accelerate::simple_provider::InProcessProvider::new()),
+     |                      ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1133 |             Box::new(runmat_accelerate_api::simple_provider::InProcessProvider::new()),
+     |                                       ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\signal\conv2.rs:1135:34
+     |
+1135 |         let provider_b: &'static runmat_accelerate::simple_provider::InProcessProvider = Box::leak(
+     |                                  ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1135 |         let provider_b: &'static runmat_accelerate_api::simple_provider::InProcessProvider = Box::leak(
+     |                                                   ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\signal\conv2.rs:1136:22
+     |
+1136 |             Box::new(runmat_accelerate::simple_provider::InProcessProvider::new()),
+     |                      ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1136 |             Box::new(runmat_accelerate_api::simple_provider::InProcessProvider::new()),
+     |                                       ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\signal\conv2.rs:1191:34
+     |
+1191 |         let provider_a: &'static runmat_accelerate::simple_provider::InProcessProvider = Box::leak(
+     |                                  ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1191 |         let provider_a: &'static runmat_accelerate_api::simple_provider::InProcessProvider = Box::leak(
+     |                                                   ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\signal\conv2.rs:1192:22
+     |
+1192 |             Box::new(runmat_accelerate::simple_provider::InProcessProvider::new()),
+     |                      ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1192 |             Box::new(runmat_accelerate_api::simple_provider::InProcessProvider::new()),
+     |                                       ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\signal\conv2.rs:1194:34
+     |
+1194 |         let provider_b: &'static runmat_accelerate::simple_provider::InProcessProvider = Box::leak(
+     |                                  ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1194 |         let provider_b: &'static runmat_accelerate_api::simple_provider::InProcessProvider = Box::leak(
+     |                                                   ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\signal\conv2.rs:1195:22
+     |
+1195 |             Box::new(runmat_accelerate::simple_provider::InProcessProvider::new()),
+     |                      ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1195 |             Box::new(runmat_accelerate_api::simple_provider::InProcessProvider::new()),
+     |                                       ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\trigonometry\cos.rs:1335:13
+     |
+1335 |             runmat_accelerate::simple_provider::InProcessProvider::new(),
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1335 |             runmat_accelerate_api::simple_provider::InProcessProvider::new(),
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\math\trigonometry\cos.rs:1338:13
+     |
+1338 |             runmat_accelerate::simple_provider::InProcessProvider::new(),
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1338 |             runmat_accelerate_api::simple_provider::InProcessProvider::new(),
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `wgpu` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\plotting\core\context.rs:148:33
+    |
+148 |         let instance = Arc::new(wgpu::Instance::default());
+    |                                 ^^^^ use of unresolved module or unlinked crate `wgpu`
+    |
+    = help: if you wanted to use a crate named `wgpu`, use `cargo add wgpu` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `wgpu` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\plotting\core\context.rs:151:35
+    |
+151 |                 power_preference: wgpu::PowerPreference::HighPerformance,
+    |                                   ^^^^ use of unresolved module or unlinked crate `wgpu`
+    |
+    = help: if you wanted to use a crate named `wgpu`, use `cargo add wgpu` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\stats\random\exprnd.rs:595:16
+    |
+595 |         inner: runmat_accelerate::simple_provider::InProcessProvider,
+    |                ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+    |
+help: there is a crate or module with a similar name
+    |
+595 |         inner: runmat_accelerate_api::simple_provider::InProcessProvider,
+    |                                 ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\stats\random\exprnd.rs:842:24
+    |
+842 |                 inner: runmat_accelerate::simple_provider::InProcessProvider::new(),
+    |                        ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+    |
+help: there is a crate or module with a similar name
+    |
+842 |                 inner: runmat_accelerate_api::simple_provider::InProcessProvider::new(),
+    |                                         ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\stats\summary\distributions.rs:3698:13
+     |
+3698 |             runmat_accelerate::fusion_residency::mark(&source);
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+3698 |             runmat_accelerate_api::fusion_residency::mark(&source);
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\stats\summary\distributions.rs:3710:21
+     |
+3710 |             assert!(runmat_accelerate::fusion_residency::is_resident(&source));
+     |                     ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+3710 |             assert!(runmat_accelerate_api::fusion_residency::is_resident(&source));
+     |                                      ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\stats\summary\distributions.rs:4363:13
+     |
+4363 |             runmat_accelerate::fusion_residency::mark(&source);
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+4363 |             runmat_accelerate_api::fusion_residency::mark(&source);
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\stats\summary\distributions.rs:4376:21
+     |
+4376 |             assert!(runmat_accelerate::fusion_residency::is_resident(&source));
+     |                     ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+4376 |             assert!(runmat_accelerate_api::fusion_residency::is_resident(&source));
+     |                                      ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\stats\summary\distributions.rs:4440:13
+     |
+4440 |             runmat_accelerate::fusion_residency::mark(&source);
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+4440 |             runmat_accelerate_api::fusion_residency::mark(&source);
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\strings\text_analytics\encoding.rs:1477:13
+     |
+1477 |             runmat_accelerate::fusion_residency::mark(&handle);
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1477 |             runmat_accelerate_api::fusion_residency::mark(&handle);
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\strings\text_analytics\encoding.rs:1488:21
+     |
+1488 |             assert!(runmat_accelerate::fusion_residency::is_resident(&handle));
+     |                     ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1488 |             assert!(runmat_accelerate_api::fusion_residency::is_resident(&handle));
+     |                                      ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `matfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\mat\save.rs:1334:13
+     |
+1334 |             matfile::NumericData::Double { real, .. } => assert_eq!(real, &[expected]),
+     |             ^^^^^^^ use of unresolved module or unlinked crate `matfile`
+     |
+note: these enums exist but are inaccessible
+    --> third_party\runmat\runmat-runtime\src\builtins\strings\core\int2str.rs:196:1
+     |
+ 196 | enum NumericData {
+     | ^^^^^^^^^^^^^^^^ `crate::builtins::strings::core::int2str::NumericData`: not accessible
+     |
+    ::: third_party\runmat\runmat-runtime\src\builtins\strings\core\num2str.rs:335:1
+     |
+ 335 | enum NumericData {
+     | ^^^^^^^^^^^^^^^^ `crate::builtins::strings::core::num2str::NumericData`: not accessible
+help: to make use of source file third_party\runmat\runmat-runtime\src\builtins\io\mat\matfile.rs, use `mod matfile` in this file to declare the module
+    -->  third_party\runmat\runmat-runtime\src\lib.rs:14:1
+     |
+  14 + mod matfile;
+     |
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `matfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\mat\save.rs:1393:13
+     |
+1393 |             matfile::NumericData::Double { real, .. } => {
+     |             ^^^^^^^ use of unresolved module or unlinked crate `matfile`
+     |
+note: these enums exist but are inaccessible
+    --> third_party\runmat\runmat-runtime\src\builtins\strings\core\int2str.rs:196:1
+     |
+ 196 | enum NumericData {
+     | ^^^^^^^^^^^^^^^^ `crate::builtins::strings::core::int2str::NumericData`: not accessible
+     |
+    ::: third_party\runmat\runmat-runtime\src\builtins\strings\core\num2str.rs:335:1
+     |
+ 335 | enum NumericData {
+     | ^^^^^^^^^^^^^^^^ `crate::builtins::strings::core::num2str::NumericData`: not accessible
+help: to make use of source file third_party\runmat\runmat-runtime\src\builtins\io\mat\matfile.rs, use `mod matfile` in this file to declare the module
+    -->  third_party\runmat\runmat-runtime\src\lib.rs:14:1
+     |
+  14 + mod matfile;
+     |
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `matfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\mat\save.rs:1564:13
+     |
+1564 |             matfile::NumericData::Double { real, .. } => assert_eq!(real, &[2.0]),
+     |             ^^^^^^^ use of unresolved module or unlinked crate `matfile`
+     |
+note: these enums exist but are inaccessible
+    --> third_party\runmat\runmat-runtime\src\builtins\strings\core\int2str.rs:196:1
+     |
+ 196 | enum NumericData {
+     | ^^^^^^^^^^^^^^^^ `crate::builtins::strings::core::int2str::NumericData`: not accessible
+     |
+    ::: third_party\runmat\runmat-runtime\src\builtins\strings\core\num2str.rs:335:1
+     |
+ 335 | enum NumericData {
+     | ^^^^^^^^^^^^^^^^ `crate::builtins::strings::core::num2str::NumericData`: not accessible
+help: to make use of source file third_party\runmat\runmat-runtime\src\builtins\io\mat\matfile.rs, use `mod matfile` in this file to declare the module
+    -->  third_party\runmat\runmat-runtime\src\lib.rs:14:1
+     |
+  14 + mod matfile;
+     |
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `matfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\mat\save.rs:1597:13
+     |
+1597 |             matfile::NumericData::Double { real, .. } => assert_eq!(real, &[22.0]),
+     |             ^^^^^^^ use of unresolved module or unlinked crate `matfile`
+     |
+note: these enums exist but are inaccessible
+    --> third_party\runmat\runmat-runtime\src\builtins\strings\core\int2str.rs:196:1
+     |
+ 196 | enum NumericData {
+     | ^^^^^^^^^^^^^^^^ `crate::builtins::strings::core::int2str::NumericData`: not accessible
+     |
+    ::: third_party\runmat\runmat-runtime\src\builtins\strings\core\num2str.rs:335:1
+     |
+ 335 | enum NumericData {
+     | ^^^^^^^^^^^^^^^^ `crate::builtins::strings::core::num2str::NumericData`: not accessible
+help: to make use of source file third_party\runmat\runmat-runtime\src\builtins\io\mat\matfile.rs, use `mod matfile` in this file to declare the module
+    -->  third_party\runmat\runmat-runtime\src\lib.rs:14:1
+     |
+  14 + mod matfile;
+     |
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `matfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\mat\save.rs:1734:13
+     |
+1734 |             matfile::NumericData::Double { real, .. } => assert_eq!(real, &[7.0]),
+     |             ^^^^^^^ use of unresolved module or unlinked crate `matfile`
+     |
+note: these enums exist but are inaccessible
+    --> third_party\runmat\runmat-runtime\src\builtins\strings\core\int2str.rs:196:1
+     |
+ 196 | enum NumericData {
+     | ^^^^^^^^^^^^^^^^ `crate::builtins::strings::core::int2str::NumericData`: not accessible
+     |
+    ::: third_party\runmat\runmat-runtime\src\builtins\strings\core\num2str.rs:335:1
+     |
+ 335 | enum NumericData {
+     | ^^^^^^^^^^^^^^^^ `crate::builtins::strings::core::num2str::NumericData`: not accessible
+help: to make use of source file third_party\runmat\runmat-runtime\src\builtins\io\mat\matfile.rs, use `mod matfile` in this file to declare the module
+    -->  third_party\runmat\runmat-runtime\src\lib.rs:14:1
+     |
+  14 + mod matfile;
+     |
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `matfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\mat\save.rs:1769:13
+     |
+1769 |             matfile::NumericData::Double { real, .. } => assert_eq!(real, &[3.0]),
+     |             ^^^^^^^ use of unresolved module or unlinked crate `matfile`
+     |
+note: these enums exist but are inaccessible
+    --> third_party\runmat\runmat-runtime\src\builtins\strings\core\int2str.rs:196:1
+     |
+ 196 | enum NumericData {
+     | ^^^^^^^^^^^^^^^^ `crate::builtins::strings::core::int2str::NumericData`: not accessible
+     |
+    ::: third_party\runmat\runmat-runtime\src\builtins\strings\core\num2str.rs:335:1
+     |
+ 335 | enum NumericData {
+     | ^^^^^^^^^^^^^^^^ `crate::builtins::strings::core::num2str::NumericData`: not accessible
+help: to make use of source file third_party\runmat\runmat-runtime\src\builtins\io\mat\matfile.rs, use `mod matfile` in this file to declare the module
+    -->  third_party\runmat\runmat-runtime\src\lib.rs:14:1
+     |
+  14 + mod matfile;
+     |
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `matfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\mat\save.rs:1800:17
+     |
+1800 |                 matfile::NumericData::Double { real, imag } => {
+     |                 ^^^^^^^ use of unresolved module or unlinked crate `matfile`
+     |
+note: these enums exist but are inaccessible
+    --> third_party\runmat\runmat-runtime\src\builtins\strings\core\int2str.rs:196:1
+     |
+ 196 | enum NumericData {
+     | ^^^^^^^^^^^^^^^^ `crate::builtins::strings::core::int2str::NumericData`: not accessible
+     |
+    ::: third_party\runmat\runmat-runtime\src\builtins\strings\core\num2str.rs:335:1
+     |
+ 335 | enum NumericData {
+     | ^^^^^^^^^^^^^^^^ `crate::builtins::strings::core::num2str::NumericData`: not accessible
+help: to make use of source file third_party\runmat\runmat-runtime\src\builtins\io\mat\matfile.rs, use `mod matfile` in this file to declare the module
+    -->  third_party\runmat\runmat-runtime\src\lib.rs:14:1
+     |
+  14 + mod matfile;
+     |
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `read` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4245:22
+     |
+4245 |         async fn read(&self, path: &Path) -> std::io::Result<Vec<u8>> {
+     |                      ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:376:5
+     |
+ 376 |     async fn read(&self, path: &Path) -> io::Result<Vec<u8>>;
+     |     --------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `write` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4249:23
+     |
+4249 |         async fn write(&self, path: &Path, data: &[u8]) -> std::io::Result<()> {
+     |                       ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:377:5
+     |
+ 377 |     async fn write(&self, path: &Path, data: &[u8]) -> io::Result<()>;
+     |     ------------------------------------------------------------------ lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_file` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4253:29
+     |
+4253 |         async fn remove_file(&self, path: &Path) -> std::io::Result<()> {
+     |                             ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:378:5
+     |
+ 378 |     async fn remove_file(&self, path: &Path) -> io::Result<()>;
+     |     ----------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `metadata` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4257:26
+     |
+4257 |         async fn metadata(&self, path: &Path) -> std::io::Result<FsMetadata> {
+     |                          ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:379:5
+     |
+ 379 |     async fn metadata(&self, path: &Path) -> io::Result<FsMetadata>;
+     |     ---------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `symlink_metadata` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4261:34
+     |
+4261 |         async fn symlink_metadata(&self, path: &Path) -> std::io::Result<FsMetadata> {
+     |                                  ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:380:5
+     |
+ 380 |     async fn symlink_metadata(&self, path: &Path) -> io::Result<FsMetadata>;
+     |     ------------------------------------------------------------------------ lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `read_dir` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4265:26
+     |
+4265 |         async fn read_dir(&self, path: &Path) -> std::io::Result<Vec<DirEntry>> {
+     |                          ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:381:5
+     |
+ 381 |     async fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>>;
+     |     ------------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `canonicalize` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4269:30
+     |
+4269 |         async fn canonicalize(&self, path: &Path) -> std::io::Result<std::path::PathBuf> {
+     |                              ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:382:5
+     |
+ 382 |     async fn canonicalize(&self, path: &Path) -> io::Result<PathBuf>;
+     |     ----------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `create_dir` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4273:28
+     |
+4273 |         async fn create_dir(&self, path: &Path) -> std::io::Result<()> {
+     |                            ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:383:5
+     |
+ 383 |     async fn create_dir(&self, path: &Path) -> io::Result<()>;
+     |     ---------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `create_dir_all` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4277:32
+     |
+4277 |         async fn create_dir_all(&self, path: &Path) -> std::io::Result<()> {
+     |                                ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:384:5
+     |
+ 384 |     async fn create_dir_all(&self, path: &Path) -> io::Result<()>;
+     |     -------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_dir` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4281:28
+     |
+4281 |         async fn remove_dir(&self, path: &Path) -> std::io::Result<()> {
+     |                            ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:385:5
+     |
+ 385 |     async fn remove_dir(&self, path: &Path) -> io::Result<()>;
+     |     ---------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_dir_all` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4285:32
+     |
+4285 |         async fn remove_dir_all(&self, path: &Path) -> std::io::Result<()> {
+     |                                ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:386:5
+     |
+ 386 |     async fn remove_dir_all(&self, path: &Path) -> io::Result<()>;
+     |     -------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `rename` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4289:24
+     |
+4289 |         async fn rename(&self, from: &Path, to: &Path) -> std::io::Result<()> {
+     |                        ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:387:5
+     |
+ 387 |     async fn rename(&self, from: &Path, to: &Path) -> io::Result<()>;
+     |     ----------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `set_readonly` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4293:30
+     |
+4293 |         async fn set_readonly(&self, path: &Path, readonly: bool) -> std::io::Result<()> {
+     |                              ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:388:5
+     |
+ 388 |     async fn set_readonly(&self, path: &Path, readonly: bool) -> io::Result<()>;
+     |     ---------------------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `data_manifest_descriptor` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4297:42
+     |
+4297 |         async fn data_manifest_descriptor(
+     |                                          ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:366:1
+     |
+ 366 | #[async_trait(?Send)]
+     | --------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `data_chunk_upload_targets` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4304:43
+     |
+4304 |         async fn data_chunk_upload_targets(
+     |                                           ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:366:1
+     |
+ 366 | #[async_trait(?Send)]
+     | --------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `data_upload_chunk` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4331:35
+     |
+4331 |         async fn data_upload_chunk(
+     |                                   ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:366:1
+     |
+ 366 | #[async_trait(?Send)]
+     | --------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `read` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4450:22
+     |
+4450 |         async fn read(&self, path: &Path) -> std::io::Result<Vec<u8>> {
+     |                      ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:376:5
+     |
+ 376 |     async fn read(&self, path: &Path) -> io::Result<Vec<u8>>;
+     |     --------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `write` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4454:23
+     |
+4454 |         async fn write(&self, path: &Path, data: &[u8]) -> std::io::Result<()> {
+     |                       ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:377:5
+     |
+ 377 |     async fn write(&self, path: &Path, data: &[u8]) -> io::Result<()>;
+     |     ------------------------------------------------------------------ lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_file` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4458:29
+     |
+4458 |         async fn remove_file(&self, path: &Path) -> std::io::Result<()> {
+     |                             ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:378:5
+     |
+ 378 |     async fn remove_file(&self, path: &Path) -> io::Result<()>;
+     |     ----------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `metadata` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4462:26
+     |
+4462 |         async fn metadata(&self, path: &Path) -> std::io::Result<FsMetadata> {
+     |                          ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:379:5
+     |
+ 379 |     async fn metadata(&self, path: &Path) -> io::Result<FsMetadata>;
+     |     ---------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `symlink_metadata` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4466:34
+     |
+4466 |         async fn symlink_metadata(&self, path: &Path) -> std::io::Result<FsMetadata> {
+     |                                  ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:380:5
+     |
+ 380 |     async fn symlink_metadata(&self, path: &Path) -> io::Result<FsMetadata>;
+     |     ------------------------------------------------------------------------ lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `read_dir` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4470:26
+     |
+4470 |         async fn read_dir(&self, path: &Path) -> std::io::Result<Vec<DirEntry>> {
+     |                          ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:381:5
+     |
+ 381 |     async fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>>;
+     |     ------------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `canonicalize` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4474:30
+     |
+4474 |         async fn canonicalize(&self, path: &Path) -> std::io::Result<std::path::PathBuf> {
+     |                              ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:382:5
+     |
+ 382 |     async fn canonicalize(&self, path: &Path) -> io::Result<PathBuf>;
+     |     ----------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `create_dir` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4478:28
+     |
+4478 |         async fn create_dir(&self, path: &Path) -> std::io::Result<()> {
+     |                            ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:383:5
+     |
+ 383 |     async fn create_dir(&self, path: &Path) -> io::Result<()>;
+     |     ---------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `create_dir_all` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4482:32
+     |
+4482 |         async fn create_dir_all(&self, path: &Path) -> std::io::Result<()> {
+     |                                ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:384:5
+     |
+ 384 |     async fn create_dir_all(&self, path: &Path) -> io::Result<()>;
+     |     -------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_dir` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4486:28
+     |
+4486 |         async fn remove_dir(&self, path: &Path) -> std::io::Result<()> {
+     |                            ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:385:5
+     |
+ 385 |     async fn remove_dir(&self, path: &Path) -> io::Result<()>;
+     |     ---------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_dir_all` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4490:32
+     |
+4490 |         async fn remove_dir_all(&self, path: &Path) -> std::io::Result<()> {
+     |                                ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:386:5
+     |
+ 386 |     async fn remove_dir_all(&self, path: &Path) -> io::Result<()>;
+     |     -------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `rename` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4494:24
+     |
+4494 |         async fn rename(&self, from: &Path, to: &Path) -> std::io::Result<()> {
+     |                        ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:387:5
+     |
+ 387 |     async fn rename(&self, from: &Path, to: &Path) -> io::Result<()>;
+     |     ----------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `set_readonly` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4498:30
+     |
+4498 |         async fn set_readonly(&self, path: &Path, readonly: bool) -> std::io::Result<()> {
+     |                              ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:388:5
+     |
+ 388 |     async fn set_readonly(&self, path: &Path, readonly: bool) -> io::Result<()>;
+     |     ---------------------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `data_manifest_descriptor` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4502:42
+     |
+4502 |         async fn data_manifest_descriptor(
+     |                                          ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:366:1
+     |
+ 366 | #[async_trait(?Send)]
+     | --------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `data_chunk_upload_targets` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4509:43
+     |
+4509 |         async fn data_chunk_upload_targets(
+     |                                           ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:366:1
+     |
+ 366 | #[async_trait(?Send)]
+     | --------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `data_upload_chunk` do not match the trait declaration
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4525:35
+     |
+4525 |         async fn data_upload_chunk(
+     |                                   ^ lifetimes do not match method in trait
+     |
+    ::: third_party\runmat\runmat-filesystem\src\lib.rs:366:1
+     |
+ 366 | #[async_trait(?Send)]
+     | --------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `read` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\filetext\fclose.rs:723:22
+    |
+723 |         async fn read(&self, _path: &Path) -> io::Result<Vec<u8>> {
+    |                      ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:376:5
+    |
+376 |     async fn read(&self, path: &Path) -> io::Result<Vec<u8>>;
+    |     --------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `write` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\filetext\fclose.rs:727:23
+    |
+727 |         async fn write(&self, _path: &Path, _data: &[u8]) -> io::Result<()> {
+    |                       ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:377:5
+    |
+377 |     async fn write(&self, path: &Path, data: &[u8]) -> io::Result<()>;
+    |     ------------------------------------------------------------------ lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_file` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\filetext\fclose.rs:731:29
+    |
+731 |         async fn remove_file(&self, _path: &Path) -> io::Result<()> {
+    |                             ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:378:5
+    |
+378 |     async fn remove_file(&self, path: &Path) -> io::Result<()>;
+    |     ----------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `metadata` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\filetext\fclose.rs:735:26
+    |
+735 |         async fn metadata(&self, _path: &Path) -> io::Result<runmat_filesystem::FsMetadata> {
+    |                          ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:379:5
+    |
+379 |     async fn metadata(&self, path: &Path) -> io::Result<FsMetadata>;
+    |     ---------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `symlink_metadata` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\filetext\fclose.rs:739:34
+    |
+739 |         async fn symlink_metadata(
+    |                                  ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:380:5
+    |
+380 |     async fn symlink_metadata(&self, path: &Path) -> io::Result<FsMetadata>;
+    |     ------------------------------------------------------------------------ lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `read_dir` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\filetext\fclose.rs:746:26
+    |
+746 |         async fn read_dir(&self, _path: &Path) -> io::Result<Vec<runmat_filesystem::DirEntry>> {
+    |                          ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:381:5
+    |
+381 |     async fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>>;
+    |     ------------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `canonicalize` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\filetext\fclose.rs:750:30
+    |
+750 |         async fn canonicalize(&self, _path: &Path) -> io::Result<PathBuf> {
+    |                              ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:382:5
+    |
+382 |     async fn canonicalize(&self, path: &Path) -> io::Result<PathBuf>;
+    |     ----------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `create_dir` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\filetext\fclose.rs:754:28
+    |
+754 |         async fn create_dir(&self, _path: &Path) -> io::Result<()> {
+    |                            ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:383:5
+    |
+383 |     async fn create_dir(&self, path: &Path) -> io::Result<()>;
+    |     ---------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `create_dir_all` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\filetext\fclose.rs:758:32
+    |
+758 |         async fn create_dir_all(&self, _path: &Path) -> io::Result<()> {
+    |                                ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:384:5
+    |
+384 |     async fn create_dir_all(&self, path: &Path) -> io::Result<()>;
+    |     -------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_dir` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\filetext\fclose.rs:762:28
+    |
+762 |         async fn remove_dir(&self, _path: &Path) -> io::Result<()> {
+    |                            ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:385:5
+    |
+385 |     async fn remove_dir(&self, path: &Path) -> io::Result<()>;
+    |     ---------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_dir_all` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\filetext\fclose.rs:766:32
+    |
+766 |         async fn remove_dir_all(&self, _path: &Path) -> io::Result<()> {
+    |                                ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:386:5
+    |
+386 |     async fn remove_dir_all(&self, path: &Path) -> io::Result<()>;
+    |     -------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `rename` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\filetext\fclose.rs:770:24
+    |
+770 |         async fn rename(&self, _from: &Path, _to: &Path) -> io::Result<()> {
+    |                        ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:387:5
+    |
+387 |     async fn rename(&self, from: &Path, to: &Path) -> io::Result<()>;
+    |     ----------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `set_readonly` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\filetext\fclose.rs:774:30
+    |
+774 |         async fn set_readonly(&self, _path: &Path, _readonly: bool) -> io::Result<()> {
+    |                              ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:388:5
+    |
+388 |     async fn set_readonly(&self, path: &Path, readonly: bool) -> io::Result<()>;
+    |     ---------------------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `flush_async` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\filetext\fclose.rs:830:29
+    |
+830 |         async fn flush_async(&mut self) -> io::Result<()> {
+    |                             ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:39:1
+    |
+ 39 | #[async_trait(?Send)]
+    | --------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `read` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetdir.rs:317:22
+    |
+317 |         async fn read(&self, _path: &Path) -> io::Result<Vec<u8>> {
+    |                      ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:376:5
+    |
+376 |     async fn read(&self, path: &Path) -> io::Result<Vec<u8>>;
+    |     --------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `write` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetdir.rs:321:23
+    |
+321 |         async fn write(&self, _path: &Path, _data: &[u8]) -> io::Result<()> {
+    |                       ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:377:5
+    |
+377 |     async fn write(&self, path: &Path, data: &[u8]) -> io::Result<()>;
+    |     ------------------------------------------------------------------ lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_file` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetdir.rs:325:29
+    |
+325 |         async fn remove_file(&self, _path: &Path) -> io::Result<()> {
+    |                             ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:378:5
+    |
+378 |     async fn remove_file(&self, path: &Path) -> io::Result<()>;
+    |     ----------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `metadata` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetdir.rs:329:26
+    |
+329 |         async fn metadata(&self, _path: &Path) -> io::Result<FsMetadata> {
+    |                          ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:379:5
+    |
+379 |     async fn metadata(&self, path: &Path) -> io::Result<FsMetadata>;
+    |     ---------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `symlink_metadata` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetdir.rs:333:34
+    |
+333 |         async fn symlink_metadata(&self, _path: &Path) -> io::Result<FsMetadata> {
+    |                                  ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:380:5
+    |
+380 |     async fn symlink_metadata(&self, path: &Path) -> io::Result<FsMetadata>;
+    |     ------------------------------------------------------------------------ lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `read_dir` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetdir.rs:337:26
+    |
+337 |         async fn read_dir(&self, _path: &Path) -> io::Result<Vec<DirEntry>> {
+    |                          ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:381:5
+    |
+381 |     async fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>>;
+    |     ------------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `canonicalize` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetdir.rs:341:30
+    |
+341 |         async fn canonicalize(&self, _path: &Path) -> io::Result<PathBuf> {
+    |                              ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:382:5
+    |
+382 |     async fn canonicalize(&self, path: &Path) -> io::Result<PathBuf>;
+    |     ----------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `create_dir` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetdir.rs:345:28
+    |
+345 |         async fn create_dir(&self, _path: &Path) -> io::Result<()> {
+    |                            ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:383:5
+    |
+383 |     async fn create_dir(&self, path: &Path) -> io::Result<()>;
+    |     ---------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `create_dir_all` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetdir.rs:349:32
+    |
+349 |         async fn create_dir_all(&self, _path: &Path) -> io::Result<()> {
+    |                                ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:384:5
+    |
+384 |     async fn create_dir_all(&self, path: &Path) -> io::Result<()>;
+    |     -------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_dir` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetdir.rs:353:28
+    |
+353 |         async fn remove_dir(&self, _path: &Path) -> io::Result<()> {
+    |                            ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:385:5
+    |
+385 |     async fn remove_dir(&self, path: &Path) -> io::Result<()>;
+    |     ---------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_dir_all` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetdir.rs:357:32
+    |
+357 |         async fn remove_dir_all(&self, _path: &Path) -> io::Result<()> {
+    |                                ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:386:5
+    |
+386 |     async fn remove_dir_all(&self, path: &Path) -> io::Result<()>;
+    |     -------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `rename` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetdir.rs:361:24
+    |
+361 |         async fn rename(&self, _from: &Path, _to: &Path) -> io::Result<()> {
+    |                        ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:387:5
+    |
+387 |     async fn rename(&self, from: &Path, to: &Path) -> io::Result<()>;
+    |     ----------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `set_readonly` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetdir.rs:365:30
+    |
+365 |         async fn set_readonly(&self, _path: &Path, _readonly: bool) -> io::Result<()> {
+    |                              ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:388:5
+    |
+388 |     async fn set_readonly(&self, path: &Path, readonly: bool) -> io::Result<()>;
+    |     ---------------------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `select_directory` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetdir.rs:369:34
+    |
+369 |         async fn select_directory(
+    |                                  ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:366:1
+    |
+366 | #[async_trait(?Send)]
+    | --------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `read` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetfile.rs:527:22
+    |
+527 |         async fn read(&self, _path: &Path) -> io::Result<Vec<u8>> {
+    |                      ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:376:5
+    |
+376 |     async fn read(&self, path: &Path) -> io::Result<Vec<u8>>;
+    |     --------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `write` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetfile.rs:531:23
+    |
+531 |         async fn write(&self, _path: &Path, _data: &[u8]) -> io::Result<()> {
+    |                       ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:377:5
+    |
+377 |     async fn write(&self, path: &Path, data: &[u8]) -> io::Result<()>;
+    |     ------------------------------------------------------------------ lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_file` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetfile.rs:535:29
+    |
+535 |         async fn remove_file(&self, _path: &Path) -> io::Result<()> {
+    |                             ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:378:5
+    |
+378 |     async fn remove_file(&self, path: &Path) -> io::Result<()>;
+    |     ----------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `metadata` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetfile.rs:539:26
+    |
+539 |         async fn metadata(&self, _path: &Path) -> io::Result<FsMetadata> {
+    |                          ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:379:5
+    |
+379 |     async fn metadata(&self, path: &Path) -> io::Result<FsMetadata>;
+    |     ---------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `symlink_metadata` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetfile.rs:543:34
+    |
+543 |         async fn symlink_metadata(&self, _path: &Path) -> io::Result<FsMetadata> {
+    |                                  ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:380:5
+    |
+380 |     async fn symlink_metadata(&self, path: &Path) -> io::Result<FsMetadata>;
+    |     ------------------------------------------------------------------------ lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `read_dir` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetfile.rs:547:26
+    |
+547 |         async fn read_dir(&self, _path: &Path) -> io::Result<Vec<DirEntry>> {
+    |                          ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:381:5
+    |
+381 |     async fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>>;
+    |     ------------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `canonicalize` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetfile.rs:551:30
+    |
+551 |         async fn canonicalize(&self, _path: &Path) -> io::Result<PathBuf> {
+    |                              ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:382:5
+    |
+382 |     async fn canonicalize(&self, path: &Path) -> io::Result<PathBuf>;
+    |     ----------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `create_dir` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetfile.rs:555:28
+    |
+555 |         async fn create_dir(&self, _path: &Path) -> io::Result<()> {
+    |                            ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:383:5
+    |
+383 |     async fn create_dir(&self, path: &Path) -> io::Result<()>;
+    |     ---------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `create_dir_all` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetfile.rs:559:32
+    |
+559 |         async fn create_dir_all(&self, _path: &Path) -> io::Result<()> {
+    |                                ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:384:5
+    |
+384 |     async fn create_dir_all(&self, path: &Path) -> io::Result<()>;
+    |     -------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_dir` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetfile.rs:563:28
+    |
+563 |         async fn remove_dir(&self, _path: &Path) -> io::Result<()> {
+    |                            ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:385:5
+    |
+385 |     async fn remove_dir(&self, path: &Path) -> io::Result<()>;
+    |     ---------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_dir_all` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetfile.rs:567:32
+    |
+567 |         async fn remove_dir_all(&self, _path: &Path) -> io::Result<()> {
+    |                                ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:386:5
+    |
+386 |     async fn remove_dir_all(&self, path: &Path) -> io::Result<()>;
+    |     -------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `rename` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetfile.rs:571:24
+    |
+571 |         async fn rename(&self, _from: &Path, _to: &Path) -> io::Result<()> {
+    |                        ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:387:5
+    |
+387 |     async fn rename(&self, from: &Path, to: &Path) -> io::Result<()>;
+    |     ----------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `set_readonly` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetfile.rs:575:30
+    |
+575 |         async fn set_readonly(&self, _path: &Path, _readonly: bool) -> io::Result<()> {
+    |                              ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:388:5
+    |
+388 |     async fn set_readonly(&self, path: &Path, readonly: bool) -> io::Result<()>;
+    |     ---------------------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `select_file_open` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uigetfile.rs:579:34
+    |
+579 |         async fn select_file_open(
+    |                                  ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:366:1
+    |
+366 | #[async_trait(?Send)]
+    | --------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `read` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uiputfile.rs:441:22
+    |
+441 |         async fn read(&self, _path: &Path) -> io::Result<Vec<u8>> {
+    |                      ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:376:5
+    |
+376 |     async fn read(&self, path: &Path) -> io::Result<Vec<u8>>;
+    |     --------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `write` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uiputfile.rs:445:23
+    |
+445 |         async fn write(&self, _path: &Path, _data: &[u8]) -> io::Result<()> {
+    |                       ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:377:5
+    |
+377 |     async fn write(&self, path: &Path, data: &[u8]) -> io::Result<()>;
+    |     ------------------------------------------------------------------ lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_file` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uiputfile.rs:449:29
+    |
+449 |         async fn remove_file(&self, _path: &Path) -> io::Result<()> {
+    |                             ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:378:5
+    |
+378 |     async fn remove_file(&self, path: &Path) -> io::Result<()>;
+    |     ----------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `metadata` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uiputfile.rs:453:26
+    |
+453 |         async fn metadata(&self, _path: &Path) -> io::Result<FsMetadata> {
+    |                          ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:379:5
+    |
+379 |     async fn metadata(&self, path: &Path) -> io::Result<FsMetadata>;
+    |     ---------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `symlink_metadata` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uiputfile.rs:457:34
+    |
+457 |         async fn symlink_metadata(&self, _path: &Path) -> io::Result<FsMetadata> {
+    |                                  ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:380:5
+    |
+380 |     async fn symlink_metadata(&self, path: &Path) -> io::Result<FsMetadata>;
+    |     ------------------------------------------------------------------------ lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `read_dir` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uiputfile.rs:461:26
+    |
+461 |         async fn read_dir(&self, _path: &Path) -> io::Result<Vec<DirEntry>> {
+    |                          ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:381:5
+    |
+381 |     async fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>>;
+    |     ------------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `canonicalize` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uiputfile.rs:465:30
+    |
+465 |         async fn canonicalize(&self, _path: &Path) -> io::Result<PathBuf> {
+    |                              ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:382:5
+    |
+382 |     async fn canonicalize(&self, path: &Path) -> io::Result<PathBuf>;
+    |     ----------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `create_dir` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uiputfile.rs:469:28
+    |
+469 |         async fn create_dir(&self, _path: &Path) -> io::Result<()> {
+    |                            ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:383:5
+    |
+383 |     async fn create_dir(&self, path: &Path) -> io::Result<()>;
+    |     ---------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `create_dir_all` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uiputfile.rs:473:32
+    |
+473 |         async fn create_dir_all(&self, _path: &Path) -> io::Result<()> {
+    |                                ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:384:5
+    |
+384 |     async fn create_dir_all(&self, path: &Path) -> io::Result<()>;
+    |     -------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_dir` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uiputfile.rs:477:28
+    |
+477 |         async fn remove_dir(&self, _path: &Path) -> io::Result<()> {
+    |                            ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:385:5
+    |
+385 |     async fn remove_dir(&self, path: &Path) -> io::Result<()>;
+    |     ---------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_dir_all` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uiputfile.rs:481:32
+    |
+481 |         async fn remove_dir_all(&self, _path: &Path) -> io::Result<()> {
+    |                                ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:386:5
+    |
+386 |     async fn remove_dir_all(&self, path: &Path) -> io::Result<()>;
+    |     -------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `rename` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uiputfile.rs:485:24
+    |
+485 |         async fn rename(&self, _from: &Path, _to: &Path) -> io::Result<()> {
+    |                        ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:387:5
+    |
+387 |     async fn rename(&self, from: &Path, to: &Path) -> io::Result<()>;
+    |     ----------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `set_readonly` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uiputfile.rs:489:30
+    |
+489 |         async fn set_readonly(&self, _path: &Path, _readonly: bool) -> io::Result<()> {
+    |                              ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:388:5
+    |
+388 |     async fn set_readonly(&self, path: &Path, readonly: bool) -> io::Result<()>;
+    |     ---------------------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `select_file_save` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\io\repl_fs\uiputfile.rs:493:34
+    |
+493 |         async fn select_file_save(
+    |                                  ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:366:1
+    |
+366 | #[async_trait(?Send)]
+    | --------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `read` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\table\tests.rs:52:18
+    |
+ 52 |     async fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
+    |                  ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:376:5
+    |
+376 |     async fn read(&self, path: &Path) -> io::Result<Vec<u8>>;
+    |     --------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `write` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\table\tests.rs:60:19
+    |
+ 60 |     async fn write(&self, path: &Path, data: &[u8]) -> io::Result<()> {
+    |                   ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:377:5
+    |
+377 |     async fn write(&self, path: &Path, data: &[u8]) -> io::Result<()>;
+    |     ------------------------------------------------------------------ lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_file` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\table\tests.rs:68:25
+    |
+ 68 |     async fn remove_file(&self, path: &Path) -> io::Result<()> {
+    |                         ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:378:5
+    |
+378 |     async fn remove_file(&self, path: &Path) -> io::Result<()>;
+    |     ----------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `metadata` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\table\tests.rs:76:22
+    |
+ 76 |     async fn metadata(&self, path: &Path) -> io::Result<FsMetadata> {
+    |                      ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:379:5
+    |
+379 |     async fn metadata(&self, path: &Path) -> io::Result<FsMetadata>;
+    |     ---------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `symlink_metadata` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\table\tests.rs:84:30
+    |
+ 84 |     async fn symlink_metadata(&self, path: &Path) -> io::Result<FsMetadata> {
+    |                              ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:380:5
+    |
+380 |     async fn symlink_metadata(&self, path: &Path) -> io::Result<FsMetadata>;
+    |     ------------------------------------------------------------------------ lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `read_dir` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\table\tests.rs:92:22
+    |
+ 92 |     async fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
+    |                      ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:381:5
+    |
+381 |     async fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>>;
+    |     ------------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `canonicalize` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\table\tests.rs:100:26
+    |
+100 |     async fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> {
+    |                          ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:382:5
+    |
+382 |     async fn canonicalize(&self, path: &Path) -> io::Result<PathBuf>;
+    |     ----------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `create_dir` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\table\tests.rs:108:24
+    |
+108 |     async fn create_dir(&self, path: &Path) -> io::Result<()> {
+    |                        ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:383:5
+    |
+383 |     async fn create_dir(&self, path: &Path) -> io::Result<()>;
+    |     ---------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `create_dir_all` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\table\tests.rs:116:28
+    |
+116 |     async fn create_dir_all(&self, path: &Path) -> io::Result<()> {
+    |                            ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:384:5
+    |
+384 |     async fn create_dir_all(&self, path: &Path) -> io::Result<()>;
+    |     -------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_dir` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\table\tests.rs:124:24
+    |
+124 |     async fn remove_dir(&self, path: &Path) -> io::Result<()> {
+    |                        ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:385:5
+    |
+385 |     async fn remove_dir(&self, path: &Path) -> io::Result<()>;
+    |     ---------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `remove_dir_all` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\table\tests.rs:132:28
+    |
+132 |     async fn remove_dir_all(&self, path: &Path) -> io::Result<()> {
+    |                            ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:386:5
+    |
+386 |     async fn remove_dir_all(&self, path: &Path) -> io::Result<()>;
+    |     -------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `rename` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\table\tests.rs:140:20
+    |
+140 |     async fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
+    |                    ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:387:5
+    |
+387 |     async fn rename(&self, from: &Path, to: &Path) -> io::Result<()>;
+    |     ----------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0195]: lifetime parameters or bounds on method `set_readonly` do not match the trait declaration
+   --> third_party\runmat\runmat-runtime\src\builtins\table\tests.rs:151:26
+    |
+151 |     async fn set_readonly(&self, path: &Path, readonly: bool) -> io::Result<()> {
+    |                          ^ lifetimes do not match method in trait
+    |
+   ::: third_party\runmat\runmat-filesystem\src\lib.rs:388:5
+    |
+388 |     async fn set_readonly(&self, path: &Path, readonly: bool) -> io::Result<()>;
+    |     ---------------------------------------------------------------------------- lifetimes in impl do not match this method in trait
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\analysis\tests.rs:863:15
+    |
+863 |     let tmp = tempfile::tempdir().expect("tempdir should be created");
+    |               ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\analysis\tests.rs:958:15
+    |
+958 |     let tmp = tempfile::tempdir().expect("tempdir should be created");
+    |               ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\analysis\tests.rs:984:15
+    |
+984 |     let tmp = tempfile::tempdir().expect("tempdir should be created");
+    |               ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\analysis\tests.rs:1058:15
+     |
+1058 |     let tmp = tempfile::tempdir().expect("tempdir should be created");
+     |               ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\analysis\tests.rs:1119:15
+     |
+1119 |     let tmp = tempfile::tempdir().expect("tempdir should be created");
+     |               ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\analysis\tests.rs:1184:15
+     |
+1184 |     let tmp = tempfile::tempdir().expect("tempdir should be created");
+     |               ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\analysis\tests.rs:1278:15
+     |
+1278 |     let tmp = tempfile::tempdir().expect("tempdir should be created");
+     |               ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\common\gpu_helpers.rs:1395:13
+     |
+1395 |             runmat_accelerate::ensure_residency_hooks();
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1395 |             runmat_accelerate_api::ensure_residency_hooks();
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\common\validation.rs:3241:24
+     |
+3241 |         let temp_dir = tempfile::tempdir().unwrap();
+     |                        ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\array\shape\shiftdim.rs:946:9
+    |
+946 |         runmat_accelerate::initialize_acceleration_provider();
+    |         ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+    |
+help: there is a crate or module with a similar name
+    |
+946 |         runmat_accelerate_api::initialize_acceleration_provider();
+    |                          ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\array\shape\shiftdim.rs:984:9
+    |
+984 |         runmat_accelerate::initialize_acceleration_provider();
+    |         ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+    |
+help: there is a crate or module with a similar name
+    |
+984 |         runmat_accelerate_api::initialize_acceleration_provider();
+    |                          ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\array\shape\shiftdim.rs:1016:9
+     |
+1016 |         runmat_accelerate::initialize_acceleration_provider();
+     |         ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1016 |         runmat_accelerate_api::initialize_acceleration_provider();
+     |                          ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\deep_learning\tests.rs:885:15
+    |
+885 |     let tmp = tempfile::tempdir().unwrap();
+    |               ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\deep_learning\tests.rs:927:15
+    |
+927 |     let tmp = tempfile::tempdir().unwrap();
+    |               ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\deep_learning\tests.rs:955:15
+    |
+955 |     let tmp = tempfile::tempdir().unwrap();
+    |               ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\fea\author_study.rs:732:19
+    |
+732 |         let tmp = tempfile::tempdir().expect("tempdir should be created");
+    |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\fea\author_study.rs:826:19
+    |
+826 |         let tmp = tempfile::tempdir().expect("tempdir should be created");
+    |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\fea\mod.rs:6262:19
+     |
+6262 |         let tmp = tempfile::tempdir().expect("tempdir should be created");
+     |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\fea\mod.rs:6281:19
+     |
+6281 |         let tmp = tempfile::tempdir().expect("tempdir should be created");
+     |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\fea\mod.rs:6300:19
+     |
+6300 |         let tmp = tempfile::tempdir().expect("tempdir should be created");
+     |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\fea\mod.rs:6560:19
+     |
+6560 |         let tmp = tempfile::tempdir().expect("tempdir should be created");
+     |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\fea\mod.rs:6934:19
+     |
+6934 |         let tmp = tempfile::tempdir().expect("tempdir should be created");
+     |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\image\imhist.rs:1647:13
+     |
+1647 |             runmat_accelerate::ensure_residency_hooks();
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1647 |             runmat_accelerate_api::ensure_residency_hooks();
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\image\imhist.rs:1666:13
+     |
+1666 |             runmat_accelerate::ensure_residency_hooks();
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1666 |             runmat_accelerate_api::ensure_residency_hooks();
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\image\imread.rs:871:19
+    |
+871 |         let dir = tempfile::tempdir().expect("tempdir");
+    |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\image\imread.rs:899:19
+    |
+899 |         let dir = tempfile::tempdir().expect("tempdir");
+    |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\image\imread.rs:965:19
+    |
+965 |         let dir = tempfile::tempdir().expect("tempdir");
+    |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\image\imread.rs:1050:19
+     |
+1050 |         let dir = tempfile::tempdir().expect("tempdir");
+     |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `runmat_accelerate` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\image\imwrite.rs:1868:13
+     |
+1868 |             runmat_accelerate::ensure_residency_hooks();
+     |             ^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `runmat_accelerate`
+     |
+help: there is a crate or module with a similar name
+     |
+1868 |             runmat_accelerate_api::ensure_residency_hooks();
+     |                              ++++
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\introspection\debugging.rs:1082:19
+     |
+1082 |         let dir = tempfile::tempdir().expect("tempdir");
+     |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\audio\mod.rs:3037:19
+     |
+3037 |         let dir = tempfile::tempdir().expect("tempdir");
+     |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:3865:23
+     |
+3865 |             let dir = tempfile::tempdir().expect("tempdir");
+     |                       ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4066:19
+     |
+4066 |         let dir = tempfile::tempdir().expect("tempdir");
+     |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `axum` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4427:26
+     |
+4427 |             let server = axum::serve(listener, app).with_graceful_shutdown(async {
+     |                          ^^^^ use of unresolved module or unlinked crate `axum`
+     |
+     = help: if you wanted to use a crate named `axum`, use `cargo add axum` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4543:19
+     |
+4543 |         let dir = tempfile::tempdir().expect("tempdir");
+     |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4593:19
+     |
+4593 |         let dir = tempfile::tempdir().expect("tempdir");
+     |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4652:19
+     |
+4652 |         let dir = tempfile::tempdir().expect("tempdir");
+     |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4738:19
+     |
+4738 |         let dir = tempfile::tempdir().expect("tempdir");
+     |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4833:19
+     |
+4833 |         let dir = tempfile::tempdir().expect("tempdir");
+     |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:4925:19
+     |
+4925 |         let dir = tempfile::tempdir().expect("tempdir");
+     |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:5018:19
+     |
+5018 |         let dir = tempfile::tempdir().expect("tempdir");
+     |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:5188:23
+     |
+5188 |             let dir = tempfile::tempdir().expect("tempdir");
+     |                       ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:5361:23
+     |
+5361 |             let dir = tempfile::tempdir().expect("tempdir");
+     |                       ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:5422:19
+     |
+5422 |         let dir = tempfile::tempdir().expect("tempdir");
+     |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+    --> third_party\runmat\runmat-runtime\src\builtins\io\data\mod.rs:5507:19
+     |
+5507 |         let dir = tempfile::tempdir().expect("tempdir");
+     |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+     |
+     = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\io\diary.rs:233:19
+    |
+233 |         let dir = tempfile::tempdir().expect("tempdir");
+    |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\io\diary.rs:251:19
+    |
+251 |         let dir = tempfile::tempdir().expect("tempdir");
+    |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0433]: cannot find module or crate `tempfile` in this scope
+   --> third_party\runmat\runmat-runtime\src\builtins\io\diary.rs:268:19
+    |
+268 |         let dir = tempfile::tempdir().expect("tempdir");
+    |                   ^^^^^^^^ use of unresolved module or unlinked crate `tempfile`
+    |
+    = help: if you wanted to use a crate named `tempfile`, use `cargo add tempfile` to add it to your `Cargo.toml`
+System.Management.Automation.RemoteException
+error[E0277]: `bvpxtend::SolutionData` doesn't implement `std::fmt::Debug`
+   --> third_party\runmat\runmat-runtime\src\builtins\math\bvp\bvpxtend.rs:421:52
+    |
+421 |         let err = parse_solution(&Value::Num(1.0)).expect_err("expected invalid sol");
+    |                                                    ^^^^^^^^^^ the trait `std::fmt::Debug` is not implemented for `bvpxtend::SolutionData`
+    |
+note: required by a bound in `Result::<T, E>::expect_err`
+   --> /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\core\src\result.rs:1292:4
+help: consider annotating `bvpxtend::SolutionData` with `#[derive(Debug)]`
+    |
+147 + #[derive(Debug)]
+148 | struct SolutionData {
+    |
+System.Management.Automation.RemoteException
+error[E0277]: `deval::SolutionData` doesn't implement `std::fmt::Debug`
+   --> third_party\runmat\runmat-runtime\src\builtins\math\ode\deval.rs:465:52
+    |
+465 |         let err = parse_solution(&Value::Num(1.0)).expect_err("expected invalid sol");
+    |                                                    ^^^^^^^^^^ the trait `std::fmt::Debug` is not implemented for `deval::SolutionData`
+    |
+note: required by a bound in `Result::<T, E>::expect_err`
+   --> /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\core\src\result.rs:1292:4
+help: consider annotating `deval::SolutionData` with `#[derive(Debug)]`
+    |
+176 + #[derive(Debug)]
+177 | struct SolutionData {
+    |
+System.Management.Automation.RemoteException
+error[E0277]: `Solution` doesn't implement `std::fmt::Debug`
+   --> third_party\runmat\runmat-runtime\src\builtins\math\ode\odextend.rs:602:52
+    |
+602 |         let err = parse_solution(&Value::Num(1.0)).expect_err("expected invalid sol");
+    |                                                    ^^^^^^^^^^ the trait `std::fmt::Debug` is not implemented for `Solution`
+    |
+note: required by a bound in `Result::<T, E>::expect_err`
+   --> /rustc/b940084d7eb6a299eb4bfeb8e34901bc051e7ac4/library\core\src\result.rs:1292:4
+help: consider annotating `Solution` with `#[derive(Debug)]`
+    |
+204 + #[derive(Debug)]
+205 | struct Solution {
+    |
+System.Management.Automation.RemoteException
+warning: method call on a diverging inference variable
+   --> third_party\runmat\runmat-runtime\src\builtins\plotting\core\context.rs:160:36
+    |
+160 |         let adapter_info = adapter.get_info();
+    |                                    ^^^^^^^^
+    |
+    = help: consider providing a type annotation
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+    = note: for more information, see issue #156047 <https://github.com/rust-lang/rust/issues/156047>
+    = note: `#[warn(method_call_on_diverging_infer_var)]` (part of `#[warn(future_incompatible)]`) on by default
+System.Management.Automation.RemoteException
+error[E0599]: no method named `get_info` found for type `!` in the current scope
+   --> third_party\runmat\runmat-runtime\src\builtins\plotting\core\context.rs:160:36
+    |
+160 |         let adapter_info = adapter.get_info();
+    |                                    ^^^^^^^^ method not found in `!`
+System.Management.Automation.RemoteException
+error[E0599]: no method named `limits` found for type `!` in the current scope
+   --> third_party\runmat\runmat-runtime\src\builtins\plotting\core\context.rs:161:38
+    |
+161 |         let adapter_limits = adapter.limits();
+    |                                      ^^^^^^ method not found in `!`
+System.Management.Automation.RemoteException

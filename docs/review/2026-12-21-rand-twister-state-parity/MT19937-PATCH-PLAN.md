@@ -179,13 +179,19 @@ impl Mt19937 {
 | `mt19937-engine.patch` | 只有 `random.rs` / `rng.rs` / `rand.rs` 的引擎改动，**不含** `twister_state_parity` 测试模块 | 必打 |
 | `mt19937-canary-tests.patch` | 只有 `rng.rs` 末尾的 `twister_state_parity` 测试模块（doc + 4 个测试） | 可选（C1/C3 需要） |
 
-两臂都不再新建 target、不再新建 worktree、脚本内**不做**任何 apply/revert：
+两臂都不再新建 target、不再新建 worktree、脚本内**不做**任何 apply/revert，也**不再调用 `cargo test`**：
 - **A 臂** = 改动前的冻结 exe，默认 `target\artifacts\tensorlab-c7aa3a66-20261221-011534.exe`
   （HEAD `466f6be` 的 pre-change 构建），可用 `-AArmExe <path>` 覆盖；文件不存在直接 `exit 2` 并打印应放的路径。
 - **B 臂** = 当前树（用户已打引擎补丁）。脚本在**主 `target`** 目录里跑增量 `cargo build -p tl-cli`，
-  复用已编好的 HDF5（不会触发 CMake/`hdf5-metno-src` 重编），产物 `target\debug\tensorlab.exe`，
-  运行时设 `RUNMAT_RNG_ENGINE=twister`。
-- 脚本会检查 `CARGO_TARGET_DIR`：指向仓库外的新目录会强制全量重编，直接 `exit 2` 并提示取消该变量。
+  复用已编好的 HDF5，产物 `target\debug\tensorlab.exe`，运行时设 `RUNMAT_RNG_ENGINE=twister`。
+- 脚本检查 `CARGO_TARGET_DIR`：指向仓库外的新目录会强制全量重编，直接 `exit 2` 并提示取消该变量。
+
+判据全部来自**真二进制 probe**（`runmat-runtime` 的测试目标在本机缺 dev-deps，见 §7 工程债）：
+- **C2**：A 臂（清空 env）与 B 臂（清空 env）各跑一次首值 probe，两者必须逐位相同且等于 §1 的 LCG 表；
+- **C1+C3（合并）**：B 臂（env=twister）用 `rng(seed,'twister'); s=rng;` 打印 625 字 State，
+  前 624 字与 `tests/fixtures/rand_r2026a/rand_states_4x624_20261221-192345.csv` **逐字**比较，
+  第 625 字（index 字段）必须为 624；A 臂不参与状态比较；
+- **C4**：B 臂（env=twister）`state` 形状必须 `625x1`、4 个 seed 首值等于 MATLAB 表，且与 A 臂不同。
 
 操作顺序：
 
@@ -215,6 +221,7 @@ cargo build -p tl-cli
 
 > 5.1 的坑已在脚本内处理：`$ErrorActionPreference='Continue'` + `2>&1 | ForEach-Object { "$_" }`，
 > 只用 `$LASTEXITCODE` 判成败，不会再把 cargo 的 `Compiling...` 当 `NativeCommandError` 中断。
+> 状态 dump 失败时脚本会打印定位提示（block 数为 0 / word 非纯数字 / width 非 625x1 / 字数少于 `state.len`）。
 
 等价的手工最小命令：
 
@@ -270,11 +277,17 @@ cargo run -p tl-cli -- run <probe>.m
 故 `rng_wide_seed_is_gated_and_query_preserves_exact_seed` 在 B 臂红；③ `rng_syncs_provider_state` 依赖
 GPU 与 CPU 同流，在 B 臂红。这两条是**能力边界**而非回归，A 臂（默认）全绿。
 
+**工程债（本轮不修，仅登记）**：`runmat-runtime` 的**测试目标**在本机不可编译——`cargo test -p runmat-runtime --lib`
+报 324 errors，反复缺 dev-deps `runmat_accelerate` / `tempfile` / `axum` / `matfile` / `wgpu`；而普通
+`cargo build -p tl-cli` 与真二进制 probe 都正常（C4 实测绿）。故两臂验收改为「probe + 4×624 fixture 对拍」，
+脚本里已无 `cargo test`。修 dev-deps 需改 vendored 测试目标，超出本补丁范围，另立任务。
+（日志：`System.Man....txt`，用户 2026-12-22 上传。）
+
 ## 8. 覆盖包与 Diff
 
 | 文件 | 用途 |
 |---|---|
 | `mt19937-engine.patch` | **仅引擎**：`random.rs`/`rng.rs`/`rand.rs` 的 diff，已剔除 `twister_state_parity` 模块；在「无 canary 模块的干净基线」上 `git apply --check` 通过（27,570 B，31 hunks） |
 | `mt19937-canary-tests.patch` | **仅测试**：`rng.rs` 末尾模块（doc + 4 个测试），叠在引擎补丁之后打（17,461 B） |
-| `two_arm_accept.ps1` | Windows 两臂验收（C1–C4）：A 臂复用冻结 exe（`-AArmExe` 可覆盖）、B 臂在主 `target` 增量构建并设 `RUNMAT_RNG_ENGINE=twister`；无 worktree、脚本内无 apply/revert；**纯 ASCII / 无 BOM / CRLF / 无 PS7-only 语法** |
+| `two_arm_accept.ps1` | Windows 两臂验收（**纯 probe，不用 `cargo test`**）：A 臂复用冻结 exe（`-AArmExe` 可覆盖）、B 臂在主 `target` 增量构建并设 `RUNMAT_RNG_ENGINE=twister`；C1+C3 改为 4×624 状态逐字对拍 fixture，C2 为 A/B 默认流逐位一致，C4 为 625x1 + MATLAB 首值；无 worktree/apply；**纯 ASCII / 无 BOM / CRLF / 无 PS7-only 语法** |
 | `RAND-DEFAULT-STREAM-CENSUS.md` | 隐式随机依赖清单与影响分级（上一轮产出） |

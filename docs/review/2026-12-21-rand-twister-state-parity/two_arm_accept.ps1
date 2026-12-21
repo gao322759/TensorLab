@@ -1,45 +1,48 @@
 <#
-    TL-L2-RAND-TWISTER-PARITY two-arm acceptance test (reuse-binary mode).
+    TL-L2-RAND-TWISTER-PARITY two-arm acceptance test (probe only, no cargo test).
 
     Target: Windows PowerShell 5.1 and PowerShell 7+. Pure ASCII, CRLF, no BOM,
     no PS7-only syntax. Native stderr is captured with Continue + "2>&1 |
-    ForEach-Object", success is judged only by $LASTEXITCODE.
+    ForEach-Object"; success is judged only by $LASTEXITCODE.
+
+    Why no `cargo test`: the vendored test target of runmat-runtime does not
+    compile on this machine (missing dev-deps: runmat_accelerate, tempfile,
+    axum, matfile, wgpu; 324 errors). That is registered as engineering debt,
+    not fixed here. All evidence below comes from running the real binary and
+    comparing printed values, plus a word-by-word state dump against the MATLAB
+    fixture.
 
     Arms (no worktree, no apply/revert inside this script):
       * Arm A = a PRE-CHANGE frozen executable, by default
           target\artifacts\tensorlab-c7aa3a66-20261221-011534.exe
-        (built from HEAD 466f6be). Override with -AArmExe. If it is missing the
-        script stops with exit code 2. Arm A keeps the old LCG stream.
+        (built from HEAD 466f6be). Override with -AArmExe. Missing => exit 2.
+        Arm A keeps the old LCG stream and is never used for state comparison.
       * Arm B = the user's current tree with the engine-only patch applied. The
         script runs an INCREMENTAL `cargo build -p tl-cli` inside the existing
-        `target` directory (so the already-built HDF5 is reused, nothing is
-        rebuilt from scratch), then runs target\debug\tensorlab.exe with
-        RUNMAT_RNG_ENGINE=twister.
+        `target` directory (reuses the already-built HDF5), then runs
+        target\debug\tensorlab.exe with RUNMAT_RNG_ENGINE=twister.
 
-    User steps (from the repo root, clean working tree):
+    Checks:
+      C2  default stream unchanged: arm A probe (env cleared) and arm B probe
+          (env cleared) must both equal the recorded LCG table and each other
+      C1+C3 (merged)  state level: for seeds 0, 1, 42, 20261211 the probe dumps
+          the 625-word rng state; words 0..623 must match
+          tests/fixtures/rand_r2026a/rand_states_4x624_20261221-192345.csv
+          byte for byte, and element 625 (index field) must be 624
+      C4  arm B with RUNMAT_RNG_ENGINE=twister: state shape 625x1, first rand
+          values match MATLAB, and differ from arm A
+
+    Usage:
       git apply docs/review/2026-12-21-rand-twister-state-parity/mt19937-engine.patch
-      git apply docs/review/2026-12-21-rand-twister-state-parity/mt19937-canary-tests.patch   # optional
       powershell -NoProfile -ExecutionPolicy Bypass -File docs\review\2026-12-21-rand-twister-state-parity\two_arm_accept.ps1
 
     If the incremental build still re-runs the HDF5 step and CMake rejects the
-    "Visual Studio 18 2026" generator, switch the generator to Ninja (CMake is
-    already able to reuse the existing build tree) and rebuild incrementally:
+    "Visual Studio 18 2026" generator, switch the generator to Ninja and rebuild
+    in the same target dir, then re-run with -SkipBuild:
       $env:CMAKE_GENERATOR = "Ninja"
       cargo build -p tl-cli
-    Ninja must be on PATH (or pass CMAKE_MAKE_PROGRAM). Do NOT set
-    CARGO_TARGET_DIR to a fresh directory: that is exactly what forces a full
-    re-build and the CMake generator error.
 
-    Checks:
-      C1  offline pure-algorithm tests on arm B (skipped without canary patch)
-      C2  default stream unchanged: arm A probe = LCG values, arm B probe with
-          the env var cleared = the same LCG values, existing stats::random
-          tests green on arm B
-      C3  arm B host 4x624 state vs MATLAB (skipped without canary patch)
-      C4  arm B with env var: rng state 625x1, first rand values match MATLAB,
-          and differ from arm A
-
-    Exit codes: 0 = all executed checks PASS; 1 = at least one FAIL;
+    Exit codes: 0 = all checks PASS; 1 = at least one FAIL;
     2 = missing precondition / build problem (INCONCLUSIVE).
 #>
 [CmdletBinding()]
@@ -47,7 +50,7 @@ param(
     [string]$RepoRoot = "",
     [string]$AArmExe = "",
     [string]$PatchFile = "",
-    [string]$CanaryPatchFile = "",
+    [string]$Fixture = "",
     [switch]$SkipBuild
 )
 
@@ -68,8 +71,8 @@ $ExpectedA = [ordered]@{
 }
 $ExpectedAShape = "1x2"
 
-# Arm B (MATLAB R2026a rng(s,'twister'); rand): first values from
-# tests/fixtures/rand_r2026a/.
+# Arm B (MATLAB R2026a rng(s,'twister'); rand): first values from the same
+# MATLAB session that produced tests/fixtures/rand_r2026a/.
 $ExpectedB = [ordered]@{
     "seed0.a1"        = 0.81472368639317894
     "seed1.a1"        = 0.417022004702574
@@ -78,6 +81,10 @@ $ExpectedB = [ordered]@{
     "default.a1"      = 0.81472368639317894
 }
 $ExpectedBShape = "625x1"
+
+$StateSeeds = @("0", "1", "42", "20261211")
+$StateWidth = 625
+$StateWords = 624
 
 # ---------------------------------------------------------------- paths
 if (-not $RepoRoot) {
@@ -89,17 +96,17 @@ if (-not $AArmExe) {
 if (-not $PatchFile) {
     $PatchFile = Join-Path $PSScriptRoot "mt19937-engine.patch"
 }
-if (-not $CanaryPatchFile) {
-    $CanaryPatchFile = Join-Path $PSScriptRoot "mt19937-canary-tests.patch"
+if (-not $Fixture) {
+    $Fixture = Join-Path $RepoRoot "tests\fixtures\rand_r2026a\rand_states_4x624_20261221-192345.csv"
 }
 $BArmExe = Join-Path $RepoRoot "target\debug\tensorlab.exe"
 $Marker = "TL-RAND-TWISTER-ARM"
 $randomRel = "third_party/runmat/runmat-runtime/src/builtins/common/random.rs"
-$rngRel = "third_party/runmat/runmat-runtime/src/builtins/stats/random/rng.rs"
 
 $script:Failures = New-Object System.Collections.Generic.List[string]
 $script:LastOutput = @()
-$script:Skipped = New-Object System.Collections.Generic.List[string]
+$script:StateFormatError = $false
+$script:StateBadLine = ""
 
 function Write-Section([string]$text) {
     Write-Host ""
@@ -115,13 +122,6 @@ function Add-Pass([string]$text) {
     Write-Host ("  PASS " + $text) -ForegroundColor Green
 }
 
-function Add-Skip([string]$text) {
-    Write-Host ("  SKIP " + $text) -ForegroundColor Yellow
-    $script:Skipped.Add($text) | Out-Null
-}
-
-# Run a native command, stream both streams as plain text (5.1 turns bare
-# stderr redirection into NativeCommandError), return $LASTEXITCODE.
 function Invoke-Checked([string]$exe, [string[]]$arguments, [string]$workDir) {
     Push-Location $workDir
     try {
@@ -135,18 +135,6 @@ function Invoke-Checked([string]$exe, [string[]]$arguments, [string]$workDir) {
     finally {
         Pop-Location
     }
-}
-
-# Sum of "test result: ok. N passed" over the last cargo test output. Protects
-# against a filter that matches zero tests (exit code 0, nothing tested).
-function Get-TestsPassed {
-    $total = 0
-    foreach ($line in $script:LastOutput) {
-        if ($line -match "test result: ok\. (\d+) passed") {
-            $total += [int]$Matches[1]
-        }
-    }
-    return $total
 }
 
 function Get-DoubleBits([string]$text) {
@@ -209,12 +197,21 @@ function Clear-RngEngineEnv {
     Remove-Item Env:\RUNMAT_RNG_ENGINE -ErrorAction SilentlyContinue
 }
 
-function Invoke-Probe([string]$binary, [string]$name) {
-    $lines = @(& $binary run $probe 2>&1 | ForEach-Object { "$_" })
+function Invoke-Probe([string]$binary, [string]$probePath, [string]$name) {
+    $lines = @(& $binary run $probePath 2>&1 | ForEach-Object { "$_" })
     $rc = $LASTEXITCODE
     Write-Host ("--- probe " + $name + " (exit " + $rc + ")")
-    foreach ($line in $lines) {
-        Write-Host $line
+    if ($name -like "*state*") {
+        Write-Host ("    " + $lines.Count + " output line(s), first 3 shown below")
+        $head = @($lines | Select-Object -First 3)
+        foreach ($line in $head) {
+            Write-Host ("    " + $line)
+        }
+    }
+    else {
+        foreach ($line in $lines) {
+            Write-Host $line
+        }
     }
     if ($rc -ne 0) {
         Add-Fail ("probe " + $name + " exited with " + $rc)
@@ -225,13 +222,168 @@ function Invoke-Probe([string]$binary, [string]$name) {
     return @($lines)
 }
 
+# ---------------------------------------------------------------- fixture
+function Read-Fixture([string]$path) {
+    $lines = @(Get-Content -Path $path)
+    $words = @{}
+    $rows = 0
+    for ($i = 1; $i -lt $lines.Count; $i++) {
+        $line = $lines[$i].Trim()
+        if (-not $line) {
+            continue
+        }
+        $parts = $line.Split(",")
+        if ($parts.Count -lt 3) {
+            Add-Fail ("fixture line " + ($i + 1) + " is malformed: " + $line)
+            continue
+        }
+        $seed = $parts[0].Trim()
+        $index = [int]$parts[1].Trim()
+        $word = [long]$parts[2].Trim()
+        if (-not $words.ContainsKey($seed)) {
+            $words[$seed] = New-Object "System.Int64[]" $StateWords
+        }
+        if ($index -lt 0 -or $index -ge $StateWords) {
+            Add-Fail ("fixture word index out of range at line " + ($i + 1))
+            continue
+        }
+        $words[$seed][$index] = $word
+        $rows++
+    }
+    return @{ Words = $words; Rows = $rows }
+}
+
+# ---------------------------------------------------------------- state dump
+function ConvertFrom-StateDump([string[]]$lines) {
+    $blocks = New-Object System.Collections.ArrayList
+    $current = $null
+    foreach ($line in $lines) {
+        $trimmed = $line.Trim()
+        if ($trimmed -eq "state.begin") {
+            $current = @{
+                Seed = ""
+                Width = ""
+                Len = 0
+                Words = (New-Object System.Collections.ArrayList)
+            }
+            continue
+        }
+        if ($trimmed -eq "state.end") {
+            if ($current) {
+                [void]$blocks.Add($current)
+            }
+            $current = $null
+            continue
+        }
+        if (-not $current) {
+            continue
+        }
+        if ($trimmed.StartsWith("state.seed=")) {
+            $current.Seed = $trimmed.Substring(11).Trim()
+            continue
+        }
+        if ($trimmed.StartsWith("state.width=")) {
+            $current.Width = $trimmed.Substring(12).Trim()
+            continue
+        }
+        if ($trimmed.StartsWith("state.len=")) {
+            $current.Len = [int]$trimmed.Substring(10).Trim()
+            continue
+        }
+        if ($trimmed.StartsWith("state.w=")) {
+            $text = $trimmed.Substring(8).Trim()
+            if ($text -notmatch "^\d+$") {
+                $script:StateFormatError = $true
+                if (-not $script:StateBadLine) {
+                    $script:StateBadLine = $trimmed
+                }
+                continue
+            }
+            [void]$current.Words.Add([long]$text)
+            continue
+        }
+    }
+    return $blocks
+}
+
+function Show-StateDumpHints([string]$reason) {
+    Write-Host ("  dump diagnostics: " + $reason) -ForegroundColor Yellow
+    Write-Host "  - no state block at all? the probe stopped before 'state.begin': look for an m-script error in the output above (rng(seed,'twister') rejected, missing size/for support)"
+    Write-Host "  - 'state.w' lines are not plain digits? the build cannot format the word value; change the probe line to fprintf('state.w=%d\n', ...) and rerun"
+    Write-Host "  - width is not 625x1? RUNMAT_RNG_ENGINE was not twister for this run, or the engine patch is not active in this build"
+    Write-Host "  - fewer words than state.len? the loop stopped early; compare state.len with the number of state.w lines"
+    Write-Host "  - seed block missing? check that the seeds line in the probe still lists 0, 1, 42, 20261211"
+}
+
+function Compare-StateDump($blocks, $fixture) {
+    # Normalise: a function that returns one element unrolls to a single object.
+    $blocks = @($blocks)
+    if ($blocks.Count -ne $StateSeeds.Count) {
+        Add-Fail ("state dump produced " + $blocks.Count + " block(s), expected " + $StateSeeds.Count)
+        Show-StateDumpHints "block count mismatch"
+        return
+    }
+    $matchedSeeds = 0
+    $matchedWords = 0
+    foreach ($seed in $StateSeeds) {
+        $block = $blocks | Where-Object { $_.Seed -eq $seed } | Select-Object -First 1
+        if (-not $block) {
+            Add-Fail ("state dump lacks seed " + $seed)
+            Show-StateDumpHints "seed missing"
+            continue
+        }
+        if ($block.Width -ne "625x1") {
+            Add-Fail ("seed " + $seed + ": state width " + $block.Width + " != 625x1")
+            Show-StateDumpHints "width mismatch"
+            continue
+        }
+        if ($block.Len -ne $StateWidth -or $block.Words.Count -ne $StateWidth) {
+            Add-Fail ("seed " + $seed + ": " + $block.Words.Count + " word(s) dumped, state.len=" + $block.Len + ", expected " + $StateWidth)
+            Show-StateDumpHints "word count mismatch"
+            continue
+        }
+        $indexField = $block.Words[$StateWidth - 1]
+        if ($indexField -ne $StateWords) {
+            Add-Fail ("seed " + $seed + ": index field (element 625) = " + $indexField + ", expected " + $StateWords)
+        }
+        $mismatch = -1
+        $got = 0
+        $want = 0
+        for ($i = 0; $i -lt $StateWords; $i++) {
+            $expectedWord = $fixture.Words[$seed][$i]
+            if ($block.Words[$i] -ne $expectedWord) {
+                $mismatch = $i
+                $got = $block.Words[$i]
+                $want = $expectedWord
+                break
+            }
+        }
+        if ($mismatch -ge 0) {
+            Add-Fail ("seed " + $seed + ": word[" + $mismatch + "] got " + $got + " expected " + $want)
+            $lo = [Math]::Max(0, $mismatch - 2)
+            $hi = [Math]::Min($StateWords - 1, $mismatch + 2)
+            for ($i = $lo; $i -le $hi; $i++) {
+                Write-Host ("    dumped[" + $i + "]=" + $block.Words[$i] + " fixture[" + $i + "]=" + $fixture.Words[$seed][$i]) -ForegroundColor Yellow
+            }
+            Show-StateDumpHints "word mismatch"
+            continue
+        }
+        $matchedSeeds++
+        $matchedWords += $StateWords
+        Add-Pass ("seed " + $seed + ": 624 words + index field match the MATLAB fixture")
+    }
+    if ($matchedSeeds -eq $StateSeeds.Count) {
+        Add-Pass ("state level: " + $matchedWords + "/" + ($StateSeeds.Count * $StateWords) + " words and 4/4 index fields match")
+    }
+}
+
 # ---------------------------------------------------------------- preflight
 Write-Section "0. Environment"
 Write-Host ("repo          = " + $RepoRoot)
 Write-Host ("arm A exe     = " + $AArmExe)
 Write-Host ("arm B exe     = " + $BArmExe)
 Write-Host ("engine patch  = " + $PatchFile)
-Write-Host ("canary patch  = " + $CanaryPatchFile)
+Write-Host ("fixture       = " + $Fixture)
 Write-Host ("psversion     = " + $PSVersionTable.PSVersion.ToString())
 
 if (-not (Test-Path (Join-Path $RepoRoot "Cargo.toml"))) {
@@ -248,9 +400,12 @@ if (-not (Test-Path $AArmExe)) {
 }
 Add-Pass ("arm A executable found: " + $AArmExe)
 
-# Arm B must already carry the engine; the script never patches the tree.
+if (-not (Test-Path $Fixture)) {
+    Write-Host ("fixture missing: " + $Fixture + " (INCONCLUSIVE)") -ForegroundColor Red
+    exit 2
+}
+
 $armBRandom = Join-Path $RepoRoot $randomRel
-$armBRng = Join-Path $RepoRoot $rngRel
 $bHasEngine = $false
 if (Test-Path $armBRandom) {
     $bHasEngine = [bool](Select-String -Path $armBRandom -Pattern "Mt19937" -SimpleMatch -Quiet)
@@ -265,27 +420,16 @@ if (-not $bHasEngine) {
 }
 Add-Pass "arm B source contains MT19937 (engine patch applied)"
 
-$bHasCanary = $false
-if (Test-Path $armBRng) {
-    $bHasCanary = [bool](Select-String -Path $armBRng -Pattern "mt19937_engine_matches_matlab_reference_state" -SimpleMatch -Quiet)
-}
-if ($bHasCanary) {
-    Add-Pass "arm B source contains the canary tests (C1 and C3 will run)"
-}
-else {
-    Add-Skip "canary tests not applied (C1 and C3 will be skipped)"
-}
-
-# Reusing the existing target dir is the whole point: a fresh CARGO_TARGET_DIR
-# would rebuild HDF5 and hit the CMake generator problem again.
-$repoTarget = (Join-Path $RepoRoot "target")
+# Reusing the existing target dir is the point: a fresh CARGO_TARGET_DIR would
+# rebuild HDF5 and hit the CMake generator problem again.
+$repoTarget = Join-Path $RepoRoot "target"
 if ($env:CARGO_TARGET_DIR) {
     $configuredTarget = [System.IO.Path]::GetFullPath($env:CARGO_TARGET_DIR)
     $expectedTarget = [System.IO.Path]::GetFullPath($repoTarget)
     Write-Host ("CARGO_TARGET_DIR = " + $configuredTarget)
     if ($configuredTarget.TrimEnd("\", "/") -ne $expectedTarget.TrimEnd("\", "/")) {
         Write-Host "CARGO_TARGET_DIR points outside the repo target dir." -ForegroundColor Red
-        Write-Host "That forces a fresh HDF5 build. Unset it (or set it to the repo target) and retry." -ForegroundColor Red
+        Write-Host "That forces a fresh HDF5 build. Unset it and retry." -ForegroundColor Red
         exit 2
     }
 }
@@ -293,10 +437,14 @@ if ($env:CMAKE_GENERATOR) {
     Write-Host ("CMAKE_GENERATOR  = " + $env:CMAKE_GENERATOR)
 }
 
-# ---------------------------------------------------------------- probe
-Write-Section "1. Probe script"
-$probe = Join-Path $env:TEMP ("tl_rand_probe_" + [guid]::NewGuid().ToString("N").Substring(0, 8) + ".m")
-$probeLines = @(
+# ---------------------------------------------------------------- probes
+Write-Section "1. Probe scripts"
+$tempDir = $env:TEMP
+if (-not $tempDir) {
+    $tempDir = [System.IO.Path]::GetTempPath()
+}
+$probeFirst = Join-Path $tempDir ("tl_rand_first_" + [guid]::NewGuid().ToString("N").Substring(0, 8) + ".m")
+$firstLines = @(
     's = rng(0);',
     'sz = size(s.State);',
     "fprintf('state_shape=%dx%d\n', sz(1), sz(2));",
@@ -307,22 +455,38 @@ $probeLines = @(
     "rng('default'); fprintf('default.a1=%.17g\n', rand);",
     "fprintf('$Marker\n');"
 )
-Set-Content -Path $probe -Value $probeLines -Encoding ASCII
-Write-Host ("probe = " + $probe)
+Set-Content -Path $probeFirst -Value $firstLines -Encoding ASCII
 
-# ---------------------------------------------------------------- C2 (arm A half)
-Write-Section "2. C2: arm A (pre-change exe) default LCG stream"
-Clear-RngEngineEnv
-$aVersion = @(& $AArmExe version 2>&1 | ForEach-Object { "$_" })
-foreach ($line in $aVersion) {
-    Write-Host ("arm A version: " + $line)
+$probeState = Join-Path $tempDir ("tl_rand_state_" + [guid]::NewGuid().ToString("N").Substring(0, 8) + ".m")
+$stateLines = @(
+    'seeds = [0 1 42 20261211];',
+    'for i = 1:4',
+    "  rng(seeds(i), 'twister');",
+    '  s = rng;',
+    '  sz = size(s.State);',
+    '  n = sz(1) * sz(2);',
+    "  fprintf('state.begin\n');",
+    "  fprintf('state.seed=%d\n', seeds(i));",
+    "  fprintf('state.width=%dx%d\n', sz(1), sz(2));",
+    "  fprintf('state.len=%d\n', n);",
+    '  for k = 1:n',
+    "    fprintf('state.w=%.0f\n', s.State(k));",
+    '  end',
+    "  fprintf('state.end\n');",
+    'end',
+    "fprintf('$Marker\n');"
+)
+Set-Content -Path $probeState -Value $stateLines -Encoding ASCII
+if (-not (Test-Path $probeFirst) -or -not (Test-Path $probeState)) {
+    Write-Host ("probe scripts could not be written under " + $tempDir) -ForegroundColor Red
+    Write-Host "Check TEMP / TMP and permissions, then re-run (INCONCLUSIVE)." -ForegroundColor Red
+    exit 2
 }
-$outA = Invoke-Probe $AArmExe "arm A"
-$mapA = ConvertFrom-ProbeOutput $outA
-$null = Compare-ArmValues "A" $mapA $ExpectedA $ExpectedAShape
+Write-Host ("first probe = " + $probeFirst)
+Write-Host ("state probe = " + $probeState)
 
 # ---------------------------------------------------------------- build arm B
-Write-Section "3. Build arm B incrementally in the existing target dir"
+Write-Section "2. Build arm B incrementally in the existing target dir"
 if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
     Write-Host "cargo not found, arm B cannot be built (INCONCLUSIVE)" -ForegroundColor Red
     exit 2
@@ -332,8 +496,7 @@ if (-not $SkipBuild) {
     if ($rc -ne 0) {
         Write-Host ""
         Write-Host "arm B build failed (INCONCLUSIVE)." -ForegroundColor Red
-        Write-Host "If the failure is the HDF5 step rejecting the CMake generator," -ForegroundColor Red
-        Write-Host "switch to Ninja and rebuild incrementally in the same target dir:" -ForegroundColor Red
+        Write-Host "If the HDF5 step rejects the CMake generator, switch to Ninja and rebuild in place:" -ForegroundColor Red
         Write-Host '  $env:CMAKE_GENERATOR = "Ninja"' -ForegroundColor Red
         Write-Host "  cargo build -p tl-cli" -ForegroundColor Red
         Write-Host "Do not point CARGO_TARGET_DIR at a fresh directory." -ForegroundColor Red
@@ -348,67 +511,62 @@ if (-not (Test-Path $BArmExe)) {
 }
 Add-Pass ("arm B binary found: " + $BArmExe)
 
-# ---------------------------------------------------------------- C1
-Write-Section "4. C1: offline pure-algorithm tests on arm B"
-if ($bHasCanary) {
-    Clear-RngEngineEnv
-    $rc = Invoke-Checked "cargo" @("test", "-p", "runmat-runtime", "--lib", "mt19937_engine_matches_matlab_reference_state", "--", "--nocapture") $RepoRoot
-    $passed = Get-TestsPassed
-    if ($rc -ne 0 -or $passed -lt 1) {
-        Add-Fail ("C1 offline engine 4x624 comparison failed (rc=" + $rc + ", passed=" + $passed + ")")
-    }
-    else {
-        Add-Pass ("C1 offline engine 4x624 comparison (" + $passed + " passed)")
-    }
-    $rc = Invoke-Checked "cargo" @("test", "-p", "runmat-runtime", "--lib", "skip_uniforms_matches_sequential_draws_for_both_engines") $RepoRoot
-    $passed = Get-TestsPassed
-    if ($rc -ne 0 -or $passed -lt 1) {
-        Add-Fail ("C1 skip_uniforms equivalence failed (rc=" + $rc + ", passed=" + $passed + ")")
-    }
-    else {
-        Add-Pass ("C1 skip_uniforms equivalence (" + $passed + " passed)")
-    }
-}
-else {
-    Add-Skip "C1 needs the canary patch (mt19937-canary-tests.patch)"
-}
-
-# ---------------------------------------------------------------- C2 (arm B half)
-Write-Section "5. C2: arm B with the env var cleared still produces the LCG stream"
+# ---------------------------------------------------------------- C2
+Write-Section "3. C2: default stream unchanged (env var cleared)"
 Clear-RngEngineEnv
-$outB0 = Invoke-Probe $BArmExe "arm B default"
+
+$aVersion = @(& $AArmExe version 2>&1 | ForEach-Object { "$_" })
+foreach ($line in $aVersion) {
+    Write-Host ("arm A version: " + $line)
+}
+$outA = Invoke-Probe $AArmExe $probeFirst "arm A default"
+$mapA = ConvertFrom-ProbeOutput $outA
+$null = Compare-ArmValues "A" $mapA $ExpectedA $ExpectedAShape
+
+$outB0 = Invoke-Probe $BArmExe $probeFirst "arm B default (env cleared)"
 $mapB0 = ConvertFrom-ProbeOutput $outB0
 $null = Compare-ArmValues "B-default" $mapB0 $ExpectedA $ExpectedAShape
 
-$rc = Invoke-Checked "cargo" @("test", "-p", "runmat-runtime", "--lib", "stats::random", "--", "--test-threads=1") $RepoRoot
-$passed = Get-TestsPassed
-if ($rc -ne 0 -or $passed -lt 10) {
-    Add-Fail ("C2 existing stats::random tests not green on arm B (rc=" + $rc + ", passed=" + $passed + ")")
+if ($mapA.ContainsKey("seed0.a1") -and $mapB0.ContainsKey("seed0.a1")) {
+    $sameStream = $true
+    foreach ($key in $ExpectedA.Keys) {
+        if (-not ($mapA.ContainsKey($key) -and $mapB0.ContainsKey($key))) {
+            $sameStream = $false
+            continue
+        }
+        if ((Get-DoubleBits $mapA[$key]) -ne (Get-DoubleBits $mapB0[$key])) {
+            $sameStream = $false
+            Add-Fail ("C2 " + $key + ": arm A " + $mapA[$key] + " != arm B default " + $mapB0[$key])
+        }
+    }
+    if ($sameStream) {
+        Add-Pass "C2 arm A and arm B default produce bit-identical LCG values"
+    }
+}
+
+# ---------------------------------------------------------------- C1 + C3
+Write-Section "4. C1+C3 (merged): 4x624 rng state vs MATLAB fixture"
+$fixtureData = Read-Fixture $Fixture
+if ($fixtureData.Rows -ne ($StateSeeds.Count * $StateWords)) {
+    Add-Fail ("fixture has " + $fixtureData.Rows + " word rows, expected " + ($StateSeeds.Count * $StateWords))
 }
 else {
-    Add-Pass ("C2 existing stats::random tests green (" + $passed + " passed)")
+    Add-Pass ("fixture loaded: " + $fixtureData.Rows + " words, " + $fixtureData.Words.Count + " seed(s)")
 }
 
-# ---------------------------------------------------------------- C3 + C4
-Write-Section "6. C3: arm B host 4x624 state vs MATLAB (env var set)"
 $env:RUNMAT_RNG_ENGINE = "twister"
 try {
-    if ($bHasCanary) {
-        $rc = Invoke-Checked "cargo" @("test", "-p", "runmat-runtime", "--lib", "rand_host_stream_matches_matlab_r2026a_twister", "--", "--ignored", "--nocapture") $RepoRoot
-        $passed = Get-TestsPassed
-        if ($rc -ne 0 -or $passed -lt 1) {
-            Add-Fail ("C3 host 625-word state comparison failed (rc=" + $rc + ", passed=" + $passed + "; see per-seed report above)")
-        }
-        else {
-            Add-Pass ("C3 host 625-word state comparison, 4 of 4 seeds (" + $passed + " passed)")
-        }
+    $outState = Invoke-Probe $BArmExe $probeState "arm B state"
+    $blocks = @(ConvertFrom-StateDump $outState)
+    if ($script:StateFormatError) {
+        Add-Fail ("state dump has a non-numeric word line: " + $script:StateBadLine)
+        Show-StateDumpHints "word parsing failed"
     }
-    else {
-        Add-Skip "C3 needs the canary patch (mt19937-canary-tests.patch)"
-    }
+    Compare-StateDump $blocks $fixtureData
 
-    Write-Section "7. C4: arm B rng state 625x1 + rand first values vs MATLAB"
-    $outB = Invoke-Probe $BArmExe "arm B twister"
+    # ------------------------------------------------------------ C4
+    Write-Section "5. C4: arm B rng state 625x1 + rand first values vs MATLAB"
+    $outB = Invoke-Probe $BArmExe $probeFirst "arm B twister"
     $mapB = ConvertFrom-ProbeOutput $outB
     $null = Compare-ArmValues "B" $mapB $ExpectedB $ExpectedBShape
 
@@ -429,20 +587,15 @@ finally {
 }
 
 # ---------------------------------------------------------------- cleanup
-Write-Section "8. Cleanup"
-Remove-Item $probe -ErrorAction SilentlyContinue
-Write-Host "probe script removed (arm A exe and arm B target dir were only read)"
+Write-Section "6. Cleanup"
+Remove-Item $probeFirst -ErrorAction SilentlyContinue
+Remove-Item $probeState -ErrorAction SilentlyContinue
+Write-Host "probe scripts removed (arm A exe and arm B target dir were only read)"
 
 # ---------------------------------------------------------------- summary
 Write-Section "Result"
-if ($script:Skipped.Count -gt 0) {
-    Write-Host ("skipped checks: " + $script:Skipped.Count)
-    foreach ($skip in $script:Skipped) {
-        Write-Host ("  - " + $skip) -ForegroundColor Yellow
-    }
-}
 if ($script:Failures.Count -eq 0) {
-    Write-Host "ALL EXECUTED CHECKS PASS" -ForegroundColor Green
+    Write-Host "ALL CHECKS PASS (C1+C3, C2, C4)" -ForegroundColor Green
     exit 0
 }
 Write-Host ("failures: " + $script:Failures.Count) -ForegroundColor Red
