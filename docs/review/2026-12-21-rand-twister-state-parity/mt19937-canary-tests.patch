@@ -1,0 +1,427 @@
+--- a/third_party/runmat/runmat-runtime/src/builtins/stats/random/rng.rs
++++ b/third_party/runmat/runmat-runtime/src/builtins/stats/random/rng.rs
+@@ -1133,3 +1133,424 @@
+         assert_eq!(current.seed, Some(12345));
+     }
+ }
++
++/// `TL-L2-RAND-TWISTER-PARITY` 对照测试（2026-12-21，TensorLab fork 追加，无行为改动）。
++///
++/// 参考数据：MATLAB R2026a `rng(s,'twister')` 的 625x1 uint32 状态（前 624 字 = mt[0..623]，
++/// 第 625 字 = index），seed ∈ {0, 1, 42, 20261211}，落在
++/// `tests/fixtures/rand_r2026a/`（可用 `RUNMAT_RAND_REF_DIR` 覆盖）。
++///
++/// 四个测试分工：
++/// - `rand_reference_files_decode_to_mt19937_state`（常开）：只校验**参考数据自身**与
++///   MT19937 教科书定义的互推（seed 0 → 5489、init_genrand 递推、Temper、A1 锚），
++///   不触碰宿主 RNG，因此当前实现下也是绿的。
++/// - `mt19937_engine_matches_matlab_reference_state`（常开，**离线纯算法**）：直接驱动
++///   `random::Mt19937` / `random::Engine`，与 4x624 逐字比较，并锁定「一次 rand 消耗
++///   两个 32 位字」与 625 字状态回灌；不读环境变量、不碰全局状态，两臂都可跑。
++/// - `skip_uniforms_matches_sequential_draws_for_both_engines`（常开，离线纯算法）：
++///   `skip_uniforms` 与逐次抽取必须落到同一状态（MT 侧每个 rand 2 字）。
++/// - `rand_host_stream_matches_matlab_r2026a_twister`（`#[ignore]`）：驱动**真实宿主 RNG**
++///   （`set_seed` / `snapshot_to_value` / `generate_uniform`）与 4x624 状态逐字比较，
++///   并打印差异摘要。仅 `RUNMAT_RNG_ENGINE=twister` 的 B 臂为绿，A 臂（LCG）必然红，
++///   故保持 `#[ignore]`，用 `--ignored` 显式在 B 臂执行。
++#[cfg(test)]
++mod twister_state_parity {
++    use super::*;
++    use std::path::PathBuf;
++
++    const MT_N: usize = 624;
++    const MT_M: usize = 397;
++    const MT_STATE_LEN: usize = MT_N + 1;
++    const MT_MATRIX_A: u32 = 0x9908_B0DF;
++    const MT_UPPER_MASK: u32 = 0x8000_0000;
++    const MT_LOWER_MASK: u32 = 0x7FFF_FFFF;
++    const MT_INIT_MULTIPLIER: u32 = 1_812_433_253;
++    const MT_SEED_ZERO_WORD: u32 = 5489;
++    /// seed 0 首值 A1 = 0.81472368639317894 的 IEEE-754 位型。
++    const A1_BITS: u64 = 0x3FEA_1237_688A_BA7B;
++
++    struct SeedReference {
++        seed: u64,
++        words: [u32; MT_N],
++        first_rand: f64,
++    }
++
++    fn reference_dir() -> PathBuf {
++        if let Some(dir) = std::env::var_os("RUNMAT_RAND_REF_DIR") {
++            return PathBuf::from(dir);
++        }
++        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
++            .join("..")
++            .join("..")
++            .join("..")
++            .join("tests")
++            .join("fixtures")
++            .join("rand_r2026a")
++    }
++
++    fn read_reference_file(name: &str) -> String {
++        let path = reference_dir().join(name);
++        std::fs::read_to_string(&path)
++            .unwrap_or_else(|err| panic!("cannot read reference file {}: {err}", path.display()))
++    }
++
++    fn mt_twist(words: &[u32; MT_N]) -> [u32; MT_N] {
++        let mut twisted = *words;
++        for k in 0..MT_N {
++            let y = (twisted[k] & MT_UPPER_MASK) | (twisted[(k + 1) % MT_N] & MT_LOWER_MASK);
++            let mut next = twisted[(k + MT_M) % MT_N] ^ (y >> 1);
++            if y & 1 == 1 {
++                next ^= MT_MATRIX_A;
++            }
++            twisted[k] = next;
++        }
++        twisted
++    }
++
++    fn mt_temper(value: u32) -> u32 {
++        let mut y = value;
++        y ^= y >> 11;
++        y ^= (y << 7) & 0x9D2C_5680;
++        y ^= (y << 15) & 0xEFC6_0000;
++        y ^= y >> 18;
++        y
++    }
++
++    /// MATLAB `rand` 的两次抽取：`((a>>5)*2^26 + (b>>6)) * 2^-53`（双字，顺序不可交换）。
++    fn matlab_rand_from_words(words: &[u32; MT_N]) -> f64 {
++        let twisted = mt_twist(words);
++        let a = mt_temper(twisted[0]);
++        let b = mt_temper(twisted[1]);
++        (((a >> 5) as f64) * 67_108_864.0 + ((b >> 6) as f64)) * (1.0 / 9_007_199_254_740_992.0)
++    }
++
++    fn mt_reference_state(seed: u64) -> [u32; MT_N] {
++        let mut words = [0u32; MT_N];
++        words[0] = if seed == 0 {
++            MT_SEED_ZERO_WORD
++        } else {
++            seed as u32
++        };
++        for index in 1..MT_N {
++            let previous = words[index - 1];
++            words[index] = MT_INIT_MULTIPLIER
++                .wrapping_mul(previous ^ (previous >> 30))
++                .wrapping_add(index as u32);
++        }
++        words
++    }
++
++    fn load_csv_reference() -> Vec<SeedReference> {
++        let text = read_reference_file("rand_states_4x624_20261221-192345.csv");
++        let mut lines = text.lines();
++        assert_eq!(
++            lines.next().map(str::trim),
++            Some("seed,word_index_0_based,word_dec"),
++            "unexpected CSV header"
++        );
++        let mut seeds: Vec<u64> = Vec::new();
++        let mut slots: Vec<Vec<Option<u32>>> = Vec::new();
++        let mut rows = 0usize;
++        for (offset, raw) in lines.enumerate() {
++            let line = raw.trim();
++            if line.is_empty() {
++                continue;
++            }
++            let line_number = offset + 2;
++            let mut fields = line.split(',');
++            let seed: u64 = fields
++                .next()
++                .expect("seed column")
++                .trim()
++                .parse()
++                .expect("seed value");
++            let index: usize = fields
++                .next()
++                .expect("index column")
++                .trim()
++                .parse()
++                .expect("index value");
++            let word: u32 = fields
++                .next()
++                .expect("word column")
++                .trim()
++                .parse()
++                .expect("word value");
++            assert!(
++                fields.next().is_none(),
++                "extra columns on CSV line {line_number}"
++            );
++            assert!(
++                index < MT_N,
++                "word index {index} out of range on CSV line {line_number}"
++            );
++            let slot = match seeds.iter().position(|existing| *existing == seed) {
++                Some(position) => position,
++                None => {
++                    seeds.push(seed);
++                    slots.push(vec![None; MT_N]);
++                    seeds.len() - 1
++                }
++            };
++            assert!(
++                slots[slot][index].is_none(),
++                "duplicate word seed={seed} index={index} on CSV line {line_number}"
++            );
++            slots[slot][index] = Some(word);
++            rows += 1;
++        }
++        assert_eq!(rows, 4 * MT_N, "expected 2496 data rows, got {rows}");
++        assert_eq!(seeds.len(), 4, "expected 4 seeds, got {seeds:?}");
++        seeds
++            .into_iter()
++            .zip(slots)
++            .map(|(seed, slot)| {
++                let mut words = [0u32; MT_N];
++                for (index, value) in slot.into_iter().enumerate() {
++                    words[index] = match value {
++                        Some(word) => word,
++                        None => panic!("missing word seed={seed} index={index}"),
++                    };
++                }
++                let first_rand = matlab_rand_from_words(&words);
++                SeedReference {
++                    seed,
++                    words,
++                    first_rand,
++                }
++            })
++            .collect()
++    }
++
++    #[test]
++    fn rand_reference_files_decode_to_mt19937_state() {
++        let reference = load_csv_reference();
++        let seeds: Vec<u64> = reference.iter().map(|entry| entry.seed).collect();
++        assert_eq!(seeds, vec![0u64, 1, 42, 20_261_211]);
++
++        // JSON 与 CSV 必须逐字一致，index 字段一律 624。
++        let json_text = read_reference_file("rand_states_4x624_20261221-192345.json");
++        let json: serde_json::Value = serde_json::from_str(&json_text).expect("reference json");
++        let json_seeds = json["seeds"].as_array().expect("seeds array");
++        assert_eq!(json_seeds.len(), reference.len());
++        for (entry, json_entry) in reference.iter().zip(json_seeds) {
++            assert_eq!(json_entry["seed"].as_u64(), Some(entry.seed));
++            assert_eq!(json_entry["indexField"].as_u64(), Some(MT_N as u64));
++            let words = json_entry["words"].as_array().expect("words array");
++            assert_eq!(words.len(), MT_N);
++            for (index, word) in words.iter().enumerate() {
++                assert_eq!(
++                    word.as_f64().expect("json word"),
++                    f64::from(entry.words[index]),
++                    "JSON/CSV mismatch seed={} index={index}",
++                    entry.seed
++                );
++            }
++        }
++
++        // summary 文本的 STATE 行（前 5 字）与 A1 十六进制锚必须与 CSV 相符。
++        let summary = read_reference_file("rand_states_summary_20261221-192345.txt");
++        for entry in &reference {
++            let first5 = entry.words[..5]
++                .iter()
++                .map(|word| word.to_string())
++                .collect::<Vec<_>>()
++                .join(" ");
++            assert!(
++                summary.contains(&format!("first5={first5}")),
++                "summary lacks first5 for seed {}",
++                entry.seed
++            );
++        }
++        assert!(
++            summary.contains("hex=3FEA1237688ABA7B"),
++            "summary lacks A1 hex"
++        );
++        assert!(summary.contains("TOTAL_WORDS|2496"));
++        assert!(summary.contains("STATE_LAYOUT|625x1 uint32"));
++
++        // 教科书 MT19937 互推：seed 0 → 5489、init_genrand 递推、index 语义、A1 位型。
++        for entry in &reference {
++            assert_eq!(
++                entry.words,
++                mt_reference_state(entry.seed),
++                "init_genrand mismatch seed={}",
++                entry.seed
++            );
++        }
++        assert_eq!(reference[0].words[0], MT_SEED_ZERO_WORD);
++        let a1 = matlab_rand_from_words(&reference[0].words);
++        assert_eq!(
++            a1.to_bits(),
++            A1_BITS,
++            "A1 mismatch: got {a1:.17e} ({:016X})",
++            a1.to_bits()
++        );
++        assert_eq!(a1, reference[0].first_rand);
++    }
++
++    fn host_state_words(value: &Value) -> Vec<f64> {
++        let Value::Struct(fields) = value else {
++            panic!("rng state is not a struct: {value:?}");
++        };
++        let Some(Value::Tensor(state)) = fields.fields.get("State") else {
++            panic!("rng state has no tensor 'State' field: {value:?}");
++        };
++        let len = tensor::element_count(&state.shape);
++        (0..len)
++            .map(|index| tensor::tensor_value_f64(state, index))
++            .collect()
++    }
++
++    fn host_type_name(value: &Value) -> String {
++        let Value::Struct(fields) = value else {
++            panic!("rng state is not a struct: {value:?}");
++        };
++        fields
++            .fields
++            .get("Type")
++            .and_then(keyword_of)
++            .unwrap_or_else(|| "<missing>".to_string())
++    }
++
++    #[test]
++    #[ignore = "TL-L2-RAND-TWISTER-PARITY: 宿主 RNG 仍是 64-bit LCG，状态为 1x2 double、无 mt[0..623]；引擎补齐后启用"]
++    fn rand_host_stream_matches_matlab_r2026a_twister() {
++        let reference = load_csv_reference();
++        let _guard = random::test_guard();
++        let mut report: Vec<String> = Vec::new();
++        let mut failing_seeds = 0usize;
++        for entry in &reference {
++            random::reset_rng();
++            random::set_seed(entry.seed).expect("seed host rng");
++            let snapshot = random::snapshot().expect("host snapshot");
++            let state = snapshot_to_value(snapshot).expect("host state struct");
++            let type_name = host_type_name(&state);
++            let words = host_state_words(&state);
++            let first = random::generate_uniform(1, "rand parity").expect("host uniform")[0];
++            let matched = words
++                .iter()
++                .take(MT_N)
++                .zip(entry.words.iter())
++                .filter(|(host, expected)| **host == f64::from(**expected))
++                .count();
++            let index_field = words
++                .get(MT_N)
++                .map(|value| format!("{value:.0}"))
++                .unwrap_or_else(|| "<none>".to_string());
++            let word_parity =
++                words.len() == MT_STATE_LEN && matched == MT_N && words[MT_N] == MT_N as f64;
++            let value_parity = first.to_bits() == entry.first_rand.to_bits();
++            let type_parity = type_name == "twister";
++            report.push(format!(
++                "  seed={:<9} type={:<10} host_words={:<4} (matlab {MT_STATE_LEN}) matched={matched}/{MT_N} \
++                 index_field={index_field:<5} first_rand host={first:.17e} ({:016X}) matlab={:.17e} ({:016X})",
++                entry.seed,
++                type_name,
++                words.len(),
++                first.to_bits(),
++                entry.first_rand,
++                entry.first_rand.to_bits()
++            ));
++            if !(word_parity && value_parity && type_parity) {
++                failing_seeds += 1;
++            }
++        }
++        random::reset_rng();
++        if failing_seeds > 0 {
++            panic!(
++                "TL-L2-RAND-TWISTER-PARITY: {failing_seeds}/{} seeds differ from MATLAB R2026a twister\n{}",
++                reference.len(),
++                report.join("\n")
++            );
++        }
++    }
++
++    /// 离线纯算法对照：不读 `RUNMAT_RNG_ENGINE`、不碰全局 RNG，A/B 两臂都可直接跑。
++    ///
++    /// 断言四件事：
++    /// 1. `Mt19937::from_matlab_seed(seed).words()` 与参考 624 字逐字相等（含 seed 0 → 5489 特例）；
++    /// 2. 静止状态的 index 字段是 624；
++    /// 3. 首个 `rand` 的位型与 MATLAB 参考首值相等，且一次抽取恰好推进 2 个 32 位字；
++    /// 4. 625 字状态回灌（`from_state`）得到同一引擎（`rng(s)` 往返的前提）。
++    #[test]
++    fn mt19937_engine_matches_matlab_reference_state() {
++        let reference = load_csv_reference();
++        assert_eq!(reference[0].seed, 0);
++        assert_eq!(
++            random::Mt19937::from_matlab_seed(0).words()[0],
++            MT_SEED_ZERO_WORD,
++            "MATLAB rng(0) must seed mt[0] with 5489"
++        );
++        for entry in &reference {
++            let seed = u32::try_from(entry.seed).expect("reference seed fits in u32");
++            let mut engine = random::Engine::Twister(random::Mt19937::from_matlab_seed(seed));
++            {
++                let mt = engine.as_twister().expect("twister engine");
++                assert_eq!(
++                    mt.words(),
++                    &entry.words,
++                    "init_genrand mismatch seed={}",
++                    entry.seed
++                );
++                assert_eq!(
++                    mt.index_field(),
++                    MT_N as u32,
++                    "fresh twister index field must be {MT_N} (seed {})",
++                    entry.seed
++                );
++            }
++            let first = engine.next_uniform();
++            assert_eq!(
++                first.to_bits(),
++                entry.first_rand.to_bits(),
++                "first rand mismatch seed={}: got {first:.17e} ({:016X}), want {:.17e} ({:016X})",
++                entry.seed,
++                first.to_bits(),
++                entry.first_rand,
++                entry.first_rand.to_bits()
++            );
++            let mt = engine.as_twister().expect("twister engine");
++            assert_eq!(
++                mt.index_field(),
++                2,
++                "one rand must consume two 32-bit words (seed {})",
++                entry.seed
++            );
++            let restored = random::Mt19937::from_state(*mt.words(), mt.index_field() as usize)
++                .expect("restore twister state");
++            assert_eq!(
++                random::Engine::Twister(restored),
++                engine,
++                "625-word state roundtrip mismatch seed={}",
++                entry.seed
++            );
++        }
++    }
++
++    /// `skip_uniforms(n)` 必须等价于连续 `n` 次 `next_uniform()`（MT 每个 rand 2 字）。
++    ///
++    /// 这条锁死 `rand(...,0)` / 空输出的跳步语义：B 臂若按 1 字/rand 推进，这里会红。
++    #[test]
++    fn skip_uniforms_matches_sequential_draws_for_both_engines() {
++        let engines = [
++            random::Engine::Lcg(random::DEFAULT_RNG_SEED),
++            random::Engine::Twister(random::Mt19937::from_matlab_seed(42)),
++        ];
++        for mut engine in engines {
++            let mut skipped = engine;
++            skipped.skip_uniforms(5);
++            for _ in 0..5 {
++                let _ = engine.next_uniform();
++            }
++            assert_eq!(
++                skipped, engine,
++                "skip_uniforms(5) diverged from five sequential draws"
++            );
++            assert_eq!(
++                skipped.next_uniform().to_bits(),
++                engine.next_uniform().to_bits()
++            );
++        }
++    }
++}

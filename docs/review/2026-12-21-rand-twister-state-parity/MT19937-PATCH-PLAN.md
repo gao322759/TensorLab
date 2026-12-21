@@ -172,20 +172,36 @@ impl Mt19937 {
 
 ## 6. 在 Windows（有 Rust 的机器）上的两臂验收
 
-一键脚本（纯 ASCII、PS 5.1/7 双兼容）：
-- **A 臂** = `git worktree` 出的 HEAD，再**反向打回** `mt19937-engine.patch` ⇒ 改动前代码（若 HEAD 仍是未打补丁的基线，
-  脚本检测到正向 `git apply --check` 通过就什么都不做）；
-- **B 臂** = 当前工作树 + `RUNMAT_RNG_ENGINE=twister`。
+补丁按「引擎 / 测试」拆成两个，避免测试模块的上下文拖累引擎补丁（用户 HEAD `466f6be` 没有该模块）：
 
-> 为什么要「反向打补丁」：本轮改动已提交进 HEAD（`80f0ba9`），HEAD 本身已是 B 臂代码；要让 A 臂仍是「改动前」，
-> 只能在工作树里把补丁反向还原。脚本会断言 A 臂源码**不含** `Mt19937`、B 臂**含** `Mt19937`，还原不干净即 FAIL。
+| 补丁 | 内容 | 适用 |
+|---|---|---|
+| `mt19937-engine.patch` | 只有 `random.rs` / `rng.rs` / `rand.rs` 的引擎改动，**不含** `twister_state_parity` 测试模块 | 必打 |
+| `mt19937-canary-tests.patch` | 只有 `rng.rs` 末尾的 `twister_state_parity` 测试模块（doc + 4 个测试） | 可选（C1/C3 需要） |
+
+脚本逻辑（刻意简单，脚本内**不做**任何 apply/revert）：
+- **A 臂** = `git worktree` 出的基线 ref（默认 `HEAD`，可用 `-BaselineRef 466f6be` 固定），脚本只断言其源码**不含** `Mt19937`；
+- **B 臂** = 用户当前树，用户先打引擎补丁，脚本断言其源码**含** `Mt19937`，否则直接退出 2 并打印该打的命令。
+
+操作顺序：
 
 ```powershell
-# Windows PowerShell 5.1
+# 0) 仓库根目录，把引擎改动打到当前树（干净工作区，不提交）
+git apply docs/review/2026-12-21-rand-twister-state-parity/mt19937-engine.patch
+
+# 0b) 可选：再打测试模块，C1/C3 才会真正执行（不打则自动 SKIP）
+git apply docs/review/2026-12-21-rand-twister-state-parity/mt19937-canary-tests.patch
+
+# 1) 跑两臂（A 臂 = 干净 HEAD worktree，B 臂 = 当前树）
 powershell -NoProfile -ExecutionPolicy Bypass -File docs\review\2026-12-21-rand-twister-state-parity\two_arm_accept.ps1
-# PowerShell 7
-pwsh -NoProfile -File docs/review/2026-12-21-rand-twister-state-parity/two_arm_accept.ps1
+
+# 2) 收工：撤掉两个补丁（脚本只读用户树，不替你还原）
+git apply -R docs/review/2026-12-21-rand-twister-state-parity/mt19937-canary-tests.patch
+git apply -R docs/review/2026-12-21-rand-twister-state-parity/mt19937-engine.patch
 ```
+
+> 5.1 的坑已在脚本内处理：`$ErrorActionPreference='Continue'` + `2>&1 | ForEach-Object { "$_" }`，
+> 只用 `$LASTEXITCODE` 判成败，不会再把 cargo 的 `Compiling...` 当 `NativeCommandError` 中断。
 
 等价的手工最小命令：
 
@@ -245,6 +261,7 @@ GPU 与 CPU 同流，在 B 臂红。这两条是**能力边界**而非回归，A
 
 | 文件 | 用途 |
 |---|---|
-| `mt19937-engine.patch` | 三个 `.rs` 的 `git diff`（`git apply` 可直接打/反打到任意树） |
+| `mt19937-engine.patch` | **仅引擎**：`random.rs`/`rng.rs`/`rand.rs` 的 diff，已剔除 `twister_state_parity` 模块；在「无 canary 模块的干净基线」上 `git apply --check` 通过（27,570 B，31 hunks） |
+| `mt19937-canary-tests.patch` | **仅测试**：`rng.rs` 末尾模块（doc + 4 个测试），叠在引擎补丁之后打（17,461 B） |
 | `two_arm_accept.ps1` | Windows 两臂验收（C1–C4，含 A 臂 worktree + 反向还原补丁、逐项 diff）；**纯 ASCII / 无 BOM / CRLF / 无 PS7-only 语法**，5.1 与 7 均可加载 |
 | `RAND-DEFAULT-STREAM-CENSUS.md` | 隐式随机依赖清单与影响分级（上一轮产出） |
