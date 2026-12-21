@@ -105,7 +105,10 @@ fn fmincon_rejects_scalar_and_handles_infeasible_constraints() {
     // 标量 x0 是合法输入：x0(:) 走 K2 标量切片分支，不报 SliceNonTensor；MATLAB R2026a fmincon(@(v) v^2,1) ⇒ x≈0。
     // 旧断言期望 "Slicing only supported on tensors" 随 K2 P8 并入失效（PRE-EXISTING-STALE-ASSERTION）。
     // 原件（原样，只取 exit）：实测基线 016B163E 与新 2A1078CE 均 exit=0、stdout 空。
-    assert_ok(&h.run("x=fmincon(@(v) v^2,1);"), "fmincon scalar x0 (as-is)");
+    assert_ok(
+        &h.run("x=fmincon(@(v) v^2,1);"),
+        "fmincon scalar x0 (as-is)",
+    );
     // 变体（仅在末尾追加 fprintf，只取数值）：实测两 exe 均 stdout "scalar 0"。
     let text = assert_ok(
         &h.run("x=fmincon(@(v) v^2,1); fprintf('scalar %.6g\\n',x);"),

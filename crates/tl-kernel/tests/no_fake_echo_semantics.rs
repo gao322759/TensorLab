@@ -53,10 +53,7 @@ static KERNEL_LOCK: Mutex<()> = Mutex::new(());
 fn failed_and_value_is_none(source: &str) -> (bool, bool) {
     let mut session = RunMatSession::with_options(false, false).expect("session");
     match execute_text_request_for_testing(&mut session, source) {
-        Ok(result) => (
-            result.error.is_some(),
-            result.value.is_none(),
-        ),
+        Ok(result) => (result.error.is_some(), result.value.is_none()),
         // 顶层 RunError 形态：没有 SessionExecutionResult 可观察，按「失败且无值」记。
         Err(_) => (true, true),
     }
@@ -64,7 +61,8 @@ fn failed_and_value_is_none(source: &str) -> (bool, bool) {
 
 fn succeeded_value_is_one(source: &str) -> bool {
     let mut session = RunMatSession::with_options(false, false).expect("session");
-    let result = execute_text_request_for_testing(&mut session, source).expect("no top-level error");
+    let result =
+        execute_text_request_for_testing(&mut session, source).expect("no top-level error");
     assert!(result.error.is_none(), "{source:?} 不该报错");
     matches!(
         result.value,

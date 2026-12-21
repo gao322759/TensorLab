@@ -1,0 +1,41 @@
+Join-Path: /workspace/TensorLab-mi71x9xb/tools/gates.ps1:97
+Line |
+  97 |  … :\Program Files\Git\cmd\git.exe', (Join-Path $env:USERPROFILE 'scoop\ …
+     |                                                 ~~~~~~~~~~~~~~~~
+     | Cannot bind argument to parameter 'Path' because it is null.
+Join-Path: /workspace/TensorLab-mi71x9xb/tools/gates.ps1:98
+Line |
+  98 |  Add-ToolFallback 'cargo' @((Join-Path $env:USERPROFILE '.cargo\bin\ca …
+     |                                        ~~~~~~~~~~~~~~~~
+     | Cannot bind argument to parameter 'Path' because it is null.
+Join-Path: /workspace/TensorLab-mi71x9xb/tools/gates.ps1:99
+Line |
+  99 |  Add-ToolFallback 'rustc' @((Join-Path $env:USERPROFILE '.cargo\bin\ru …
+     |                                        ~~~~~~~~~~~~~~~~
+     | Cannot bind argument to parameter 'Path' because it is null.
+| 项 | 值 |
+|---|---|
+| 系统 | Unix 6.18.5.0 |
+| PowerShell | 7.4.6 |
+| 运行 ID | 20261221T110131Z-12162 |
+| git HEAD | 466f6be |
+| 未提交改动数 | 10 |
+| 环境补救 | 无 |
+| git 路径 | `/usr/bin/git` |
+| cargo 路径 | `/home/trae/.cargo/bin/cargo` |
+| rustc 路径 | `/home/trae/.cargo/bin/rustc` |
+| node 路径 | `/usr/local/bin/node` |
+| cargo | cargo 1.99.0 (5f94df478 2026-08-27) |
+| rustc | rustc 1.99.0 (b940084d7 2026-09-28) |
+| node | v22.23.4 |
+
+=== 汇总（同时已写入 /tmp/ev/raw/post-fix-selftest-rcmismatch.md）===
+stage      判定            耗时     退出码
+selftest-rcmismatch PASS          —      rc=1
+
+=== 结论：INCONCLUSIVE ｜ PASS=1 FAIL=0 SKIP=0 INCONCLUSIVE=0 INFO=0 ｜ 整体退出码=3 ===
+GATE-SELFCHECK-FAIL: selftest-rcmismatch: PASS 的 rc=1，应为 0  (判定→rc 越界 ⇒ 门禁自身故障 ⇒ 强制 INCONCLUSIVE，整体退出码=3)
+!! 未定项：SKIP=0、INCONCLUSIVE=0 => 本次不构成通过
+
+原始输出已追加到：/tmp/ev/raw/post-fix-selftest-rcmismatch.md
+请把该文件**全文回传**给团队。

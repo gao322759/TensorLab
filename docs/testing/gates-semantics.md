@@ -17,7 +17,7 @@
 | 判定 | 含义 | 计数为一等列 | 对整体结论的影响 |
 |---|---|---|---|
 | `PASS` | stage 真的执行了且 rc=0 | 是 | 只有在 **0 FAIL、0 SKIP、0 INCONCLUSIVE** 时整体才是 PASS |
-| `FAIL` | stage 执行了但 rc≠0；或本 stage 被**构建闸**拒绝（rc=4） | 是 | 整体 = FAIL（rc=1） |
+| `FAIL` | stage 执行了但 rc≠0（**指原生工具 rc**；判定层统一记 1，原生值另见 `toolRc=`，见 §19）；或本 stage 被**构建闸**拒绝（rc=4） | 是 | 整体 = FAIL（rc=1） |
 | `SKIP` | 前置件缺失，**未执行** | **是（不是脚注）** | 整体 = **INCONCLUSIVE（rc=3）** |
 | `INCONCLUSIVE` | 输入不可信/未定（如 `-Exe` 的 SHA 未登记台账） | 是 | 整体 = **INCONCLUSIVE（rc=3）** |
 | `INFO` | 仅解释性条目（`deps` 明细、`asserts` 的"不适用"） | 是 | 不影响结论；但 **0 PASS 时整体仍 INCONCLUSIVE** |
@@ -25,6 +25,7 @@
 **整体退出码（进程退出码）只有三态**：`0 = PASS`，`1 = FAIL`，`3 = INCONCLUSIVE`。
 **`rc=4`（构建闸拒绝）与 `rc=2`（asserts 缺 -Exe）是「行内退出码」**，只出现在汇总表的 `退出码` 列，**不会**成为进程退出码；
 要区分它们请看可机读标记 `BUILD-GATE-BLOCKED` / `EXE-REQUIRED`（§10，2026-12-07 13:3x Leader 裁决方案 b 落地，已实测）。
+**2026-12-21 起**：汇总表 `退出码` 列只放**规范判定码**（PASS⇒0 / FAIL⇒1 / INC⇒3），`cargo test` 的原生 101 等值一律走 `toolRc=`，不再进该列（§19）。
 
 > **对外表述模板（写任何报告/汇报时照抄，防止"0 FAIL"被读成全绿）**：
 > 「**`0 FAIL` 只有在 `PASS ≥ 1` 且 `SKIP = 0` 且 `INCONCLUSIVE = 0` 时才算通过**；否则为 `INCONCLUSIVE`（rc=3）。」
@@ -740,3 +741,55 @@ reason  = no FAIL, but undecided: P2
 SKIP 108 的正确两栏是 **有意豁免 68 + 工具能力不足被迫降级 40**（逐函数派生，见 `docs\review\2026-12-11-matlabfalse-census\census3.out.txt`）。原「52」的错因：用 `94 − 42` 计算，把 abnormal 侧的 26 误按 42 扣除；`94 = 68（E1）+ 26（A1）`、`56 = 40（E2）+ 16（A2）`。
 
 **补两个口径数**：`执行数 = 3,248 − 108 = 3,140`（abnormal 计入执行、不计入数值断言）；故三记完整形为 **登记 3,248 / 执行 3,140 / 带数值断言 2,221**。
+
+## 19 原生 rc 与规范 rc 分离（2026-12-21 platform-eng；本机验收 `cargo fmt` rc=1 / `gates.ps1` 强制 rc3 事故的根因之一）
+
+**现象（2026-12-20 本机验收，HEAD `466f6be`）**：`gates.ps1` 那一轮 `cargo test` 原生退出码 **101**（cargo 的"测试失败"约定值），`Invoke-Gate` 把它原样写进汇总表 `退出码` 列 ⇒ 判定/rc 一致性自检按「FAIL 的 rc 必须 ∈ {1,2,4}」判**越界** ⇒ `GATE-SELFCHECK-FAIL` ⇒ **强制整体 INCONCLUSIVE（rc=3）**。
+结果：**一次真实的红被钉成"未定"**，而且"门禁自身故障"的说法还会让人去查脚本，查了也查不出——脚本没错，是把两个不同量塞进了同一个 `rc=`。
+
+**根因**：`rc=` 同时承载了两个语义层。
+
+| 层 | 值域 | 谁能决定 | 用途 |
+|---|---|---|---|
+| 表示层（原生工具 rc） | 任意（`cargo test` 101、MSBuild 1、bash 127/137…） | 各工具自己 | 留痕、排障 |
+| 判定层（规范 rc） | `PASS⇒0`、`FAIL⇒1`、`INCONCLUSIVE⇒3`、`SKIP/INFO⇒—`；行内特例 `4`=构建闸拒绝、`2`=asserts 缺 `-Exe` | **本文件 §1 / §10** | 进 Summary 行 = raw 汇总表 `退出码` 列 = stdout `rc=`，供自检 |
+
+**改法（只归一化表示层，判定层与自检判据一字未改）**：
+
+1. `Invoke-Gate` 先取 `$toolRc`（原生），再算 `$verdict`，**存进 Summary 的是规范码** `$rc = PASS?0:1`。
+2. 原生值单独出现：raw 正文新增一行 `- 原生工具退出码（表示层）：**101**（≠ 规范码；此处只作留痕，不参与判定与自检）`；stdout 汇总行以 `toolRc=101` 追加在 `rc=1` 之后。
+3. `Write-Summary` 的自检逻辑**未改**：合法集合仍是 `FAIL ⊂ {1,2,4}`，越界/未知判定值仍 `GATE-SELFCHECK-FAIL` + 强制 `rc=3`。
+4. **不采用"把 101 加进白名单"**：那等于让"表示层有多少种 rc"决定"判定层合法值"，下一个工具（MSBuild 1、bash 137）又要再改一次尺子。
+
+**实测（负对照：`PATH` 前置一个 `exit 101` 的假 `cargo`，只跑 `-Stage layers`，不构建、不联网；raw 见 `docs/review/2026-12-21-batch1-fmt-gate-rc/`）**：
+
+```text
+改前（HEAD 466f6be 的 gates.ps1）
+EXITCODE=3
+layers     FAIL   0s     rc=101
+=== 结论：INCONCLUSIVE ｜ PASS=0 FAIL=1 SKIP=0 INCONCLUSIVE=0 INFO=0 ｜ 整体退出码=3 ===
+GATE-SELFCHECK-FAIL: layers: FAIL 的 rc=101 不在 {1,2,4}
+
+改后（本节这一版）
+EXITCODE=1
+layers     FAIL   0s     rc=1 toolRc=101
+=== 结论：FAIL ｜ PASS=0 FAIL=1 SKIP=0 INCONCLUSIVE=0 INFO=0 ｜ 整体退出码=1 ===
+（raw） - 判定退出码（规范层）：**1** → **FAIL**
+（raw） - 原生工具退出码（表示层）：**101**（≠ 规范码；此处只作留痕，不参与判定与自检）
+```
+
+**自检回归矩阵（改后，`-SelfTest` 只注入合成判定行、不跑任何 stage）**：
+
+| 注入 | 期望 | 实测 |
+|---|---|---|
+| `pass` | PASS / rc=0 | `EXIT=0`，`结论：PASS` |
+| `rcmismatch`（坏行：PASS 却带 rc=1） | **必须失败** ⇒ `GATE-SELFCHECK-FAIL` + rc=3 | `EXIT=3`，`GATE-SELFCHECK-FAIL: selftest-rcmismatch: PASS 的 rc=1，应为 0` |
+| `skip` | rc=3 | `EXIT=3` |
+| `blocked`（历史未知值） | rc=3 + 未知判定值点名 | `EXIT=3`，`GATE-SELFCHECK-FAIL: selftest-blocked: 未知判定值 'BLOCKED'` |
+| `info` | 0 PASS ⇒ rc=3 | `EXIT=3` |
+| 真实 `-Stage fmt` | 当前树 fmt 已修 ⇒ PASS / rc=0 | `EXIT=0`，`fmt PASS 1s rc=0 toolRc=0` |
+
+**判读要点**：看到 `rc=1 toolRc=101` 要读成「**stage 失败**（规范码 1），失败原因是工具原生返回 101」，**不是**"门禁故障"；`GATE-SELFCHECK-FAIL` 从此只应出现在**真的**判定/rc 映射被写坏时（如 `-SelfTest rcmismatch`）。
+
+**补充实测（真实 cargo，非替身）**：云端沙箱无 C 链接器（`error: linker 'cc' not found`）⇒ `cargo run -p xtask -- layers` 原生 **rc=101**，改后脚本输出 `layers FAIL 6s rc=1 toolRc=101`、`EXITCODE=1`。同一颗原生 101，**改前读作"门禁故障/未定"，改后读作"stage 失败"** —— 这正是本节的语义修正。
+注意：该 101 是**环境缺件**（不能编译）而不是"分层被破坏"，所以它只能证明 rc 映射修好了，**不能**当作 `layers` 门禁通过的证据。

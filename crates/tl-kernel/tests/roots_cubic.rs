@@ -79,7 +79,10 @@ fn residual_report(polys: &[(&str, &str)]) -> Vec<(String, f64, f64)> {
         "for k = 1:numel(polys)\n  p = polys{k};\n  r = roots(p);\n  resid = polyval(p, r);\n  m = max(abs(r));\n  sc = 0;\n  for j = 1:numel(p)\n    sc = sc + abs(p(j)) * m^(numel(p) - j);\n  end\n  fprintf('RESID %d %.17g %.17g\\n', k, max(abs(resid)), max(1, sc));\nend\n",
     );
     let (out, err) = run(&script);
-    assert!(err.is_none(), "roots/polyval must not error: {err:?}\n{out}");
+    assert!(
+        err.is_none(),
+        "roots/polyval must not error: {err:?}\n{out}"
+    );
     let mut rows = Vec::new();
     for line in out.lines() {
         if let Some(rest) = line.trim().strip_prefix("RESID ") {
@@ -90,7 +93,11 @@ fn residual_report(polys: &[(&str, &str)]) -> Vec<(String, f64, f64)> {
             rows.push((polys[idx - 1].0.to_string(), resid, scale));
         }
     }
-    assert_eq!(rows.len(), polys.len(), "expected one RESID line per polynomial, got {out}");
+    assert_eq!(
+        rows.len(),
+        polys.len(),
+        "expected one RESID line per polynomial, got {out}"
+    );
     rows
 }
 
@@ -124,14 +131,12 @@ fn cubic_roots_are_actual_roots() {
 /// 三重根必须给精确值（不允许为修「非根」把三重根精度弄差）。
 #[test]
 fn triple_root_stays_exact() {
-    let (out, err) = run(
-        r#"r = roots([1 3 3 1]);
+    let (out, err) = run(r#"r = roots([1 3 3 1]);
 fprintf('N %d\n', numel(r));
 for k = 1:numel(r)
   fprintf('R %.17g %.17g\n', real(r(k)), imag(r(k)));
 end
-"#,
-    );
+"#);
     assert!(err.is_none(), "roots must not error: {err:?}");
     let mut count = 0usize;
     for line in out.lines() {
@@ -155,15 +160,16 @@ end
 /// 复系数三次多项式：判别式分支不可靠，必须走伴随矩阵路径且仍是真根。
 #[test]
 fn complex_coefficient_cubic_still_returns_roots() {
-    let (out, err) = run(
-        r#"p = [1, -2+1i, 3-1i, -1];
+    let (out, err) = run(r#"p = [1, -2+1i, 3-1i, -1];
 r = roots(p);
 resid = polyval(p, r);
 fprintf('N %d\n', numel(r));
 fprintf('RESID %.17g\n', max(abs(resid)));
-"#,
+"#);
+    assert!(
+        err.is_none(),
+        "complex-coefficient roots must not error: {err:?}"
     );
-    assert!(err.is_none(), "complex-coefficient roots must not error: {err:?}");
     let mut resid = f64::NAN;
     for line in out.lines() {
         if let Some(rest) = line.trim().strip_prefix("N ") {
@@ -172,20 +178,21 @@ fprintf('RESID %.17g\n', max(abs(resid)));
             resid = rest.trim().parse().expect("resid parse");
         }
     }
-    assert!(resid < 1e-9, "complex-coefficient cubic roots must satisfy polyval, got {resid:e}");
+    assert!(
+        resid < 1e-9,
+        "complex-coefficient cubic roots must satisfy polyval, got {resid:e}"
+    );
 }
 
 /// 度 2 与度 4 分支不得被本次改动影响（同一脚本里三种次数一起跑）。
 #[test]
 fn other_degrees_unchanged() {
-    let (out, err) = run(
-        r#"q2 = roots([1 -3 2]);
+    let (out, err) = run(r#"q2 = roots([1 -3 2]);
 fprintf('Q %d %.17g %.17g\n', numel(q2), q2(1), q2(2));
 q4 = roots([1 -10 35 -50 24]);
 fprintf('L %d\n', numel(q4));
 fprintf('QR %.17g\n', max(abs(polyval([1 -10 35 -50 24], q4))));
-"#,
-    );
+"#);
     assert!(err.is_none(), "quadratic/quartic must not error: {err:?}");
     let mut lines = Vec::new();
     for line in out.lines() {
@@ -194,7 +201,10 @@ fprintf('QR %.17g\n', max(abs(polyval([1 -10 35 -50 24], q4))));
             lines.push(l.to_string());
         }
     }
-    assert!(lines.iter().any(|l| l == "L 4"), "quartic must return 4 roots: {out}");
+    assert!(
+        lines.iter().any(|l| l == "L 4"),
+        "quartic must return 4 roots: {out}"
+    );
     let qr: f64 = lines
         .iter()
         .find_map(|l| l.strip_prefix("QR "))
@@ -216,8 +226,7 @@ fprintf('QR %.17g\n', max(abs(polyval([1 -10 35 -50 24], q4))));
 /// - 复系数：必须落回伴随矩阵路径 ⇒ 其结果**不能**等于"只取实部再求根"的结果。
 #[test]
 fn dispatch_branches_have_distinct_fingerprints() {
-    let (out, err) = run(
-        r#"% D1 = Δ>0：一实根 2 + 共轭对 1±1i
+    let (out, err) = run(r#"% D1 = Δ>0：一实根 2 + 共轭对 1±1i
 r = roots([1 -4 6 -4]);
 fprintf('D1N %d\n', numel(r));
 for k = 1:numel(r)
@@ -241,9 +250,11 @@ rc = roots(pc);
 pr = roots([1 -2 3 -1]);
 fprintf('D4N %d\n', numel(rc));
 fprintf('D4GAP %.17g\n', max(abs(rc - pr)));
-"#,
+"#);
+    assert!(
+        err.is_none(),
+        "branch probes must not error: {err:?}\n{out}"
     );
-    assert!(err.is_none(), "branch probes must not error: {err:?}\n{out}");
 
     let mut d1: Vec<(f64, f64)> = Vec::new();
     let mut d2: Vec<(f64, f64)> = Vec::new();
@@ -274,10 +285,15 @@ fprintf('D4GAP %.17g\n', max(abs(rc - pr)));
     // ---- Δ > 0 ----
     assert_eq!(d1.len(), 3, "Δ>0 must yield 3 roots, output was {out}");
     assert!(
-        d1.iter().any(|(re, im)| (*re - 2.0).abs() < 1e-12 && im.abs() < 1e-12),
+        d1.iter()
+            .any(|(re, im)| (*re - 2.0).abs() < 1e-12 && im.abs() < 1e-12),
         "Δ>0 must contain the real root 2, got {d1:?}"
     );
-    let pair: Vec<f64> = d1.iter().filter(|(_, im)| im.abs() > 0.5).map(|(_, im)| im.abs()).collect();
+    let pair: Vec<f64> = d1
+        .iter()
+        .filter(|(_, im)| im.abs() > 0.5)
+        .map(|(_, im)| im.abs())
+        .collect();
     assert_eq!(pair.len(), 2, "Δ>0 must yield a conjugate pair, got {d1:?}");
     for abs_im in pair {
         assert!(
@@ -307,14 +323,19 @@ fprintf('D4GAP %.17g\n', max(abs(rc - pr)));
     }
     reals.sort_by(|a, b| a.partial_cmp(b).expect("cmp"));
     for (got, want) in reals.iter().zip([1.0f64, 2.0, 3.0]) {
-        assert!((got - want).abs() < 1e-12, "Δ<0 roots must be 1,2,3, got {reals:?}");
+        assert!(
+            (got - want).abs() < 1e-12,
+            "Δ<0 roots must be 1,2,3, got {reals:?}"
+        );
     }
 
     // ---- 复系数落回伴随矩阵 ----
-    assert_eq!(d4_count, 3, "complex-coefficient cubic must yield 3 roots: {out}");
+    assert_eq!(
+        d4_count, 3,
+        "complex-coefficient cubic must yield 3 roots: {out}"
+    );
     assert!(
         d4_gap > 1e-3,
         "complex-coefficient input must NOT be silently treated as real (gap vs real-part roots = {d4_gap:e})"
     );
 }
-

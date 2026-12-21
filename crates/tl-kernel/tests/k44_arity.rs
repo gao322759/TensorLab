@@ -149,7 +149,10 @@ end
         err.contains("Not enough input arguments"),
         "expected MATLAB:minrhs text, got {err}"
     );
-    assert!(!out.contains("FT_BODY_RAN"), "body must not run, got {out:?}");
+    assert!(
+        !out.contains("FT_BODY_RAN"),
+        "body must not run, got {out:?}"
+    );
 }
 
 /// 输入侧方向 2 的反面：**可选参数（有默认值）不得被误伤**。
@@ -169,7 +172,11 @@ end
 "#,
     );
     assert_eq!(err, None, "optional argument with default must not error");
-    assert_eq!(out.trim(), "5", "default value must be applied, got {out:?}");
+    assert_eq!(
+        out.trim(),
+        "5",
+        "default value must be applied, got {out:?}"
+    );
 }
 
 /// 输入侧方向 3（既有行为，防回归）：多传必须仍然报错。
@@ -274,5 +281,9 @@ end
 "#,
     );
     assert_eq!(err, None, "requesting fewer outputs must be legal");
-    assert_eq!(out.trim(), "7", "first output must be returned, got {out:?}");
+    assert_eq!(
+        out.trim(),
+        "7",
+        "first output must be returned, got {out:?}"
+    );
 }

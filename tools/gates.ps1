@@ -239,13 +239,15 @@ function Add-Raw([string[]]$Lines) {
   Write-RawNoBom (Get-RawPath) $Lines -Append
 }
 
-function Show-SummaryLine([string]$Name, [string]$Verdict, [string]$Time, $Rc, $ProbeRc = $null) {
+function Show-SummaryLine([string]$Name, [string]$Verdict, [string]$Time, $Rc, $ProbeRc = $null, $ToolRc = $null) {
   # 2026-12-07 14:5x（Leader 裁决 K-GATE-4 方案②细化）：
   #   `rc=` 一律是**判定→rc 映射**（与 raw 汇总表的 rc 列同名同义）；
   #   探针自己的退出码单独以 `probeRc=` 打在同一行，**不再借用 `rc=`**。
-  # 不变量：`stdout rc == raw rc 列`，且非 FAIL 行必须等于进程退出码（FAIL 行另有 §10 方案(b) 的 4/2 特例）。
+  # 2026-12-21（本机验收缺陷修复）：原生工具退出码同理另立 `toolRc=` —— 它是**表示层**的值
+  #   （`cargo test` 失败原生就是 101），不得占用 `rc=`，也不得进判定/自检。
   $line = '{0,-10} {1,-6} {2,-6} rc={3}' -f $Name, $Verdict, $Time, $Rc
   if ($null -ne $ProbeRc) { $line += ' probeRc=' + $ProbeRc }
+  if ($null -ne $ToolRc) { $line += ' toolRc=' + $ToolRc }
   $line | Write-Host
 }
 
@@ -263,13 +265,23 @@ function Invoke-Gate {
   $global:LASTEXITCODE = 0
   try {
     Invoke-Expression $Command 2>&1 | Tee-Object -FilePath $Log | Out-Null
-    $rc = if ($LASTEXITCODE -ne $null) { $LASTEXITCODE } else { 0 }
+    $toolRc = if ($LASTEXITCODE -ne $null) { $LASTEXITCODE } else { 0 }
   } catch {
     $_ | Out-String | Out-File -FilePath $Log -Encoding utf8
-    $rc = 1
+    $toolRc = 1
   }
   $secs = [int]((Get-Date) - $t0).TotalSeconds
-  $verdict = if ($rc -eq 0) { 'PASS' } else { 'FAIL' }
+  $verdict = if ($toolRc -eq 0) { 'PASS' } else { 'FAIL' }
+  # 2026-12-21 修（事故：本机 2026-12-20 验收 `cargo test` 原生 rc=101 被判成"非法 FAIL rc"⇒ 强制 rc3）：
+  #   **原生工具 rc 是表示层，判定 rc 是规范层，两者必须分开存** ——
+  #     · 规范层（进 Summary 行 = raw 汇总表 rc 列 = stdout `rc=`）：PASS=>0、FAIL=>1；
+  #       构建闸拒绝 4 / asserts 缺 -Exe 2 是既有行内特例（不是本次新增）；
+  #     · 表示层（只进 raw 正文与 stdout 的 `toolRc=`）：cargo test=101、MSBuild、bash 127/137……
+  #       各工具自有一套，**不参与判定、不进自检**。
+  #   为什么不把 101 加进自检白名单：那等于让"表示层有多少种 rc"决定"判定层合法值"，
+  #   下一个工具（MSBuild 1 / bash 137）还要再改一次尺子；归一化到 1 才是唯一稳定映射。
+  #   注意方向：本次**只归一化表示层**，自检的合法集合 {1,2,4} 与"越界即自检失败"一字未放宽。
+  $rc = if ($verdict -eq 'PASS') { 0 } else { 1 }
   [void]$script:Summary.Add("$Name|$verdict|${secs}s|$rc")
 
   $tail = @('（无输出）')
@@ -284,7 +296,8 @@ function Invoke-Gate {
     "PS> $Command"
     '```'
     $(if ($Note) { "> note: $Note"; '' } else { '' })
-    "- 退出码：**$rc** → **$verdict**"
+    "- 判定退出码（规范层）：**$rc** → **$verdict**"
+    "- 原生工具退出码（表示层）：**$toolRc**$(if ($toolRc -ne $rc) { '（≠ 规范码；此处只作留痕，不参与判定与自检）' } else { '' })"
     "- 耗时：${secs}s"
     '- 尾部 40 行输出：'
     ''
@@ -293,7 +306,7 @@ function Invoke-Gate {
   Add-Raw $tail
   Add-Raw @('```', '')
 
-  Show-SummaryLine $Name $verdict "${secs}s" $rc
+  Show-SummaryLine $Name $verdict "${secs}s" $rc -ToolRc $toolRc
   return 0
 }
 
@@ -784,6 +797,9 @@ function Write-Summary {
   # 行内特例（§10 方案 b，**不算违例**）：FAIL 行的 rc 允许 4（构建闸拒绝）/ 2（asserts 未传 -Exe），此时进程码仍为 1。
   # 任何越界 => 门禁自身故障 => 强制判 INCONCLUSIVE(rc=3) 并在 raw/stdout 打 `GATE-SELFCHECK-FAIL:`（可 grep）。
   # 这条存在的意义：K-GATE-4 就是"同一个 `rc=` 打了两个不同的量"，只靠人眼发现不了，必须让脚本自己拒绝输出歧义结论。
+  # 2026-12-21：本自检的**判据一字未改**（合法集合仍是 FAIL⊂{1,2,4}）。改的是喂给它的值——
+  #   Invoke-Gate 现在存**规范判定码**（FAIL=>1），原生工具 rc（cargo test=101 等）单列为 `toolRc=`。
+  #   旧行为把 101 判成"越界"，于是一次真实的红被钉成 INCONCLUSIVE(rc=3)：那是用表示层污染判定层。
   $rcMap = @{ 'PASS' = '0'; 'FAIL' = '1'; 'INCONCLUSIVE' = '3'; 'SKIP' = '—'; 'INFO' = '—' }
   $violations = New-Object System.Collections.ArrayList
   foreach ($row in $script:Summary) {
@@ -858,6 +874,8 @@ function Write-Summary {
   }
   $lines += ''
   $lines += '> 判定口径：PASS = 退出码 0；FAIL = 退出码非 0（原文见上）；**SKIP = 前置缺件未执行 => 整体降级为 INCONCLUSIVE（rc=3）**。'
+  $lines += '> 本表的「退出码」列是**规范判定码**（PASS=>0 / FAIL=>1 / INC=>3 / SKIP·INFO=>—）；'
+  $lines += '> 原生工具退出码（如 `cargo test` 的 101）单列在各 stage 正文的「原生工具退出码（表示层）」与该行 stdout 的 `toolRc=`，**不参与判定**。'
   $lines += '> 即：**SKIP 一律不得等同于通过**；`0 FAIL` 只有在 `0 SKIP` 时才等于通过。'
   $lines += "> 生成时间：$(Now-Utc)；运行 ID：$($script:RunId)；仓库 HEAD：$head"
   $lines += "> 未提交改动数：$(Get-DirtyCount)（本文件为追加模式，以上为本次运行）"
