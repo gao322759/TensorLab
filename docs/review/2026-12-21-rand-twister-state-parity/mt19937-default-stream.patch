@@ -1,0 +1,96 @@
+diff --git a/third_party/runmat/runmat-runtime/src/builtins/common/random.rs b/third_party/runmat/runmat-runtime/src/builtins/common/random.rs
+index 6130f98..c008e11 100644
+--- a/third_party/runmat/runmat-runtime/src/builtins/common/random.rs
++++ b/third_party/runmat/runmat-runtime/src/builtins/common/random.rs
+@@ -12,10 +12,10 @@ const RNG_SHIFT: u32 = 11;
+ const RNG_SCALE: f64 = 1.0 / ((1u64 << 53) as f64);
+ const MIN_UNIFORM: f64 = f64::MIN_POSITIVE;
+ 
+-/// 随机引擎的显式开关（`TL-L2-RAND-TWISTER-PARITY` 的两臂开关）。
++/// 随机引擎的开关（`TL-L2-RAND-TWISTER-PARITY`）。
+ ///
+-/// - 未设置 / 其它值 ⇒ `Engine::Lcg`（A 臂，与 v0.3 HEAD 逐位一致）；
+-/// - `twister` / `mt19937` ⇒ `Engine::Twister`（B 臂，MATLAB `rng(s,'twister')` 的 MT19937）。
++/// - 未设置 / 其它值 ⇒ `Engine::Twister`（**默认**，MATLAB `rng(s,'twister')` 的 MT19937）；
++/// - `lcg` / `runmat-lcg` ⇒ `Engine::Lcg`（显式回退到 v0.3 的 64-bit LCG）。
+ ///
+ /// 只在构造/重置随机源（`set_seed` / `set_default` / `reset_rng`）时读取，不缓存，
+ /// 因此同一进程内改环境变量只影响下一次 reset，不改变已抽取的流。
+@@ -25,14 +25,14 @@ fn random_error(label: &str, message: impl Into<String>) -> RuntimeError {
+     build_runtime_error(message).with_builtin(label).build()
+ }
+ 
+-/// B 臂是否启用：`RUNMAT_RNG_ENGINE=twister|mt19937`（大小写不敏感）。
++/// 是否走 MT19937（默认）。只有显式 `RUNMAT_RNG_ENGINE=lcg|runmat-lcg` 才回退 LCG。
+ fn twister_enabled() -> bool {
+     match std::env::var(RNG_ENGINE_ENV) {
+         Ok(value) => {
+             let value = value.trim();
+-            value.eq_ignore_ascii_case("twister") || value.eq_ignore_ascii_case("mt19937")
++            !(value.eq_ignore_ascii_case("lcg") || value.eq_ignore_ascii_case("runmat-lcg"))
+         }
+-        Err(_) => false,
++        Err(_) => true,
+     }
+ }
+ 
+@@ -126,8 +126,9 @@ pub(crate) enum Engine {
+ impl Engine {
+     /// 按 `RUNMAT_RNG_ENGINE` 为给定 seed 构造引擎。
+     ///
+-    /// MT19937 的 seed 域是 `0..2^32`（MATLAB 语义）；超域在 B 臂显式报错，
+-    /// 绝不静默截断成不同流。A 臂保持原有 `mix_seed` 全域 `u64` 行为。
++    /// 默认 MT19937；MT19937 的 seed 域是 `0..2^32`（MATLAB 语义），超域显式报错，
++    /// 绝不静默截断成不同流。显式回退 `RUNMAT_RNG_ENGINE=lcg` 时保持旧 `mix_seed`
++    /// 的全域 `u64` 行为。
+     fn for_new_seed(seed: u64) -> BuiltinResult<Self> {
+         if twister_enabled() {
+             let word = u32::try_from(seed).map_err(|_| {
+@@ -142,7 +143,7 @@ impl Engine {
+         }
+     }
+ 
+-    /// `rng default` / `reset_rng` 的零点：B 臂 = MATLAB `rng(0)`（首字 5489）。
++    /// `rng default` / `reset_rng` 的零点：默认 = MATLAB `rng(0)`（首字 5489）。
+     pub(crate) fn default_for_active() -> Self {
+         if twister_enabled() {
+             Engine::Twister(Mt19937::from_matlab_seed(0))
+@@ -200,8 +201,9 @@ impl Engine {
+ 
+     /// 供 GPU provider 播种的 64 位字。
+     ///
+-    /// LCG 臂即原有 u64 状态（行为不变）；MT 臂取 `mt[0] | mt[1] << 32`。
+-    /// **GPU 侧仍是 LCG 流**，与 CPU MT 不同流，本轮不扩 `set_rng_state` 契约
++    /// LCG 即原有 u64 状态（回退臂行为不变）；MT 取 `mt[0] | mt[1] << 32`。
++    /// **GPU/`gpuArray` 抽样仍是 LCG 流**，与 CPU 的 MT19937 不同流；MATLAB 的 GPU
++    /// 也使用与 CPU 不同的生成器序列，故本轮不扩 `set_rng_state` 的 u64 契约
+     /// （见 `docs/kernel-notes.md` 的 GPU/CPU 流差异登记）。
+     pub(crate) fn provider_word(&self) -> u64 {
+         match self {
+@@ -218,8 +220,8 @@ impl Engine {
+     }
+ }
+ 
+-/// 对外的生成器名称。A/B 两臂都叫 `"twister"`（MATLAB 的名字），具体实现由 [`Engine`]
+-/// 承载；这样 `rng` 结构体的 `Type` 字段在两臂保持一致，切换只由 `RUNMAT_RNG_ENGINE` 决定。
++/// 对外的生成器名称：**始终** `"twister"`（MATLAB 的名字）。引擎实现由 [`Engine`] 承载，
++/// LCG 只是 `RUNMAT_RNG_ENGINE=lcg` 的显式回退；`rng` 结构体的 `Type` 字段不因回退而改名。
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub(crate) enum RngAlgorithm {
+     RunMatLcg,
+diff --git a/third_party/runmat/runmat-runtime/src/builtins/stats/random/rng.rs b/third_party/runmat/runmat-runtime/src/builtins/stats/random/rng.rs
+index 15d1063..4114f93 100644
+--- a/third_party/runmat/runmat-runtime/src/builtins/stats/random/rng.rs
++++ b/third_party/runmat/runmat-runtime/src/builtins/stats/random/rng.rs
+@@ -434,8 +434,9 @@ fn snapshot_to_value(snapshot: RngSnapshot) -> BuiltinResult<Value> {
+         Value::String(snapshot.algorithm.as_str().to_string()),
+     );
+     struct_value.fields.insert("Seed".to_string(), seed_value);
+-    // A 臂沿用 1x2 double（[lo, hi] 承载 1 个 u64）；B 臂按 MATLAB R2026a 的
+-    // 625x1 布局：元素 1..624 = mt[0..623]，元素 625 = index（静止 624）。
++    // 默认（MT19937）按 MATLAB R2026a 的 625x1 布局：元素 1..624 = mt[0..623]，
++    // 元素 625 = index（静止 624）。只有显式 `RUNMAT_RNG_ENGINE=lcg` 回退，或
++    // `rng(s)` 传回旧的 1x2 state 时，才继续用 1x2 承载 1 个 u64。
+     // u32 全域 < 2^53，double 承载精确。
+     let state_tensor = match snapshot.state {
+         random::Engine::Lcg(state) => {

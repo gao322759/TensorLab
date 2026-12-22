@@ -301,6 +301,51 @@ GPU 与 CPU 同流，在 B 臂红。这两条是**能力边界**而非回归，A
 
 截图/日志之外的判定依据全部在脚本输出中（PASS/FAIL 逐行 + 失败时 `dumped[i]` / `fixture[i]` 并排 diff）。
 
+### 7.2 默认流切换：MT19937 成为默认（2026-12-22，用户批准）
+
+**变更点**
+1. `twister_enabled()` 反转为「默认 MT」：未设 / 其它值 ⇒ `Engine::Twister`；只有 `RUNMAT_RNG_ENGINE=lcg|runmat-lcg`
+   才回退 LCG。`rng(seed)`、`rng('default')`、`rng(seed,'twister')`、`rng('shuffle')`（时间种子 → `set_seed`）全部走 MT。
+2. `rng` 查询默认 `state = 625x1`（`Type` 仍 `"twister"`）；`rng(s)` 按元素数恢复：624/625 ⇒ MT，1/2 ⇒ 旧 LCG 状态（兼容旧存档）。
+3. `rand('state',s)` / `rand('seed',s)` 保持旧接口：setter 走默认流（现为 MT），`rand('state')` 仍返回可回灌的 u64 token，旧 token 仍能还原原引擎。
+4. GPU/`gpuArray` 抽样**不改**：`provider_word()` 仍发 u64、GPU 侧仍是 LCG，与 CPU MT 不同流（MATLAB GPU 也与 CPU 不同流）。
+
+**补丁与 apply 顺序**（对 `466f6be` 基线）
+
+| 顺序 | 补丁 | 说明 |
+|---|---|---|
+| 1 | `mt19937-cumulative.patch` | 一次性含引擎 + 默认切换；直接打在 `466f6be` |
+| 或 1 | `mt19937-engine.patch` → 2 | `mt19937-default-stream.patch` | 分两步：先引擎（默认仍 LCG），再切默认 |
+
+**预期会变值的用例：51 条**（来自 `RAND-DEFAULT-STREAM-CENSUS.md` §2.2，全部在 `tests/toolbox_cases/`）
+
+| 分类/函数 | 行数 | 门禁 | 换流后 |
+|---|---|---|---|
+| `image` / `imnoise` | 13 | `matlab:false`、`compare=[]`（只验不报错） | **5 行变值**（normal[0..2]、boundary[1..2]）；2 行消耗流但值不变；1 行抽 0 次；5 行前置校验即报错 |
+| `sparfun` / `sprandn` | 7 | `matlab:true`，`compare=['y']`=size/nnz | 值变，**比较量不变** |
+| `sparfun` / `sprandsym` | 7 | `matlab:true`，`compare=['y']`=size/nnz/max|D| | 值变，比较量不变 |
+| `optimization` / `ga` | 8 | `matlab:false`（SKIP） | 变值，无门禁 |
+| `optimization` / `particleswarm` | 8 | `matlab:false`（SKIP） | 变值，无门禁 |
+| `optimization` / `simulannealbnd` | 8 | `matlab:false`（SKIP） | 变值，无门禁 |
+| 其余 31 个函数条目 | 3197 | — | 不变 |
+
+> **51 条不改**（本轮不动 `tests/toolbox_cases/*.json`、不放宽容差）：由工具箱对标负责人在对拍结果出来后处理。
+> 真会翻红的只有 `crates/tl-commands/tests/adversarial.rs:242-265`（`rng(11)`/`rng(12)` 的 GA/SA/PSO 落点，tol=0.05）——**不得放宽**，
+> 先单跑，翻红先排 K13，再按 A/B 决策报用户。
+
+**3 处旧数字（文本义务，不等于门禁）**
+
+| # | 位置 | 现状 | 换流后 |
+|---|---|---|---|
+| R1 | `tests/toolbox_cases/optimization.json:145`（particleswarm-boundary-4 note） | `1.0001473359653925` / `2.1707886698144191e-08`（旧 LCG 实测） | 失效，需重跑更新或标注「R12 前」；`matlab:false` 不涉门禁 |
+| R2 | `tests/toolbox_cases/optimization.json:187`（simulannealbnd-abnormal-7 note） | 同上 | 判定与流无关（K57），note 需复核 |
+| R3 | `docs/gaps.md:157`（K57） | `rng(42)` 首值 TL `0.6800231656097514` | 应改为 MATLAB 的 `0.37454011884736249` |
+
+**回滚**
+- 代码级：`git apply -R mt19937-default-stream.patch`（回到「默认 LCG」，引擎仍在）；或整个 `git apply -R mt19937-cumulative.patch`。
+- 运行级（不改代码）：设 `RUNMAT_RNG_ENGINE=lcg` 即恢复旧流（`rng` 的 `Type` 仍是 `"twister"`，state 回 1x2）。
+- 双跑对比：`RUNMAT_RNG_ENGINE=lcg` 与不设各跑一次 `toolbox_compare`，逐类 diff。
+
 ## 8. 覆盖包与 Diff
 
 | 文件 | 用途 |

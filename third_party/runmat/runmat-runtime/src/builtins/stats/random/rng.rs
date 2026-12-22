@@ -434,8 +434,9 @@ fn snapshot_to_value(snapshot: RngSnapshot) -> BuiltinResult<Value> {
         Value::String(snapshot.algorithm.as_str().to_string()),
     );
     struct_value.fields.insert("Seed".to_string(), seed_value);
-    // A 臂沿用 1x2 double（[lo, hi] 承载 1 个 u64）；B 臂按 MATLAB R2026a 的
-    // 625x1 布局：元素 1..624 = mt[0..623]，元素 625 = index（静止 624）。
+    // 默认（MT19937）按 MATLAB R2026a 的 625x1 布局：元素 1..624 = mt[0..623]，
+    // 元素 625 = index（静止 624）。只有显式 `RUNMAT_RNG_ENGINE=lcg` 回退，或
+    // `rng(s)` 传回旧的 1x2 state 时，才继续用 1x2 承载 1 个 u64。
     // u32 全域 < 2^53，double 承载精确。
     let state_tensor = match snapshot.state {
         random::Engine::Lcg(state) => {
