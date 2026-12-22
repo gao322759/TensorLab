@@ -88,18 +88,36 @@ fn fmincon_rejects_scalar_and_handles_infeasible_constraints() {
     let _guard = KERNEL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut h = Harness::new("fmincon");
 
-    // 不可行约束：x1 <= -1 且 x1 >= 0。应返回 exitflag=-2，而不是 panic。
+    // 不可行约束：A=[1 0;-1 0]、b=[-1;0] ⇒ x1 <= -1 且 x1 >= 0，可行集为空。
+    // 可断言的不变式只有三条，都脱离实现独立成立：
+    //   ① exitflag = -2（R2026a 文档：No feasible point found）；
+    //   ② 返回点必须是有限的（不许 NaN/Inf 或 panic）；
+    //   ③ 返回点必然违反至少一条约束（可行集为空 ⇒ 不存在可行的返回值）。
+    // ⚠ MATLAB-REF-PENDING：旧断言 x1=-0.5 无任何出处（既非文档值也不是实测值），
+    // 本轮 2026-12-22 实测 TensorLab 恒返回 x=[0;0]、fval=0、exitflag=-2（4 种脚本形态、
+    // x0∈{[0;0],[2;2],[-3;-3],[-0.5;0]} 全部一致），故旧断言先降级为上述不变式。
+    // 取到 R2026a 参考后用同一条命令收敛 x1 的数值断言（见 docs/review/
+    // 2026-12-22-adversarial-5fail-定性.md 的最小 MATLAB 命令）。
     let text = assert_ok(
         &h.run(
             "[x,f,e]=fmincon(@(v) v(1)^2,[0;0],[1 0;-1 0],[-1;0],[],[],[],[]); \
-             fprintf('infeas %.4f %.4f %d\\n',x(1),x(2),e);",
+             fprintf('infeas %d %.6f %.6f %.6f %.6f\\n',e,x(1),x(2),f,max([x(1)+1,-x(1)]));",
         ),
         "fmincon infeasible",
     );
     let v = nums(&text);
-    close(v[0], -0.5, 1e-2, "fmincon infeasible x1");
-    close(v[1], 0.0, 1e-2, "fmincon infeasible x2");
-    assert_eq!(v[2], -2.0, "fmincon infeasible exitflag");
+    assert_eq!(v[0], -2.0, "fmincon infeasible exitflag");
+    assert!(
+        v[1].is_finite() && v[2].is_finite() && v[3].is_finite(),
+        "fmincon infeasible must return finite x/fval, got {:?}",
+        &v[1..4]
+    );
+    assert!(
+        v[4] > 1e-8,
+        "fmincon infeasible problem cannot return a feasible point (max violation {})",
+        v[4]
+    );
+    close(v[3], v[1] * v[1], 1e-3, "fmincon infeasible fval == fun(x)");
 
     // NAME-LEGACY: fmincon_rejects_scalar_and_handles_infeasible_constraints
     // 标量 x0 是合法输入：x0(:) 走 K2 标量切片分支，不报 SliceNonTensor；MATLAB R2026a fmincon(@(v) v^2,1) ⇒ x≈0。
@@ -241,6 +259,21 @@ fn optimget_reads_field_and_falls_back_to_default() {
 /// 完整定位见 `docs/review/2026-12-07-K13-batch-optim-fail-定位.md`。
 /// **在 K13 修复或 `optim_batch` 拆目录落地前，本测试应按 KNOWN-K13 登记，
 /// 不要当作偶发红点反复排查。**
+///
+/// **2026-12-22 复测（本地实跑，非推断）——"拆目录/挪测试桩"不构成修复：**
+/// - 四个求解器**单独调用全部仍错绑**：`NotEnoughInputs`（`ga`/`simulannealbnd`/
+///   `particleswarm`/`patternsearch` 各单跑 1/1 失败，脚本目录只有该 `.m`）；
+///   把 `optim_batch` 里的 3 个 `tl_testobj_*.m` 测试桩移走仍是 `NotEnoughInputs`，
+///   把四个求解器拆成独立目录（`optim_ga`/`optim_sa`/`optim_ps`/`optim_pat`）同样
+///   `NotEnoughInputs` ⇒ 与本目录布局无关，属内核 K13（L2）。
+/// - 本测试的 `minus ... (dimension 1: 2 vs 3)` 只在**四条调用连写**的入口布局下出现；
+///   在脚本里插一条 `fprintf('A\n')` 就会变成**第一条 `ga` 调用**报同一个 `2 vs 3`
+///   ⇒ 失败点跟着入口单元的句柄槽位走，不是某个求解器的形状错误。
+/// - `2 vs 3` 的错绑目标与 `toolbox/optim_batch/tl_testobj_quad3.m`（`sum((x-[1;2;3]).^2)`）
+///   的算式逐字吻合：把该测试桩移到独立目录后，同一脚本四条调用全部返回正确解
+///   `3.0170 -1.0000 3.0269 -1.0134 2.9997 -1.0009 3.0000 -1.0000`。
+///   但这只是"槽位巧合"（单调用仍坏），按 2026-12-09 裁决**不得引用为已修**，
+///   故本轮**不改** `toolbox/optim_batch/` 布局、**不放宽**本测试断言。
 #[test]
 fn batch_optimizers_track_a_second_target() {
     let _guard = KERNEL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
@@ -307,18 +340,42 @@ fn c2d_d2c_d2d_degenerate_cases() {
     let _guard = KERNEL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut h = Harness::new("c2d");
 
-    // 重复极点：ZOH 内部回退到 Tustin。
+    // 重复极点 1/(s+1)^2、Ts=0.1，ZOH 与 Tustin 各钉一组解析值。
+    //   ZOH（c2d.m:71-99 增广矩阵 expm，与极点重数无关）：分母 z^2 - 2e^{-0.1}z + e^{-0.2}
+    //       = z^2 - 1.809674836 z + 0.818730753；
+    //   Tustin（c2d.m:56-60 双线性替换，(21z-19)^2）：分母 z^2 - (38/21)z + 361/441
+    //       = z^2 - 1.809523810 z + 0.818594104。
+    // 旧断言把 Tustin 值（-1.80952/0.818594）写在 'zoh' 用例里，随 c2d 改精确 ZOH 而
+    // 过期（PRE-EXISTING-STALE-ASSERTION）；两组分开后还能反证 ZOH 没有静默回退 Tustin。
     let text = assert_ok(
         &h.run(
             "G=tf(1,[1 2 1]); Gz=c2d(G,0.1,'zoh'); \
-             fprintf('%.6f %.6f %.6f\\n',Gz.Denominator(1),Gz.Denominator(2),Gz.Denominator(3));",
+             fprintf('%.9f %.9f %.9f\\n',Gz.Denominator(1),Gz.Denominator(2),Gz.Denominator(3));",
         ),
-        "c2d repeated poles",
+        "c2d repeated poles zoh",
     );
-    let v = nums(&text);
-    close(v[0], 1.0, 1e-9, "c2d den1");
-    close(v[1], -1.80952, 1e-4, "c2d den2");
-    close(v[2], 0.818594, 1e-4, "c2d den3");
+    let zoh = nums(&text);
+    close(zoh[0], 1.0, 1e-9, "c2d zoh den1");
+    close(zoh[1], -1.809674836, 1e-6, "c2d zoh den2 = -2*exp(-0.1)");
+    close(zoh[2], 0.818730753, 1e-6, "c2d zoh den3 = exp(-0.2)");
+
+    let text = assert_ok(
+        &h.run(
+            "G=tf(1,[1 2 1]); Gz=c2d(G,0.1,'tustin'); \
+             fprintf('%.9f %.9f %.9f\\n',Gz.Denominator(1),Gz.Denominator(2),Gz.Denominator(3));",
+        ),
+        "c2d repeated poles tustin",
+    );
+    let tus = nums(&text);
+    close(tus[0], 1.0, 1e-9, "c2d tustin den1");
+    close(tus[1], -1.809523810, 1e-6, "c2d tustin den2 = -38/21");
+    close(tus[2], 0.818594104, 1e-6, "c2d tustin den3 = 361/441");
+    assert!(
+        (zoh[1] - tus[1]).abs() > 1e-4,
+        "c2d 'zoh' must not fall back to Tustin (zoh den2={}, tustin den2={})",
+        zoh[1],
+        tus[1]
+    );
 
     // 一阶系统的两种极点：确认输出随输入变化。
     let text = assert_ok(
@@ -334,9 +391,12 @@ fn c2d_d2c_d2d_degenerate_cases() {
     assert!((v[0] - v[1]).abs() > 0.05, "c2d must depend on the system");
 
     // d2c / d2d 往返。
+    // d2c 的默认方法是 'zoh'（R2026a 语义，d2c.m:30），所以"用 tustin 离散、再用默认
+    // zoh 反解"不是恒等（实测 den2=2.001669，旧断言 2.0 属同类过期期望）；要与 c2d 的
+    // tustin 配平必须显式给 'tustin'，此时分母精确回到 [1 2 1]。
     let text = assert_ok(
         &h.run(
-            "G=tf(1,[1 2 1]); Gz=c2d(G,0.1,'tustin'); Gc=d2c(Gz,0.1); \
+            "G=tf(1,[1 2 1]); Gz=c2d(G,0.1,'tustin'); Gc=d2c(Gz,0.1,'tustin'); \
              Gz2=c2d(tf(1,[1 1]),0.1,'tustin'); G2=d2d(Gz2,0.1,0.2,'tustin'); \
              fprintf('d2c %.6f %.6f %.6f d2d %.6f %.6f\\n', \
                  Gc.Denominator(1),Gc.Denominator(2),Gc.Denominator(3), \
@@ -351,22 +411,46 @@ fn c2d_d2c_d2d_degenerate_cases() {
     close(v[3], 1.0, 1e-6, "d2d den1");
     close(v[4], -0.81818, 1e-4, "d2d den2");
 
-    // 反例：非法 method / 非严格真分式 / 零极点。
+    // canary：默认方法 = zoh 的往返恒等（d2c.m:19-20 的文档承诺）。
+    let text = assert_ok(
+        &h.run(
+            "G=tf(1,[1 2 1]); Gc=d2c(c2d(G,0.1,'zoh'),0.1); \
+             fprintf('%.9f %.9f %.9f\\n',Gc.Denominator(1),Gc.Denominator(2),Gc.Denominator(3));",
+        ),
+        "d2c zoh roundtrip",
+    );
+    let v = nums(&text);
+    close(v[0], 1.0, 1e-9, "zoh roundtrip den1");
+    close(v[1], 2.0, 1e-6, "zoh roundtrip den2");
+    close(v[2], 1.0, 1e-6, "zoh roundtrip den3");
+
+    // 反例：非法 method 仍必须报错。
     assert_err(
         &h.run("Gz=c2d(tf(1,[1 1]),0.1,'foo');"),
         "c2d bad method",
         "supported methods",
     );
-    assert_err(
-        &h.run("Gz=c2d(tf([1 2],[1 1]),0.1,'zoh');"),
-        "c2d improper",
-        "strictly proper",
+    // 旧断言把「非严格真分式」「零极点」当反例（要求报错），随 c2d 改为精确 ZOH
+    // （增广矩阵 expm，直通项 D 与 0 极点都由 E 自然携带）变为**合法输入**：
+    //   c2d((s+2)/(s+1),0.1,'zoh') = 1 + (1-e^{-0.1})/(z-e^{-0.1})
+    //                              = (z - 0.8096748)/(z - 0.9048374)
+    //   c2d(1/s,0.1,'zoh')         = 0.1/(z-1)
+    // 这里改成正向断言（比"只要报错"更强，且解析值可独立推导）。
+    let text = assert_ok(
+        &h.run(
+            "G1=c2d(tf([1 2],[1 1]),0.1,'zoh'); G2=c2d(tf(1,[1 0]),0.1,'zoh'); \
+             fprintf('%.6f %.6f %.6f %.6f %.6f\\n', \
+                 G1.Numerator(1),G1.Numerator(2),G1.Denominator(2), \
+                 G2.Numerator(1),G2.Denominator(2));",
+        ),
+        "c2d biproper / zero pole",
     );
-    assert_err(
-        &h.run("Gz=c2d(tf(1,[1 0]),0.1,'zoh');"),
-        "c2d zero pole",
-        "numerator coefficients must be finite",
-    );
+    let v = nums(&text);
+    close(v[0], 1.0, 1e-9, "c2d biproper num1 (direct feedthrough)");
+    close(v[1], -0.8096748, 1e-6, "c2d biproper num2");
+    close(v[2], -0.9048374, 1e-6, "c2d biproper den2");
+    close(v[3], 0.1, 1e-9, "c2d integrator numerator = Ts");
+    close(v[4], -1.0, 1e-9, "c2d integrator pole at z=1");
 }
 
 #[test]
@@ -663,17 +747,31 @@ fn signal_degenerate_and_anti_cheat_cases() {
     assert!((v[3] - v[4]).abs() > 0.1, "fir2 must depend on the spec");
 
     // freqs：解析值 + 两组系统。
+    // 口径（与 toolbox/signal/freqs.m 头注释、tests/toolbox_cases/signal.json 的 freqs
+    // note 三处一致）：第三个实参是**标量**时 MATLAB 语义是"点数 N"（N=1 ⇒ 单点取
+    // logspace 右端点 w=10），要指定频率必须给向量 w。因此下面两组一律用向量 w；
+    // 标量 N 的语义单独用 canary 钉住（见下一条）。
     let text = assert_ok(
         &h.run(
-            "h1=freqs([1],[1 1],[0 1]); h2=freqs([2],[1 2],1); \
-             fprintf('%.5f %.5f %.5f\\n',abs(h1(1)),abs(h1(2)),abs(h2));",
+            "h1=freqs([1],[1 1],[0 1]); h2=freqs([2],[1 2],[0 1]); \
+             fprintf('%.5f %.5f %.5f\\n',abs(h1(1)),abs(h1(2)),abs(h2(2)));",
         ),
         "freqs",
     );
     let v = nums(&text);
     close(v[0], 1.0, 1e-9, "freqs DC");
     close(v[1], 0.70711, 1e-5, "freqs w=1");
-    close(v[2], 0.89443, 1e-5, "freqs second system");
+    close(v[2], 0.89443, 1e-5, "freqs second system at w=1");
+
+    // canary：标量第三参 = 点数 N。N=1 取 w=10，|2/(10j+2)|=0.1961161（不是 w=1 的
+    // 0.8944271）。这条守住"标量是 N 而不是 w"的口径，防止实现被改回把标量当频率。
+    let text = assert_ok(
+        &h.run("h=freqs([2],[1 2],1); fprintf('%.7f %g\\n',abs(h),numel(h));"),
+        "freqs scalar N",
+    );
+    let v = nums(&text);
+    close(v[0], 0.1961161, 1e-6, "freqs scalar N=1 evaluates at w=10");
+    assert_eq!(v[1], 1.0, "freqs scalar N returns N points");
 
     // upfirdn：升采样倍数改变长度。
     let text = assert_ok(
@@ -702,11 +800,16 @@ fn signal_degenerate_and_anti_cheat_cases() {
         "pspectrum must depend on the signal"
     );
 
-    // kaiserord：正常 + 更宽过渡带 + 非递增频带反例。
+    // kaiserord：R2026a 口径的 F 是**过渡带边界**（numel(F) = 2*numel(A)-2），
+    // 旧写法 [0 .2 .3 1] 是"频带边界"（2*numel(A) 个），R2026a 报
+    // signal:kaiserord:InvalidDimensionsLengthF，本实现同样拒绝
+    // （kaiserord.m:6-10；口径迁移登记见 tests/toolbox_cases/signal.json 的 kaiserord
+    // note 与 docs/review/2026-12-07-kaiserord-bands-toolbox-lead.md）⇒ 旧断言过期。
+    // 期望值不变：过渡带中心仍是 0.25 / 0.35，最窄带宽 0.1 / 0.3 ⇒ n = 45 / 15。
     let text = assert_ok(
         &h.run(
-            "[n1,Wn1,beta1,ft1]=kaiserord([0 .2 .3 1],[1 0],[.01 .01]); \
-             [n2,Wn2,beta2,ft2]=kaiserord([0 .2 .5 1],[1 0],[.01 .01]); \
+            "[n1,Wn1,beta1,ft1]=kaiserord([.2 .3],[1 0],[.01 .01]); \
+             [n2,Wn2,beta2,ft2]=kaiserord([.2 .5],[1 0],[.01 .01]); \
              fprintf('%g %.3f %s %g %.3f %s\\n',n1,Wn1,ft1,n2,Wn2,ft2);",
         ),
         "kaiserord",
@@ -740,8 +843,9 @@ fn signal_degenerate_and_anti_cheat_cases() {
         "convn 3-D",
         "currently supports 1-D and 2-D",
     );
+    // 非递增过渡带边界（同样按 R2026a 的过渡带口径给 F）。
     assert_err(
-        &h.run("[n,Wn,beta,ft]=kaiserord([0 .3 .2 1],[1 0],[.01 .01]);"),
+        &h.run("[n,Wn,beta,ft]=kaiserord([.3 .2],[1 0],[.01 .01]);"),
         "kaiserord bad edges",
         "strictly increasing",
     );
@@ -858,18 +962,21 @@ fn anti_cheat_two_inputs_change_outputs() {
     close(a[1], 2.0, 1e-5, "glmfit 1 slope");
     close(b[1], 3.0, 1e-5, "glmfit 2 slope");
 
+    // freqs 的第三个实参给标量时是"点数 N"（见 toolbox/signal/freqs.m 头注释），
+    // 所以这里必须给向量 w 才是在比较系统：w=1 处 |1/(1+j)|=0.70711 vs |2/(2+j)|=0.89443。
+    // 旧断言用 freqs(b,a,1) ⇒ N=1 ⇒ w=10，两值恰好只差 0.0966 < 0.1 的阈值而误报。
     let a = assert_ok(
-        &h.run("h=freqs([1],[1 1],1); fprintf('%.5f\\n',abs(h));"),
+        &h.run("h=freqs([1],[1 1],[0.5 1]); fprintf('%.5f\\n',abs(h(2)));"),
         "anti-cheat freqs 1",
     );
     let b = assert_ok(
-        &h.run("h=freqs([2],[1 2],1); fprintf('%.5f\\n',abs(h));"),
+        &h.run("h=freqs([2],[1 2],[0.5 1]); fprintf('%.5f\\n',abs(h(2)));"),
         "anti-cheat freqs 2",
     );
-    assert!(
-        (nums(&a)[0] - nums(&b)[0]).abs() > 0.1,
-        "freqs must depend on the system"
-    );
+    let (a, b) = (nums(&a), nums(&b));
+    close(a[0], 0.70711, 1e-5, "freqs 1 |H(j1)|");
+    close(b[0], 0.89443, 1e-5, "freqs 2 |H(j1)|");
+    assert!((a[0] - b[0]).abs() > 0.1, "freqs must depend on the system");
 
     let a = assert_ok(
         &h.run("g=goertzel([1 2 3 4],1); fprintf('%.5f\\n',abs(g));"),

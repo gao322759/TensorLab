@@ -147,7 +147,7 @@
       ],
       "matlab": true,
       "tol": 1e-10,
-      "note": "移位登记（2026-12-07，用户裁决批次 TL-CASES-SEED-AND-MOVE）：原 abnormal 首条 h=freqs(b,[1 0 0],w) 已移入 boundary 末位，现 id 为 freqs-boundary-6；原 freqs-abnormal-6 不复存在。理由＝该输入 MATLAB R2026a 不报错且两侧数值一致（8 点复数，逐元素复算最大相对差 5.3e-16，tol=1e-10），属合法调用而非越界输入，留在 abnormal 只会被 runner 判成「TL 接受了越界输入」的 WARN 假象；归 boundary 而非 normal 的理由＝分母 [1 0 0] 即 s^2（原点二重极点、a 的中间系数为 0）是系统层面的退化/边界形态，且这样不移动既有的 freqs-boundary-4/5 与 freqs-abnormal-7 的 id（seq 跨 kind 连算：3 normal + 3 boundary + 1 abnormal = 7）。abnormal 仅保留 h=freqs(b,a,-1)：MATLAB 报 MATLAB:freqs:expectedPositive（N 应为 正值），TensorLab 报 number of points must be a positive scalar，双侧报错属设计。",
+      "note": "移位登记（2026-12-07，用户裁决批次 TL-CASES-SEED-AND-MOVE）：原 abnormal 首条 h=freqs(b,[1 0 0],w) 已移入 boundary 末位，现 id 为 freqs-boundary-6；原 freqs-abnormal-6 不复存在。理由＝该输入 MATLAB R2026a 不报错且两侧数值一致（8 点复数，逐元素复算最大相对差 5.3e-16，tol=1e-10），属合法调用而非越界输入，留在 abnormal 只会被 runner 判成「TL 接受了越界输入」的 WARN 假象；归 boundary 而非 normal 的理由＝分母 [1 0 0] 即 s^2（原点二重极点、a 的中间系数为 0）是系统层面的退化/边界形态，且这样不移动既有的 freqs-boundary-4/5 与 freqs-abnormal-7 的 id（seq 跨 kind 连算：3 normal + 3 boundary + 1 abnormal = 7）。abnormal 仅保留 h=freqs(b,a,-1)：MATLAB 报 MATLAB:freqs:expectedPositive（N 应为 正值），TensorLab 报 number of points must be a positive scalar，双侧报错属设计。 口径补充（2026-12-22）：第三个实参是**标量**时一律是“点数 N”（不是频率 W）——N=1 取 logspace(-2,1,1) 的右端点 W=10，故 h=freqs(b,a,1) 是**单点、在 W=10** 处（boundary-4 的 MATLAB 对拍 max_rel=1.26e-17 即此语义）；要在指定频率取值必须给**向量** W（如 w=logspace(-1,1,8)）。同口径已写入 toolbox/signal/freqs.m 头注释与 crates/tl-commands/tests/adversarial.rs 的 freqs 断言（该处旧断言把 freqs([2],[1 2],1) 当 W=1，已改为向量 W 并另加 N=1⇒W=10 的 canary）。",
       "normal": [
         "h=freqs(b,a,w);",
         "h=freqs(b,a,5);",

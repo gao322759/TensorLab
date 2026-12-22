@@ -128,7 +128,13 @@ v0.2 已交付：`bode`、`bodemag`、`margin`、`allmargin`、`nichols`、`seri
 
 1. **`zpk` / `pid` / `pidstd`**：需要内核提供对应 class（v0.2 无），无法返回模型对象。
 2. **`zpkdata`**：依赖 `zpk` class。
-3. **`c2d` 的 `zoh`**：要求极点互异且非零；否则自动回退 Tustin（文档化）。
+3. **`c2d` 的 `zoh`**：~~要求极点互异且非零；否则自动回退 Tustin（文档化）~~ ——该说法已过期
+   （2026-12-22 更正）：现行 `c2d.m:71-99` 用增广矩阵 `expm([A B;0 0]*Ts)` 做**精确 ZOH**，
+   重复极点（`1/(s+1)^2, Ts=0.1` → `z^2 - 1.8096748z + 0.8187308`）、双正则分子
+   （`(s+2)/(s+1)` → `(z-0.8096748)/(z-0.9048374)`）与原点极点（`1/s` → `0.1/(z-1)`）都直接
+   得到解析解，不再回退 Tustin；`'tustin'`/`'bilinear'` 仍是独立分支
+   （`(21z-19)^2/441` 那一组）。**`d2c` 默认方法是 `'zoh'`**（R2026a 语义），
+   `d2c(c2d(G,0.1,'tustin'),0.1)` 因此**不是恒等**，要与 `'tustin'` 配平必须显式给 method。
 4. **不做**：`frd`、`connect`、`sumblk`、`balreal`、`rlocfind`、`pidtune`、`lyap`、`lyapchol`、`gram`、`covar`、`ssbal`、`sigma`、`estim`、`reg`（共 14 项，逐项原因见 §二「不做清单」）。
 
 ## 四、实现笔记（clean-room 出处）

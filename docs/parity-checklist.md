@@ -63,7 +63,7 @@
 | `butter` / `freqz` | 🟡（内核存在） |
 | `cheby1` / `cheby2` / `ellip` / `designfilt` | ⬜（v0.2 未交付） |
 | `xcorr` / `xcov` / `findpeaks` | ✅ `toolbox/signal/` |
-| `convn` / `fir2` / `freqs` / `upfirdn` / `pspectrum` / `kaiserord` / `czt` / `goertzel` | ✅ `toolbox/signal/`（v0.2） |
+| `convn` / `fir2` / `freqs` / `upfirdn` / `pspectrum` / `kaiserord` / `czt` / `goertzel` | ✅ `toolbox/signal/`（v0.2）；2026-12-22 口径：`freqs` 的标量第三参一律是**点数 N**（`N=1 ⇒ W=10`，要对拍指定频率须给向量 `W`，MATLAB 侧 `freqs-boundary-4` rel 1.3e-17 佐证），`kaiserord` 的 `F` 是**过渡带边界**（`numel(F)=2*numel(A)-2`） |
 
 > 逐函数状态与 v0.2 实现清单见 [toolboxes/signal.md](toolboxes/signal.md)。
 
@@ -106,7 +106,7 @@
 | `pole` / `zero` / `dcgain` / `damp` / `isstable` | 🟡（内核存在） |
 | `lqr` | 🟡（内核存在） |
 | `bode` / `bodemag` / `margin` / `allmargin` / `nichols` / `lsim` / `initial` | ✅ `toolbox/control/` |
-| `c2d` / `d2c` / `d2d` / `minreal` / `dlqr` / `kalman` | ✅ `toolbox/control/`（v0.2；`c2d` 支持 zoh/tustin） |
+| `c2d` / `d2c` / `d2d` / `minreal` / `dlqr` / `kalman` | ✅ `toolbox/control/`（v0.2；`c2d` 支持 zoh/tustin）；2026-12-22 更正：`c2d` 的 zoh 已是**增广矩阵 `expm` 精确 ZOH**（重复极点/双正则/原点极点均直接出解析解，不再回退 Tustin），`d2c` 默认方法是 `zoh`（故 `d2c(c2d(G,'tustin'))` 非恒等） |
 | `zpk` / `pid` / `pidstd` / `zpkdata` | ⬜（需内核 class） |
 | `series` / `parallel` / `ss2tf` / `tf2ss` / `tf2zp` / `zp2tf` / `ss2zp` / `zp2ss` / `tfdata` / `ssdata` | ✅ `toolbox/control/` |
 

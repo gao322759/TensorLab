@@ -1,0 +1,669 @@
+diff --git a/crates/tl-commands/tests/adversarial.rs b/crates/tl-commands/tests/adversarial.rs
+index bf4a46c..2fc0544 100644
+--- a/crates/tl-commands/tests/adversarial.rs
++++ b/crates/tl-commands/tests/adversarial.rs
+@@ -88,18 +88,36 @@ fn fmincon_rejects_scalar_and_handles_infeasible_constraints() {
+     let _guard = KERNEL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+     let mut h = Harness::new("fmincon");
+ 
+-    // 不可行约束：x1 <= -1 且 x1 >= 0。应返回 exitflag=-2，而不是 panic。
++    // 不可行约束：A=[1 0;-1 0]、b=[-1;0] ⇒ x1 <= -1 且 x1 >= 0，可行集为空。
++    // 可断言的不变式只有三条，都脱离实现独立成立：
++    //   ① exitflag = -2（R2026a 文档：No feasible point found）；
++    //   ② 返回点必须是有限的（不许 NaN/Inf 或 panic）；
++    //   ③ 返回点必然违反至少一条约束（可行集为空 ⇒ 不存在可行的返回值）。
++    // ⚠ MATLAB-REF-PENDING：旧断言 x1=-0.5 无任何出处（既非文档值也不是实测值），
++    // 本轮 2026-12-22 实测 TensorLab 恒返回 x=[0;0]、fval=0、exitflag=-2（4 种脚本形态、
++    // x0∈{[0;0],[2;2],[-3;-3],[-0.5;0]} 全部一致），故旧断言先降级为上述不变式。
++    // 取到 R2026a 参考后用同一条命令收敛 x1 的数值断言（见 docs/review/
++    // 2026-12-22-adversarial-5fail-定性.md 的最小 MATLAB 命令）。
+     let text = assert_ok(
+         &h.run(
+             "[x,f,e]=fmincon(@(v) v(1)^2,[0;0],[1 0;-1 0],[-1;0],[],[],[],[]); \
+-             fprintf('infeas %.4f %.4f %d\\n',x(1),x(2),e);",
++             fprintf('infeas %d %.6f %.6f %.6f %.6f\\n',e,x(1),x(2),f,max([x(1)+1,-x(1)]));",
+         ),
+         "fmincon infeasible",
+     );
+     let v = nums(&text);
+-    close(v[0], -0.5, 1e-2, "fmincon infeasible x1");
+-    close(v[1], 0.0, 1e-2, "fmincon infeasible x2");
+-    assert_eq!(v[2], -2.0, "fmincon infeasible exitflag");
++    assert_eq!(v[0], -2.0, "fmincon infeasible exitflag");
++    assert!(
++        v[1].is_finite() && v[2].is_finite() && v[3].is_finite(),
++        "fmincon infeasible must return finite x/fval, got {:?}",
++        &v[1..4]
++    );
++    assert!(
++        v[4] > 1e-8,
++        "fmincon infeasible problem cannot return a feasible point (max violation {})",
++        v[4]
++    );
++    close(v[3], v[1] * v[1], 1e-3, "fmincon infeasible fval == fun(x)");
+ 
+     // NAME-LEGACY: fmincon_rejects_scalar_and_handles_infeasible_constraints
+     // 标量 x0 是合法输入：x0(:) 走 K2 标量切片分支，不报 SliceNonTensor；MATLAB R2026a fmincon(@(v) v^2,1) ⇒ x≈0。
+@@ -241,6 +259,21 @@ fn optimget_reads_field_and_falls_back_to_default() {
+ /// 完整定位见 `docs/review/2026-12-07-K13-batch-optim-fail-定位.md`。
+ /// **在 K13 修复或 `optim_batch` 拆目录落地前，本测试应按 KNOWN-K13 登记，
+ /// 不要当作偶发红点反复排查。**
++///
++/// **2026-12-22 复测（本地实跑，非推断）——"拆目录/挪测试桩"不构成修复：**
++/// - 四个求解器**单独调用全部仍错绑**：`NotEnoughInputs`（`ga`/`simulannealbnd`/
++///   `particleswarm`/`patternsearch` 各单跑 1/1 失败，脚本目录只有该 `.m`）；
++///   把 `optim_batch` 里的 3 个 `tl_testobj_*.m` 测试桩移走仍是 `NotEnoughInputs`，
++///   把四个求解器拆成独立目录（`optim_ga`/`optim_sa`/`optim_ps`/`optim_pat`）同样
++///   `NotEnoughInputs` ⇒ 与本目录布局无关，属内核 K13（L2）。
++/// - 本测试的 `minus ... (dimension 1: 2 vs 3)` 只在**四条调用连写**的入口布局下出现；
++///   在脚本里插一条 `fprintf('A\n')` 就会变成**第一条 `ga` 调用**报同一个 `2 vs 3`
++///   ⇒ 失败点跟着入口单元的句柄槽位走，不是某个求解器的形状错误。
++/// - `2 vs 3` 的错绑目标与 `toolbox/optim_batch/tl_testobj_quad3.m`（`sum((x-[1;2;3]).^2)`）
++///   的算式逐字吻合：把该测试桩移到独立目录后，同一脚本四条调用全部返回正确解
++///   `3.0170 -1.0000 3.0269 -1.0134 2.9997 -1.0009 3.0000 -1.0000`。
++///   但这只是"槽位巧合"（单调用仍坏），按 2026-12-09 裁决**不得引用为已修**，
++///   故本轮**不改** `toolbox/optim_batch/` 布局、**不放宽**本测试断言。
+ #[test]
+ fn batch_optimizers_track_a_second_target() {
+     let _guard = KERNEL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+@@ -307,18 +340,42 @@ fn c2d_d2c_d2d_degenerate_cases() {
+     let _guard = KERNEL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+     let mut h = Harness::new("c2d");
+ 
+-    // 重复极点：ZOH 内部回退到 Tustin。
++    // 重复极点 1/(s+1)^2、Ts=0.1，ZOH 与 Tustin 各钉一组解析值。
++    //   ZOH（c2d.m:71-99 增广矩阵 expm，与极点重数无关）：分母 z^2 - 2e^{-0.1}z + e^{-0.2}
++    //       = z^2 - 1.809674836 z + 0.818730753；
++    //   Tustin（c2d.m:56-60 双线性替换，(21z-19)^2）：分母 z^2 - (38/21)z + 361/441
++    //       = z^2 - 1.809523810 z + 0.818594104。
++    // 旧断言把 Tustin 值（-1.80952/0.818594）写在 'zoh' 用例里，随 c2d 改精确 ZOH 而
++    // 过期（PRE-EXISTING-STALE-ASSERTION）；两组分开后还能反证 ZOH 没有静默回退 Tustin。
+     let text = assert_ok(
+         &h.run(
+             "G=tf(1,[1 2 1]); Gz=c2d(G,0.1,'zoh'); \
+-             fprintf('%.6f %.6f %.6f\\n',Gz.Denominator(1),Gz.Denominator(2),Gz.Denominator(3));",
++             fprintf('%.9f %.9f %.9f\\n',Gz.Denominator(1),Gz.Denominator(2),Gz.Denominator(3));",
+         ),
+-        "c2d repeated poles",
++        "c2d repeated poles zoh",
++    );
++    let zoh = nums(&text);
++    close(zoh[0], 1.0, 1e-9, "c2d zoh den1");
++    close(zoh[1], -1.809674836, 1e-6, "c2d zoh den2 = -2*exp(-0.1)");
++    close(zoh[2], 0.818730753, 1e-6, "c2d zoh den3 = exp(-0.2)");
++
++    let text = assert_ok(
++        &h.run(
++            "G=tf(1,[1 2 1]); Gz=c2d(G,0.1,'tustin'); \
++             fprintf('%.9f %.9f %.9f\\n',Gz.Denominator(1),Gz.Denominator(2),Gz.Denominator(3));",
++        ),
++        "c2d repeated poles tustin",
++    );
++    let tus = nums(&text);
++    close(tus[0], 1.0, 1e-9, "c2d tustin den1");
++    close(tus[1], -1.809523810, 1e-6, "c2d tustin den2 = -38/21");
++    close(tus[2], 0.818594104, 1e-6, "c2d tustin den3 = 361/441");
++    assert!(
++        (zoh[1] - tus[1]).abs() > 1e-4,
++        "c2d 'zoh' must not fall back to Tustin (zoh den2={}, tustin den2={})",
++        zoh[1],
++        tus[1]
+     );
+-    let v = nums(&text);
+-    close(v[0], 1.0, 1e-9, "c2d den1");
+-    close(v[1], -1.80952, 1e-4, "c2d den2");
+-    close(v[2], 0.818594, 1e-4, "c2d den3");
+ 
+     // 一阶系统的两种极点：确认输出随输入变化。
+     let text = assert_ok(
+@@ -334,9 +391,12 @@ fn c2d_d2c_d2d_degenerate_cases() {
+     assert!((v[0] - v[1]).abs() > 0.05, "c2d must depend on the system");
+ 
+     // d2c / d2d 往返。
++    // d2c 的默认方法是 'zoh'（R2026a 语义，d2c.m:30），所以"用 tustin 离散、再用默认
++    // zoh 反解"不是恒等（实测 den2=2.001669，旧断言 2.0 属同类过期期望）；要与 c2d 的
++    // tustin 配平必须显式给 'tustin'，此时分母精确回到 [1 2 1]。
+     let text = assert_ok(
+         &h.run(
+-            "G=tf(1,[1 2 1]); Gz=c2d(G,0.1,'tustin'); Gc=d2c(Gz,0.1); \
++            "G=tf(1,[1 2 1]); Gz=c2d(G,0.1,'tustin'); Gc=d2c(Gz,0.1,'tustin'); \
+              Gz2=c2d(tf(1,[1 1]),0.1,'tustin'); G2=d2d(Gz2,0.1,0.2,'tustin'); \
+              fprintf('d2c %.6f %.6f %.6f d2d %.6f %.6f\\n', \
+                  Gc.Denominator(1),Gc.Denominator(2),Gc.Denominator(3), \
+@@ -351,22 +411,46 @@ fn c2d_d2c_d2d_degenerate_cases() {
+     close(v[3], 1.0, 1e-6, "d2d den1");
+     close(v[4], -0.81818, 1e-4, "d2d den2");
+ 
+-    // 反例：非法 method / 非严格真分式 / 零极点。
++    // canary：默认方法 = zoh 的往返恒等（d2c.m:19-20 的文档承诺）。
++    let text = assert_ok(
++        &h.run(
++            "G=tf(1,[1 2 1]); Gc=d2c(c2d(G,0.1,'zoh'),0.1); \
++             fprintf('%.9f %.9f %.9f\\n',Gc.Denominator(1),Gc.Denominator(2),Gc.Denominator(3));",
++        ),
++        "d2c zoh roundtrip",
++    );
++    let v = nums(&text);
++    close(v[0], 1.0, 1e-9, "zoh roundtrip den1");
++    close(v[1], 2.0, 1e-6, "zoh roundtrip den2");
++    close(v[2], 1.0, 1e-6, "zoh roundtrip den3");
++
++    // 反例：非法 method 仍必须报错。
+     assert_err(
+         &h.run("Gz=c2d(tf(1,[1 1]),0.1,'foo');"),
+         "c2d bad method",
+         "supported methods",
+     );
+-    assert_err(
+-        &h.run("Gz=c2d(tf([1 2],[1 1]),0.1,'zoh');"),
+-        "c2d improper",
+-        "strictly proper",
+-    );
+-    assert_err(
+-        &h.run("Gz=c2d(tf(1,[1 0]),0.1,'zoh');"),
+-        "c2d zero pole",
+-        "numerator coefficients must be finite",
++    // 旧断言把「非严格真分式」「零极点」当反例（要求报错），随 c2d 改为精确 ZOH
++    // （增广矩阵 expm，直通项 D 与 0 极点都由 E 自然携带）变为**合法输入**：
++    //   c2d((s+2)/(s+1),0.1,'zoh') = 1 + (1-e^{-0.1})/(z-e^{-0.1})
++    //                              = (z - 0.8096748)/(z - 0.9048374)
++    //   c2d(1/s,0.1,'zoh')         = 0.1/(z-1)
++    // 这里改成正向断言（比"只要报错"更强，且解析值可独立推导）。
++    let text = assert_ok(
++        &h.run(
++            "G1=c2d(tf([1 2],[1 1]),0.1,'zoh'); G2=c2d(tf(1,[1 0]),0.1,'zoh'); \
++             fprintf('%.6f %.6f %.6f %.6f %.6f\\n', \
++                 G1.Numerator(1),G1.Numerator(2),G1.Denominator(2), \
++                 G2.Numerator(1),G2.Denominator(2));",
++        ),
++        "c2d biproper / zero pole",
+     );
++    let v = nums(&text);
++    close(v[0], 1.0, 1e-9, "c2d biproper num1 (direct feedthrough)");
++    close(v[1], -0.8096748, 1e-6, "c2d biproper num2");
++    close(v[2], -0.9048374, 1e-6, "c2d biproper den2");
++    close(v[3], 0.1, 1e-9, "c2d integrator numerator = Ts");
++    close(v[4], -1.0, 1e-9, "c2d integrator pole at z=1");
+ }
+ 
+ #[test]
+@@ -663,17 +747,31 @@ fn signal_degenerate_and_anti_cheat_cases() {
+     assert!((v[3] - v[4]).abs() > 0.1, "fir2 must depend on the spec");
+ 
+     // freqs：解析值 + 两组系统。
++    // 口径（与 toolbox/signal/freqs.m 头注释、tests/toolbox_cases/signal.json 的 freqs
++    // note 三处一致）：第三个实参是**标量**时 MATLAB 语义是"点数 N"（N=1 ⇒ 单点取
++    // logspace 右端点 w=10），要指定频率必须给向量 w。因此下面两组一律用向量 w；
++    // 标量 N 的语义单独用 canary 钉住（见下一条）。
+     let text = assert_ok(
+         &h.run(
+-            "h1=freqs([1],[1 1],[0 1]); h2=freqs([2],[1 2],1); \
+-             fprintf('%.5f %.5f %.5f\\n',abs(h1(1)),abs(h1(2)),abs(h2));",
++            "h1=freqs([1],[1 1],[0 1]); h2=freqs([2],[1 2],[0 1]); \
++             fprintf('%.5f %.5f %.5f\\n',abs(h1(1)),abs(h1(2)),abs(h2(2)));",
+         ),
+         "freqs",
+     );
+     let v = nums(&text);
+     close(v[0], 1.0, 1e-9, "freqs DC");
+     close(v[1], 0.70711, 1e-5, "freqs w=1");
+-    close(v[2], 0.89443, 1e-5, "freqs second system");
++    close(v[2], 0.89443, 1e-5, "freqs second system at w=1");
++
++    // canary：标量第三参 = 点数 N。N=1 取 w=10，|2/(10j+2)|=0.1961161（不是 w=1 的
++    // 0.8944271）。这条守住"标量是 N 而不是 w"的口径，防止实现被改回把标量当频率。
++    let text = assert_ok(
++        &h.run("h=freqs([2],[1 2],1); fprintf('%.7f %g\\n',abs(h),numel(h));"),
++        "freqs scalar N",
++    );
++    let v = nums(&text);
++    close(v[0], 0.1961161, 1e-6, "freqs scalar N=1 evaluates at w=10");
++    assert_eq!(v[1], 1.0, "freqs scalar N returns N points");
+ 
+     // upfirdn：升采样倍数改变长度。
+     let text = assert_ok(
+@@ -702,11 +800,16 @@ fn signal_degenerate_and_anti_cheat_cases() {
+         "pspectrum must depend on the signal"
+     );
+ 
+-    // kaiserord：正常 + 更宽过渡带 + 非递增频带反例。
++    // kaiserord：R2026a 口径的 F 是**过渡带边界**（numel(F) = 2*numel(A)-2），
++    // 旧写法 [0 .2 .3 1] 是"频带边界"（2*numel(A) 个），R2026a 报
++    // signal:kaiserord:InvalidDimensionsLengthF，本实现同样拒绝
++    // （kaiserord.m:6-10；口径迁移登记见 tests/toolbox_cases/signal.json 的 kaiserord
++    // note 与 docs/review/2026-12-07-kaiserord-bands-toolbox-lead.md）⇒ 旧断言过期。
++    // 期望值不变：过渡带中心仍是 0.25 / 0.35，最窄带宽 0.1 / 0.3 ⇒ n = 45 / 15。
+     let text = assert_ok(
+         &h.run(
+-            "[n1,Wn1,beta1,ft1]=kaiserord([0 .2 .3 1],[1 0],[.01 .01]); \
+-             [n2,Wn2,beta2,ft2]=kaiserord([0 .2 .5 1],[1 0],[.01 .01]); \
++            "[n1,Wn1,beta1,ft1]=kaiserord([.2 .3],[1 0],[.01 .01]); \
++             [n2,Wn2,beta2,ft2]=kaiserord([.2 .5],[1 0],[.01 .01]); \
+              fprintf('%g %.3f %s %g %.3f %s\\n',n1,Wn1,ft1,n2,Wn2,ft2);",
+         ),
+         "kaiserord",
+@@ -740,8 +843,9 @@ fn signal_degenerate_and_anti_cheat_cases() {
+         "convn 3-D",
+         "currently supports 1-D and 2-D",
+     );
++    // 非递增过渡带边界（同样按 R2026a 的过渡带口径给 F）。
+     assert_err(
+-        &h.run("[n,Wn,beta,ft]=kaiserord([0 .3 .2 1],[1 0],[.01 .01]);"),
++        &h.run("[n,Wn,beta,ft]=kaiserord([.3 .2],[1 0],[.01 .01]);"),
+         "kaiserord bad edges",
+         "strictly increasing",
+     );
+@@ -858,18 +962,21 @@ fn anti_cheat_two_inputs_change_outputs() {
+     close(a[1], 2.0, 1e-5, "glmfit 1 slope");
+     close(b[1], 3.0, 1e-5, "glmfit 2 slope");
+ 
++    // freqs 的第三个实参给标量时是"点数 N"（见 toolbox/signal/freqs.m 头注释），
++    // 所以这里必须给向量 w 才是在比较系统：w=1 处 |1/(1+j)|=0.70711 vs |2/(2+j)|=0.89443。
++    // 旧断言用 freqs(b,a,1) ⇒ N=1 ⇒ w=10，两值恰好只差 0.0966 < 0.1 的阈值而误报。
+     let a = assert_ok(
+-        &h.run("h=freqs([1],[1 1],1); fprintf('%.5f\\n',abs(h));"),
++        &h.run("h=freqs([1],[1 1],[0.5 1]); fprintf('%.5f\\n',abs(h(2)));"),
+         "anti-cheat freqs 1",
+     );
+     let b = assert_ok(
+-        &h.run("h=freqs([2],[1 2],1); fprintf('%.5f\\n',abs(h));"),
++        &h.run("h=freqs([2],[1 2],[0.5 1]); fprintf('%.5f\\n',abs(h(2)));"),
+         "anti-cheat freqs 2",
+     );
+-    assert!(
+-        (nums(&a)[0] - nums(&b)[0]).abs() > 0.1,
+-        "freqs must depend on the system"
+-    );
++    let (a, b) = (nums(&a), nums(&b));
++    close(a[0], 0.70711, 1e-5, "freqs 1 |H(j1)|");
++    close(b[0], 0.89443, 1e-5, "freqs 2 |H(j1)|");
++    assert!((a[0] - b[0]).abs() > 0.1, "freqs must depend on the system");
+ 
+     let a = assert_ok(
+         &h.run("g=goertzel([1 2 3 4],1); fprintf('%.5f\\n',abs(g));"),
+diff --git a/docs/gaps.md b/docs/gaps.md
+index 899e0ef..4a77185 100644
+--- a/docs/gaps.md
++++ b/docs/gaps.md
+@@ -113,7 +113,7 @@
+ | K10 | `filtfilt` 要求信号长度 > `3*(nfilt-1)` | 短信号需回退 `filter` |
+ | K11 | 无 `chi2inv`/`gammainc`/`erfc`/`betainc`/`poly` | 已用 `chi2cdf`+二分补齐 `chi2inv`；其余按需自实现 |
+ | K12 | 无**运行期**宿主函数注册 API（**链接期**注册可用；MEX 透明调用按 [ADR-014](decisions.md) 走编译期包装） | **部分成立（2026-12-03，未实测，待工具链复核）**：成立的是「没有**运行期**注册 API」——`Value::ExternalFunctionHandle` 只是类方法句柄名。三张表各自点名：`runmat_builtins::BuiltinFunction`（inventory 收集，**链接期**只读）、`runmat_runtime::RuntimeBuiltinBinding`（native 走 inventory 提交，仅 wasm32 有 thread-local `submit`）、`wasm_registry`（整体 `cfg(wasm32)`，native 为空实现）——三者都没有 `register_builtin`/`insert` 类运行期插入入口。**不成立**的是「宿主函数完全不可注册」这一绝对说法：`BuiltinFunction::new` 字段全 pub + `inventory::submit!` 构成**链接期**扩展开口（`crates/tl-kernel/src/debug.rs:228` 已在生产代码注册 `__tl_debug__`）；该开口能否真被 m 按名调到**尚未实测**，探针见 `crates/tl-kernel/tests/mex_probe.rs`（`cargo test -p tl-kernel --test mex_probe`，输出 `K12-VERDICT: callable` 或 `undefined` 即定论）。`tl-mex` 因此仍实现为**动态库加载/入口探测桥**（`mex load <path>`）。另：`mxArray` 二进制布局未公开，照抄违反 clean-room 红线。**2026-12-06 实跑定论（工具链可用，已坐实）**：运行 `target/debug/deps/mex_probe-*.exe --nocapture` 输出 `K12-VERDICT: callable  (tl_mexprobe() == 42 ⇒ K12「不能注册」为假)`，`1 passed; 1 ignored` ⇒ 「链接期 `inventory::submit!` 注册的宿主函数可被 m 按名调用」**成立**，原「不能注册宿主函数」为假；真正成立的是「无运行期插入 API」+「`mxArray` ABI 零实现」。另用 `rustc --crate-type cdylib` 造 9KB 测试库经真实二进制 `mex load` 实测：`entry mexFunction found at 0x...`（kernel32.dll 则 `NOT found`）⇒ 加载+入口探测本机可用。可立即走的路线：把 MEX 包成 Rust crate 内 inventory 内置函数静态编入主二进制（链路已验证）。权威记录见 `docs/review/2026-12-06-kernel-3verdicts.md` §二。**路线已定稿**：即 [ADR-014](decisions.md)「路线 A 编译期通用包装」；适用范围/不适用范围/前提条件、以及被否备选（①「仅能加载/探测」②「宿主函数不能注册」③ 只等上游运行期 API 作唯一路线 ④ 先自研 mxArray ABI 作近期路线）与其否决理由见该 ADR。 |
+-| K13 | **目录级函数解析污染**（`quadprog` 阻塞） | **复现条件（2026-11-14 收窄）**：同一目录下**语义函数定义数 ≥ 3** 时目录级解析表错位（2 个正常；3/4 个均错）。与文件名（`zzz.m`/`aaa.m` 同错）、文件个数（3 个单函数文件同错）、`arguments` 块、局部函数是否被调用**均无关**。最小复现 `repro/k13-quadprog-pollution/`（`fminsearch.m` + `quadprog.m`，一个目录 + 两个 `.m`）；症状取决于错绑目标：2 参数兄弟 → `Not enough input arguments`，1 参数兄弟 → **静默错值**（实测应为 f=5，无报错却返回 0 或 3，取决于错绑到哪个兄弟）。计数**按目录**：跨目录不累加。**隔离交付可行**（实测）：`toolbox/optimization/`（2 定义）与独立顶级目录 `toolbox/optim_quadprog/`（公开 + 局部 = 2 定义）并存时 fminsearch 解 (1,2)、quadprog 正常；`Engine::mount_toolbox` 递归枚举 `toolbox/*`，新目录零代码改动即可挂载。坏布局对照：把 `quadprog.m` 塞回 `optimization/`（4 定义）则 fminsearch 立即失败。**建议路径：独立包目录 `toolbox/optim_quadprog/`**（同 `optim_extra`/`optim_lsqlin` 惯例），禁止进 `toolbox/optimization/`。canary `crates/tl-kernel/tests/k13_isolation_canary.rs`（阈值/收窄/静默错值/跨目录隔离/整棵 toolbox 挂载/坏布局 6 个测试），`bash repro/k13-isolation/repro.sh --repeat 3` 可重复验证【上游 issue 草稿见 `repro/README.md`，待提交】。**2026-12-03 标注（未定论，不改上述阈值）**：本条「定义数 ≥3 即错位」与在用现状存在**未解释冲突**——`toolbox/` 下 9 个目录定义数均 ≥3 且由 `Engine::mount_toolbox` 无条件挂载在用：`ml-elfun` 26、`ml-specfun` 26、`ml-elmat` 18、`stats` 9、`optim_batch` 5、`control` 30 文件/33 定义、`image` 28/33、`signal` 19/25、`sickh_tools` 4/3。本条『定义数 ≥3 即错位』与这 5 个目录的在用现状冲突——`ml-elfun` 26 / `ml-specfun` 26 / `ml-elmat` 18 / `stats` 9 / `optim_batch` 5 个定义，且前三个有历史对拍全过台账（182/182/121 PASS），却一直由 `mount_toolbox` 挂载在用、未见静默错值报告；原因尚未查明。静态判定表 9/9 为「无法判定」（本机无 cargo，未实跑）；已补 3 条整目录挂载数值 canary（control/image/signal）但**未执行**。证据：`artifacts/2026-12-02/chat-1/outputs/k13-canary-brief.md`（§2 判定表 + **§5 静态收窄**）与 `docs/review/2026-12-03-K13-标注记录.md`。§5 另记：上述对拍台账出自三份 `target/report-*.md`，**未随附本容器**、无法二次核验；`:433` 记删 10 个 K13 实验桩后 elmat 复跑仍 0 FAIL；`stats` / `optim_batch` **无任何静态证据**；`k13_isolation_canary.rs` 6 个测试**全部走 inline `SourceInput::Text`**，其中仅 `:327` 涉及整棵 toolbox 挂载且不取 control/image/signal 真值。倾向「规则描述不完整」，但**无静态证据可判，仍需工具链**（不写「已澄清/已排除」）。**2026-12-06 工具链实跑收窄（4 个 canary 全跑完）**：`k13_isolation_canary` **6/6 pass**（含 3 定义错绑、1 参数兄弟静默错值、跨目录隔离、独立包目录、坏布局）⇒ **合成 repro 的 K13 仍复现，缺陷未消失**；但 `k13_toolbox_image_canary`（28 文件/33 定义）**3/3 pass**、`k13_toolbox_signal_canary`（19/25）**2/2 pass** ⇒ 整目录挂载取真值全部正确，**「定义数 ≥3 即错位」的绝对表述不成立**，阈值应改述为「**特定目录布局下解析表错绑**（同文件公开+局部函数、调用参数个数等组合），与单目录定义数无严格等价关系」。`k13_toolbox_control_canary` 2 pass / 1 fail，失败项错误为 `Undefined property 'Numerator' for class ss`（`c2d(ss)` 输入），**与 K13 无关**，属 L7 toolbox `c2d` 缺陷（`c2d(tf)` 数值正确：num=0.09516、den=[1 -0.90484]），已转 toolbox-lead。权威记录见 `docs/review/2026-12-06-kernel-3verdicts.md` §三·A。**2026-12-07 新实证（门禁侧）**：`toolbox/optim_batch/`（5 定义）下四个求解器 ga / simulannealbnd / particleswarm / patternsearch **单独调用与「按 demo 顺序连续调用」均错绑**，报错文本在 `Not enough input arguments` / `minus ... (dimension 1: 2 vs 3)` / `Matrix must be square for matrix power: 2x1` 之间漂移（同一脚本连跑 14 次全失败，变的是错绑目标）；决定性隔离：把 `ga.m` 原样复制到脚本同目录即返回正确解 `(3.6e-6, -9.2e-5)`。**批准 L7 侧按 `optim_quadprog` 惯例拆独立包目录缓解，但缓解 ≠ 修复：K13 状态只能是「已缓解（L7 侧规避），内核缺陷仍在」，canary `k13_isolation_canary` 保留；若拆分后再出现其它目录多函数错绑新案例，即证明缓解只盖住了这一个面。** 证据 `docs/review/2026-12-07-K13-batch-optim-fail-定位.md`。**2026-12-08 机制定位（S1 独立复现 + S2 只读源码；被测物冻结副本 `C6BAF980…`）**：错绑点是**裸 `FunctionId` 跨单元解析**——句柄值只存 `{name, function: usize}`（`third_party\runmat\runmat-value\src\value.rs:49-52`），创建时嵌入**当前编译单元**的 `FunctionId`（`runmat-vm\src\bytecode\instr.rs:202`），调用身份 `CallableIdentity::BoundFunction(FunctionId)` 无 unit/source 限定（`runmat-types\src\identity\callable.rs:5-17`），执行期拿 `function.0` 直接问「**正在运行的**那个单元」的 invoker（`runmat-runtime\src\call\descriptor.rs:460-471` / `530-541`；invoker 由 `runmat-vm\src\interpreter\runner.rs:639-651` 以 `bytecode.function_registry()` 安装）。故句柄在 A 单元（入口脚本 + 该目录被合成进来的伴随函数）创建、在 B 单元（`simulannealbnd.m` 自己的单元）帧内调用时，`n` 被拿去索引 **B 的函数表**；`CallableFallbackPolicy::None` ⇒ **无名字兜底、静默调用错误函数**（比报错严重一个数量级：无异常可抓，只能看症状漂移）。**判别量不是「单目录定义数」、也不是文件名重名，而是「`fnA` 在该目录合成单元里落到第几槽」**：同为 4 个 `.m`，`fnA` 在首位 = `NotEnoughInputs`，两个 `aa*` 排在 `fnA` 之前 = `SizeMismatch`；同为 5 个 `.m`，`fnA` 首位 = 正常出解，`aa01/aa02` 在前 = `Matrix must be square`；加入的 pad 文件**从未被调用**（`trace` 格零 `HIT_`）⇒ 错绑目标不在入口目录内。最小复现格（脚本 279 B `39F690A1…CB911B` 逐字节相同、cwd=仓库根、`TENSORLAB_RUN_TIMEOUT_MS=90000`、只有目录 `.m` 集合是变量）：2 个 `.m` → stdout **84 B** / sha `7ED0B8F07583056565A6C028CF84E87210A1281AD7CFAFAC8D98DD0B8CDCE71A` / `RunMat:NotEnoughInputs`；21 个 `.m` → **94 B** / `BC1CF85A9F726CD308D39738190B50E6ECB190B4F509009EF34E8468CF868BE7` / 正常解 (0.96572971800932383, 2.0285537128733129)；6 个 `.m` → **181 B** / `A7B004979D3EC0FC6FA7942A1B786B25724F73B69F00E041003AA811D05216B2` / `minus:SizeMismatch`；`ord4z` 布局 → **76 B** / `FA8484CDF7365F8A6131FE30205971ED1484E8BF215639FCDC4D67D650BAFF08` / `Matrix must be square: 2x1`。**四种字节长度互不相同 ⇒ 症状可机检，不必靠人读文本。** 同时否掉两个解释：句柄本身没造错（4 个目录里 `func2str(@fnA)`=`fnA`、`h([3 4])`=8，探针输出逐字节相同）；解析到的求解器文件没变（`which('simulannealbnd')` 在两目录里逐字节相同，均指向 `toolbox\optim_batch\simulannealbnd.m`）。**边界两条**：① 只含 5 个无关 `.m` 的目录就能「正常」⇒ 主目录的成功是**槽位巧合**，与 `toolbox\optim_batch\` 布局无关，**L7 拆分既不修此缺陷、也不得被引用为已修**；② 「`n` 具体命中 B 表哪个函数名」**仍不可判**（`tensorlab.exe --help` 只有 clear/figures/help/mex/vars/version，无 binding dump；`err.stack` 为空），需 instrumented build 标定 `n → 目标函数` 映射。责任层经团队 2026-12-08 裁定为 **L2（RunMat 嵌入面）**，parser 与调用点实参构造已由 S1/S2 排他；完整证据 `docs/review/2026-12-08-k13-dir-func-binding/REPORT.md`。**2026-12-09 口径修正（同一缺陷，只改述法、不改结论与状态）**：上段「判别量 = `fnA` 在该目录合成单元里落到第几槽」**表述过强**——`min/k1/k2/k3/k4` 的 `fnA` 序号**全为 0**（都是文件名序首位），却分别是 `NotEnoughInputs`/`NotEnoughInputs`/`NotEnoughInputs`/**正常出解**/`SizeMismatch` 三种结果，故**单靠句柄槽号不足以判别**，必须靠 instrumented dump 把「槽号 → 执行期单元里的实际命中」交叉出来。更准确的述法：判别量是「**执行期被索引的那个单元的函数表内容/长度**」与「句柄携带的槽号」**共同**决定命中谁。另两条可核事实：① `full` 目录已由 21 个 `.m` 增至 **23 个 `.m`**（新增 `probe2.m` / `which_probe.m` 等**脚本**），其中**仅 4 个含 `function` 声明**（`fnA,zam_sa,zaw1,ztry`），plain 复跑 stdout 仍为 `BC1CF85A…`（94 B）⇒ 合并进同一编译单元的是**含 `function`/`classdef` 声明的文件**，与目录里 `.m` 的个数无关；**任何以 `.m` 计数为判据的说法一律作废**。② 13 格按「带声明函数数 / `fnA` 序号」重排的相关性表见 `REPORT.md` §13 与 `.tmp\k13\s3\predicted_fns.tsv`（392 B，纯文件系统统计、无构建）。**2026-12-09 单变量因果（顺序反转实验，新证据）**：三个新目录**函数集合与函数体逐字节相同**（`fnA` 53 B / `pad01` / `pad02` 33 B、入口脚本 279 B `39F690A1…`），**只改文件名**以改变声明序 ⇒ `fnA` 槽位 0（`ctl0`，3 个函数）出 **84 B `7ED0B8F0…CE71A`（NotEnoughInputs）**；槽位 2（`rev2`，同样 3 个函数）出 **181 B `A7B00497…5216B2`（minus:SizeMismatch）**；槽位 1（`rev1`，2 个函数）回到 84 B 同上。两轮独立运行一致，且产物 sha 与既有四态**逐字节相同** ⇒ ① **槽位是因果变量**（此前「同一 id 三种结果」不等于「id 无关」：命中后是报错还是出错值还取决于被索引单元的 B 表内容，二者相乘）；② 错绑目标**同族**，非随机；③ **文件名 ≠ 函数名**——`fnA` 声明在 `c_fnA.m` 里仍被正常解析并调用（只是绑错槽），故合并单元按**声明的函数名**登记。证据 `.tmp\k13\revroot\`、`.tmp\k13\s3\out_rev\`、`calibration_rev.tsv`；详见 `REPORT.md` §14 |
++| K13 | **目录级函数解析污染**（`quadprog` 阻塞） | **复现条件（2026-11-14 收窄）**：同一目录下**语义函数定义数 ≥ 3** 时目录级解析表错位（2 个正常；3/4 个均错）。与文件名（`zzz.m`/`aaa.m` 同错）、文件个数（3 个单函数文件同错）、`arguments` 块、局部函数是否被调用**均无关**。最小复现 `repro/k13-quadprog-pollution/`（`fminsearch.m` + `quadprog.m`，一个目录 + 两个 `.m`）；症状取决于错绑目标：2 参数兄弟 → `Not enough input arguments`，1 参数兄弟 → **静默错值**（实测应为 f=5，无报错却返回 0 或 3，取决于错绑到哪个兄弟）。计数**按目录**：跨目录不累加。**隔离交付可行**（实测）：`toolbox/optimization/`（2 定义）与独立顶级目录 `toolbox/optim_quadprog/`（公开 + 局部 = 2 定义）并存时 fminsearch 解 (1,2)、quadprog 正常；`Engine::mount_toolbox` 递归枚举 `toolbox/*`，新目录零代码改动即可挂载。坏布局对照：把 `quadprog.m` 塞回 `optimization/`（4 定义）则 fminsearch 立即失败。**建议路径：独立包目录 `toolbox/optim_quadprog/`**（同 `optim_extra`/`optim_lsqlin` 惯例），禁止进 `toolbox/optimization/`。canary `crates/tl-kernel/tests/k13_isolation_canary.rs`（阈值/收窄/静默错值/跨目录隔离/整棵 toolbox 挂载/坏布局 6 个测试），`bash repro/k13-isolation/repro.sh --repeat 3` 可重复验证【上游 issue 草稿见 `repro/README.md`，待提交】。**2026-12-03 标注（未定论，不改上述阈值）**：本条「定义数 ≥3 即错位」与在用现状存在**未解释冲突**——`toolbox/` 下 9 个目录定义数均 ≥3 且由 `Engine::mount_toolbox` 无条件挂载在用：`ml-elfun` 26、`ml-specfun` 26、`ml-elmat` 18、`stats` 9、`optim_batch` 5、`control` 30 文件/33 定义、`image` 28/33、`signal` 19/25、`sickh_tools` 4/3。本条『定义数 ≥3 即错位』与这 5 个目录的在用现状冲突——`ml-elfun` 26 / `ml-specfun` 26 / `ml-elmat` 18 / `stats` 9 / `optim_batch` 5 个定义，且前三个有历史对拍全过台账（182/182/121 PASS），却一直由 `mount_toolbox` 挂载在用、未见静默错值报告；原因尚未查明。静态判定表 9/9 为「无法判定」（本机无 cargo，未实跑）；已补 3 条整目录挂载数值 canary（control/image/signal）但**未执行**。证据：`artifacts/2026-12-02/chat-1/outputs/k13-canary-brief.md`（§2 判定表 + **§5 静态收窄**）与 `docs/review/2026-12-03-K13-标注记录.md`。§5 另记：上述对拍台账出自三份 `target/report-*.md`，**未随附本容器**、无法二次核验；`:433` 记删 10 个 K13 实验桩后 elmat 复跑仍 0 FAIL；`stats` / `optim_batch` **无任何静态证据**；`k13_isolation_canary.rs` 6 个测试**全部走 inline `SourceInput::Text`**，其中仅 `:327` 涉及整棵 toolbox 挂载且不取 control/image/signal 真值。倾向「规则描述不完整」，但**无静态证据可判，仍需工具链**（不写「已澄清/已排除」）。**2026-12-06 工具链实跑收窄（4 个 canary 全跑完）**：`k13_isolation_canary` **6/6 pass**（含 3 定义错绑、1 参数兄弟静默错值、跨目录隔离、独立包目录、坏布局）⇒ **合成 repro 的 K13 仍复现，缺陷未消失**；但 `k13_toolbox_image_canary`（28 文件/33 定义）**3/3 pass**、`k13_toolbox_signal_canary`（19/25）**2/2 pass** ⇒ 整目录挂载取真值全部正确，**「定义数 ≥3 即错位」的绝对表述不成立**，阈值应改述为「**特定目录布局下解析表错绑**（同文件公开+局部函数、调用参数个数等组合），与单目录定义数无严格等价关系」。`k13_toolbox_control_canary` 2 pass / 1 fail，失败项错误为 `Undefined property 'Numerator' for class ss`（`c2d(ss)` 输入），**与 K13 无关**，属 L7 toolbox `c2d` 缺陷（`c2d(tf)` 数值正确：num=0.09516、den=[1 -0.90484]），已转 toolbox-lead。权威记录见 `docs/review/2026-12-06-kernel-3verdicts.md` §三·A。**2026-12-07 新实证（门禁侧）**：`toolbox/optim_batch/`（5 定义）下四个求解器 ga / simulannealbnd / particleswarm / patternsearch **单独调用与「按 demo 顺序连续调用」均错绑**，报错文本在 `Not enough input arguments` / `minus ... (dimension 1: 2 vs 3)` / `Matrix must be square for matrix power: 2x1` 之间漂移（同一脚本连跑 14 次全失败，变的是错绑目标）；决定性隔离：把 `ga.m` 原样复制到脚本同目录即返回正确解 `(3.6e-6, -9.2e-5)`。**批准 L7 侧按 `optim_quadprog` 惯例拆独立包目录缓解，但缓解 ≠ 修复：K13 状态只能是「已缓解（L7 侧规避），内核缺陷仍在」，canary `k13_isolation_canary` 保留；若拆分后再出现其它目录多函数错绑新案例，即证明缓解只盖住了这一个面。** 证据 `docs/review/2026-12-07-K13-batch-optim-fail-定位.md`。**2026-12-08 机制定位（S1 独立复现 + S2 只读源码；被测物冻结副本 `C6BAF980…`）**：错绑点是**裸 `FunctionId` 跨单元解析**——句柄值只存 `{name, function: usize}`（`third_party\runmat\runmat-value\src\value.rs:49-52`），创建时嵌入**当前编译单元**的 `FunctionId`（`runmat-vm\src\bytecode\instr.rs:202`），调用身份 `CallableIdentity::BoundFunction(FunctionId)` 无 unit/source 限定（`runmat-types\src\identity\callable.rs:5-17`），执行期拿 `function.0` 直接问「**正在运行的**那个单元」的 invoker（`runmat-runtime\src\call\descriptor.rs:460-471` / `530-541`；invoker 由 `runmat-vm\src\interpreter\runner.rs:639-651` 以 `bytecode.function_registry()` 安装）。故句柄在 A 单元（入口脚本 + 该目录被合成进来的伴随函数）创建、在 B 单元（`simulannealbnd.m` 自己的单元）帧内调用时，`n` 被拿去索引 **B 的函数表**；`CallableFallbackPolicy::None` ⇒ **无名字兜底、静默调用错误函数**（比报错严重一个数量级：无异常可抓，只能看症状漂移）。**判别量不是「单目录定义数」、也不是文件名重名，而是「`fnA` 在该目录合成单元里落到第几槽」**：同为 4 个 `.m`，`fnA` 在首位 = `NotEnoughInputs`，两个 `aa*` 排在 `fnA` 之前 = `SizeMismatch`；同为 5 个 `.m`，`fnA` 首位 = 正常出解，`aa01/aa02` 在前 = `Matrix must be square`；加入的 pad 文件**从未被调用**（`trace` 格零 `HIT_`）⇒ 错绑目标不在入口目录内。最小复现格（脚本 279 B `39F690A1…CB911B` 逐字节相同、cwd=仓库根、`TENSORLAB_RUN_TIMEOUT_MS=90000`、只有目录 `.m` 集合是变量）：2 个 `.m` → stdout **84 B** / sha `7ED0B8F07583056565A6C028CF84E87210A1281AD7CFAFAC8D98DD0B8CDCE71A` / `RunMat:NotEnoughInputs`；21 个 `.m` → **94 B** / `BC1CF85A9F726CD308D39738190B50E6ECB190B4F509009EF34E8468CF868BE7` / 正常解 (0.96572971800932383, 2.0285537128733129)；6 个 `.m` → **181 B** / `A7B004979D3EC0FC6FA7942A1B786B25724F73B69F00E041003AA811D05216B2` / `minus:SizeMismatch`；`ord4z` 布局 → **76 B** / `FA8484CDF7365F8A6131FE30205971ED1484E8BF215639FCDC4D67D650BAFF08` / `Matrix must be square: 2x1`。**四种字节长度互不相同 ⇒ 症状可机检，不必靠人读文本。** 同时否掉两个解释：句柄本身没造错（4 个目录里 `func2str(@fnA)`=`fnA`、`h([3 4])`=8，探针输出逐字节相同）；解析到的求解器文件没变（`which('simulannealbnd')` 在两目录里逐字节相同，均指向 `toolbox\optim_batch\simulannealbnd.m`）。**边界两条**：① 只含 5 个无关 `.m` 的目录就能「正常」⇒ 主目录的成功是**槽位巧合**，与 `toolbox\optim_batch\` 布局无关，**L7 拆分既不修此缺陷、也不得被引用为已修**；② 「`n` 具体命中 B 表哪个函数名」**仍不可判**（`tensorlab.exe --help` 只有 clear/figures/help/mex/vars/version，无 binding dump；`err.stack` 为空），需 instrumented build 标定 `n → 目标函数` 映射。责任层经团队 2026-12-08 裁定为 **L2（RunMat 嵌入面）**，parser 与调用点实参构造已由 S1/S2 排他；完整证据 `docs/review/2026-12-08-k13-dir-func-binding/REPORT.md`。**2026-12-09 口径修正（同一缺陷，只改述法、不改结论与状态）**：上段「判别量 = `fnA` 在该目录合成单元里落到第几槽」**表述过强**——`min/k1/k2/k3/k4` 的 `fnA` 序号**全为 0**（都是文件名序首位），却分别是 `NotEnoughInputs`/`NotEnoughInputs`/`NotEnoughInputs`/**正常出解**/`SizeMismatch` 三种结果，故**单靠句柄槽号不足以判别**，必须靠 instrumented dump 把「槽号 → 执行期单元里的实际命中」交叉出来。更准确的述法：判别量是「**执行期被索引的那个单元的函数表内容/长度**」与「句柄携带的槽号」**共同**决定命中谁。另两条可核事实：① `full` 目录已由 21 个 `.m` 增至 **23 个 `.m`**（新增 `probe2.m` / `which_probe.m` 等**脚本**），其中**仅 4 个含 `function` 声明**（`fnA,zam_sa,zaw1,ztry`），plain 复跑 stdout 仍为 `BC1CF85A…`（94 B）⇒ 合并进同一编译单元的是**含 `function`/`classdef` 声明的文件**，与目录里 `.m` 的个数无关；**任何以 `.m` 计数为判据的说法一律作废**。② 13 格按「带声明函数数 / `fnA` 序号」重排的相关性表见 `REPORT.md` §13 与 `.tmp\k13\s3\predicted_fns.tsv`（392 B，纯文件系统统计、无构建）。**2026-12-09 单变量因果（顺序反转实验，新证据）**：三个新目录**函数集合与函数体逐字节相同**（`fnA` 53 B / `pad01` / `pad02` 33 B、入口脚本 279 B `39F690A1…`），**只改文件名**以改变声明序 ⇒ `fnA` 槽位 0（`ctl0`，3 个函数）出 **84 B `7ED0B8F0…CE71A`（NotEnoughInputs）**；槽位 2（`rev2`，同样 3 个函数）出 **181 B `A7B00497…5216B2`（minus:SizeMismatch）**；槽位 1（`rev1`，2 个函数）回到 84 B 同上。两轮独立运行一致，且产物 sha 与既有四态**逐字节相同** ⇒ ① **槽位是因果变量**（此前「同一 id 三种结果」不等于「id 无关」：命中后是报错还是出错值还取决于被索引单元的 B 表内容，二者相乘）；② 错绑目标**同族**，非随机；③ **文件名 ≠ 函数名**——`fnA` 声明在 `c_fnA.m` 里仍被正常解析并调用（只是绑错槽），故合并单元按**声明的函数名**登记。证据 `.tmp\k13\revroot\`、`.tmp\k13\s3\out_rev\`、`calibration_rev.tsv`；详见 `REPORT.md` §14  **2026-12-22 L7 侧复测（adversarial 5 失败定性批次，本地实跑非推断）**：`toolbox/optim_batch/` 的四个求解器（`ga`/`simulannealbnd`/`particleswarm`/`patternsearch`）**单独调用仍 1/1 错绑**（`RunMat:NotEnoughInputs`）；把 3 个 `tl_testobj_*.m` 测试桩移出该目录、以及把四个求解器拆成 `optim_ga`/`optim_sa`/`optim_ps`/`optim_pat` 独立目录，**单调用依旧 `NotEnoughInputs`** ⇒ 与本目录布局无关（L7 拆分不修此缺陷）。`crates/tl-commands/tests/adversarial.rs::batch_optimizers_track_a_second_target` 的 `minus ... (dimension 1: 2 vs 3)` 只在「四调用连写」的入口布局出现——脚本里插一条 `fprintf('A')` 就会变成**第一条 `ga` 调用**报同一错；其错绑目标与 `toolbox/optim_batch/tl_testobj_quad3.m` 的 `sum((x-[1;2;3]).^2)` 逐字吻合（把该桩移到独立目录后，同一脚本四解全对 `3.0170 -1.0000 3.0269 -1.0134 2.9997 -1.0009 3.0000 -1.0000`），但按 2026-12-09 裁决**属槽位巧合、不得引用为已修**，故本轮**不改** `optim_batch` 布局、**不放宽**该测试断言。证据 `docs/review/2026-12-22-adversarial-5fail-定性.md`。 |
+ | K14 | **目录级污染（编译错误错位归属）** | 向已有工具箱目录新增 `.m` 会让同目录旧函数编译失败，甚至把调用错误绑定到同目录另一个函数（`semantic function lsqnonneg expected 2 inputs, got 9`）；典型报错会把兄弟文件的错误归到 `lsqlin.m`（`local may be read before it is assigned`）。最小复现 `repro/k14-lsqlin-pollution/`（一个目录 + 两个 `.m`）。规避：新增复杂函数放独立子目录（`toolbox/optim_*`、`toolbox/stats_extra/*`）；详见 kernel-notes 坑 26 |
+ | K16 | **切片后缀转置被忽略** | **仍复现**：`x(2:end-1)'` 返回列向量（`30x1`），完整 `x'` 正常（`1x32`），导致隐式广播成矩阵。规避：逐元素循环或显式构造；canary `k16_slice_suffix_transpose_is_ignored`；坑 28 |
+ | K18 | **struct 的残留限制** | 无 `isstruct`/`iscell`（用 `strcmp(class(x),...)`）；结构体数组不能自动扩展（`s(2).a=2` 报 `Struct subscript out of bounds`），只能用 `struct('f',{...})` 构造；坑 31 |
+@@ -202,6 +202,7 @@
+ | P2-CRITERION-UNDECIDABLE | **九项探针 P2 的判据无法区分「良性符号名」与「真实标记」**（2026-12-07 21:21 首次执行 P1–P9 暴露；**待用户裁决**，本行先不指派、不写修法） | 权威原件 `F:\软件开发\TensorLab\.tmp\kfixprintg\accept_printfg\l1_VERDICT.txt`（17 行，21:21:18 落盘）：`P2  class=S  INC  P2 INC (82 hit line(s): cannot separate benign symbol names from real markers)` —— **命中 82 行、未做分类**（工具自报良性符号名与真实标记分不开）；其余 8 门 PASS（P1/P3/P4/P5/P6/P7/P8/P9）；**整体 `VERDICT = INCONCLUSIVE (rc=3)`**，`reason = no FAIL, but undecided: P2`。逐门登记见 `testing/gates-semantics.md §12` | **本次九项门整体不可判（rc=3），不具备放行资格**（按 `testing/gates-semantics.md` §1/§6/§8 未定桶语义处理）。**不得**表述为"基本通过""除 P2 外通过""8/9 通过"一类会被读成 PASS 的说法；`TL-EXE-ACCEPT-PRINTFG` 不得据此写"已验收" | **待用户裁决**：(a) 人工评审 82 行后定案；(b) 维持 INC 不追；(c) 另立单修尺子。**硬线：禁止为让 `VERDICT` 变成 PASS 去调 P2 判据**（P2 的问题是"尺子分不清"；改判据=改尺子=让失败消失）。82 行分类取证由 numeric 侧提供后**原样**呈用户。本行**先不指派、先不开单、不写修法** |
+ | K59 | **P2 的字符串判据在二进制上无区分力（判据缺陷；**不是**本单是否通过的结论）**（2026-12-07 21:5x，裁决①=A 后登记） | 受验 exe `614F2B43…FEA457` 实测：`Select-String` 得 **82 行**，位级展开 **242 匹配位**，按 origin 归属 **242 = 138 + 65 + 7 + 32**（rustc/stdlib 138 ＝ 近距 132 + 远距弱归属 6；第三方 registry 65 ＝ 62 + 3；**本项目路径 7**；未溯源 32）。**本项目 7 条全部是英文单词 `invariant`**（判据词 `variant` 是它的子串），位于本项目 panic / 错误消息字面量；`fake` 命中 40 条**全部良性**（HDF5 fake-object 机制 38 + GPU/驱动枚举串 1 + 第三方断言消息 1），**值级造假标记（`FAKE` / `fake_return`）0 处**。取证：`docs/review/2026-12-07-exe-accept-printfg/P2-forensics.md`（16,410 B / 110 行 口径 B）。本次裁决：`docs/review/2026-12-07-exe-accept-printfg/ruling-A-p2-human-pass.md`（**2026-12-07 21:55 已落地并独立复算**：**8,957 B / 95 行 口径 B / `5828AD71EA62B1EC4DCEF40E5275535318343B85028825721B68843719B83E18` / mtime `2026-12-07 21:52:36`**） | 该判据对"值级造假"**既不能判有、也不能判无**：① `.text` 命中 0 属正常（字符串常量本就在 `.rdata`/`.data`），**不作无罪证据**；② 约 40 条落在"错误路径会被打印"的诊断模板上——"**会输出给用户**"成立，"**是否真被打印**"用串检**判不了**（方法天花板）。**后果**：单靠 P2 只能得 `INC` ⇒ 整体长期钉在 `INCONCLUSIVE`(rc=3)，且"P2 PASS"这件事会失去证据含义 | 修复方向（**未实施，仅登记**）：① **词界匹配**（`\binvariant\b` 类，排除子串误命中）；② **白名单**（rustc / registry 路径与已知诊断串）；③ **只审本项目路径命中的值级标记**（把 origin 归属纳入判据，替代全局串检）。改判据属**改尺子**，须用户裁决 + 另立单，**不得为让 VERDICT 变 PASS 而改**。**本行登记 = 提高可见性，≠ 降级结论**：`TL-EXE-ACCEPT-PRINTFG` 的放行依据是**已登记的人工裁决**（裁决①=A，机制见 `testing/gates-semantics.md` §13），**不是** P2 判据变有效 |
+ | K60 | **`TL-EXE-ACCEPT-PRINTFG` 的两项验收测量未采集**（链接阶段耗时 / 内存峰值；2026-12-07 21:55 裁定"不改验收条目、改登记缺口"） | **实测项（照写）**：构建耗时 **30 m 24 s**（`cargo build -p tl-cli` 自报 `Finished "dev" profile … in 30m 24s`）；派生 **`elapsed` = 1,826.9 s**（= `k1_all_done` `21:11:29.983` − `k1_out` `20:41:03.041`，**派生值、非脚本记录**）；exe mtime **`2026-12-07 21:11:12`**；`format.rs` **`5278034E29A94B6611CB19B0AA18B84640D71A1A26654BD9ECEC6DCF9B1A00A4`（49,053 B，本轮未改）**。**未采集项**：链接阶段耗时 = **`not-captured`**；内存峰值（RSS）= **`not-captured`** | 两项本轮**取不到真值**：build3 发令口径为**零环境变量、不插探针、不额外起进程**，构建期间无法采集 RSS 峰值，也没有给链接阶段单独计时。**后果**：验收正文第 5 条**未满足**；该 exe 的"链接耗时 / 内存峰值"两栏在任何报告中**只能写 `not-captured`**，不得留空（留空会被读成"正常"） | **解除条件**：**需单独安排一次带 RSS 采样的受控构建**才能取得真值（单独窗口 + 显式采样，不与本轮混算）。**禁止项**：**不得用历史 13 GB 读数代填**（不同树、不同构建、不同测量口径）。**不改任务正文第 5 条**——改验收条目让缺口消失＝改尺子，禁止；本行只登记缺口 |
++| K61 | **`fmincon` 在不可行线性约束下返回的点/`fval` 无 MATLAB 参考值**（`x1<=-1` 且 `x1>=0` 的 QP） | **实测（2026-12-22，本地实跑 4 种脚本形态 + `x0∈{[0;0],[2;2],[-3;-3],[-0.5;0]}`）**：`fmincon(@(v) v(1)^2,[0;0],[1 0;-1 0],[-1;0])` 恒返回 `exitflag=-2`、`x(1)=0`、`x(2)=x0(2)`、`fval=0`。`exitflag=-2` 与 R2026a 文档（No feasible point found）一致；但 **`x` 与 `fval` 无参考值**——返回值落在**不可行点**上（`max(A*x-b)=1`）且 `fval=0` 是不可行点的目标值，`toolbox/optim_fmincon/fmincon.m:107` 的可行性投影在两个互斥半空间间交替 50 轮后停在 `0`，结果与 `x0` 无关但与扫描轮数的奇偶有关 | **未定（MATLAB-REF-PENDING）**：需在 R2026a 上跑一条最小命令取 `x/fval/exitflag` 参考后再定「改产品行为」还是「改测试期望」，**本轮不动 `fmincon.m` 实现**。同时 `adversarial.rs` 里旧的 `x1=-0.5` 断言无出处（既非文档值也非实测值），已改为可脱离实现推导的不变式（`exitflag=-2` + `x/fval` 有限 + 返回点必然违反至少一条约束 + `fval==fun(x)`）；取到参考后再补数值断言。证据 `docs/review/2026-12-22-adversarial-5fail-定性.md`（含最小 MATLAB 命令）。 |
+ | K-MCP-WARN-PREFIX | **MCP 出口告警前缀 `WARNING: `（全大写）与 CLI、与 MATLAB 三方不一致**（2026-12-08 20:00 定性：**登记、不判缺陷、不开修**，理由见「影响面」末两条边界） | **现象（三出口三形态，均为实测）**：① **MCP**：`WARNING: <msg>`（**全大写**），且**只**出现在 `tools/call` 返回的工具文本里，实现 `apps\tl-mcp-server\src\main.rs:185-187`（`out.push_str(&format!("WARNING: {}\n", w.message))`）；② **CLI**：`Warning: <msg>`（**小写**，带尾随空格），**且有两条来源**——stdout 侧来自内核控制台条目（`StreamEntryPayload::Output`），stderr 侧来自 `report.warnings` 的 `eprintln!("Warning: {}", w.message)`（`apps\tl-cli\src\main.rs:500-502`）；③ **MATLAB R2026a（本机 zh-CN）**：`警告: <msg>`（**本地化前缀，根本没有 `Warning: ` 这个字面量**），整条被 `[` + `0x08` + 文本 + `]` + `0x08` + 空格 + `CRLF` 包裹，**走 stdout、stderr 0 B**。**证据**：引用行号的两个文件身份 = `apps\tl-mcp-server\src\main.rs`（12,075 B，sha256 `1f6b8b43dffa0bfcc8bda095946eb99b415b7d1e969c5e7ab4889cabfb97c703`）、`apps\tl-cli\src\main.rs`（20,934 B，sha256 `ad39e590a5045669f241498bb0a77156fa0ee704543002aa3db7cf85f6e76a5a`）；取证正文 `docs\review\2026-12-08-warning-capital-source.md`（12,753 B）：MCP 侧 `w1-only`（脚本无 `fprintf`）**同样出现**大写 `WARNING:` ⇒ **与 printf / 无尾换行改动无因果**；CLI 的 run 与 REPL 两流**零出现**；MCP 进程 stderr **全 0 B**（sha256 `E3B0C442…B7852B855`）；双 warning ⇒ **恰 2 行**、0 warning ⇒ **0 行**；MATLAB 物证 27 B = `613D315B08E8ADA6E5918A3A207761726E5F686572655D08200D0A`（sha256 `6F3F6C9E810AF70B1BF07DF26743D44F6782A3B8B57895B865378D06AA0FDE8A`），同名 stderr 0 B。 | **影响面**：同一条警告，MCP 客户端看到 `WARNING:`（大写、无括号、无本地化）、CLI 用户看到 `Warning:`（小写、且 stdout/stderr 两路都出现）、MATLAB 用户看到 `警告:`（本地化 + 退格擦除方块包裹）——**三方不一致**。两条必须写清的边界：① **MATLAB 没有 MCP 通道 ⇒ `WARNING:` 无对照物、不可对拍**，这正是本单"不判缺陷、不开修"的理由，**不等于"已确认 MCP 形态正确"**；② 前缀大小写与流向的差异属**通道设计差异**，不是数值/语义差异，**不得**据此推断任何计算结果不同。与 `TL-WARNING-EVENT-JOIN` **互相独立**：那条管的是「warning 与无尾换行输出之间是否插分隔符」（已裁：MATLAB 同处拼接、不插），本条只管**前缀字面量与本地化**。 | **承接方式**：下一版本处理（**本单只登记、不改实现**——`.rs` 一个字未动、未构建、未碰 target）。候选方向**均未实施、未排序、须用户裁**：① 统一为小写 `Warning: `；② 保留大小写差异但在 `docs/mcp.md` 显式声明为**通道约定**并写明理由；③ 对齐 MATLAB 本地化形态（成本最高，且 MCP 侧无对照物、判据无法闭环）。三者任一都会改出口文本 = 触及 `docs/mcp.md` 契约与 IPC payload v0.1 的对外形态，**须升版本 + CHANGELOG**。 | **判据（fail-closed）**：对 **MCP `tools/call` 返回文本**判定——**出现全大写 `WARNING:` 即判「与 CLI/MATLAB 不一致」**。因本条未修，该判据**现在必然命中（预期红，不是新缺陷，也不构成"本批回归"）**。限定范围：只判 MCP 工具返回文本；本仓库源码/测试内出现该字面量属实现，不计入。**不得**把「CLI 侧零出现」当断言用（单个零结果无信息量），也**不得**以本条已登记为由把该判据当 PASS。 |
+ 
+ > 门禁语义与实验铁律的权威说明见 [testing/gates-semantics.md](testing/gates-semantics.md)；二进制身份台账见 [testing/exe-ledger.md](testing/exe-ledger.md)；历史 raw 勘误索引见 [review/2026-12-07-gates-raw-errata.md](review/2026-12-07-gates-raw-errata.md)。
+diff --git a/docs/parity-checklist.md b/docs/parity-checklist.md
+index 783ab2b..ac1d59c 100644
+--- a/docs/parity-checklist.md
++++ b/docs/parity-checklist.md
+@@ -63,7 +63,7 @@
+ | `butter` / `freqz` | 🟡（内核存在） |
+ | `cheby1` / `cheby2` / `ellip` / `designfilt` | ⬜（v0.2 未交付） |
+ | `xcorr` / `xcov` / `findpeaks` | ✅ `toolbox/signal/` |
+-| `convn` / `fir2` / `freqs` / `upfirdn` / `pspectrum` / `kaiserord` / `czt` / `goertzel` | ✅ `toolbox/signal/`（v0.2） |
++| `convn` / `fir2` / `freqs` / `upfirdn` / `pspectrum` / `kaiserord` / `czt` / `goertzel` | ✅ `toolbox/signal/`（v0.2）；2026-12-22 口径：`freqs` 的标量第三参一律是**点数 N**（`N=1 ⇒ W=10`，要对拍指定频率须给向量 `W`，MATLAB 侧 `freqs-boundary-4` rel 1.3e-17 佐证），`kaiserord` 的 `F` 是**过渡带边界**（`numel(F)=2*numel(A)-2`） |
+ 
+ > 逐函数状态与 v0.2 实现清单见 [toolboxes/signal.md](toolboxes/signal.md)。
+ 
+@@ -106,7 +106,7 @@
+ | `pole` / `zero` / `dcgain` / `damp` / `isstable` | 🟡（内核存在） |
+ | `lqr` | 🟡（内核存在） |
+ | `bode` / `bodemag` / `margin` / `allmargin` / `nichols` / `lsim` / `initial` | ✅ `toolbox/control/` |
+-| `c2d` / `d2c` / `d2d` / `minreal` / `dlqr` / `kalman` | ✅ `toolbox/control/`（v0.2；`c2d` 支持 zoh/tustin） |
++| `c2d` / `d2c` / `d2d` / `minreal` / `dlqr` / `kalman` | ✅ `toolbox/control/`（v0.2；`c2d` 支持 zoh/tustin）；2026-12-22 更正：`c2d` 的 zoh 已是**增广矩阵 `expm` 精确 ZOH**（重复极点/双正则/原点极点均直接出解析解，不再回退 Tustin），`d2c` 默认方法是 `zoh`（故 `d2c(c2d(G,'tustin'))` 非恒等） |
+ | `zpk` / `pid` / `pidstd` / `zpkdata` | ⬜（需内核 class） |
+ | `series` / `parallel` / `ss2tf` / `tf2ss` / `tf2zp` / `zp2tf` / `ss2zp` / `zp2ss` / `tfdata` / `ssdata` | ✅ `toolbox/control/` |
+ 
+diff --git "a/docs/review/2026-12-22-adversarial-5fail-\345\256\232\346\200\247.md" "b/docs/review/2026-12-22-adversarial-5fail-\345\256\232\346\200\247.md"
+new file mode 100644
+index 0000000..4f1c585
+--- /dev/null
++++ "b/docs/review/2026-12-22-adversarial-5fail-\345\256\232\346\200\247.md"
+@@ -0,0 +1,290 @@
++# adversarial 5 失败逐条定性（2026-12-22，toolbox-lead）
++
++- 触发：`cargo test -p tl-commands --test adversarial -- --test-threads=1` 报 5 个 FAIL：
++  `anti_cheat_two_inputs_change_outputs`、`batch_optimizers_track_a_second_target`、
++  `c2d_d2c_d2d_degenerate_cases`、`fmincon_rejects_scalar_and_handles_infeasible_constraints`、
++  `signal_degenerate_and_anti_cheat_cases`。
++- **本次证据等级：本地实跑（非静态推断）**。云端沙箱原本没有 C 工具链，本轮用 Debian 包解包出
++  `gcc-14 / binutils / libc6-dev` 到 `/tmp/sysroot` 并加一个 `cc` 包装器，成功编译
++  `target/debug/deps/adversarial-*` 后**真实执行**；所有"实测"字样都对应下面的原始 stdout。
++  唯一没有的仍然是 **MATLAB R2026a**（见第 5 节，需用户侧一条命令）。
++- 产物：`crates/tl-commands/tests/adversarial.rs`、`toolbox/signal/freqs.m`、
++  `tests/toolbox_cases/signal.json`、`docs/toolboxes/control.md`、`docs/gaps.md`（K13 追加 + 新增 K61）。
++
++---
++
++## 0 结论表
++
++| # | 测试 | 定性 | 本轮处置 | 结果 |
++|---|---|---|---|---|
++| 1 | `c2d_d2c_d2d_degenerate_cases` | **陈旧断言（陈旧于 c2d 改精确 ZOH）**，且该测试**内部还有 2 条同类陈旧断言**（d2c 默认方法、c2d 的两个"反例"） | 改断言：ZOH/Tustin 两组各钉解析值 + 3 条正向 canary | ✅ PASS |
++| 2 | `signal_degenerate_and_anti_cheat_cases` | `freqs` 标量第三参 = 点数 N（**产品与 R2026a 一致**，是断言错）；该测试**还藏一条陈旧断言**（kaiserord 频带口径） | 改用向量 `w` + 加 N=1 canary + 迁移 kaiserord 到过渡带口径 | ✅ PASS |
++| 3 | `anti_cheat_two_inputs_change_outputs` | 与 #2 同源（同一 `freqs` 口径），差值 0.0966 恰好落在 0.1 阈值下 | 改用向量 `w`，**阈值不动**，另加两条数值断言 | ✅ PASS |
++| 4 | `batch_optimizers_track_a_second_target` | **内核 K13（目录级函数解析/句柄错绑，L2）**，不是求解器形状错、也不是测试输入形状错 | **不改布局、不放宽断言**；补测证据入注释与 `gaps.md` K13 | ❌ 仍 FAIL（BLOCKED on L2） |
++| 5 | `fmincon_rejects_scalar_and_handles_infeasible_constraints` | 旧期望 `x1=-0.5` **无出处**；产品行为本身是另一个真缺口（不可行时返回不可行点且 `fval=0`） | 判定为 **MATLAB-REF-PENDING**：改成可脱离实现推导的不变式，数值断言等参考值 | ✅ PASS（不变式版） |
++
++实跑终态（连跑 3 次一致）：**10 passed / 1 failed**，唯一失败是 #4。
++
++---
++
++## 1 `c2d_d2c_d2d_degenerate_cases`
++
++### 1.1 实测原文（改前）
++
++```
++thread 'c2d_d2c_d2d_degenerate_cases' panicked at crates/tl-commands/tests/adversarial.rs:78:5:
++c2d den2: expected -1.80952 ± 0.0001, got -1.809675
++```
++
++### 1.2 定性
++
++`1/(s+1)^2`、`Ts=0.1` 的**精确 ZOH** 分母是 `z^2 - 2e^{-0.1} z + e^{-0.2}`：
++
++| 项 | 解析值 | 来源 |
++|---|---|---|
++| den2 | `-2*exp(-0.1) = -1.809674836` | 离散化极点 `e^{-Ts}`（二重） |
++| den3 | `exp(-0.2) = 0.818730753` | 同上 |
++
++旧断言 `-1.80952 / 0.818594` 恰是 **Tustin** 的解：`(21z-19)^2/441 = z^2 - (38/21)z + 361/441`。
++即旧断言写在 `'zoh'` 用例里，却期待 Tustin 值——随 `c2d.m:71-99` 改为增广矩阵 `expm` 精确 ZOH 后过期
++（`PRE-EXISTING-STALE-ASSERTION`）。
++
++### 1.3 改法（拆 ZOH / Tustin 两组，容差收紧到 1e-6）
++
++```rust
++close(zoh[1], -1.809674836, 1e-6, "c2d zoh den2 = -2*exp(-0.1)");
++close(zoh[2],  0.818730753, 1e-6, "c2d zoh den3 = exp(-0.2)");
++close(tus[1], -1.809523810, 1e-6, "c2d tustin den2 = -38/21");
++close(tus[2],  0.818594104, 1e-6, "c2d tustin den3 = 361/441");
++assert!((zoh[1] - tus[1]).abs() > 1e-4, "c2d 'zoh' must not fall back to Tustin ...");
++```
++
++### 1.4 修掉首条后暴露的两条同类陈旧断言（同一测试内，原本被首条挡住）
++
++| 断言 | 改前期望 | 实测 | 定性 |
++|---|---|---|---|
++| `d2c(Gz,0.1)` 往返 = `[1 2 1]` | den2 = 2.0 | **2.001669** | `d2c` 默认方法是 `'zoh'`（R2026a 语义），对 Tustin 离散模型反解**本就不是恒等**；要与 `'tustin'` 配平必须显式给 method |
++| `c2d(tf([1 2],[1 1]),'zoh')` 必须报 `strictly proper` | 报错 | **不报错**，返回 `(z-0.8096748)/(z-0.9048374)` | 精确 ZOH 的直通项 `D` 由 `expm` 自然携带，双正则/零极点已成为合法输入 |
++| `c2d(tf(1,[1 0]),'zoh')` 必须报错 | 报错 | **不报错**，返回 `0.1/(z-1)` | 同上（原点极点） |
++
++处置：`d2c` 显式给 `'tustin'`（断言值不变），并加 ZOH 往返恒等 canary；两条"反例"改成正向解析断言
++（比"只要报错"更强）：
++
++```
++c2d((s+2)/(s+1),0.1,'zoh') = 1 + (1-e^{-0.1})/(z-e^{-0.1}) = (z-0.8096748)/(z-0.9048374)
++c2d(1/s,0.1,'zoh')         = 0.1/(z-1)
++```
++
++同步：[control.md](toolboxes/control.md) §三 第 3 条"zoh 要求极点互异且非零、否则回退 Tustin"**已过期**，
++已按实况改写（精确 ZOH + `d2c` 默认 zoh 的口径）。
++
++---
++
++## 2 `signal_degenerate_and_anti_cheat_cases` + 3 `anti_cheat_two_inputs_change_outputs`
++
++### 2.1 实测原文（改前）
++
++```
++signal...: freqs second system: expected 0.89443 ± 0.00001, got 0.19612
++anti_cheat...: freqs must depend on the system
++```
++
++### 2.2 定性：产品对，断言错（且这条产品行为有 MATLAB 对拍台账）
++
++`freqs([2],[1 2],1)` 里第三个实参是**标量 ⇒ 点数 N = 1**，`wc(1)=10`，故 `|2/(2+10j)| = 0.196116`
++（不是 `w=1` 的 `0.894427`）。
++
++这条语义**不是我们自说自话**，仓内已有 R2026a 实跑对拍台账
++（`docs/testing/toolbox-report.md:4826`）：
++
++```
++| freqs-boundary-4 | boundary | h=freqs(b,a,1); | ok | ok | PASS | max_abs=1.274e-18 max_rel=1.262e-17 |
++| freqs-abnormal-7 | abnormal | h=freqs(b,a,-1); | error: number of points must be a positive scalar |
++                                                     | error: MATLAB:freqs:expectedPositive N 应为 正值。 |
++```
++
++`N=1` 与 `N=-1` 两格同时对上 ⇒ MATLAB 也把标量当 N。**所以修断言，不动实现。**
++
++`anti_cheat` 的失败是同一个根因的副产物：`freqs([1],[1 1],1)=0.0995`、`freqs([2],[1 2],1)=0.19612`，
++差值 `0.0966 < 0.1`，`assert!(diff > 0.1)` 误报"不依赖系统"。
++
++### 2.3 改法
++
++- 两组都改用**向量 `w`**：`freqs([1],[1 1],[0 1])` / `freqs([2],[1 2],[0 1])`，取 `w=1` 元素。
++- `anti_cheat` **阈值 0.1 一字未动**，另加 `0.70711` / `0.89443` 两条数值断言（更强）。
++- 新增 canary 钉住口径：`h=freqs([2],[1 2],1)` ⇒ `abs(h)=0.1961161` 且 `numel(h)=1`。
++- 口径三处统一：`toolbox/signal/freqs.m` 头注释（加"标量永远是 N，不是频率"段）、
++  `tests/toolbox_cases/signal.json` 的 `freqs.note`（追加 2026-12-22 口径补充）、Rust 断言。
++
++### 2.4 修掉 `freqs` 后暴露的陈旧断言：`kaiserord`
++
++```
++kaiserord: unexpected error: Some("band edges must lie between 0 and fs/2")
++```
++
++测试用的是**旧"频带边界"写法** `kaiserord([0 .2 .3 1],[1 0],[.01 .01])`（`2*numel(A)` 个边界）；
++R2026a 口径（2026-12-07 已迁移，见 `toolbox/signal/kaiserord.m:6-10` 与
++`signal.json` 的 `kaiserord.note`）要求 `F` 是**过渡带边界**，`numel(F)=2*numel(A)-2`。
++改成 `[.2 .3]` / `[.2 .5]` 后期望值不变（中心 0.25/0.35、最窄带宽 0.1/0.3 ⇒ n=45/15），
++反例同步改为 `[.3 .2]`（仍期望 `strictly increasing`）。
++
++> 口径提示：`kaiserord` 的这一迁移是团队 2026-12-07 的裁决（用户批过的语料迁移），本次只是让 Rust 侧跟上，
++> 未新增口径。
++
++---
++
++## 3 `batch_optimizers_track_a_second_target` —— K13，不是形状错误
++
++### 3.1 实测原文（与本轮一致）
++
++```
++batch optimizers: unexpected error: Some("minus: array sizes are not compatible for broadcasting:
++broadcast: non-singleton dimension mismatch (dimension 1: 2 vs 3)")
++```
++
++### 3.2 逐求解器隔离（本轮实跑，脚本目录只放该 `.m`，四个都单跑）
++
++| 探针 | 内容 | 结果 |
++|---|---|---|
++| `s_ga.m` | `rng(11); [x1,f1]=ga(@(v)(v(1)-3)^2+(v(2)+1)^2,2,[],[],[],[],[-5;-5],[5;5]);` | ❌ `RunMat:NotEnoughInputs` |
++| `s_sa.m` | `x2=simulannealbnd(@(...),[0.5;0.5],[-5;-5],[5;5]);` | ❌ `RunMat:NotEnoughInputs` |
++| `s_ps.m` | `rng(12); x3=particleswarm(@(...),2,[-5;-5],[5;5]);` | ❌ `RunMat:NotEnoughInputs` |
++| `s_pat.m` | `x4=patternsearch(@(...),[0.5;0.5],[],[],[],[],[-5;-5],[5;5]);` | ❌ `RunMat:NotEnoughInputs` |
++| `all.m` | 四条连写（= 本测试脚本） | ❌ `minus ... 2 vs 3` |
++| `t1.m` | 四条连写 + 每条前加 `fprintf` 进度标记 | ❌ **只有 `A` 打出，随后第一条 `ga` 就报 `2 vs 3`** |
++
++**关键推论**：`2 vs 3` 不是某个求解器的形状错误——在脚本里插一条 `fprintf('A')` 就会把失败点搬到
++**第一条 `ga` 调用**上，而报错文本不变。失败点跟着**入口单元的句柄槽位**走，这是 K13 的签名。
++
++### 3.3 错绑目标与目录布局实验（本轮实跑，`TL_TOOLBOX_DIR` 指向 toolbox 副本）
++
++| toolbox 布局 | `all.m` | 四个单跑 |
++|---|---|---|
++| `tbx_a` = 现状（`optim_batch` 5 求解器 + 3 个 `tl_testobj_*`） | ❌ `2 vs 3` | ❌ `NotEnoughInputs` |
++| `tbx_b` = 移走 3 个 `tl_testobj_*` | ✅ `3.0170 -1.0000 3.0269 -1.0134 2.9997 -1.0009 3.0000 -1.0000` | ❌ `NotEnoughInputs` |
++| `tbx_c` = 四个求解器各拆独立目录（`optim_ga`/`optim_sa`/`optim_ps`/`optim_pat`） | ✅ 同上 | ❌ `NotEnoughInputs` |
++| `tbx_d` = 3 个 `tl_testobj_*` 挪进 `toolbox/optim_testobj/` | ✅ 同上 | ❌ `NotEnoughInputs` |
++| `tbx_e` = `ga.m` 内把 `fun(z)` 改成 `feval(fun,z)` | — | ❌ `NotEnoughInputs`（`feval` 走同一条按槽取值路径，救不了） |
++
++`2 vs 3` 的错绑目标与 `toolbox/optim_batch/tl_testobj_quad3.m` 的算式**逐字吻合**：
++
++```matlab
++function y = tl_testobj_quad3(x)
++    y = sum((x-[1;2;3]).^2);   % x 为 2x1 时 ⇒ minus: dimension 1: 2 vs 3
++end
++```
++
++### 3.4 处置与为什么不"修"
++
++- **单调用在每一种布局下都坏** ⇒ 没有任何 L7 目录布局能修它；按 2026-12-08/09 的 K13 机制定位
++  （句柄只存 `{name, FunctionId}`，跨编译单元按槽索引，无名字兜底），责任层是 **L2（RunMat 嵌入面）**。
++- `tbx_b/c/d` 能让本测试转绿，但那是**槽位巧合**；2026-12-09 裁决明确"L7 拆分既不修此缺陷、
++  也不得被引用为已修"。若就此转绿，会同时**掩盖"四个求解器单独调用全坏"这一更严重事实**，属反作弊红线。
++- 因此本轮：**不改 `toolbox/optim_batch/` 布局、不放宽断言、不加 `#[ignore]`**；把上述证据写进
++  测试注释（`adversarial.rs` §`batch_optimizers_track_a_second_target` 的 2026-12-22 段）与
++  `docs/gaps.md` K13 追加段。
++
++### 3.5 需要 Leader / 用户裁决的一件事（二选一，不自行调解）
++
++1. **等 L2 修 K13**，本测试保持红（建议按 `KNOWN-K13` 计入门槛统计，不计"未定性 FAIL"）；
++2. 批 `toolbox/optim_batch/` 拆目录 / 移测试桩（能让本测试与 demo 立刻可用），但必须在台账里按
++   "已缓解、内核缺陷仍在、单调用仍坏"登记，且**不得**宣称修好。
++
++> 附带卫生问题（未动）：`toolbox/optim_batch/` 里还有两个非 `.m` 调试残留 `zz-e.txt` / `zz-o.txt`。
++
++---
++
++## 4 `fmincon_rejects_scalar_and_handles_infeasible_constraints`
++
++### 4.1 实测原文（改前）
++
++```
++fmincon infeasible x1: expected -0.5 ± 0.01, got 0
++```
++
++### 4.2 定性：旧期望无出处；产品行为另有一个真缺口（登记 K61）
++
++问题 `min x1^2  s.t.  x1 <= -1, x1 >= 0` 的可行集**为空**，所以：
++`exitflag=-2` 是唯一有文档依据的结论（R2026a：No feasible point found），而 `x` 的数值**没有**可推导的
++"正确答案"——`-0.5` 既不是文档值，也没有实测出处。
++
++本轮实测产品行为（4 种脚本形态 + `x0 ∈ {[0;0],[2;2],[-3;-3],[-0.5;0]}` 全部一致）：
++
++```
++infeas x=0 0 f=0 ef=-2          (x0=[0;0])
++x0=2    x=0 2  f=0 ef=-2
++x0=-3   x=0 -3 f=0 ef=-2
++x0=-.5  x=0 0  f=0 ef=-2
++```
++
++即 `x(1)=0` 恒为 0、`x(2)` 原样保留、`fval=0`、`exitflag=-2`。`x=[0;0]` 是**不可行点**
++（`max(A*x-b)=1`），`fval=0` 是不可行点的目标值——`fmincon.m:107` 的可行性投影在两个互斥半空间之间
++交替 50 轮后停在 `0`（结果与 `x0` 无关，但与扫描轮数奇偶有关）。这是**产品级可改进点**，已按
++`docs/gaps.md` **K61** 登记（未定，MATLAB-REF-PENDING）。
++
++### 4.3 改法（本轮不改 `fmincon.m`，只把断言换成可推导的不变式）
++
++```rust
++assert_eq!(v[0], -2.0, "fmincon infeasible exitflag");           // 文档依据
++assert!(v[1].is_finite() && v[2].is_finite() && v[3].is_finite()); // 不许 NaN/Inf
++assert!(v[4] > 1e-8, "... cannot return a feasible point ...");   // 可行集为空 ⇒ 返回点必然不可行
++close(v[3], v[1] * v[1], 1e-3, "fmincon infeasible fval == fun(x)");
++```
++
++这不是"放宽容差"：旧的 `x1=-0.5` 是**无出处猜测**，新的四条全部可脱离实现推导；`exitflag` 与
++"必然不可行"两条比原来更严（原来根本没查可行性）。
++
++### 4.4 取参考值的最小 MATLAB 命令（请在 R2026a 上跑，一次即可）
++
++```matlab
++opts = optimoptions('fmincon','Display','none');
++[x,f,ef,out] = fmincon(@(v) v(1)^2,[0;0],[1 0;-1 0],[-1;0],[],[],[],[],opts);
++fprintf('x=[%.17g %.17g] f=%.17g ef=%d iters=%d msg=%s\n', x(1),x(2),f,ef,out.iterations,out.message);
++```
++
++拿到输出后二选一：
++- 若 R2026a 也返回 `x(1)=0`（或任一确定值）⇒ 在产品侧把该值作为**回归**基准，测试补 `close(...)` 数值断言；
++- 若 R2026a 返回别的（例如停在某个平衡点）⇒ 按"产品行为不符"开 L7 缺陷单，改 `fmincon.m` 的
++  不可行收尾策略（不要用测试迁就实现）。
++
++---
++
++## 5 复跑命令（Windows 权威树）
++
++```powershell
++cd F:\软件开发\TensorLab
++cargo test -p tl-commands --test adversarial -- --test-threads=1
++cargo test -p tl-commands --test adversarial -- --test-threads=1
++cargo test -p tl-commands --test adversarial -- --test-threads=1   # 连跑 3 次，确认非 flaky
++```
++
++本轮云端同形命令（Linux + 解包出的 gcc 工具链）3 次结果完全一致：
++
++```
++10 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in ~71s
++唯一失败：batch_optimizers_track_a_second_target（K13）
++```
++
++m 侧未改行为，故 `node tests/toolbox_compare.mjs --category signal` / `--category control` 的期望不变
++（`freqs.m` 只改了头注释、`signal.json` 只改了 `freqs.note`，用例与 tol 未动）。
++
++---
++
++## 6 风险与回滚
++
++| 项 | 风险 | 回滚 |
++|---|---|---|
++| #1/#2/#3 断言改写 | 断言强度总体上升（新增 8 条数值/canary 断言），但 `c2d` 的 ZOH 组容差从 `1e-4` 收到 `1e-6`；若内核 `expm`/`ss2tf` 精度回退会先红 | 单文件回滚 `git checkout -- crates/tl-commands/tests/adversarial.rs` |
++| kaiserord 口径迁移 | 与 `signal.json` 同一口径，无新增裁决；若 R2026a 实际接受旧频带写法，则本测试与 JSON 一起要再迁 | 同上 |
++| #4 不变式版 | **去掉了 `x1` 的数值断言**，等于少一条数值守护（换成 4 条不变式）；在拿到 MATLAB 参考前，`x` 的取值不被守护 | 同上；K61 已登记，参考值到达后必须补回数值断言 |
++| #4 未改 `fmincon.m` | 产品仍会返回"不可行点 + fval=0"，若上层（桌面/CLI）把 `fval` 展示成优化结果会误导用户 | 无代码回滚需求（未改实现）；建议 UI 侧遇 `exitflag<0` 时显式提示 |
++| #3 未改布局 | 测试保持红，门槛统计里需要按 `KNOWN-K13` 单列，否则会被读成"新红点" | 无（未改） |
++
++---
++
++## 7 本轮未做（避免越权）
++
++- 未改任何内核 crate（`tl-types`/`tl-linalg`/`tl-kernel`/`third_party/runmat`）。
++- 未改 `fmincon.m`、`ga.m`、`simulannealbnd.m`、`particleswarm.m`、`patternsearch.m` 的实现。
++- 未改 `toolbox/optim_batch/` 的目录布局（K13 缓解需裁决，见 3.5）。
++- 未动任何容差以求绿（`anti_cheat` 的 `0.1`、`kaiserord` 的 `1e-9`、`d2d` 的 `1e-4` 全部原样）。
+diff --git a/docs/toolboxes/control.md b/docs/toolboxes/control.md
+index cd59bb4..b7b61b5 100644
+--- a/docs/toolboxes/control.md
++++ b/docs/toolboxes/control.md
+@@ -128,7 +128,13 @@ v0.2 已交付：`bode`、`bodemag`、`margin`、`allmargin`、`nichols`、`seri
+ 
+ 1. **`zpk` / `pid` / `pidstd`**：需要内核提供对应 class（v0.2 无），无法返回模型对象。
+ 2. **`zpkdata`**：依赖 `zpk` class。
+-3. **`c2d` 的 `zoh`**：要求极点互异且非零；否则自动回退 Tustin（文档化）。
++3. **`c2d` 的 `zoh`**：~~要求极点互异且非零；否则自动回退 Tustin（文档化）~~ ——该说法已过期
++   （2026-12-22 更正）：现行 `c2d.m:71-99` 用增广矩阵 `expm([A B;0 0]*Ts)` 做**精确 ZOH**，
++   重复极点（`1/(s+1)^2, Ts=0.1` → `z^2 - 1.8096748z + 0.8187308`）、双正则分子
++   （`(s+2)/(s+1)` → `(z-0.8096748)/(z-0.9048374)`）与原点极点（`1/s` → `0.1/(z-1)`）都直接
++   得到解析解，不再回退 Tustin；`'tustin'`/`'bilinear'` 仍是独立分支
++   （`(21z-19)^2/441` 那一组）。**`d2c` 默认方法是 `'zoh'`**（R2026a 语义），
++   `d2c(c2d(G,0.1,'tustin'),0.1)` 因此**不是恒等**，要与 `'tustin'` 配平必须显式给 method。
+ 4. **不做**：`frd`、`connect`、`sumblk`、`balreal`、`rlocfind`、`pidtune`、`lyap`、`lyapchol`、`gram`、`covar`、`ssbal`、`sigma`、`estim`、`reg`（共 14 项，逐项原因见 §二「不做清单」）。
+ 
+ ## 四、实现笔记（clean-room 出处）
+diff --git a/tests/toolbox_cases/signal.json b/tests/toolbox_cases/signal.json
+index 0e68b54..9838858 100644
+--- a/tests/toolbox_cases/signal.json
++++ b/tests/toolbox_cases/signal.json
+@@ -147,7 +147,7 @@
+       ],
+       "matlab": true,
+       "tol": 1e-10,
+-      "note": "移位登记（2026-12-07，用户裁决批次 TL-CASES-SEED-AND-MOVE）：原 abnormal 首条 h=freqs(b,[1 0 0],w) 已移入 boundary 末位，现 id 为 freqs-boundary-6；原 freqs-abnormal-6 不复存在。理由＝该输入 MATLAB R2026a 不报错且两侧数值一致（8 点复数，逐元素复算最大相对差 5.3e-16，tol=1e-10），属合法调用而非越界输入，留在 abnormal 只会被 runner 判成「TL 接受了越界输入」的 WARN 假象；归 boundary 而非 normal 的理由＝分母 [1 0 0] 即 s^2（原点二重极点、a 的中间系数为 0）是系统层面的退化/边界形态，且这样不移动既有的 freqs-boundary-4/5 与 freqs-abnormal-7 的 id（seq 跨 kind 连算：3 normal + 3 boundary + 1 abnormal = 7）。abnormal 仅保留 h=freqs(b,a,-1)：MATLAB 报 MATLAB:freqs:expectedPositive（N 应为 正值），TensorLab 报 number of points must be a positive scalar，双侧报错属设计。",
++      "note": "移位登记（2026-12-07，用户裁决批次 TL-CASES-SEED-AND-MOVE）：原 abnormal 首条 h=freqs(b,[1 0 0],w) 已移入 boundary 末位，现 id 为 freqs-boundary-6；原 freqs-abnormal-6 不复存在。理由＝该输入 MATLAB R2026a 不报错且两侧数值一致（8 点复数，逐元素复算最大相对差 5.3e-16，tol=1e-10），属合法调用而非越界输入，留在 abnormal 只会被 runner 判成「TL 接受了越界输入」的 WARN 假象；归 boundary 而非 normal 的理由＝分母 [1 0 0] 即 s^2（原点二重极点、a 的中间系数为 0）是系统层面的退化/边界形态，且这样不移动既有的 freqs-boundary-4/5 与 freqs-abnormal-7 的 id（seq 跨 kind 连算：3 normal + 3 boundary + 1 abnormal = 7）。abnormal 仅保留 h=freqs(b,a,-1)：MATLAB 报 MATLAB:freqs:expectedPositive（N 应为 正值），TensorLab 报 number of points must be a positive scalar，双侧报错属设计。 口径补充（2026-12-22）：第三个实参是**标量**时一律是“点数 N”（不是频率 W）——N=1 取 logspace(-2,1,1) 的右端点 W=10，故 h=freqs(b,a,1) 是**单点、在 W=10** 处（boundary-4 的 MATLAB 对拍 max_rel=1.26e-17 即此语义）；要在指定频率取值必须给**向量** W（如 w=logspace(-1,1,8)）。同口径已写入 toolbox/signal/freqs.m 头注释与 crates/tl-commands/tests/adversarial.rs 的 freqs 断言（该处旧断言把 freqs([2],[1 2],1) 当 W=1，已改为向量 W 并另加 N=1⇒W=10 的 canary）。",
+       "normal": [
+         "h=freqs(b,a,w);",
+         "h=freqs(b,a,5);",
+diff --git a/toolbox/signal/freqs.m b/toolbox/signal/freqs.m
+index ba609ce..0a62fb1 100644
+--- a/toolbox/signal/freqs.m
++++ b/toolbox/signal/freqs.m
+@@ -5,6 +5,10 @@ function h = freqs(b, a, w)
+ %   spaced frequencies between 0.01 and 10 rad/s (W = LOGSPACE(-2,1,N); verified
+ %   against MATLAB R2026a: N=3 -> [0.01 0.316228 10], N=10 -> 0.01 ... 10), and H
+ %   is then an N-by-1 column, matching MATLAB.
++%   A SCALAR THIRD ARGUMENT IS ALWAYS THE POINT COUNT N, NEVER A FREQUENCY:
++%   FREQS(B,A,1) is a single point at the right end of the logspace, W = 10
++%   (MATLAB: LOGSPACE(-2,1,1) = 10). To evaluate at a chosen frequency pass a
++%   vector, e.g. FREQS(B,A,[0 1]) for W = 0 and W = 1.
+ %
+ %   NOTE (2026-12-07): the imaginary unit is built with COMPLEX(0,1) instead of
+ %   the `1i` literal. RunMat resolves `1i` as `1 * i`, so inside a function body
