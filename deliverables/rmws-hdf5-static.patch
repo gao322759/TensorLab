@@ -1,0 +1,66 @@
+diff --git a/third_party/runmat/Cargo.toml b/third_party/runmat/Cargo.toml
+index 17463cd..2674ae4 100644
+--- a/third_party/runmat/Cargo.toml
++++ b/third_party/runmat/Cargo.toml
+@@ -18,13 +18,16 @@
+ #   cargo test -p runmat-runtime --lib --no-run       # 编译自检
+ #   cargo test -p runmat-runtime --lib stats::random  # 跑 P12 rand 对拍 canary
+ #
+-# 维护约束：members 与 [patch.crates-io] 两段各 46 条，必须与 third_party/runmat/*
+-# 一一对应；升级 RunMat 增删 crate 时，两段同步增删，校验方式见 PATCHES.md P14
+-# 「维护约束」行。
++# 维护约束：members = 46 个上游 crate + 1 个基础设施成员（`_tl-hdf5-static`，
++# 只为把 hdf5-metno 的 static 打开，见 PATCHES.md P14「HDF5 复用」）；
++# [patch.crates-io] = 46 条，与 third_party/runmat/* 上游目录一一对应。
++# 升级 RunMat 增删 crate 时，members 的上游部分与 patch 段同步增删；
++# 校验方式见 PATCHES.md P14「维护约束」行（含 47 这个数）。
+ 
+ [workspace]
+ resolver = "2"
+ members = [
++    "_tl-hdf5-static",
+     "runmat-accelerate",
+     "runmat-accelerate-api",
+     "runmat-analysis-core",
+diff --git a/third_party/runmat/_tl-hdf5-static/Cargo.toml b/third_party/runmat/_tl-hdf5-static/Cargo.toml
+new file mode 100644
+index 0000000..b1baaf4
+--- /dev/null
++++ b/third_party/runmat/_tl-hdf5-static/Cargo.toml
+@@ -0,0 +1,21 @@
++[package]
++name = "_tl-hdf5-static"
++version = "0.0.0"
++edition = "2021"
++publish = false
++description = "TensorLab 基础设施：在 vendored 嵌套 workspace 里把 hdf5-metno 的 static 打开"
++
++# 本 crate 没有任何代码、不产出任何发行物；它存在的唯一目的，是让 cargo 的
++# feature 并集规则把 `static` 作用到依赖链里唯一那份 hdf5-metno 上——
++# 等价于根工作区 crates/tl-kernel/Cargo.toml:18 那一行
++#     hdf5-metno = { version = "0.13", features = ["static"] }
++# 从而让 hdf5-metno-sys 走「源码构建（hdf5-metno-src + CMake）」分支，
++# 而不是 Windows 上的「动态发现」分支（后者在 build.rs:576-590 要求
++# <HDF5_DIR>\bin 存在且已加入 PATH，而静态安装根本没有 bin\）。
++#
++# 背景与验证方式见 third_party/runmat/PATCHES.md P14 的「HDF5 复用」条目。
++[lib]
++path = "src/lib.rs"
++
++[dependencies]
++hdf5-metno = { version = "0.13", features = ["static"] }
+diff --git a/third_party/runmat/_tl-hdf5-static/src/lib.rs b/third_party/runmat/_tl-hdf5-static/src/lib.rs
+new file mode 100644
+index 0000000..07bfd06
+--- /dev/null
++++ b/third_party/runmat/_tl-hdf5-static/src/lib.rs
+@@ -0,0 +1,9 @@
++//! 空壳 crate，只为在嵌套 workspace 里强制 `hdf5-metno` 打开 `static` feature。
++//!
++//! 见本 crate 的 `Cargo.toml` 注释与 `third_party/runmat/PATCHES.md` 的 P14
++//! 「HDF5 复用」条目：cargo 的 feature 是并集语义，只要本包依赖
++//! `hdf5-metno = { features = ["static"] }`，同一次构建里 runmat-runtime 拿到的
++//! 那份 hdf5-metno 也会带上 `static`，于是 hdf5-metno-sys 走源码构建分支，
++//! 不再在 Windows 上做 `<HDF5_DIR>\bin` + PATH 校验（那是 build.rs:580 的 panic 来源）。
++//!
++//! 这里刻意不写任何逻辑：它不是产品代码，也不应该被其它 crate 依赖。
