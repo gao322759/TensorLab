@@ -18,13 +18,16 @@
 #   cargo test -p runmat-runtime --lib --no-run       # 编译自检
 #   cargo test -p runmat-runtime --lib stats::random  # 跑 P12 rand 对拍 canary
 #
-# 维护约束：members 与 [patch.crates-io] 两段各 46 条，必须与 third_party/runmat/*
-# 一一对应；升级 RunMat 增删 crate 时，两段同步增删，校验方式见 PATCHES.md P14
-# 「维护约束」行。
+# 维护约束：members = 46 个上游 crate + 1 个基础设施成员（`_tl-hdf5-static`，
+# 只为把 hdf5-metno 的 static 打开，见 PATCHES.md P14「HDF5 复用」）；
+# [patch.crates-io] = 46 条，与 third_party/runmat/* 上游目录一一对应。
+# 升级 RunMat 增删 crate 时，members 的上游部分与 patch 段同步增删；
+# 校验方式见 PATCHES.md P14「维护约束」行（含 47 这个数）。
 
 [workspace]
 resolver = "2"
 members = [
+    "_tl-hdf5-static",
     "runmat-accelerate",
     "runmat-accelerate-api",
     "runmat-analysis-core",

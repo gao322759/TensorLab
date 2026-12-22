@@ -1,63 +1,76 @@
 <#
 .SYNOPSIS
-    让 vendored RunMat 独立 workspace（PATCHES.md P14）复用根 target 里**已经编好**的 HDF5，
-    从而不必在嵌套 workspace 里二次跑 CMake。
+    让 vendored RunMat 独立 workspace（PATCHES.md P14）编得过/跑得动 runmat-runtime 的
+    lib 测试，并**优先复用根 target 里已经编好的 HDF5**，不重复跑 CMake。
 
 .DESCRIPTION
-    背景（2026-12-22 实测，依赖源码逐行核对）：
+    一、事实链（2026-12-22 逐行核对源码）
 
-    1) 根工作区怎么会编 HDF5：不是靠根 Cargo.toml，也不是 [patch]、不是 env，而是
+    1) 根侧的 HDF5 是谁开的：不是根 Cargo.toml，也不是 [patch]、不是 env，而是
        crates/tl-kernel/Cargo.toml:18
            hdf5-metno = { version = "0.13", features = ["static"] }
-       这条 feature 让依赖链里唯一那份 hdf5-metno 打开 static → 走 hdf5-metno-src
-       捆绑源码 + 本地 CMake，产物落在 <repo>\target\<profile>\build\hdf5-metno-src-*\out
-       （内含 include\ 与 lib\，见 hdf5-metno-src 的 CMAKE_INSTALL_LIBDIR=lib）。
+       这条 feature 经 cargo 的并集规则作用到依赖链里唯一那份 hdf5-metno ⇒
+       hdf5-metno-src 绑源码 + 本地 CMake，产物落在
+       <repo>\target\<profile>\build\hdf5-metno-src-*\out（include\ + lib\，无 bin\，无 dll）。
 
-    2) 嵌套 workspace 为什么会炸：vendored 的
-       third_party/runmat/runmat-runtime/Cargo.toml:408 只声明 hdf5-metno（**不带** static；
-       只有 macOS 分支带 static+zlib），而嵌套 workspace 里没有 tl-kernel 去开 static，
-       于是 hdf5-metno-sys 走「动态发现」分支，找不到 HDF5 就 panic：
-           Unable to locate HDF5 root directory and/or headers.
+    2) vendored 的 third_party/runmat/runmat-runtime/Cargo.toml:408 只声明 hdf5-metno
+       （不带 static；只有 macOS 分支带 static+zlib），而嵌套 workspace 里没有 tl-kernel
+       ⇒ hdf5-metno-sys 走「动态发现」分支。
 
-    3) 为什么 HDF5_DIR 这条复用路线成立（不是投机）：
-       * 那份 HDF5 是 BUILD_SHARED_LIBS=OFF 的**纯静态**构建，没有 hdf5.dll；
-       * hdf5-metno-sys 的 validate_runtime_version() 显式兜底了静态安装：
-             // If a static-only install there are no dylibs, in which case we skip the runtime checks
-             let static_libs = &["libhdf5.a", "hdf5.lib", "libhdf5.lib"];
-         → 找到静态库就沿用头文件里的版本，不再强求 DLL；
-       * MSVC 下 build.rs 发的是 rustc-link-lib=dylib=hdf5，link.exe 实际找的就是
-         hdf5.lib，静态归档同样能链上（还能省掉运行时找 DLL）。
-       所以只要把 HDF5_DIR 指到 ...\out，既不用重编、也不需要 DLL、更不需要伪造任何东西。
+    3) 为什么 HDF5_DIR 这条路在 Windows 上**走不通**（上一版脚本踩的坑，已由源码证实）：
+         hdf5-metno-sys-0.12.8/build.rs:576 validate_env_path()
+             let bin_dir = inc_dir.parent().unwrap().join("bin").canonicalize().unwrap();  // ← 580 行
+         * 静态安装没有 <out>\bin ⇒ canonicalize 直接 Err(NotFound) ⇒ 580 行 panic（就是你看到的那条）；
+         * 就算手工建个空 bin\，紧接着还会 panic "{bin_dir} not found in PATH."（要求 <out>\bin 在 PATH 里）；
+         * 而静态安装也没有 hdf5.dll。
+       ⇒ 「设 HDF5_DIR 指向静态 out」= 结构性不可行，本脚本不再把它当主路径，只保留诊断。
 
-    脚本行为：定位 → 校验（含 H5pubconf.h + hdf5.lib）→ 导出 HDF5_DIR → 在
-    third_party\runmat 里跑 cargo test -p runmat-runtime --lib。找不到就列出候选路径并
-    以 2 退出，绝不猜、不伪造。
+    二、现在的做法（等价于让嵌套 workspace 与根同口径）
 
-.PARAMETER Profile
-    根 target 的构建 profile，默认 debug（与 `cargo build -p tl-cli` 一致）。
+    * 在嵌套 workspace 里加一个**基础设施成员** third_party/runmat/_tl-hdf5-static，
+      它只做一件事：hdf5-metno = { features = ["static"] }（等价 tl-kernel:18 那一行，
+      不改 vendored 业务代码、不改其 manifest）。
+    * 于是 hdf5-metno-sys 走「源码构建」分支：不再做 HDF5_DIR / PATH / DLL 校验。
+    * 想要「不重编」就有两条杠杆（默认都开）：
+        - CARGO_TARGET_DIR 指向根 target ⇒ 复用根里已编好的 hdf5-metno-src 产物；
+        - 用根 Cargo.lock 覆盖嵌套 Cargo.lock ⇒ 版本对齐，fingerprint 才可能命中。
+      若 fingerprint 没命中（cargo 真去跑 CMake），脚本已把 CMAKE_GENERATOR 设好
+      （默认 'Visual Studio 17 2022'；CMake 自动选 'Visual Studio 18 2026' 是
+      docs/development.md 坑 2 记过的老问题）。
+    * 注意 cargo 的 feature 只在**同一次构建**里取并集：只选 -p runmat-runtime 时
+      _tl-hdf5-static 不在该次构建，static 不生效；所以脚本实际执行的是
+          cargo test -p runmat-runtime -p _tl-hdf5-static --lib --no-run
+      （后者是空 lib，代价可忽略；`cargo tree -p runmat-runtime -p _tl-hdf5-static -e features`
+      能看到 `hdf5-metno feature "static"`，只选前者则看不到）。
 
 .PARAMETER TestFilter
-    给了就跑 `cargo test -p runmat-runtime --lib <filter>`（如 stats::random）；
-    不给则只做编译自检 `--no-run`。
+    给了就跑 `cargo test -p runmat-runtime --lib <filter>`（如 stats::random）；不给则 --no-run。
 
-.PARAMETER Rebuild
-    允许脚本代跑一次根构建把 HDF5 编出来（`cargo build -p tl-kernel`）。
-    只有在根 target 里找不到可用 out 时才需要。
+.PARAMETER ReuseOnly
+    只做六个候选的诊断（按 build.rs:576-590 的真实判据），不做 static 构建。
+    任何候选都过不了 580 行时以 2 退出。
+
+.PARAMETER IsolatedTarget
+    不复用根 target，改用 third_party\runmat\target（会真跑 CMake 重编 HDF5）。
+
+.PARAMETER NoLockSeed
+    不把根 Cargo.lock 复制到嵌套 workspace（默认复制，为了版本与根已编产物对齐）。
 
 .PARAMETER CMakeGenerator
-    仅在 -Rebuild 时生效并写入 $env:CMAKE_GENERATOR。默认 'Visual Studio 17 2022'
-    （本机只装了 VS 17；CMake 自动选 'Visual Studio 18 2026' 正是
-    docs/development.md 坑 2 记录的老问题；也可传 'Ninja'）。
+    写进 $env:CMAKE_GENERATOR，默认 'Visual Studio 17 2022'（也可传 'Ninja'）。
+
+.PARAMETER CMakeBin
+    可选：VS 自带 CMake 的 bin 目录（坑 2 推荐用它），会前置到 PATH。
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File tools\test-hdf5.ps1
-
-.EXAMPLE
     powershell -ExecutionPolicy Bypass -File tools\test-hdf5.ps1 -TestFilter stats::random
+    powershell -ExecutionPolicy Bypass -File tools\test-hdf5.ps1 -ReuseOnly        # 只看候选诊断
+    powershell -ExecutionPolicy Bypass -File tools\test-hdf5.ps1 -IsolatedTarget   # 强制重编
 
 .OUTPUTS
-    退出码：0 = cargo 成功；2 = 没找到可用 HDF5（已打印候选）；3 = 嵌套 workspace 缺失；
-    其它 = cargo 原样返回的失败码。
+    0 = cargo 成功；2 = 只要求复用候选但无一能过 580 行；3 = 嵌套 workspace 或其基础设施成员缺失；
+    其它 = cargo 原样返回码。
 #>
 
 [CmdletBinding()]
@@ -67,148 +80,221 @@ param(
 
     [string]$TestFilter = '',
 
-    [switch]$Rebuild,
+    [switch]$ReuseOnly,
 
-    [string]$CMakeGenerator = 'Visual Studio 17 2022'
+    [switch]$IsolatedTarget,
+
+    [switch]$NoLockSeed,
+
+    [string]$CMakeGenerator = 'Visual Studio 17 2022',
+
+    [string]$CMakeBin = ''
 )
 
 $ErrorActionPreference = 'Stop'
 
-$RepoRoot = Split-Path -Parent $PSScriptRoot
-$Nested   = Join-Path (Join-Path $RepoRoot 'third_party') 'runmat'
+$RepoRoot   = Split-Path -Parent $PSScriptRoot
+$Nested     = Join-Path (Join-Path $RepoRoot 'third_party') 'runmat'
 $TargetRoot = Join-Path $RepoRoot 'target'
 
 function Write-Step([string]$text) { Write-Host ""; Write-Host "== $text" -ForegroundColor Cyan }
-function Write-Warn2([string]$text) { Write-Host "   $text" -ForegroundColor Yellow }
+function Write-Note([string]$text) { Write-Host "   $text" }
+function Write-Bad([string]$text)  { Write-Host "   $text" -ForegroundColor Red }
+function Write-Warn2([string]$text){ Write-Host "   $text" -ForegroundColor Yellow }
+function Write-Ok2([string]$text)  { Write-Host "   $text" -ForegroundColor Green }
 
-Write-Step "环境"
-Write-Host "   repo root : $RepoRoot"
-Write-Host "   nested ws : $Nested"
-Write-Host "   target    : $TargetRoot ($Profile)"
+function Normalize-Path([string]$p) {
+    if ([string]::IsNullOrWhiteSpace($p)) { return '' }
+    try {
+        $full = [System.IO.Path]::GetFullPath($p)
+        return $full.TrimEnd('\', '/')
+    } catch { return '' }
+}
 
-if (-not (Test-Path (Join-Path $Nested 'Cargo.toml'))) {
-    Write-Host ""
-    Write-Host "FAIL: 找不到 $Nested\Cargo.toml —— 嵌套 workspace 未落地（见 PATCHES.md P14 / rmws-workspace.patch）" -ForegroundColor Red
-    exit 3
+function Get-PathEntries() {
+    $result = @()
+    foreach ($entry in ($env:PATH -split [System.IO.Path]::PathSeparator)) {
+        $n = Normalize-Path $entry
+        if ($n -ne '') { $result += $n }
+    }
+    return $result
 }
 
 # ---------------------------------------------------------------------------
-# 候选发现：hdf5-metno-src 的 OUT_DIR 就是安装前缀（include\ + lib\）
+# 0) 前置检查
+# ---------------------------------------------------------------------------
+Write-Step "环境"
+Write-Note "repo root : $RepoRoot"
+Write-Note "nested ws : $Nested"
+Write-Note "target    : $TargetRoot ($Profile)"
+
+if (-not (Test-Path (Join-Path $Nested 'Cargo.toml'))) {
+    Write-Bad "FAIL: 找不到 $Nested\Cargo.toml —— 嵌套 workspace 未落地（先应用 rmws-workspace.patch / P14）"
+    exit 3
+}
+
+$ForcerManifest = Join-Path (Join-Path $Nested '_tl-hdf5-static') 'Cargo.toml'
+$HasForcer = Test-Path $ForcerManifest
+if (-not $HasForcer) {
+    Write-Bad "FAIL: 缺少基础设施成员 _tl-hdf5-static（用于把 hdf5-metno 的 static 打开）"
+    Write-Bad "      它由 deliverables\hdf5-reuse.patch 引入；没有它，hdf5-metno-sys 只会走动态发现"
+    exit 3
+}
+Write-Ok2 "static 开关：third_party\runmat\_tl-hdf5-static（hdf5-metno features = [""static""]）"
+
+# ---------------------------------------------------------------------------
+# 1) 六个候选逐个按 build.rs 真实判据诊断
+#    判据（hdf5-metno-sys-0.12.8）：
+#      * Header::parse / get_conf_header  → include\H5pubconf.h 或 include\H5pubconf-64.h
+#      * finalize()                       → <root>\lib 与 <root>\bin 作为 link search
+#      * validate_env_path (576-590)      → <root>\bin **必须存在** 且 **必须在 PATH 里**
+#      * validate_runtime_version         → 无 dll 时回落到 lib\*.lib（静态兜底）
+#    结论：静态安装（无 bin\）永远过不了 validate_env_path。
 # ---------------------------------------------------------------------------
 function Get-Hdf5Candidates([string]$profile) {
-    # 逐段 Join-Path：Windows 下拼出 ...\debug\build\hdf5-metno-src-*\out，
-    # 其它平台上也不会把反斜杠当普通文件名字符（脚本本身保持可跨平台自测）
     $pattern = Join-Path (Join-Path (Join-Path (Join-Path $TargetRoot $profile) 'build') 'hdf5-metno-src-*') 'out'
+    $pathEntries = Get-PathEntries
     $found = @()
     foreach ($dir in (Get-ChildItem -Path $pattern -Directory -ErrorAction SilentlyContinue)) {
         $inc = Join-Path $dir.FullName 'include'
         $lib = Join-Path $dir.FullName 'lib'
         $bin = Join-Path $dir.FullName 'bin'
 
-        $hasHeader = (Test-Path (Join-Path $inc 'H5pubconf.h')) -or (Test-Path (Join-Path $inc 'H5pubconf-64.h'))
+        $headerName = ''
+        foreach ($name in @('H5pubconf.h', 'H5pubconf-64.h')) {
+            if (Test-Path (Join-Path $inc $name)) { $headerName = $name; break }
+        }
 
         $libName = ''
         foreach ($name in @('hdf5.lib', 'libhdf5.lib', 'libhdf5.a')) {
             if (Test-Path (Join-Path $lib $name)) { $libName = $name; break }
         }
 
-        $dllCount = 0
-        if (Test-Path $bin) {
-            $dllCount = @(Get-ChildItem -Path $bin -Filter '*.dll' -File -ErrorAction SilentlyContinue).Count
+        $binExists = Test-Path $bin
+        $binOnPath = $false
+        if ($binExists) {
+            $binNorm = Normalize-Path $bin
+            foreach ($entry in $pathEntries) {
+                if ($entry -eq $binNorm) { $binOnPath = $true; break }
+            }
+        }
+
+        $hasDll = $false
+        if ($binExists) {
+            $dll = @(Get-ChildItem -Path $bin -Filter '*.dll' -File -ErrorAction SilentlyContinue).Count
+            $hasDll = ($dll -gt 0)
         }
 
         $found += [pscustomobject]@{
-            Path      = $dir.FullName
-            HasHeader = $hasHeader
-            LibName   = $libName
-            DllCount  = $dllCount
-            Updated   = $dir.LastWriteTime
-            Usable    = ($hasHeader -and ($libName -ne ''))
+            Path       = $dir.FullName
+            Hash       = $dir.Parent.Name
+            HeaderName = $headerName
+            LibName    = $libName
+            BinExists  = $binExists
+            BinOnPath  = $binOnPath
+            HasDll     = $hasDll
+            Pass580    = ($headerName -ne '' -and $binExists -and $binOnPath)
+            Updated    = $dir.LastWriteTime
         }
     }
     return $found
 }
 
-function Show-Candidates($candidates) {
-    if ($candidates.Count -eq 0) {
-        Write-Warn2 "候选：无（$TargetRoot\$Profile\build\hdf5-metno-src-*\out 一个都没有）"
-        return
-    }
-    Write-Host "   候选（共 $($candidates.Count) 个）："
-    foreach ($c in $candidates) {
-        $flag = if ($c.Usable) { 'OK  ' } else { 'BAD ' }
-        $color = if ($c.Usable) { 'Green' } else { 'DarkYellow' }
-        Write-Host ("   {0}{1}" -f $flag, $c.Path) -ForegroundColor $color
-        Write-Host ("        H5pubconf.h={0}  lib={1}  dll={2}  updated={3}" -f $c.HasHeader, ($(if ($c.LibName) { $c.LibName } else { '<none>' })), $c.DllCount, $c.Updated)
-    }
-}
-
-Write-Step "定位根 target 里的 HDF5"
+Write-Step "候选诊断（判据 = hdf5-metno-sys-0.12.8 build.rs:576-590 + get_conf_header）"
 $candidates = Get-Hdf5Candidates $Profile
-$usable = @($candidates | Where-Object { $_.Usable })
-
-if ($usable.Count -eq 0 -and $Rebuild) {
-    Write-Warn2 "-Rebuild：根 target 里没有可用 HDF5，代跑一次根构建（只编 HDF5 那条依赖链）"
-    Write-Host "   CMAKE_GENERATOR = $CMakeGenerator" -ForegroundColor Yellow
-    $env:CMAKE_GENERATOR = $CMakeGenerator
-    Push-Location $RepoRoot
-    try {
-        & cargo build -p tl-kernel
-        $code = $LASTEXITCODE
-    } finally {
-        Pop-Location
-    }
-    if ($code -ne 0) {
-        Write-Host ""
-        Write-Host "FAIL: 根构建失败（exit=$code）。常见原因见 docs/development.md 坑 2：CMake 自动选了" -ForegroundColor Red
-        Write-Host "      'Visual Studio 18 2026' 而本机只有 VS 17 —— 重跑并显式指定：" -ForegroundColor Red
-        Write-Host "      -CMakeGenerator 'Visual Studio 17 2022'（或用 VS 自带 CMake，见坑 2）" -ForegroundColor Red
-        exit $code
-    }
-    $candidates = Get-Hdf5Candidates $Profile
-    $usable = @($candidates | Where-Object { $_.Usable })
-}
-
-Show-Candidates $candidates
-
-if ($usable.Count -eq 0) {
-    Write-Host ""
-    Write-Host "FAIL: 没找到可用的 HDF5 安装前缀（需要 include\H5pubconf.h + lib\hdf5.lib）。" -ForegroundColor Red
-    Write-Host "      不做任何猜测，直接退出 2。两条正规出路：" -ForegroundColor Red
-    Write-Host "      a) 先在仓库根编一次（会把 HDF5 编到 target\$Profile）：cargo build -p tl-cli" -ForegroundColor Red
-    Write-Host "         或 cargo build -p tl-kernel；然后重跑本脚本" -ForegroundColor Red
-    Write-Host "      b) 让本脚本代跑：tools\test-hdf5.ps1 -Rebuild（会显式设 CMAKE_GENERATOR）" -ForegroundColor Red
-    exit 2
-}
-
-# 多个可用 → 取最近更新的那个（并明确告知），避免默默选错
-$chosen = $usable | Sort-Object -Property Updated -Descending | Select-Object -First 1
-if ($usable.Count -gt 1) {
-    Write-Warn2 "有 $($usable.Count) 个可用候选，取最近更新的那个：$($chosen.Path)"
-}
-
-Write-Step "复用已编好的 HDF5（不重编）"
-$env:HDF5_DIR = $chosen.Path
-Write-Host "   HDF5_DIR = $($chosen.Path)" -ForegroundColor Green
-Write-Host "   include  = $(Join-Path $chosen.Path 'include')"
-Write-Host "   lib      = $(Join-Path (Join-Path $chosen.Path 'lib') $chosen.LibName)"
-if ($chosen.DllCount -eq 0) {
-    Write-Host "   形态     = 纯静态（无 dll）→ hdf5-metno-sys 的 static-only 兜底生效，MSVC 直接链 hdf5.lib"
+if ($candidates.Count -eq 0) {
+    Write-Warn2 "候选：无（$TargetRoot\$Profile\build\hdf5-metno-src-*\out 不存在）"
 } else {
-    Write-Warn2 "该前缀里还有 $($chosen.DllCount) 个 dll；hdf5-metno-sys 会优先走运行时版本校验"
-}
-Write-Host "   注意     : HDF5_DIR 只在本进程内生效，不污染当前 shell 会话"
+    Write-Note "共 $($candidates.Count) 个候选："
+    foreach ($c in ($candidates | Sort-Object -Property Updated -Descending)) {
+        $headerTxt = if ($c.HeaderName) { $c.HeaderName } else { '<缺>' }
+        $libTxt    = if ($c.LibName)    { $c.LibName }    else { '<缺>' }
+        $binTxt    = if ($c.BinExists)  { '有' }          else { '<缺>（580 行必 panic）' }
+        $pathTxt   = if ($c.BinOnPath)  { '在 PATH' }     else { '不在 PATH' }
+        $dllTxt    = if ($c.HasDll)     { '有' }          else { '无（静态安装，正常）' }
 
+        $color = if ($c.Pass580) { 'Green' } else { 'DarkYellow' }
+        Write-Host ("   - {0}" -f $c.Hash) -ForegroundColor $color
+        Write-Note ("        include\{0} | lib\{1} | bin\={2} | bin {3} | dll={4} | 过 580={5}" -f `
+                    $headerTxt, $libTxt, $binTxt, $pathTxt, $dllTxt, $c.Pass580)
+    }
+}
+
+$pass580 = @($candidates | Where-Object { $_.Pass580 })
+Write-Note ""
+if ($pass580.Count -eq 0) {
+    Write-Warn2 "结论：0 个候选能过 build.rs:580 —— 静态 HDF5 安装没有 bin\（也不在 PATH），"
+    Write-Warn2 "      HDF5_DIR 这条路在 Windows 上结构性不可行（源码判据，不是猜测）。"
+} else {
+    Write-Ok2 "结论：$($pass580.Count) 个候选能过 580（bin\ 存在且在 PATH）"
+}
+
+# 万一存在能过 580 的候选（例如你另装了带 bin 的 HDF5），仍然优先用它
+$chosen = $null
+if ($pass580.Count -gt 0) {
+    $chosen = $pass580 | Sort-Object -Property Updated -Descending | Select-Object -First 1
+}
+
+if ($chosen -ne $null) {
+    Write-Step "路径 A：复用候选（能过 580）"
+    $env:HDF5_DIR = $chosen.Path
+    Write-Ok2 "HDF5_DIR = $($chosen.Path)"
+} else {
+    Write-Step "路径 B：static 源码构建（与根 tl-kernel 同口径）"
+    if ($ReuseOnly) {
+        Write-Bad "FAIL: -ReuseOnly 且没有候选能过 580；去掉该开关即可走 static 构建"
+        exit 2
+    }
+    Write-Note "机制：_tl-hdf5-static 把 hdf5-metno 的 static 打开 ⇒ hdf5-metno-sys 走源码分支，"
+    Write-Note "      不再检查 HDF5_DIR / PATH / DLL（那三项正是 580 行 panic 的来源）"
+    Write-Note "CMAKE_GENERATOR = $CMakeGenerator（仅当 cargo 真去跑 CMake 时生效）"
+    $env:CMAKE_GENERATOR = $CMakeGenerator
+    if ($CMakeBin -ne '') {
+        if (-not (Test-Path $CMakeBin)) {
+            Write-Bad "FAIL: -CMakeBin 指向的目录不存在：$CMakeBin"
+            exit 3
+        }
+        $env:PATH = $CMakeBin + [System.IO.Path]::PathSeparator + $env:PATH
+        Write-Note "已前置 CMake 到 PATH：$CMakeBin"
+    }
+
+    # 版本对齐：让嵌套 workspace 用根 Cargo.lock 里已编过的那批版本，
+    # 这样 CARGO_TARGET_DIR 指到根 target 时 fingerprint 才可能命中（= 不重编 HDF5）
+    if (-not $NoLockSeed) {
+        $rootLock = Join-Path $RepoRoot 'Cargo.lock'
+        $nestedLock = Join-Path $Nested 'Cargo.lock'
+        if (Test-Path $rootLock) {
+            Copy-Item -Path $rootLock -Destination $nestedLock -Force
+            Write-Note "已用根 Cargo.lock 覆盖嵌套 Cargo.lock（版本对齐；该文件已 gitignore）"
+        } else {
+            Write-Warn2 "根 Cargo.lock 不存在，跳过版本对齐（cargo 会自行解析，可能重编 HDF5）"
+        }
+    }
+
+    if ($IsolatedTarget) {
+        Write-Note "target：使用嵌套 workspace 自己的 target（-IsolatedTarget，必然重编 HDF5）"
+    } else {
+        $env:CARGO_TARGET_DIR = $TargetRoot
+        Write-Note "target：CARGO_TARGET_DIR = $TargetRoot（复用根已编产物，命中就不跑 CMake）"
+    }
+}
+
+# ---------------------------------------------------------------------------
+# 2) 跑 cargo
+# ---------------------------------------------------------------------------
 Write-Step "cargo test（nested workspace）"
+# 关键：cargo 的 feature 只在**同一次构建的 unit graph 内**取并集。
+# 只选 `-p runmat-runtime` 时，_tl-hdf5-static 不在这次构建里，它的 static 不会生效；
+# 必须把它一起选进来（它是个空 lib，代价可忽略），static 才会作用到那份 hdf5-metno 上。
+$cargoArgs = @('test', '-p', 'runmat-runtime')
+if ($null -eq $chosen) { $cargoArgs += @('-p', '_tl-hdf5-static') }
+$cargoArgs += '--lib'
+if ($TestFilter -ne '') { $cargoArgs += $TestFilter } else { $cargoArgs += '--no-run' }
+
 Push-Location $Nested
 try {
-    if ($TestFilter -ne '') {
-        Write-Host "   cargo test -p runmat-runtime --lib $TestFilter" -ForegroundColor Cyan
-        & cargo test -p runmat-runtime --lib $TestFilter
-    } else {
-        Write-Host "   cargo test -p runmat-runtime --lib --no-run" -ForegroundColor Cyan
-        & cargo test -p runmat-runtime --lib --no-run
-    }
+    Write-Note ("cargo " + ($cargoArgs -join ' '))
+    & cargo @cargoArgs
     $code = $LASTEXITCODE
 } finally {
     Pop-Location
@@ -216,12 +302,16 @@ try {
 
 Write-Step "结果"
 if ($code -eq 0) {
-    Write-Host "   PASS（exit=0）" -ForegroundColor Green
+    Write-Ok2 "PASS（exit=0）"
     if ($TestFilter -eq '') {
-        Write-Host "   只做了编译自检；要真跑 canary：tools\test-hdf5.ps1 -TestFilter stats::random"
+        Write-Note "只做了编译自检；要真跑 canary：tools\test-hdf5.ps1 -TestFilter stats::random"
     }
 } else {
-    Write-Host "   FAIL（exit=$code）—— 若仍停在 hdf5-metno-sys，请把完整 panic 贴回；" -ForegroundColor Red
-    Write-Host "   若停在其它 crate，属另一问题（不是 HDF5 复用这条路）" -ForegroundColor Red
+    Write-Bad "FAIL（exit=$code）"
+    Write-Bad "若日志里出现 hdf5-metno-src / CMake 编译，说明 fingerprint 没命中、正在真编 HDF5："
+    Write-Bad "  · 'Visual Studio 18 2026' 之类生成器错误 → 见 docs/development.md 坑 2"
+    Write-Bad "  · 用 VS 自带 CMake：-CMakeBin '<VS>\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin'"
+    Write-Bad "  · 或换 Ninja：-CMakeGenerator Ninja"
+    Write-Bad "若仍停在 hdf5-metno-sys 的 panic，请把完整日志贴回（含 panic 行号）"
 }
 exit $code

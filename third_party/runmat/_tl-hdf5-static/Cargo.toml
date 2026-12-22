@@ -1,0 +1,21 @@
+[package]
+name = "_tl-hdf5-static"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "TensorLab 基础设施：在 vendored 嵌套 workspace 里把 hdf5-metno 的 static 打开"
+
+# 本 crate 没有任何代码、不产出任何发行物；它存在的唯一目的，是让 cargo 的
+# feature 并集规则把 `static` 作用到依赖链里唯一那份 hdf5-metno 上——
+# 等价于根工作区 crates/tl-kernel/Cargo.toml:18 那一行
+#     hdf5-metno = { version = "0.13", features = ["static"] }
+# 从而让 hdf5-metno-sys 走「源码构建（hdf5-metno-src + CMake）」分支，
+# 而不是 Windows 上的「动态发现」分支（后者在 build.rs:576-590 要求
+# <HDF5_DIR>\bin 存在且已加入 PATH，而静态安装根本没有 bin\）。
+#
+# 背景与验证方式见 third_party/runmat/PATCHES.md P14 的「HDF5 复用」条目。
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+hdf5-metno = { version = "0.13", features = ["static"] }
