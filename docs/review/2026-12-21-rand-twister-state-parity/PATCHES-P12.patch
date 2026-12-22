@@ -1,6 +1,6 @@
 --- a/third_party/runmat/PATCHES.md
 +++ b/third_party/runmat/PATCHES.md
-@@ -150,6 +150,20 @@
+@@ -150,6 +150,21 @@
  | 验证状态（2026-12-07 18:43 实测） | `cargo test -p tl-kernel --test printf_format_g --test roots_cubic --test k2_scalar_colon --test k44_arity --test no_fake_echo_semantics -j 1` ⇒ exit=101、1015.2 s：`k2_scalar_colon` 8+1ign ／ `k44_arity` 7 ／ `no_fake_echo_semantics` 6 ／ `printf_format_g` **9 passed + 1 FAILED**（`roots_cubic` 未运行，18:53 单独补跑 **5 passed**）⇒ 合计 **35 passed / 1 failed / 1 ignored**。唯一红是 **canary 自身的期望值多写 1 个尾空格**：`wl10_2d` 期望 `"2.50e+00   "`（11 字符），MATLAB 两次实跑（14:47 哨兵法、18:46 `strlength`+十六进制）均为 `len=10 / hex …20 20`（10 字符），**实现输出与 MATLAB 逐字节一致**。根因、出处行号与 sha 见 `docs/review/2026-12-07-printf-g-failure.md`；**修法为改断言 2 个字面量（待用户门批准），实现不改** |
  | 备注 | ① `%b` 空串属 **TL 扩展**（MATLAB 无对应 conversion），不得当缺陷"修回去"；② 整数退化属**已对齐行为**，同理反向"修回饱和"即引入缺陷；③ 构建侧教训：`format.rs` 一改会连带 `runmat-runtime` 及其下游 12 个 crate 重编（本轮 dev profile 24 m 11 s），且**外部强杀后 `.fingerprint` 仍判新鲜、残损 rlib 会被复用**，必须 `cargo clean -p runmat-runtime` 才能真重编 —— 详见 `docs/kernel-notes.md` 新坑 |
  
@@ -16,12 +16,13 @@
 +| 参考数据 | `tests/fixtures/rand_r2026a/`（TensorLab 仓内，非本目录）：`rand_states_4x624_20261221-192345.csv`（`49A815E0…4849DB` / 46,348 B）、`.json`（`D473E31B…8E4DE7` / 62,136 B）、`rand_states_summary_20261221-192345.txt`（`642B5DDE…A3473F` / 1,195 B）；来源 MATLAB `26.1.0.3203278 (R2026a)`，`rng(s,'twister')`，seed ∈ {0,1,42,20261211}。可用 `RUNMAT_RAND_REF_DIR` 覆盖目录 |
 +| canary | ① `twister_state_parity::rand_reference_files_decode_to_mt19937_state`（常开，只校验参考数据自身）；② `twister_state_parity::mt19937_engine_matches_matlab_reference_state`（常开，**离线纯算法**：`Mt19937::from_matlab_seed` 对 4×624 逐字 + index=624 + 首值位型 + 「一次 rand 2 字」+ 625 字回灌）；③ `twister_state_parity::skip_uniforms_matches_sequential_draws_for_both_engines`（常开，两臂 skip 等价）；④ `twister_state_parity::rand_host_stream_matches_matlab_r2026a_twister`（`#[ignore]`，仅 B 臂为绿，用 `--ignored` 显式执行）；⑤ 既有 `rng`/`rand`/`randn`/`randi`/`exprnd` 单测**未改断言**（`exprnd` 只比较 `state` 相等，靠 `Engine: PartialEq` 继续成立） |
 +| 验证状态（2026-12-21，**整体 INCONCLUSIVE**） | 沙箱缺 `cc`/`gcc`/`clang`/`ld` 且无 `crt1.o` ⇒ `cargo check -p runmat-runtime --offline --lib` 实测 `error: linker "cc" not found`（`quote`/`proc-macro2`/`libc`/`serde_core` 的 build script 无法链接），故**整 crate 编译与 Windows 两臂验收未执行**。已取得的实跑证据：① `rustfmt --edition 2021 --check` 三文件 CLEAN；② 用最小 crate 壳 `include!` **整个 random.rs**（仅桩 `RuntimeError`/`BuiltinResult`/`build_runtime_error`/`test_support`），`x86_64-unknown-linux-musl` 编译通过，`--test` 构建实跑 3/3 绿（A 臂与 `RUNMAT_RNG_ENGINE=twister` 各跑一次）；③ 逐字抽出引擎段编成独立二进制实跑：B 臂 4/4 seed `words_match=true`、`index_field=624`、首值位型 `3FEA1237688ABA7B`/`3FDAB07D0FFA3C06`/`3FD7F8771E5F51EC`/`3FE259FC6D67D0AF`、`index_after_rand=2`、625 字回灌 `roundtrip=true`；A 臂 4 个首值位型 `3FB8E572A2C7DF38`/`3FE0B9C3CC513861`/`3FE5C2BFF11A1EEB`/`3FA38B06423D6480` 与改造前逐位相同；`skip_uniforms` 等价与 `matches_seed` 锚均 PASS；④ **`rng.rs` / `rand.rs` 的集成编译与 Windows 两臂对拍未做**，命令与脚本见 `docs/review/2026-12-21-rand-twister-state-parity/two_arm_accept.ps1`；⑤ Windows 上 `cargo test -p runmat-runtime --lib` 因测试目标缺 dev-deps（`runmat_accelerate`/`tempfile`/`axum`/`matfile`/`wgpu`，324 errors）不可用，验收改走二进制 probe + 4×624 状态对拍（工程债，未改 vendored dev-deps） |
++| 验证状态（2026-12-22，**Windows 两臂实跑**） | 2026-12-22 两臂 PASS（C1+C3 2496/2496 字 + index=624；C2 默认流逐位；C4 4 seed 位级） |
 +| 备注 | ① B 臂为**显式 opt-in**：不设 env 时零行为改动，故 `docs/gaps.md` K57 的 `rng(42)` 首值等既有数字不变；② `rng(s,'twister')` / `rng(s,'runmat-lcg')` 仍是**别名**（都走 `Default`），引擎只由 env 决定，不提供按调用点切臂；③ 已知 B 臂偏差（不改断言、如实登记）：a) GPU/`gpuArray` 抽样仍走 LCG 流；b) `seed ≥ 2^32` 在 B 臂报错，而 `rng_wide_seed_is_gated_and_query_preserves_exact_seed` 期望成功 ⇒ B 臂该测例红；c) `rng_syncs_provider_state` 依赖 GPU 与 CPU 同流 ⇒ B 臂红；④ 关闭 `TL-L2-RAND-TWISTER-PARITY` 仍需：Windows 两臂脚本 C1–C4 全绿 + 决定是否把 B 臂设为默认（改默认流必须升版本并重采 `tests/toolbox_cases/*.json` 基线） |
 +
  ## 3. 补丁与 canary 的对应关系（速查）
  
  | 补丁 | 文件:行号 | canary |
-@@ -165,6 +179,7 @@
+@@ -165,6 +180,7 @@
  | P9 K44 | `runmat-runtime/src/call/function_abi.rs`（`prepare_function_inputs_async` 内，defaults/validate 之后） | `crates/tl-kernel/tests/k44_arity.rs` |
  | P10 K48 | `runmat-runtime/src/builtins/math/poly/roots.rs:281-291` / `:321-330` / `:341-379` | `crates/tl-kernel/tests/roots_cubic.rs`（5 test，含分派指纹） |
  | P11 K52 | `runmat-runtime/src/builtins/common/format.rs`（`format_float_general` / `%e` 指数 / `numeric_real_part` / 新增 `integer_degenerates_to_float` + 五个整数臂的退化分支） | `crates/tl-kernel/tests/printf_format_g.rs`（10 test，其中透传 13 条 case 用 `[...]` 哨兵；**当前 1 红为断言抄错，待用户门批准后改 2 个字面量**） |
