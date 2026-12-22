@@ -1,0 +1,124 @@
+# TensorLab：vendored RunMat 内核的**独立 workspace 根**（登记见 PATCHES.md P14）。
+#
+# 为什么需要它：发布物里 runmat-runtime 的 [dev-dependencies] 被 cargo publish 剥离
+# （P13 已按上游补回），而 cargo 拒绝在「非工作区成员」的包上跑测试：
+#   error: package `runmat-runtime` cannot be tested because it requires
+#          dev-dependencies and is not a member of the workspace
+# 若改成把 vendored 包塞进根 [workspace] members，则 `cargo fmt --all` 会扫到上游
+# 格式（实测 147 处 Diff in；rustfmt.toml 的 ignore 对 cargo fmt 无效），打挂 fmt 门禁。
+# 故采用「vendored 侧自带 workspace 根」：根 TensorLab 工作区仍然只通过
+# [patch.crates-io] 以路径依赖消费这些 crate，产品构建范围与四条门禁口径全部不变。
+#
+# 该 workspace 只服务「vendored 内核测试能不能编/能不能跑」这类验证，不产出任何
+# 发行物；构建产物 target/ 与局部 Cargo.lock 均已 gitignore（见根 .gitignore 的 P14 段）。
+#
+# 用法：
+#   cd third_party/runmat
+#   cargo metadata                                    # 解析自检
+#   cargo test -p runmat-runtime --lib --no-run       # 编译自检
+#   cargo test -p runmat-runtime --lib stats::random  # 跑 P12 rand 对拍 canary
+#
+# 维护约束：members 与 [patch.crates-io] 两段各 46 条，必须与 third_party/runmat/*
+# 一一对应；升级 RunMat 增删 crate 时，两段同步增删，校验方式见 PATCHES.md P14
+# 「维护约束」行。
+
+[workspace]
+resolver = "2"
+members = [
+    "runmat-accelerate",
+    "runmat-accelerate-api",
+    "runmat-analysis-core",
+    "runmat-analysis-fea",
+    "runmat-async",
+    "runmat-builtins",
+    "runmat-canonical-codec",
+    "runmat-config",
+    "runmat-core",
+    "runmat-execution",
+    "runmat-execution-artifact",
+    "runmat-filesystem",
+    "runmat-gc",
+    "runmat-gc-api",
+    "runmat-geometry-core",
+    "runmat-geometry-io",
+    "runmat-geometry-ops",
+    "runmat-hir",
+    "runmat-jit",
+    "runmat-lexer",
+    "runmat-macros",
+    "runmat-meshing",
+    "runmat-meshing-cad",
+    "runmat-meshing-core",
+    "runmat-meshing-curve",
+    "runmat-meshing-evidence",
+    "runmat-meshing-opt",
+    "runmat-meshing-plc",
+    "runmat-meshing-size",
+    "runmat-meshing-surface",
+    "runmat-meshing-tetrahedron",
+    "runmat-mir",
+    "runmat-native-codegen",
+    "runmat-native-executor",
+    "runmat-package",
+    "runmat-parser",
+    "runmat-plot",
+    "runmat-runtime",
+    "runmat-static-analysis",
+    "runmat-telemetry",
+    "runmat-test",
+    "runmat-thread-local",
+    "runmat-time",
+    "runmat-types",
+    "runmat-value",
+    "runmat-vm",
+]
+
+# 成员之间的依赖在发布物里写成 version = "=0.6.2"（无 path），必须靠 patch 指回本地目录，
+# 否则会从 crates.io 拉同名发布版，vendored 侧测试就测不到 P8-P13 的补丁了。
+[patch.crates-io]
+runmat-accelerate = { path = "runmat-accelerate" }
+runmat-accelerate-api = { path = "runmat-accelerate-api" }
+runmat-analysis-core = { path = "runmat-analysis-core" }
+runmat-analysis-fea = { path = "runmat-analysis-fea" }
+runmat-async = { path = "runmat-async" }
+runmat-builtins = { path = "runmat-builtins" }
+runmat-canonical-codec = { path = "runmat-canonical-codec" }
+runmat-config = { path = "runmat-config" }
+runmat-core = { path = "runmat-core" }
+runmat-execution = { path = "runmat-execution" }
+runmat-execution-artifact = { path = "runmat-execution-artifact" }
+runmat-filesystem = { path = "runmat-filesystem" }
+runmat-gc = { path = "runmat-gc" }
+runmat-gc-api = { path = "runmat-gc-api" }
+runmat-geometry-core = { path = "runmat-geometry-core" }
+runmat-geometry-io = { path = "runmat-geometry-io" }
+runmat-geometry-ops = { path = "runmat-geometry-ops" }
+runmat-hir = { path = "runmat-hir" }
+runmat-jit = { path = "runmat-jit" }
+runmat-lexer = { path = "runmat-lexer" }
+runmat-macros = { path = "runmat-macros" }
+runmat-meshing = { path = "runmat-meshing" }
+runmat-meshing-cad = { path = "runmat-meshing-cad" }
+runmat-meshing-core = { path = "runmat-meshing-core" }
+runmat-meshing-curve = { path = "runmat-meshing-curve" }
+runmat-meshing-evidence = { path = "runmat-meshing-evidence" }
+runmat-meshing-opt = { path = "runmat-meshing-opt" }
+runmat-meshing-plc = { path = "runmat-meshing-plc" }
+runmat-meshing-size = { path = "runmat-meshing-size" }
+runmat-meshing-surface = { path = "runmat-meshing-surface" }
+runmat-meshing-tetrahedron = { path = "runmat-meshing-tetrahedron" }
+runmat-mir = { path = "runmat-mir" }
+runmat-native-codegen = { path = "runmat-native-codegen" }
+runmat-native-executor = { path = "runmat-native-executor" }
+runmat-package = { path = "runmat-package" }
+runmat-parser = { path = "runmat-parser" }
+runmat-plot = { path = "runmat-plot" }
+runmat-runtime = { path = "runmat-runtime" }
+runmat-static-analysis = { path = "runmat-static-analysis" }
+runmat-telemetry = { path = "runmat-telemetry" }
+runmat-test = { path = "runmat-test" }
+runmat-thread-local = { path = "runmat-thread-local" }
+runmat-time = { path = "runmat-time" }
+runmat-types = { path = "runmat-types" }
+runmat-value = { path = "runmat-value" }
+runmat-vm = { path = "runmat-vm" }

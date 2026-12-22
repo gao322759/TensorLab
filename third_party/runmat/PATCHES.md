@@ -177,6 +177,21 @@
 | 验证状态 | **INCONCLUSIVE**（云端沙箱无 `cc`：`apt` 镜像不可达，`cargo check` 连 proc-macro 都无法链接）。已实测证据：① `cargo metadata` **exit=0** 且 `Cargo.lock` **零变动**（dev-deps 不进产品依赖图）；② `cargo fmt --all --check` **exit=0**（本补丁 6 个文件不破坏 fmt）；③ 一次性等价的 46 成员 workspace（沙箱 `/tmp/rmharness`：vendored 树整体 copy + 生成 `[workspace] members=46` + `[patch.crates-io]`）里 `cargo test -p runmat-runtime --lib --no-run` **越过了全部 324 条解析/类型错误**，停在 `error: linker ` + "`cc`" + ` not found`（proc-macro2 / quote / libc / serde_core build script）⇒ 补丁内容本身已无解析与策略级错误，唯一未验证项是「真编译通过」；`cargo test ... stats::random` 同理未跑，待 Windows 回填 |
 | 备注 | 该 crate 的 lib 测试在发布物里**从未**可编译（dev-deps 被剥离）；本补丁恢复的是「可编译性的前提」，不等于「命令现在能在根工作区跑通」（见上一行结构性阻塞）。若上游发布 `matfile` fork 或改写这 8 处匹配，可删 `matfile-tests` 门与 feature；若 Leader 采纳 (A)/(B)，本条 dev-deps 无需改动 |
 
+### P14 — vendored 侧独立 workspace：给 `runmat-runtime` 一个能携带 dev-deps 的家（**纯构建拓扑，零产品行为改动**；2026-12-22）
+
+| 项 | 内容 |
+|---|---|
+| 新增文件 | `third_party/runmat/Cargo.toml`：独立 workspace 根，`[workspace] resolver = "2"` + **46 条 `members`** + **46 条 `[patch.crates-io]`**（逐条指回同目录各 crate）；根 `.gitignore` 增 `third_party/runmat/target/` 与 `third_party/runmat/Cargo.lock` |
+| 根 `Cargo.toml` | **不动**：vendored 包既没进根 `[workspace] members`，也没加 `default-members`；根 `Cargo.lock` 不动 |
+| 动机 | P13 补回 dev-deps 后，cargo 拒绝在非成员包上跑测试（原文见 P13「结构性阻塞」行）；而把 vendored 包塞进根 members 会被 `cargo fmt --all` 判 **147 处** vendored 格式差异（`rustfmt.toml` 的 `ignore` 对 `cargo fmt` 无效），直接打挂 fmt 门禁。独立 workspace 让 `runmat-runtime` 成为**它自己那个** workspace 的合法成员，从而名正言顺携带 dev-deps，同时完全不落入根工作区 `--all` / `--workspace` 的扫描范围 |
+| 依赖口径 | members / patch 两段各 46 条，与 `third_party/runmat/*` 目录一一对应。patch 不可省：发布物把成员间依赖写成 `version = "=0.6.2"`（无 `path`），不 patch 就会从 crates.io 拉同名发布版，测不到 P8-P13 的补丁 |
+| 用法（只做验证，不产出发行物） | `cd third_party/runmat` 后：`cargo metadata`（解析自检）／`cargo test -p runmat-runtime --lib --no-run`（编译自检）／`cargo test -p runmat-runtime --lib stats::random`（P12 rand 对拍 canary）。日常产品构建仍然只在仓库根跑，不看这个目录 |
+| Cargo.lock 口径（结论：**gitignore，不提交**） | 理由三条：① 产品构建的锁唯一来源是根 `Cargo.lock`，嵌套 lock 只服务验证、不参与任何发行物；② 提交它等于把某机器某天的解析结果固化，并与根 lock 里的 `runmat-*` 口径形成**第二处真相**（本文件 P10 记过「三处口径漂移」的教训）；③ vendored 目录按 §-升级流程整体重放，第二份 lock 天然是升级噪音。若将来 CI 需要「vendored 测试可复现」，再改为提交 + `--locked`，并在本行补一句说明 |
+| 验证（2026-12-22，沙箱 cargo 1.99.0，与本机同版本） | ① 根 `cargo metadata` **exit=0**、根 `Cargo.lock` **零变动**（嵌套 workspace 不改产品解析）；② 根 `cargo fmt --all -- --check` **exit=0、零输出**（未被 `--all` 扫到）；③ `cd third_party/runmat && cargo metadata` **exit=0**（46 members / 777 packages）；④ 嵌套 workspace 内 `cargo test -p runmat-runtime --lib --no-run` **越过全部解析与策略错误**，停在 `error: linker ` + "`cc`" + ` not found`（沙箱无 cc，proc-macro build script 先挂）⇒ **编译结论 INCONCLUSIVE**，待 Windows 回填 |
+| 维护约束 | `members` 与 `[patch.crates-io]` 必须与 `third_party/runmat/*` 目录同步增删；校验一行即可：`ls third_party/runmat/*/Cargo.toml | wc -l`（46）与 `grep -c '= { path = ' third_party/runmat/Cargo.toml`（46）、`grep -c '^    "' third_party/runmat/Cargo.toml`（46）三者相等 |
+| 回滚 | 删 `third_party/runmat/Cargo.toml` + 删 `.gitignore` 的 P14 两行（等价于逆序应用 `rmws-workspace.patch`）。P13 的 dev-deps 可保留（对产品构建零影响）；若连 P13 一起回退，根工作区即回到「324 条编译错」的原状 |
+| 边界 | 未改任何 vendored 业务代码、未改任何测试断言、未动根 `Cargo.toml` / 根 `Cargo.lock`；`.gitignore` 新增两行只作用于嵌套 workspace 的产物与局部 lock |
+
 ## 3. 补丁与 canary 的对应关系（速查）
 
 | 补丁 | 文件:行号 | canary |
@@ -194,6 +209,7 @@
 | P11 K52 | `runmat-runtime/src/builtins/common/format.rs`（`format_float_general` / `%e` 指数 / `numeric_real_part` / 新增 `integer_degenerates_to_float` + 五个整数臂的退化分支） | `crates/tl-kernel/tests/printf_format_g.rs`（10 test，其中透传 13 条 case 用 `[...]` 哨兵；**当前 1 红为断言抄错，待用户门批准后改 2 个字面量**） |
 | P12 RAND-PARITY canary | `runmat-runtime/src/builtins/stats/random/rng.rs:1061-1386`（**仅 `#[cfg(test)]` 模块**） | 自身：`twister_state_parity::rand_reference_files_decode_to_mt19937_state`（常开）＋ `twister_state_parity::rand_host_stream_matches_matlab_r2026a_twister`（`#[ignore]`，引擎补齐后启用） |
 | P13 测试可编译性 | `runmat-runtime/Cargo.toml`（`matfile-tests` feature + 3 段 `[dev-dependencies]`）、`save.rs:1266`（测试模块 feature 门）、`bvpxtend.rs:421` / `deval.rs:465` / `odextend.rs:602`（`.err().expect`） | 无新增 canary；验收＝`cargo test -p runmat-runtime --lib --no-run` 能编译 |
+| P14 vendored 独立 workspace | `third_party/runmat/Cargo.toml`（46 members + 46 patch）、根 `.gitignore`（2 行） | 无新增 canary；验收＝`cd third_party/runmat && cargo metadata` exit 0，且根 `cargo metadata` / `cargo fmt --all -- --check` 仍为 0 |
 
 ## 4. 已知未穷举（残留风险，显式声明）
 

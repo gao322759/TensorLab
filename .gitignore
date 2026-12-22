@@ -2,6 +2,12 @@
 /target
 **/*.rs.bk
 
+# vendored RunMat 独立 workspace（PATCHES.md P14）的构建产物与局部 lock：
+# 该 workspace 只服务「vendored 内核测试能否编译/运行」的验证，不产出发行物，
+# 产品构建的锁文件唯一来源仍是根 Cargo.lock（理由见 P14「Cargo.lock 口径」）
+/third_party/runmat/target/
+/third_party/runmat/Cargo.lock
+
 # Release artifacts (published via GitHub Releases)
 /dist/
 *.msi
