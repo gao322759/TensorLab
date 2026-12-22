@@ -286,6 +286,21 @@ GPU 与 CPU 同流，在 B 臂红。这两条是**能力边界**而非回归，A
 脚本里已无 `cargo test`。修 dev-deps 需改 vendored 测试目标，超出本补丁范围，另立任务。
 （日志：`System.Man....txt`，用户 2026-12-22 上传。）
 
+### 7.1 两臂验收结果（2026-12-22，用户 Windows 实跑，**ALL CHECKS PASS**）
+
+| 项 | 结果 |
+|---|---|
+| 入口 | `two_arm_accept_probe.ps1`（首行 `PROBE_SCRIPT_VERSION=probe-only-2026-12-22`），纯 probe、无 `cargo test` |
+| A 臂 | 冻结 exe `target\artifacts\tensorlab-c7aa3a66-20261221-011534.exe`（HEAD `466f6be` 的 pre-change 构建）；不参与状态比较 |
+| B 臂 | 当前树 + engine-only 补丁，主 `target` 目录增量 `cargo build -p tl-cli`（复用已编 HDF5）→ `target\debug\tensorlab.exe`，`RUNMAT_RNG_ENGINE=twister` |
+| C1+C3（合并） | 状态级：4 seed × 624 字 = **2496/2496 字逐字一致**，4/4 seed 的 index 字段（第 625 元素）= **624**；宽度 `625x1` |
+| C2 | A 臂默认流与 B 臂（env 清空）默认流**逐位相同**，且等于 §1 的 LCG 表：`3FB8E572A2C7DF38` / `3FE0B9C3CC513861` / `3FE5C2BFF11A1EEB` / `3FA38B06423D6480`（seed 0/1/42/20261211） |
+| C4 | 4 seed 首值**位级一致**：`0.81472368639317894`(`3FEA1237688ABA7B`) / `0.417022004702574`(`3FDAB07D0FFA3C06`) / `0.37454011884736249`(`3FD7F8771E5F51EC`) / `0.57348462456004323`(`3FE259FC6D67D0AF`)；`state 625x1`；A/B 两臂值互不相同 |
+| fixture | `rand_states_4x624_20261221-192345.csv` sha256 `49a815e00d00feac0bcb11572e7567e9a00d0079d808d43cd1152ab2f94849db`（2496 行）；`.json` `d473e31b1ed1e0143fcab7c08598ef9cdbf6cad0bdd36809fba58f9c378e4de7`；`summary.txt` `642b5ddea51b6c72b93f8b619b9866b25b490838f0ab225fa24b944180a3473f` |
+| 默认流 | **未改**：不设 `RUNMAT_RNG_ENGINE` 时仍是 HEAD 的 64-bit LCG；是否切默认由用户决定（改默认 = 升版本 + 重采 toolbox 基线） |
+
+截图/日志之外的判定依据全部在脚本输出中（PASS/FAIL 逐行 + 失败时 `dumped[i]` / `fixture[i]` 并排 diff）。
+
 ## 8. 覆盖包与 Diff
 
 | 文件 | 用途 |
