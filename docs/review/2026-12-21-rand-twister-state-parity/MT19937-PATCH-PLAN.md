@@ -193,6 +193,9 @@ impl Mt19937 {
   第 625 字（index 字段）必须为 624；A 臂不参与状态比较；
 - **C4**：B 臂（env=twister）`state` 形状必须 `625x1`、4 个 seed 首值等于 MATLAB 表，且与 A 臂不同。
 
+> **入口以 `two_arm_accept_probe.ps1` 为准**（首行会打印 `PROBE_SCRIPT_VERSION=probe-only-2026-12-22`，用于识别旧副本）；
+> 同名旧文件 `two_arm_accept.ps1` 保留不动，仅作对照。
+
 操作顺序：
 
 ```powershell
@@ -203,7 +206,7 @@ git apply docs/review/2026-12-21-rand-twister-state-parity/mt19937-engine.patch
 git apply docs/review/2026-12-21-rand-twister-state-parity/mt19937-canary-tests.patch
 
 # 1) 跑两臂（A 臂 = 冻结 exe，B 臂 = 当前树增量构建）
-powershell -NoProfile -ExecutionPolicy Bypass -File docs\review\2026-12-21-rand-twister-state-parity\two_arm_accept.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File docs\review\2026-12-21-rand-twister-state-parity\two_arm_accept_probe.ps1
 
 # 2) 收工：撤掉两个补丁（脚本只读用户树，不替你还原）
 git apply -R docs/review/2026-12-21-rand-twister-state-parity/mt19937-canary-tests.patch
@@ -289,5 +292,5 @@ GPU 与 CPU 同流，在 B 臂红。这两条是**能力边界**而非回归，A
 |---|---|
 | `mt19937-engine.patch` | **仅引擎**：`random.rs`/`rng.rs`/`rand.rs` 的 diff，已剔除 `twister_state_parity` 模块；在「无 canary 模块的干净基线」上 `git apply --check` 通过（27,570 B，31 hunks） |
 | `mt19937-canary-tests.patch` | **仅测试**：`rng.rs` 末尾模块（doc + 4 个测试），叠在引擎补丁之后打（17,461 B） |
-| `two_arm_accept.ps1` | Windows 两臂验收（**纯 probe，不用 `cargo test`**）：A 臂复用冻结 exe（`-AArmExe` 可覆盖）、B 臂在主 `target` 增量构建并设 `RUNMAT_RNG_ENGINE=twister`；C1+C3 改为 4×624 状态逐字对拍 fixture，C2 为 A/B 默认流逐位一致，C4 为 625x1 + MATLAB 首值；无 worktree/apply；**纯 ASCII / 无 BOM / CRLF / 无 PS7-only 语法** |
+| `two_arm_accept_probe.ps1` | Windows 两臂验收（**纯 probe，不用 `cargo test`**）：A 臂复用冻结 exe（`-AArmExe` 可覆盖）、B 臂在主 `target` 增量构建并设 `RUNMAT_RNG_ENGINE=twister`；C1+C3 改为 4×624 状态逐字对拍 fixture，C2 为 A/B 默认流逐位一致，C4 为 625x1 + MATLAB 首值；无 worktree/apply；**纯 ASCII / 无 BOM / CRLF / 无 PS7-only 语法** |
 | `RAND-DEFAULT-STREAM-CENSUS.md` | 隐式随机依赖清单与影响分级（上一轮产出） |
