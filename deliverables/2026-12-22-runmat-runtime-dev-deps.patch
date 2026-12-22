@@ -1,0 +1,152 @@
+diff --git a/third_party/runmat/PATCHES.md b/third_party/runmat/PATCHES.md
+index 6fe5411..4661e11 100644
+--- a/third_party/runmat/PATCHES.md
++++ b/third_party/runmat/PATCHES.md
+@@ -163,6 +163,20 @@
+ | 验证状态（2026-12-21，**部分证据 / 整体 INCONCLUSIVE**） | 沙箱缺 `cc`/`gcc`/`clang`/`ld` 且无 `/usr/lib/x86_64-linux-gnu/crt1.o` ⇒ `cargo check -p runmat-runtime --offline --lib` 实测 `error: linker "cc" not found`（`quote`/`proc-macro2`/`libc`/`serde_core` 的 build script 均无法链接）⇒ **该 crate 内的测试无法编译**。已取得的旁证：① `rustfmt --edition 2021 --check` 通过；② 把本模块「参考侧」代码（常量 + `mt_reference_state`/`mt_twist`/`mt_temper`/`matlab_rand_from_words` + CSV 解析 + summary 校验，逐行原样抽取）编成 `x86_64-unknown-linux-musl` 独立二进制并**实跑**：4/4 seed `init_genrand_mismatch=0`、`first_rand` 位型 `3FEA1237688ABA7B`/`3FDAB07D0FFA3C06`/`3FD7F8771E5F51EC`/`3FE259FC6D67D0AF`、`summary_first5_hit=true`；③ **`serde_json` 交叉校验段与「宿主侧」断言段未编译、未运行**，必须在 Windows 执行（命令见 plan §6） |
+ | 备注 | ① 本补丁**不改默认种子、不改流、不改 `rng` 输出**，故不触碰 `docs/gaps.md` K57 里 `rng(42)` 首值等既有实测数字；② 引擎级 MT19937 落地**不在本补丁内**，方案与根因见上述 plan 文档（**DRAFT，未应用**）；③ 该测试的 `#[ignore]` 是**诚实标注**（宿主当前必然不匹配），不是跳过验收；引擎落地后必须去掉 `#[ignore]` 才算关闭 `TL-L2-RAND-TWISTER-PARITY` |
+ 
++### P13 — `runmat-runtime` 测试目标编不过：补回被 publish 剥离的 `[dev-dependencies]`（**仅测试可编译性，零产品行为改动**；2026-12-22）
++
++| 项 | 内容 |
++|---|---|
++| 文件:行号 | `runmat-runtime/Cargo.toml`（`[features]` 新增 `matfile-tests`；新增 3 段 `[dev-dependencies]`，紧随 `[features]` 之后）；`runmat-runtime/src/builtins/io/mat/save.rs:1266`（测试模块加 feature 门）；`runmat-runtime/src/builtins/math/bvp/bvpxtend.rs:421`、`math/ode/deval.rs:465`、`math/ode/odextend.rs:602`（`expect_err` → `.err().expect` 同义改写） |
++| 动机 | `cargo publish` 会把 `[dev-dependencies]` 从发布物剔除，本目录是 registry tarball，故 `cargo test -p runmat-runtime --lib` 报 **324 errors**：`runmat_accelerate` 75 / `tempfile` 51 / `matfile` 17 / `wgpu` 2 / `axum` 2（E0433 共 147）＋ `#[async_trait(?Send)]` 无法展开导致的 E0195 101 ＋ `expect_err` 要求 `Debug` 的 E0277 3 ＋ wgpu 类型未定引发的 E0599 2（用户日志 2715 行在末段被截断，可见 253 条，缺失约 71 条属级联错误） |
++| 改动前 | `[dev-dependencies]` 完全缺失；`cargo test -p runmat-runtime --lib --no-run` 无法编译 |
++| 改动后 | 按上游 `crates/runmat-runtime/Cargo.toml` @ `a26ec81` 的 dev-deps 复原，`workspace = true` 改写为本树实际解析的 `version = "=0.6.2"`（经根 `Cargo.toml` 的 `[patch.crates-io]` 落到 `third_party/runmat/*`）：通用 `async-trait` / `tempfile`；`cfg(not(wasm32))` 下 `axum 0.7` / `tokio`（macros, rt-multi-thread）/ `runmat-accelerate 0.6.2 [wgpu]` / `wgpu 0.19`；`cfg(wasm32)` 下 `tokio`（macros, rt）/ `wasm-bindgen-test` / `runmat-accelerate` / `wgpu 24`。未引入任何测试未引用的依赖 |
++| 两处无法靠补依赖解决的例外 | ① `save.rs` 测试用 `matfile::NumericData::Double { real, imag }`，而 crates.io `matfile` 0.1.0–0.5.0 全为元组变体 `Double(Vec<f64>)`（逐版本解包核对），上游 dev-dep `matfile = "0.5.0"` 本就满足不了 ⇒ 该测试模块整体挂在 **opt-in** feature `matfile-tests` 下：17 个 test 一个不删、断言一字不改；② 3 处 `expect_err` 的 Ok 类型（`SolutionData` / `Solution`）无 `Debug` derive，改为 `.err().expect("expected invalid sol")`：panic 文本、断言强度、被测语义均不变，且不改业务结构体 |
++| 边界 | 未改任何产品代码路径（`save.rs` 仅测试模块的 `cfg`、三处测试表达式），未新增/删除 test，未改断言，未动 `Cargo.toml.orig`（保留上游原样，供升级比对） |
++| 结构性阻塞（实测 2026-12-22，cargo 1.99.0 与本机同版本） | 补齐 dev-deps 后，根工作区里的 `cargo test -p runmat-runtime --lib --no-run` **必然**被 cargo 策略拒绝：`error: package ` + "`runmat-runtime`" + ` cannot be tested because it requires dev-dependencies and is not a member of the workspace`（与 2026-12-08 S1a §10 同一结论）。把它加进根 `[workspace] members` 可过这一关（沙箱实测：`cargo metadata` 15 members / 14 default-members、exit=0；test 构建推进到 `linker cc not found` 才停），但**会打挂 fmt 门禁**：`cargo fmt --all --check` 对 vendored 文件报 **147 处** `Diff in`，且 `rustfmt.toml` 的 `ignore = ["third_party"]` 对 `cargo fmt --all` **无效**（实测仍 147 处）⇒ 成员化等于要么批量重排 vendored 代码（违反「不改 vendored 业务代码」），要么改 fmt 门禁口径。故本轮**不采纳**成员化，维持 2026-12-08 裁决 (C)；该 crate 的 test target 可编/可跑需 Leader 在 **(A)** 成员化 + fmt 放行、**(B)** vendored 侧独立 workspace（自带 `[workspace]` + 46 条 `[patch.crates-io]`）、**(C)** 维持不可编 三者中择一后另立任务 |
++| 验证状态 | **INCONCLUSIVE**（云端沙箱无 `cc`：`apt` 镜像不可达，`cargo check` 连 proc-macro 都无法链接）。已实测证据：① `cargo metadata` **exit=0** 且 `Cargo.lock` **零变动**（dev-deps 不进产品依赖图）；② `cargo fmt --all --check` **exit=0**（本补丁 6 个文件不破坏 fmt）；③ 一次性等价的 46 成员 workspace（沙箱 `/tmp/rmharness`：vendored 树整体 copy + 生成 `[workspace] members=46` + `[patch.crates-io]`）里 `cargo test -p runmat-runtime --lib --no-run` **越过了全部 324 条解析/类型错误**，停在 `error: linker ` + "`cc`" + ` not found`（proc-macro2 / quote / libc / serde_core build script）⇒ 补丁内容本身已无解析与策略级错误，唯一未验证项是「真编译通过」；`cargo test ... stats::random` 同理未跑，待 Windows 回填 |
++| 备注 | 该 crate 的 lib 测试在发布物里**从未**可编译（dev-deps 被剥离）；本补丁恢复的是「可编译性的前提」，不等于「命令现在能在根工作区跑通」（见上一行结构性阻塞）。若上游发布 `matfile` fork 或改写这 8 处匹配，可删 `matfile-tests` 门与 feature；若 Leader 采纳 (A)/(B)，本条 dev-deps 无需改动 |
++
+ ## 3. 补丁与 canary 的对应关系（速查）
+ 
+ | 补丁 | 文件:行号 | canary |
+@@ -179,6 +193,7 @@
+ | P10 K48 | `runmat-runtime/src/builtins/math/poly/roots.rs:281-291` / `:321-330` / `:341-379` | `crates/tl-kernel/tests/roots_cubic.rs`（5 test，含分派指纹） |
+ | P11 K52 | `runmat-runtime/src/builtins/common/format.rs`（`format_float_general` / `%e` 指数 / `numeric_real_part` / 新增 `integer_degenerates_to_float` + 五个整数臂的退化分支） | `crates/tl-kernel/tests/printf_format_g.rs`（10 test，其中透传 13 条 case 用 `[...]` 哨兵；**当前 1 红为断言抄错，待用户门批准后改 2 个字面量**） |
+ | P12 RAND-PARITY canary | `runmat-runtime/src/builtins/stats/random/rng.rs:1061-1386`（**仅 `#[cfg(test)]` 模块**） | 自身：`twister_state_parity::rand_reference_files_decode_to_mt19937_state`（常开）＋ `twister_state_parity::rand_host_stream_matches_matlab_r2026a_twister`（`#[ignore]`，引擎补齐后启用） |
++| P13 测试可编译性 | `runmat-runtime/Cargo.toml`（`matfile-tests` feature + 3 段 `[dev-dependencies]`）、`save.rs:1266`（测试模块 feature 门）、`bvpxtend.rs:421` / `deval.rs:465` / `odextend.rs:602`（`.err().expect`） | 无新增 canary；验收＝`cargo test -p runmat-runtime --lib --no-run` 能编译 |
+ 
+ ## 4. 已知未穷举（残留风险，显式声明）
+ 
+diff --git a/third_party/runmat/runmat-runtime/Cargo.toml b/third_party/runmat/runmat-runtime/Cargo.toml
+index f0b35ad..03f5480 100644
+--- a/third_party/runmat/runmat-runtime/Cargo.toml
++++ b/third_party/runmat/runmat-runtime/Cargo.toml
+@@ -47,6 +47,7 @@ gui = [
+     "runmat-plot/static",
+ ]
+ interaction-test-hooks = []
++matfile-tests = []
+ occt-native = ["runmat-geometry-io/occt-native"]
+ occt-wasm-host = ["runmat-geometry-io/occt-wasm-host"]
+ plot-core = ["dep:runmat-plot"]
+@@ -58,6 +59,40 @@ plot-web = [
+ test-classes = []
+ wgpu = []
+ 
++# TensorLab fork (post-0.6.2, manifest-only): `cargo publish` strips
++# [dev-dependencies] from the published tarball, so the in-crate `#[cfg(test)]`
++# modules below had no way to resolve `async_trait` / `tempfile` / `axum` /
++# `wgpu` / `runmat-accelerate` (`cargo test -p runmat-runtime --lib` reported
++# 324 resolution errors). The set below mirrors upstream
++# crates/runmat-runtime/Cargo.toml @ a26ec81 (runmat 0.6.2), with the
++# `workspace = true` entries expanded to the pinned registry version that this
++# tree resolves through the root `[patch.crates-io]`. Nothing is added beyond
++# what the existing tests already reference; no product code changes.
++#
++# NOTE: restoring these entries is necessary but not sufficient from the
++# TensorLab root workspace. Cargo refuses to test a package that declares
++# dev-dependencies but is not a workspace member ("package `runmat-runtime`
++# cannot be tested because it requires dev-dependencies and is not a member of
++# the workspace"), so `cargo test -p runmat-runtime` must be run either with
++# this package added to the root `[workspace] members` or from the vendored
++# runmat workspace (a `[workspace]` + `[patch.crates-io]` root placed next to
++# `runmat-runtime`). See third_party/runmat/PATCHES.md P13.
++[dev-dependencies]
++async-trait = "0.1"
++tempfile = "3.10"
++
++[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
++axum = "0.7"
++tokio = { version = "1.36", features = ["macros", "rt-multi-thread"] }
++runmat-accelerate = { version = "=0.6.2", features = ["wgpu"] }
++wgpu = "0.19"
++
++[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
++tokio = { version = "1.36", default-features = false, features = ["macros", "rt"] }
++wasm-bindgen-test = "0.3"
++runmat-accelerate = { version = "=0.6.2", features = ["wgpu"] }
++wgpu = "24.0.0"
++
+ [lib]
+ name = "runmat_runtime"
+ path = "src/lib.rs"
+diff --git a/third_party/runmat/runmat-runtime/src/builtins/io/mat/save.rs b/third_party/runmat/runmat-runtime/src/builtins/io/mat/save.rs
+index a18e354..e632345 100644
+--- a/third_party/runmat/runmat-runtime/src/builtins/io/mat/save.rs
++++ b/third_party/runmat/runmat-runtime/src/builtins/io/mat/save.rs
+@@ -1263,7 +1263,15 @@ fn write_subelement(buf: &mut Vec<u8>, data_type: u32, data: &[u8]) {
+     }
+ }
+ 
+-#[cfg(test)]
++// TensorLab fork (test-only gate): the tests below read the produced file back
++// with the `matfile` crate and match on `matfile::NumericData::Double { real,
++// imag }`. No published version of that crate exposes struct variants (0.1.0
++// through 0.5.0 all use `Double(Vec<f64>)`), so upstream's dev-dependency
++// `matfile = "0.5.0"` never satisfied them. The tests are kept in-tree behind
++// the opt-in `matfile-tests` feature (see Cargo.toml) instead of being deleted;
++// enabling it requires supplying a matfile fork that exposes `NumericData {
++// real, imag }`. Product code in this file is unchanged.
++#[cfg(all(test, feature = "matfile-tests"))]
+ pub(crate) mod tests {
+     use super::*;
+     use crate::builtins::common::test_support;
+diff --git a/third_party/runmat/runmat-runtime/src/builtins/math/bvp/bvpxtend.rs b/third_party/runmat/runmat-runtime/src/builtins/math/bvp/bvpxtend.rs
+index 90a9013..25b120f 100644
+--- a/third_party/runmat/runmat-runtime/src/builtins/math/bvp/bvpxtend.rs
++++ b/third_party/runmat/runmat-runtime/src/builtins/math/bvp/bvpxtend.rs
+@@ -418,7 +418,9 @@ mod tests {
+ 
+     #[test]
+     fn bvpxtend_rejects_non_struct_solution() {
+-        let err = parse_solution(&Value::Num(1.0)).expect_err("expected invalid sol");
++        let err = parse_solution(&Value::Num(1.0))
++            .err()
++            .expect("expected invalid sol");
+         assert_eq!(err.identifier(), ERROR_INVALID_ARGUMENT.identifier);
+     }
+ 
+diff --git a/third_party/runmat/runmat-runtime/src/builtins/math/ode/deval.rs b/third_party/runmat/runmat-runtime/src/builtins/math/ode/deval.rs
+index 25c1670..8ff82f5 100644
+--- a/third_party/runmat/runmat-runtime/src/builtins/math/ode/deval.rs
++++ b/third_party/runmat/runmat-runtime/src/builtins/math/ode/deval.rs
+@@ -462,7 +462,9 @@ mod tests {
+ 
+     #[test]
+     fn deval_rejects_non_struct_solution() {
+-        let err = parse_solution(&Value::Num(1.0)).expect_err("expected invalid sol");
++        let err = parse_solution(&Value::Num(1.0))
++            .err()
++            .expect("expected invalid sol");
+         assert_eq!(err.identifier(), ERROR_INVALID_ARGUMENT.identifier);
+     }
+ 
+diff --git a/third_party/runmat/runmat-runtime/src/builtins/math/ode/odextend.rs b/third_party/runmat/runmat-runtime/src/builtins/math/ode/odextend.rs
+index 7ae17f9..8a78ed7 100644
+--- a/third_party/runmat/runmat-runtime/src/builtins/math/ode/odextend.rs
++++ b/third_party/runmat/runmat-runtime/src/builtins/math/ode/odextend.rs
+@@ -599,7 +599,9 @@ mod tests {
+ 
+     #[test]
+     fn odextend_rejects_non_struct_solution() {
+-        let err = parse_solution(&Value::Num(1.0)).expect_err("expected invalid sol");
++        let err = parse_solution(&Value::Num(1.0))
++            .err()
++            .expect("expected invalid sol");
+         assert_eq!(err.identifier(), ERROR_INVALID_ARGUMENT.identifier);
+     }
+ }

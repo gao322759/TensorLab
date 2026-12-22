@@ -47,6 +47,7 @@ gui = [
     "runmat-plot/static",
 ]
 interaction-test-hooks = []
+matfile-tests = []
 occt-native = ["runmat-geometry-io/occt-native"]
 occt-wasm-host = ["runmat-geometry-io/occt-wasm-host"]
 plot-core = ["dep:runmat-plot"]
@@ -57,6 +58,40 @@ plot-web = [
 ]
 test-classes = []
 wgpu = []
+
+# TensorLab fork (post-0.6.2, manifest-only): `cargo publish` strips
+# [dev-dependencies] from the published tarball, so the in-crate `#[cfg(test)]`
+# modules below had no way to resolve `async_trait` / `tempfile` / `axum` /
+# `wgpu` / `runmat-accelerate` (`cargo test -p runmat-runtime --lib` reported
+# 324 resolution errors). The set below mirrors upstream
+# crates/runmat-runtime/Cargo.toml @ a26ec81 (runmat 0.6.2), with the
+# `workspace = true` entries expanded to the pinned registry version that this
+# tree resolves through the root `[patch.crates-io]`. Nothing is added beyond
+# what the existing tests already reference; no product code changes.
+#
+# NOTE: restoring these entries is necessary but not sufficient from the
+# TensorLab root workspace. Cargo refuses to test a package that declares
+# dev-dependencies but is not a workspace member ("package `runmat-runtime`
+# cannot be tested because it requires dev-dependencies and is not a member of
+# the workspace"), so `cargo test -p runmat-runtime` must be run either with
+# this package added to the root `[workspace] members` or from the vendored
+# runmat workspace (a `[workspace]` + `[patch.crates-io]` root placed next to
+# `runmat-runtime`). See third_party/runmat/PATCHES.md P13.
+[dev-dependencies]
+async-trait = "0.1"
+tempfile = "3.10"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+axum = "0.7"
+tokio = { version = "1.36", features = ["macros", "rt-multi-thread"] }
+runmat-accelerate = { version = "=0.6.2", features = ["wgpu"] }
+wgpu = "0.19"
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+tokio = { version = "1.36", default-features = false, features = ["macros", "rt"] }
+wasm-bindgen-test = "0.3"
+runmat-accelerate = { version = "=0.6.2", features = ["wgpu"] }
+wgpu = "24.0.0"
 
 [lib]
 name = "runmat_runtime"

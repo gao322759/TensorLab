@@ -1263,7 +1263,15 @@ fn write_subelement(buf: &mut Vec<u8>, data_type: u32, data: &[u8]) {
     }
 }
 
-#[cfg(test)]
+// TensorLab fork (test-only gate): the tests below read the produced file back
+// with the `matfile` crate and match on `matfile::NumericData::Double { real,
+// imag }`. No published version of that crate exposes struct variants (0.1.0
+// through 0.5.0 all use `Double(Vec<f64>)`), so upstream's dev-dependency
+// `matfile = "0.5.0"` never satisfied them. The tests are kept in-tree behind
+// the opt-in `matfile-tests` feature (see Cargo.toml) instead of being deleted;
+// enabling it requires supplying a matfile fork that exposes `NumericData {
+// real, imag }`. Product code in this file is unchanged.
+#[cfg(all(test, feature = "matfile-tests"))]
 pub(crate) mod tests {
     use super::*;
     use crate::builtins::common::test_support;

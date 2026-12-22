@@ -599,7 +599,9 @@ mod tests {
 
     #[test]
     fn odextend_rejects_non_struct_solution() {
-        let err = parse_solution(&Value::Num(1.0)).expect_err("expected invalid sol");
+        let err = parse_solution(&Value::Num(1.0))
+            .err()
+            .expect("expected invalid sol");
         assert_eq!(err.identifier(), ERROR_INVALID_ARGUMENT.identifier);
     }
 }

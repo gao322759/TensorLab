@@ -1,0 +1,57 @@
+# 一次性验证用 workspace 根（不属于 TensorLab 工作区，勿入库到 TensorLab 根）
+# 用法（Windows PowerShell）：
+#   1) robocopy third_party\runmat %TEMP%\rmws /E
+#   2) 把本文件复制为 %TEMP%\rmws\Cargo.toml
+#   3) cd %TEMP%\rmws; cargo test -p runmat-runtime --lib --no-run
+#   4) cd %TEMP%\rmws; cargo test -p runmat-runtime --lib stats::random
+[workspace]
+resolver = "2"
+members = ["runmat-runtime"]
+
+[patch.crates-io]
+runmat-accelerate = { path = "runmat-accelerate" }
+runmat-accelerate-api = { path = "runmat-accelerate-api" }
+runmat-analysis-core = { path = "runmat-analysis-core" }
+runmat-analysis-fea = { path = "runmat-analysis-fea" }
+runmat-async = { path = "runmat-async" }
+runmat-builtins = { path = "runmat-builtins" }
+runmat-canonical-codec = { path = "runmat-canonical-codec" }
+runmat-config = { path = "runmat-config" }
+runmat-core = { path = "runmat-core" }
+runmat-execution = { path = "runmat-execution" }
+runmat-execution-artifact = { path = "runmat-execution-artifact" }
+runmat-filesystem = { path = "runmat-filesystem" }
+runmat-gc = { path = "runmat-gc" }
+runmat-gc-api = { path = "runmat-gc-api" }
+runmat-geometry-core = { path = "runmat-geometry-core" }
+runmat-geometry-io = { path = "runmat-geometry-io" }
+runmat-geometry-ops = { path = "runmat-geometry-ops" }
+runmat-hir = { path = "runmat-hir" }
+runmat-jit = { path = "runmat-jit" }
+runmat-lexer = { path = "runmat-lexer" }
+runmat-macros = { path = "runmat-macros" }
+runmat-meshing = { path = "runmat-meshing" }
+runmat-meshing-cad = { path = "runmat-meshing-cad" }
+runmat-meshing-core = { path = "runmat-meshing-core" }
+runmat-meshing-curve = { path = "runmat-meshing-curve" }
+runmat-meshing-evidence = { path = "runmat-meshing-evidence" }
+runmat-meshing-opt = { path = "runmat-meshing-opt" }
+runmat-meshing-plc = { path = "runmat-meshing-plc" }
+runmat-meshing-size = { path = "runmat-meshing-size" }
+runmat-meshing-surface = { path = "runmat-meshing-surface" }
+runmat-meshing-tetrahedron = { path = "runmat-meshing-tetrahedron" }
+runmat-mir = { path = "runmat-mir" }
+runmat-native-codegen = { path = "runmat-native-codegen" }
+runmat-native-executor = { path = "runmat-native-executor" }
+runmat-package = { path = "runmat-package" }
+runmat-parser = { path = "runmat-parser" }
+runmat-plot = { path = "runmat-plot" }
+runmat-runtime = { path = "runmat-runtime" }
+runmat-static-analysis = { path = "runmat-static-analysis" }
+runmat-telemetry = { path = "runmat-telemetry" }
+runmat-test = { path = "runmat-test" }
+runmat-thread-local = { path = "runmat-thread-local" }
+runmat-time = { path = "runmat-time" }
+runmat-types = { path = "runmat-types" }
+runmat-value = { path = "runmat-value" }
+runmat-vm = { path = "runmat-vm" }
